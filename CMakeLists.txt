@@ -39,6 +39,7 @@ add_library(
     src/core/diagnostics.cpp
     src/core/profile.cpp
     src/core/config_loader.cpp
+    src/core/application.cpp
 )
 
 target_include_directories(
@@ -151,6 +152,29 @@ add_executable(
 
 target_link_libraries(
     booster_profile
+    PRIVATE
+        booster_t2_core
+)
+
+
+add_executable(
+    test_application_factory
+    tests/test_application_factory.cpp
+)
+
+target_link_libraries(
+    test_application_factory
+    PRIVATE
+        booster_t2_core
+)
+
+add_executable(
+    booster_app
+    tools/booster_app.cpp
+)
+
+target_link_libraries(
+    booster_app
     PRIVATE
         booster_t2_core
 )
