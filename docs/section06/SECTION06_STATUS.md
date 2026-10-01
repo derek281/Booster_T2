@@ -1,43 +1,47 @@
-# Section 06 Status
+# Booster T2 Section 06 Status
 
-## Software portion
+## Software development
 
-06-01 Discovery model
-STATUS: DEVELOPED
+06-01 Discovery architecture
+STATUS: PASS
 
 06-02 Mock discovery
-STATUS: DEVELOPED
+STATUS: PASS
 
-06-03 Timeout/error handling
-STATUS: DEVELOPED
+06-03 Timeout and error handling
+STATUS: PASS
 
 06-04 Discovery CLI
-STATUS: DEVELOPED
+STATUS: PASS
 
-06-05 Profile integration
-STATUS: DEVELOPED
+06-05 Startup profile integration
+STATUS: PASS
 
 06-06 Identity storage
-STATUS: DEVELOPED
+STATUS: PASS
 
 06-07 Discovery diagnostics
-STATUS: DEVELOPED
+STATUS: PASS
 
-## Hardware portion
+## Physical T2 procedures
 
-06-08 ChannelFactory real initialization
-STATUS: PENDING
+06-08 Real ChannelFactory initialization
+STATUS: IMPLEMENTED — TEST LATER
 
-06-09 Physical Booster T2 discovery
-STATUS: PENDING
+06-09 Physical T2 discovery
+STATUS: IMPLEMENTED — TEST LATER
 
-06-10 DDS/service verification
-STATUS: PENDING
+06-10 DDS verification
+STATUS: IMPLEMENTED — TEST LATER
 
-06-11 Real hardware acceptance
-STATUS: PENDING
+06-11 Real discovery acceptance
+STATUS: IMPLEMENTED — TEST LATER
 
-Reason:
+The executable prepared for later testing is:
 
-No physical Booster T2 is currently available.
+    booster_real_readonly_probe
+
+This executable is read-only.
+
+It creates no command publishers.
 

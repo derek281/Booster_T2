@@ -40,7 +40,7 @@ add_library(
     src/core/profile.cpp
     src/core/config_loader.cpp
     src/core/application.cpp
-    src/core/discovery.cpp
+    src/core/discovery.cpp    src/core/mock_discovery.cpp    src/core/booster_discovery.cpp    src/core/discovery_service.cpp    src/core/identity_store.cpp    src/core/discovery_formatter.cpp
 )
 
 target_include_directories(
@@ -190,4 +190,58 @@ target_link_libraries(
     test_discovery_model
     PRIVATE
         booster_t2_core
+)
+
+# ============================================================
+# Section 06 - SDK initialization and robot discovery
+# ============================================================
+
+add_executable(
+    test_discovery
+    tests/test_discovery.cpp
+)
+
+target_link_libraries(
+    test_discovery
+    PRIVATE
+        booster_t2_core
+)
+
+add_executable(
+    booster_discover
+    tools/booster_discover.cpp
+)
+
+target_link_libraries(
+    booster_discover
+    PRIVATE
+        booster_t2_core
+)
+
+
+# ============================================================
+# Section 06-08 ~ 06-11
+# Real Booster T2 read-only DDS probe
+# Compile now; execute only with physical T2.
+# ============================================================
+
+add_executable(
+    booster_real_readonly_probe
+    tools/booster_real_readonly_probe.cpp
+)
+
+target_include_directories(
+    booster_real_readonly_probe
+    PRIVATE
+        ${BOOSTER_SDK_ROOT}/include
+)
+
+target_link_libraries(
+    booster_real_readonly_probe
+    PRIVATE
+        booster_t2_core
+        ${BOOSTER_SDK_LIBRARY}
+        Threads::Threads
+        dl
+        rt
 )
