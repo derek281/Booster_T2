@@ -33,6 +33,8 @@ add_library(
 
     src/core/mock_robot.cpp
     src/core/booster_sdk_robot.cpp
+    src/core/state_store.cpp
+    src/core/mock_state_source.cpp
 )
 
 target_include_directories(
@@ -63,6 +65,18 @@ add_executable(
 target_link_libraries(
     test_mock_robot
 
+    PRIVATE
+        booster_t2_core
+)
+
+
+add_executable(
+    test_state_store
+    tests/test_state_store.cpp
+)
+
+target_link_libraries(
+    test_state_store
     PRIVATE
         booster_t2_core
 )
