@@ -40,7 +40,7 @@ add_library(
     src/core/profile.cpp
     src/core/config_loader.cpp
     src/core/application.cpp
-    src/core/discovery.cpp    src/core/mock_discovery.cpp    src/core/booster_discovery.cpp    src/core/discovery_service.cpp    src/core/identity_store.cpp    src/core/discovery_formatter.cpp    src/core/robot_mode_status.cpp    src/core/mock_mode_status_provider.cpp    src/core/mode_status_store.cpp    src/core/mode_status_formatter.cpp    src/core/mode_status_service.cpp    src/core/low_level_state.cpp    src/core/mock_low_level_state_source.cpp    src/core/low_level_state_store.cpp    src/core/low_level_state_monitor.cpp    src/core/low_level_state_formatter.cpp    src/core/low_level_state_service.cpp
+    src/core/discovery.cpp    src/core/mock_discovery.cpp    src/core/booster_discovery.cpp    src/core/discovery_service.cpp    src/core/identity_store.cpp    src/core/discovery_formatter.cpp    src/core/robot_mode_status.cpp    src/core/mock_mode_status_provider.cpp    src/core/mode_status_store.cpp    src/core/mode_status_formatter.cpp    src/core/mode_status_service.cpp    src/core/low_level_state.cpp    src/core/mock_low_level_state_source.cpp    src/core/low_level_state_store.cpp    src/core/low_level_state_monitor.cpp    src/core/low_level_state_formatter.cpp    src/core/low_level_state_service.cpp    src/core/imu_state.cpp    src/core/mock_imu_source.cpp    src/core/imu_store.cpp    src/core/imu_monitor.cpp    src/core/imu_validator.cpp    src/core/imu_formatter.cpp    src/core/imu_service.cpp
 )
 
 target_include_directories(
@@ -334,6 +334,54 @@ target_include_directories(
 
 target_link_libraries(
     booster_real_low_state_probe
+    PRIVATE
+        booster_t2_core
+        ${BOOSTER_SDK_LIBRARY}
+        Threads::Threads
+        dl
+        rt
+)
+
+
+# ============================================================
+# Section 09 - IMU monitoring and validation
+# ============================================================
+
+add_executable(
+    test_imu
+    tests/test_imu.cpp
+)
+
+target_link_libraries(
+    test_imu
+    PRIVATE
+        booster_t2_core
+)
+
+add_executable(
+    booster_imu
+    tools/booster_imu.cpp
+)
+
+target_link_libraries(
+    booster_imu
+    PRIVATE
+        booster_t2_core
+)
+
+add_executable(
+    booster_real_imu_probe
+    tools/booster_real_imu_probe.cpp
+)
+
+target_include_directories(
+    booster_real_imu_probe
+    PRIVATE
+        ${BOOSTER_SDK_ROOT}/include
+)
+
+target_link_libraries(
+    booster_real_imu_probe
     PRIVATE
         booster_t2_core
         ${BOOSTER_SDK_LIBRARY}
