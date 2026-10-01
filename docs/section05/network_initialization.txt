@@ -1,0 +1,289 @@
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/low_level/b1_7dof_arm_low_sdk_example.cpp:20:int main(int argc, char const *argv[]) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/low_level/b1_7dof_arm_low_sdk_example.cpp:21:  if (argc < 2) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/low_level/b1_7dof_arm_low_sdk_example.cpp:22:    std::cout << "Usage: " << argv[0] << " networkInterface" << std::endl;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/low_level/b1_7dof_arm_low_sdk_example.cpp:26:  booster::robot::ChannelFactory::Instance()->Init(0, argv[1]);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/low_level/b1_7dof_arm_low_sdk_example.cpp:28:  booster::robot::ChannelPublisherPtr<booster_interface::msg::LowCmd>
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/low_level/b1_7dof_arm_low_sdk_example.cpp:30:  booster_interface::msg::LowCmd msg;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/low_level/b1_7dof_arm_low_sdk_example.cpp:34:      new booster::robot::ChannelPublisher<booster_interface::msg::LowCmd>(
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/low_level/b1_7dof_arm_low_sdk_example.cpp:36:  low_sdk_publisher->InitChannel();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/low_level/b1_7dof_arm_low_sdk_example.cpp:73:  // msg.cmd_type(booster_interface::msg::CmdType::SERIAL);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/low_level/b1_7dof_arm_low_sdk_example.cpp:74:  msg.cmd_type(booster_interface::msg::CmdType::PARALLEL);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/low_level/b1_7dof_arm_low_sdk_example.cpp:76:  std::array<float, 29> init_pos{};
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/low_level/b1_7dof_arm_low_sdk_example.cpp:109:    booster_interface::msg::MotorCmd motor_cmd;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/low_level/b1_7dof_arm_low_sdk_example.cpp:123:  // init joints with standing position
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/low_level/b1_7dof_arm_low_sdk_example.cpp:137:    for (int j = 0; j < init_pos.size(); ++j) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/low_level/b1_7dof_arm_low_sdk_example.cpp:144:    for (int j = 0; j < init_pos.size(); ++j) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/low_level/low_level_subscriber.cpp:12:using namespace booster_interface::msg;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/low_level/low_level_subscriber.cpp:44:    ChannelFactory::Instance()->Init(0);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/low_level/low_level_subscriber.cpp:46:    channel_subscriber.InitChannel();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/low_level/battery_state_subscriber.cpp:12:using namespace booster_interface::msg;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/low_level/battery_state_subscriber.cpp:28:    ChannelFactory::Instance()->Init(0);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/low_level/battery_state_subscriber.cpp:31:    sub.InitChannel();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/low_level/low_level_hand_data_subscriber.cpp:12:using namespace booster_interface::msg;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/low_level/low_level_hand_data_subscriber.cpp:25:    ChannelFactory::Instance()->Init(0);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/low_level/low_level_hand_data_subscriber.cpp:27:    channel_subscriber.InitChannel();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/low_level/odometer_example.cpp:11:using namespace booster_interface::msg;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/low_level/odometer_example.cpp:22:    ChannelFactory::Instance()->Init(0);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/low_level/odometer_example.cpp:24:    channel_subscriber.InitChannel();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/low_level/b1_low_sdk_example.cpp:18:int main(int argc, char const *argv[]) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/low_level/b1_low_sdk_example.cpp:19:  if (argc < 2) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/low_level/b1_low_sdk_example.cpp:20:    std::cout << "Usage: " << argv[0] << " networkInterface" << std::endl;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/low_level/b1_low_sdk_example.cpp:24:  booster::robot::ChannelFactory::Instance()->Init(0, argv[1]);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/low_level/b1_low_sdk_example.cpp:26:  booster::robot::ChannelPublisherPtr<booster_interface::msg::LowCmd>
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/low_level/b1_low_sdk_example.cpp:28:  booster_interface::msg::LowCmd msg;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/low_level/b1_low_sdk_example.cpp:32:      new booster::robot::ChannelPublisher<booster_interface::msg::LowCmd>(
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/low_level/b1_low_sdk_example.cpp:34:  low_sdk_publisher->InitChannel();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/low_level/b1_low_sdk_example.cpp:67:  // msg.cmd_type(booster_interface::msg::CmdType::SERIAL);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/low_level/b1_low_sdk_example.cpp:68:  msg.cmd_type(booster_interface::msg::CmdType::PARALLEL);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/low_level/b1_low_sdk_example.cpp:70:  std::array<float, 23> init_pos{};
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/low_level/b1_low_sdk_example.cpp:108:    booster_interface::msg::MotorCmd motor_cmd;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/low_level/b1_low_sdk_example.cpp:141:    for (int j = 0; j < init_pos.size(); ++j) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/low_level/b1_low_sdk_example.cpp:148:    for (int j = 0; j < init_pos.size(); ++j) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/low_level/b1_low_sdk_example.cpp:166:  //   for (int j = 0; j < init_pos.size(); ++j) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/low_level/b1_low_sdk_example.cpp:168:  //         std::clamp(init_pos.at(j) - current_jpos_des.at(j), -max_joint_delta,
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/low_level/b1_low_sdk_example.cpp:173:  //   for (int j = 0; j < init_pos.size(); ++j) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/low_level/low_level_publisher.cpp:14:using namespace booster_interface::msg;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/low_level/low_level_publisher.cpp:17:    ChannelFactory::Instance()->Init(0);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/low_level/low_level_publisher.cpp:19:    channel_publisher.InitChannel();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/high_level/b1_7dof_arm_sdk_example.cpp:14:int main(int argc, char const *argv[]) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/high_level/b1_7dof_arm_sdk_example.cpp:15:  if (argc < 2) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/high_level/b1_7dof_arm_sdk_example.cpp:16:    std::cout << "Usage: " << argv[0] << " networkInterface" << std::endl;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/high_level/b1_7dof_arm_sdk_example.cpp:20:  booster::robot::ChannelFactory::Instance()->Init(0, argv[1]);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/high_level/b1_7dof_arm_sdk_example.cpp:22:  booster::robot::ChannelPublisherPtr< booster_interface::msg::LowCmd>
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/high_level/b1_7dof_arm_sdk_example.cpp:24:  booster_interface::msg::LowCmd msg;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/high_level/b1_7dof_arm_sdk_example.cpp:27:      new booster::robot::ChannelPublisher<booster_interface::msg::LowCmd>(
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/high_level/b1_7dof_arm_sdk_example.cpp:29:  arm_sdk_publisher->InitChannel();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/high_level/b1_7dof_arm_sdk_example.cpp:42:  // init control params
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/high_level/b1_7dof_arm_sdk_example.cpp:59:  std::array<float, 14> init_pos{};
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/high_level/b1_7dof_arm_sdk_example.cpp:64:  // wait for init
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/high_level/b1_7dof_arm_sdk_example.cpp:65:  std::cout << "Press ENTER to init arms ...";
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/high_level/b1_7dof_arm_sdk_example.cpp:68:  // set init pos
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/high_level/b1_7dof_arm_sdk_example.cpp:69:  std::cout << "Initailizing arms ...";
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/high_level/b1_7dof_arm_sdk_example.cpp:70:  float init_time = 5.0f;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/high_level/b1_7dof_arm_sdk_example.cpp:71:  int init_time_steps = static_cast<int>(init_time / control_dt);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/high_level/b1_7dof_arm_sdk_example.cpp:74:      booster_interface::msg::MotorCmd motor_cmd;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/high_level/b1_7dof_arm_sdk_example.cpp:78:  // init joints
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/high_level/b1_7dof_arm_sdk_example.cpp:79:  for (int i = 0; i < init_time_steps; ++i) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/high_level/b1_7dof_arm_sdk_example.cpp:86:    for (int j = 0; j < init_pos.size(); ++j) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/high_level/b1_7dof_arm_sdk_example.cpp:87:      msg.motor_cmd().at(int(arm_joints.at(j))).q(init_pos.at(j));
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/high_level/b1_7dof_arm_sdk_example.cpp:118:    for (int j = 0; j < init_pos.size(); ++j) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/high_level/b1_7dof_arm_sdk_example.cpp:125:    for (int j = 0; j < init_pos.size(); ++j) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/high_level/b1_arm_sdk_example.cpp:14:int main(int argc, char const *argv[]) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/high_level/b1_arm_sdk_example.cpp:15:  if (argc < 2) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/high_level/b1_arm_sdk_example.cpp:16:    std::cout << "Usage: " << argv[0] << " networkInterface" << std::endl;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/high_level/b1_arm_sdk_example.cpp:20:  booster::robot::ChannelFactory::Instance()->Init(0, argv[1]);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/high_level/b1_arm_sdk_example.cpp:22:  booster::robot::ChannelPublisherPtr< booster_interface::msg::LowCmd>
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/high_level/b1_arm_sdk_example.cpp:24:  booster_interface::msg::LowCmd msg;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/high_level/b1_arm_sdk_example.cpp:27:      new booster::robot::ChannelPublisher<booster_interface::msg::LowCmd>(
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/high_level/b1_arm_sdk_example.cpp:29:  arm_sdk_publisher->InitChannel();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/high_level/b1_arm_sdk_example.cpp:37:  // init control params
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/high_level/b1_arm_sdk_example.cpp:54:  // init pos
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/high_level/b1_arm_sdk_example.cpp:55:  std::array<float, 8> init_pos{};
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/high_level/b1_arm_sdk_example.cpp:61:  // wait for init
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/high_level/b1_arm_sdk_example.cpp:62:  std::cout << "Press ENTER to init arms ...";
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/high_level/b1_arm_sdk_example.cpp:65:  // set init pos
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/high_level/b1_arm_sdk_example.cpp:66:  std::cout << "Initailizing arms ...";
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/high_level/b1_arm_sdk_example.cpp:67:  float init_time = 5.0f;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/high_level/b1_arm_sdk_example.cpp:68:  int init_time_steps = static_cast<int>(init_time / control_dt);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/high_level/b1_arm_sdk_example.cpp:71:      booster_interface::msg::MotorCmd motor_cmd;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/high_level/b1_arm_sdk_example.cpp:75:  for (int i = 0; i < init_time_steps; ++i) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/high_level/b1_arm_sdk_example.cpp:82:    for (int j = 0; j < init_pos.size(); ++j) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/high_level/b1_arm_sdk_example.cpp:83:      msg.motor_cmd().at(int(arm_joints.at(j))).q(init_pos.at(j));
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/high_level/b1_arm_sdk_example.cpp:114:    for (int j = 0; j < init_pos.size(); ++j) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/high_level/b1_arm_sdk_example.cpp:121:    for (int j = 0; j < init_pos.size(); ++j) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/high_level/b1_loco_example_client.cpp:264:int main(int argc, char const *argv[]) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/high_level/b1_loco_example_client.cpp:265:    if (argc < 2) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/high_level/b1_loco_example_client.cpp:266:        std::cout << "Usage: " << argv[0] << " networkInterface" << std::endl;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/high_level/b1_loco_example_client.cpp:269:    booster::robot::ChannelFactory::Instance()->Init(0, argv[1]);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/example/high_level/b1_loco_example_client.cpp:272:    client.Init();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/common/device_info_parser.hpp:22:void ImuInfoListFromDeviceInfo(booster_interface::msg::ImuInfoList &imu_list,
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/common/device_info_parser.hpp:30:void HandListFromDeviceInfo(booster_interface::msg::HandList &hand_list,
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/common/device_info_parser.hpp:38:void RobotModelFromDeviceInfo(booster_interface::msg::RobotModel &robot_model,
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/common/device_info_parser.hpp:46:void CameraListFromDeviceInfo(booster_interface::msg::CameraList &camera_list,
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/common/camera_info_parser.hpp:4: * Parse Camera RPC JSON bodies into booster_interface::msg::Camera / CameraList.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/common/camera_info_parser.hpp:18:void CameraFromRpcJson(booster_interface::msg::Camera &camera,
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/common/camera_info_parser.hpp:22:void CameraListFromRpcJson(booster_interface::msg::CameraList &list,
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/rpc/rpc_server.hpp:26:    void Init(const std::string &channel_name);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/rpc/rpc_server.hpp:28:    void Init(const std::string &channel_name, bool /*reliable*/) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/rpc/rpc_server.hpp:29:        Init(channel_name);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/rpc/rpc_client.hpp:36:    void Init(const std::string &channel_name);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/rpc/rpc_client.hpp:38:    void Init(const std::string &channel_name, bool /*reliable*/) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/rpc/rpc_client.hpp:39:        Init(channel_name);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/camera/camera_client.hpp:17: * @brief Client interface for querying the robot camera catalog.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/camera/camera_client.hpp:20: * Init() before sending a request. GetCameras() returns the service JSON in a
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/camera/camera_client.hpp:22: * strongly typed booster_interface::msg::CameraList representation.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/camera/camera_client.hpp:42: * A client instance must be initialized for either the default robot or a
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/camera/camera_client.hpp:56:     * @brief Constructs an uninitialized camera client.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/camera/camera_client.hpp:58:     * Call Init() or Init(const std::string &) before sending requests.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/camera/camera_client.hpp:66:     * @brief Initializes communication with the default robot.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/camera/camera_client.hpp:69:     * Calling this function again replaces the previously initialized RPC
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/camera/camera_client.hpp:74:    void Init();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/camera/camera_client.hpp:77:     * @brief Initializes communication with a named robot.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/camera/camera_client.hpp:81:     * when multiple robots share the same DDS domain and the service topics are
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/camera/camera_client.hpp:88:    void Init(const std::string &robot_name);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/camera/camera_client.hpp:105:     * @pre Init() or Init(const std::string &) has been called successfully.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/camera/camera_client.hpp:126:     * @pre Init() or Init(const std::string &) has been called successfully.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/camera/camera_client.hpp:147:     * encodings. Convert the result to booster_interface::msg::CameraList with
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/camera/camera_client.hpp:157:     * @pre Init() or Init(const std::string &) has been called successfully.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/camera/camera_client.hpp:166:    /** @brief Underlying synchronous DDS RPC transport, created by Init(). */
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:21: * Call Init() before any request method. Most operations wait for a service
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:31: * @note This class does not initialize ChannelFactory. Applications must
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:32: * initialize the channel transport before calling Init().
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:38:    /** @brief Constructs an uninitialized locomotion client. */
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:45:     * @brief Initializes the client for the default robot.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:49:    void Init();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:52:     * @brief Initializes the client for a named robot.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:57:    void Init(const std::string &robot_name);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:66:     * timeout; otherwise `false`. Also returns `false` before Init().
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:79:     * @pre Init() has been called.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:90:     * @pre Init() has been called.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:101:     * @pre Init() has been called.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:113:     * @pre Init() has been called.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:122:     * @param mode robot mode, see RobotMode enum for available mode definitions
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:141:     * @see RobotMode enum for available mode definitions
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:48:     * @brief Initializes transport, odometry tracking, and the locomotion client.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:54:     * @param ip Network interface name or address accepted by ChannelFactory;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:55:     * an empty string selects the default interface.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:58:     * @note Other exceptions raised by channel initialization are propagated.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:62:            ChannelFactory::Instance()->Init(0, ip);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:63:            client_.Init();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:65:            tracker_.InitChannel();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:220:     * @warning A zero velocity with a non-zero angle can block indefinitely.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:291:        void InitChannel() {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:292:            channel_subscriber_.InitChannel();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:312:                static_cast<const booster_interface::msg::Odometer *>(msg);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:326:        ChannelSubscriber<booster_interface::msg::Odometer> channel_subscriber_;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:158:    /** @brief Constructs an empty payload; members are not initialized. */
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:200:    /** @brief Constructs an empty payload; members are not initialized. */
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:252:    /** @brief Constructs an empty payload; mode_ is not initialized. */
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:312:    /** @brief Constructs an empty response; mode_ is not initialized. */
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:340:    /** @brief Constructs an empty response; scalar members are not initialized. */
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:427:    /** @brief Constructs an empty payload; velocity members are not initialized. */
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:477:    /** @brief Constructs an empty payload; members are not initialized. */
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:516:    kV1 = 0, ///< Initial/base get-up behavior; supported model: K1 | T1 | T2.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:619:    /** @brief Constructs an empty payload; members are not initialized. */
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:661:    /** @brief Constructs an empty payload; hand_action_ is not initialized. */
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:900:    /** @brief Constructs an empty payload; enum members are not initialized. */
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:986:    /** @brief Constructs an empty payload; frame members are not initialized. */
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:1023:    /** @brief Constructs an empty payload; switch_on_ is not initialized. */
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:1120:    /** @brief Constructs an empty payload; enum members are not initialized. */
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:1191:    /** @brief Constructs an empty payload; dance_id_ is not initialized. */
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:1360:    /** @brief Constructs an empty payload; dance_id_ is not initialized. */
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:1388:    /** @brief Constructs an empty payload; start_ is not initialized. */
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:1678:    /** @brief Constructs an empty payload; members are not initialized. */
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:1720:    /** @brief Constructs an empty payload; start_ is not initialized. */
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:1753:    /** @brief Constructs an empty payload; start_ is not initialized. */
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:1785:    /** @brief Constructs an empty payload; dance_idx_ is not initialized. */
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/arm_controller.hpp:73:     * @brief Initializes transport, low-state tracking, and custom upper-body control.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/arm_controller.hpp:80:     * @param ip Network interface name or address accepted by ChannelFactory;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/arm_controller.hpp:81:     * an empty string selects the default interface.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/arm_controller.hpp:82:     * @note Exceptions raised by channel initialization are propagated after
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/arm_controller.hpp:88:            ChannelFactory::Instance()->Init(0, ip);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/arm_controller.hpp:89:            client_.Init();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/arm_controller.hpp:91:            low_cmd_publisher_.InitChannel();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/arm_controller.hpp:92:            tracker_.InitChannel();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/arm_controller.hpp:209:            booster_interface::msg::LowCmd cmd_msg;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/arm_controller.hpp:210:            std::vector<booster_interface::msg::MotorCmd> cmd_list(
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/arm_controller.hpp:215:                booster_interface::msg::MotorCmd motor;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/arm_controller.hpp:286:        void InitChannel() {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/arm_controller.hpp:287:            channel_subscriber_.InitChannel();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/arm_controller.hpp:315:                static_cast<const booster_interface::msg::LowState *>(msg);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/arm_controller.hpp:329:        ChannelSubscriber<booster_interface::msg::LowState> channel_subscriber_;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/arm_controller.hpp:386:    ChannelPublisher<booster_interface::msg::LowCmd> low_cmd_publisher_;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_subscriber.hpp:66:    /** @brief Sets the callback and initializes the reader. */
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_subscriber.hpp:67:    void InitChannel(const std::function<void(const void *)> &handler) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_subscriber.hpp:69:        InitChannel();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_subscriber.hpp:72:    /** @brief Initializes the reader using the configured callback. */
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_subscriber.hpp:73:    void InitChannel() {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_subscriber.hpp:75:            std::cout << "ChannelSubscriber::InitChannel: setting reliability: "
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_subscriber.hpp:78:            channel_ptr_ = ChannelFactory::Instance()->CreateRecvChannel<MSG>(
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_subscriber.hpp:84:            std::cerr << "ChannelSubscriber::InitChannel: handler is not set" << std::endl;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_subscriber.hpp:91:            ChannelFactory::Instance()->CloseReader(channel_name_);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_subscriber.hpp:101:    /** @brief Returns callback queue metrics, or zero metrics when uninitialized. */
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_factory.hpp:26: * @note Endpoint availability depends on the deployed DDS services and network
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_factory.hpp:29:class ChannelFactory {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_factory.hpp:32:    static ChannelFactory *Instance() {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_factory.hpp:33:        static ChannelFactory instance;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_factory.hpp:37:    /** @brief Initializes DDS with a domain and optional network interface. */
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_factory.hpp:38:    void Init(int32_t domain_id, const std::string &network_interface = "");
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_factory.hpp:39:    /** @brief Initializes DDS from a JSON configuration object. */
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_factory.hpp:40:    void Init(const nlohmann::json &config);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_factory.hpp:41:    /** @brief Initializes DDS with SDK default settings. */
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_factory.hpp:42:    void InitDefault(int32_t domain_id);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_factory.hpp:44:    void InitWithConfigPath(int32_t domain_id, const std::string &config_file_path);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_factory.hpp:54:    /** @brief Creates a DDS writer channel. Returns null if the factory is uninitialized. */
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_factory.hpp:57:            std::cerr << "ChannelFactory is not initialized before creating writer for " << name << std::endl;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_factory.hpp:73:            std::cerr << "ChannelFactory is not initialized before creating reader for " << name << std::endl;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_factory.hpp:82:    bool initialized_ = false;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_publisher.hpp:23:    /** @brief Creates the underlying writer; ChannelFactory must be initialized first. */
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_publisher.hpp:24:    void InitChannel() {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_publisher.hpp:25:        channel_ptr_ = ChannelFactory::Instance()->CreateSendChannel<MSG>(channel_name_, reliable_);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_publisher.hpp:28:    /** @brief Publishes @p msg. @return false when no writer is initialized or write fails. */
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_publisher.hpp:39:            ChannelFactory::Instance()->CloseWriter(channel_name_);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/device/light/light_control_client.hpp:21:    /** @brief Constructs an uninitialized client. */
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/device/light/light_control_client.hpp:26:    void Init();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/device/light/light_control_client.hpp:29:    void Init(const std::string &robot_name);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/const.hpp:24: * Messages use booster_interface::msg::Subtitle and include recognized human
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/const.hpp:35: * Messages use booster_interface::msg::AsrChunk and contain recognized text in
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/const.hpp:45: * A booster_interface::msg::Subtitle whose `user_id` equals this value was
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/api.hpp:26: * deployed AI/LUI, audio, and network services.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/api.hpp:190:     * @warning interrupt_speech_duration_ is not initialized. Assign it before
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/api.hpp:250:     * enable_face_tracking_ are not initialized. Assign all request fields
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/client.hpp:17: * controls standalone ASR and TTS through `rt/LuiApiTopic`. Initialize a client
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/client.hpp:35: * network access to the configured cloud service. LUI ASR/TTS requires the LUI
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/client.hpp:36: * and audio services plus network access and valid service credentials.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/client.hpp:52:    /** @brief Constructs an uninitialized AI client. */
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/client.hpp:59:     * @brief Initializes communication with the default robot.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/client.hpp:61:     * Requests are sent on `rt/AiApiTopic`. Calling Init() again replaces the
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/client.hpp:66:    void Init();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/client.hpp:69:     * @brief Initializes communication with a named robot.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/client.hpp:75:    void Init(const std::string &robot_name);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/client.hpp:90:     * @pre Init() or Init(const std::string &) has been called.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/client.hpp:107:     * @pre Init() or Init(const std::string &) has been called.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/client.hpp:129:     * @pre The client is initialized and every uninitialized scalar in `param`
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/client.hpp:202:    /** @brief Underlying synchronous DDS RPC transport, created by Init(). */
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/client.hpp:207: * @brief Synchronous client for standalone local-user-interface ASR and TTS.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/client.hpp:214: * @note Requires deployed LUI and audio services plus valid network
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/client.hpp:219:    /** @brief Constructs an uninitialized LUI client. */
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/client.hpp:226:     * @brief Initializes communication with the default robot.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/client.hpp:228:     * Requests are sent on `rt/LuiApiTopic`. Calling Init() again replaces the
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/client.hpp:233:    void Init();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/client.hpp:236:     * @brief Initializes communication with a named robot.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/client.hpp:242:    void Init(const std::string &robot_name);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/client.hpp:258:     * @pre Init() or Init(const std::string &) has been called.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/client.hpp:276:     * @pre Init() or Init(const std::string &) has been called.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/client.hpp:284:     * @note Requires a working microphone, audio service, network connection,
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/client.hpp:288:     * service and publishes recognized text as booster_interface::msg::AsrChunk
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/client.hpp:312:     * @note Requires a working speaker, audio service, network connection, and
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/client.hpp:315:     * The service initializes cloud synthesis and robot audio playback for the
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/client.hpp:358:    /** @brief Underlying synchronous DDS RPC transport, created by Init(). */
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/vision/handeye_calib_client.hpp:25:    void Init();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/vision/handeye_calib_client.hpp:27:    void Init(const std::string &robot_name);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/vision/vision_client.hpp:26:    void Init();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/vision/vision_client.hpp:28:    void Init(const std::string &robot_name);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/x5_camera/x5_camera_client.hpp:26:    void Init();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_capture_stream.h:32:    int32_t Init(const AudioCaptureStreamOptions &options);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:48:    /** @brief Constructs an uninitialized manager. */
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:54:    int32_t Init();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:58:    /** @brief Returns whether Init() completed successfully. */
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:59:    bool IsInitialized() const;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:115:        kInitPlayer,
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:124:        kInitRecorder,
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:135:        kInitCaptureStream,
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:185:    bool initialized_{false};
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_recorder.h:28:    /** @brief Initializes output path and PCM format. */
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_recorder.h:29:    int32_t Init(const RecorderInitOptions &options);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_types.h:30:    kIdle = 0,      ///< The player has not been initialized.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_types.h:31:    kReady = 1,     ///< The player is initialized and ready to start.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_types.h:48:    kIdle = 0,      ///< The recorder has not been initialized.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_types.h:49:    kReady = 1,     ///< The recorder is initialized and ready to start.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_types.h:58:    kIdle = 0,      ///< The capture stream has not been initialized.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_types.h:59:    kReady = 1,     ///< The capture stream is initialized and ready to start.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_types.h:88:enum class AudioDeviceBackendAffinity : int32_t {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_types.h:101:/** @brief Parameters used to initialize an AudioPlayer. */
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_types.h:102:struct PlayerInitOptions {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_types.h:111:/** @brief Parameters used to initialize an AudioRecorder. */
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_types.h:112:struct RecorderInitOptions {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_types.h:173:    AudioDeviceBackendAffinity backend_affinity{AudioDeviceBackendAffinity::PULSE};
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_player.h:29:    /** @brief Initializes the source and format. */
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_player.h:30:    int32_t Init(const PlayerInitOptions &options);

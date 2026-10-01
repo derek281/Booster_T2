@@ -1,0 +1,466 @@
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/common/entities.hpp:20:    void FromJson(nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/common/entities.hpp:49:    void FromJson(nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/common/entities.hpp:77:    void FromJson(nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/common/entities.hpp:101:    void FromJson(nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/common/entities.hpp:132:    void FromJson(nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/common/robot_shared.hpp:7:enum class RobotMode {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/common/robot_shared.hpp:17:enum class BodyControl {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/common/robot_shared.hpp:36:enum class Action {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/common/robot_shared.hpp:56:enum class Frame {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/common/robot_shared.hpp:67:enum class ProneBodyControlPosture {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/common/robot_shared.hpp:77:enum class RobocupBehaviorStatus {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/common/robot_shared.hpp:84:enum class TrainedTrajStatus {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/common/device_info.hpp:21:enum class DeviceInfoKind {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/common/device_info.hpp:36:    void FromJson(nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/common/device_info_parser.hpp:22:void ImuInfoListFromDeviceInfo(booster_interface::msg::ImuInfoList &imu_list,
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/common/device_info_parser.hpp:30:void HandListFromDeviceInfo(booster_interface::msg::HandList &hand_list,
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/common/device_info_parser.hpp:38:void RobotModelFromDeviceInfo(booster_interface::msg::RobotModel &robot_model,
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/common/device_info_parser.hpp:46:void CameraListFromDeviceInfo(booster_interface::msg::CameraList &camera_list,
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/common/camera_info_parser.hpp:18:void CameraFromRpcJson(booster_interface::msg::Camera &camera,
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/common/camera_info_parser.hpp:22:void CameraListFromRpcJson(booster_interface::msg::CameraList &list,
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/rpc/request_header.hpp:14:    RequestHeader() = default;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/rpc/request_header.hpp:16:    RequestHeader(int64_t api_id) :
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/rpc/request_header.hpp:17:        api_id_(api_id) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/rpc/request_header.hpp:21:    void SetApiId(int64_t api_id) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/rpc/request_header.hpp:26:    int64_t GetApiId() const {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/rpc/request_header.hpp:31:    void SetExpectResponse(bool expect_response) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/rpc/request_header.hpp:36:    bool GetExpectResponse() const {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/rpc/request_header.hpp:42:    void FromJson(nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/rpc/request.hpp:13:    Request() = default;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/rpc/request.hpp:15:    Request(
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/rpc/request.hpp:23:    void SetHeader(const RequestHeader &header) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/rpc/request.hpp:28:    RequestHeader GetHeader() const {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/rpc/request.hpp:33:    void SetBody(const std::string &body) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/rpc/request.hpp:38:    std::string GetBody() const {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/rpc/rpc_server.hpp:26:    void Init(const std::string &channel_name);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/rpc/rpc_server.hpp:28:    void Init(const std::string &channel_name, bool /*reliable*/) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/rpc/rpc_server.hpp:32:    void Stop();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/rpc/rpc_server.hpp:39:    void DdsReqMsgHandler(const void *msg);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/rpc/rpc_server.hpp:40:    int32_t SendResponse(const std::string &uuid, const Response &resp);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/rpc/response.hpp:14:    Response() = default;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/rpc/response.hpp:16:    Response(
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/rpc/response.hpp:29:    void SetHeader(const ResponseHeader &header) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/rpc/response.hpp:39:    void SetBody(const std::string &body) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/rpc/response.hpp:44:    std::string GetBody() const {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/rpc/rpc_client.hpp:36:    void Init(const std::string &channel_name);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/rpc/rpc_client.hpp:38:    void Init(const std::string &channel_name, bool /*reliable*/) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/rpc/rpc_client.hpp:42:    bool WaitForService(
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/rpc/rpc_client.hpp:46:    Response SendApiRequest(const Request &req, int64_t timeout_ms = 1000);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/rpc/rpc_client.hpp:48:    int32_t SendApiRequestFireAndForget(
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/rpc/rpc_client.hpp:53:    void Stop();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/rpc/rpc_client.hpp:56:    std::string GenUuid();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/rpc/rpc_client.hpp:60:    bool WaitForEndpoints(bool require_response_path, int64_t timeout_ms) const;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/rpc/rpc_client.hpp:61:    bool PublishRequest(const Request &req, const std::string &uuid, bool expect_response);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/rpc/rpc_client.hpp:62:    void DdsSubMsgHandler(const void *msg);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/rpc/response_header.hpp:14:    ResponseHeader() = default;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/rpc/response_header.hpp:16:    ResponseHeader(int64_t status) :
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/rpc/response_header.hpp:21:    void SetStatus(int64_t status) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/rpc/response_header.hpp:26:    int64_t GetStatus() const {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/rpc/response_header.hpp:32:    void FromJson(nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/camera/camera_client.hpp:74:    void Init();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/camera/camera_client.hpp:88:    void Init(const std::string &robot_name);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/camera/camera_client.hpp:108:    int32_t SendApiRequest(CameraApiId api_id, const std::string &param);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/camera/camera_client.hpp:130:    int32_t SendApiRequestWithResponse(CameraApiId api_id, const std::string &param,
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/camera/camera_client.hpp:163:    int32_t GetCameras(b1::DeviceInfo &info);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/camera/camera_api.hpp:38:enum class CameraApiId : int64_t {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:49:    void Init();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:57:    void Init(const std::string &robot_name);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:68:    bool WaitForService(
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:81:    int32_t SendApiRequest(LocoApiId api_id, const std::string &param);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:92:    int32_t SendApiRequest(LocoApiId api_id, const std::string &param, int64_t timeout_ms);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:103:    int32_t SendApiRequestFireAndForget(LocoApiId api_id, const std::string &param);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:115:    int32_t SendApiRequestWithResponse(LocoApiId api_id, const std::string &param, Response &resp);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:127:    int32_t ChangeMode(RobotMode mode) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:129:        std::string param = change_mode.ToJson().dump();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:143:    int32_t GetMode(GetModeResponse &get_mode_response) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:146:        int32_t ret = SendApiRequestWithResponse(LocoApiId::kGetMode,
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:166:    int32_t GetStatus(GetStatusResponse &get_status_response) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:169:        int32_t ret = SendApiRequestWithResponse(LocoApiId::kGetStatus,
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:193:    int32_t GetRobotInfo(GetRobotInfoResponse &get_robot_info_response) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:196:        int32_t ret = SendApiRequestWithResponse(LocoApiId::kGetRobotInfo,
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:212:    int32_t GetSensors(DeviceInfo &info) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:233:    int32_t GetHands(DeviceInfo &info) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:255:    int32_t GetRobotModel(DeviceInfo &info) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:280:    int32_t Move(float vx, float vy, float vyaw) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:282:        std::string param = move.ToJson().dump();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:297:    int32_t MoveCommand(float vx, float vy, float vyaw) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:299:        std::string param = move.ToJson().dump();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:311:    int32_t RotateHead(float pitch, float yaw) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:313:        std::string param = head_ctrl.ToJson().dump();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:326:    int32_t RotateHeadWithTime(float pitch, float yaw, int time_millis) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:328:        std::string param = head_ctrl.ToJson().dump();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:345:    int32_t WaveHand(HandAction action) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:347:        std::string param = wave_hand.ToJson().dump();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:362:    int32_t RotateHeadWithDirection(int pitch_direction, int yaw_direction) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:364:        std::string param = head_ctrl.ToJson().dump();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:382:    int32_t LieDown() {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:397:    int32_t GetUp(GetUpVersion version = GetUpVersion::kV1) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:399:        std::string json = param.ToJson().dump();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:417:    int32_t GetUpWithMode(booster::robot::RobotMode mode, GetUpVersion version = GetUpVersion::kV1) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:419:        std::string json = param.ToJson().dump();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:432:    int32_t Shoot() {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:452:    int32_t MoveHandEndEffectorWithAux(const Posture &target_posture, const Posture &aux_posture, int time_millis, HandIndex hand_index) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:454:        std::string param = move_hand.ToJson().dump();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:478:    int32_t MoveHandEndEffector(const Posture &target_posture, int time_millis, HandIndex hand_index) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:480:        std::string param = move_hand.ToJson().dump();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:499:    int32_t MoveHandEndEffectorV2(const Posture &target_posture, int time_millis, HandIndex hand_index) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:501:        std::string param = move_hand.ToJson().dump();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:521:    int32_t MoveDualHandEndEffector(
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:529:        std::string param = move_dual_hand.ToJson().dump();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:542:    int32_t StopHandEndEffector() {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:558:    int32_t ControlGripper(const GripperMotionParameter &motion_param, GripperControlMode mode, HandIndex hand_index) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:560:        std::string param = control_gripper.ToJson().dump();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:573:    int32_t GetFrameTransform(Frame src, Frame dst, Transform &transform) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:575:        std::string param = frame_transform.ToJson().dump();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:577:        int32_t ret = SendApiRequestWithResponse(LocoApiId::kGetFrameTransform, param, resp);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:597:    int32_t SwitchHandEndEffectorControlMode(bool switch_on) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:599:        std::string param = switch_param.ToJson().dump();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:615:    int32_t Handshake(HandAction action) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:617:        std::string param = handshake.ToJson().dump();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:632:    int32_t HandOnChestGreeting(bool up) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:634:        std::string param = greeting_param.ToJson().dump();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:650:    int32_t ControlDexterousHand(const std::vector<DexterousFingerParameter> &finger_params, HandIndex hand_index, BoosterHandType hand_type = BoosterHandType::kInspireHand) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:652:        std::string param = control_dexterous_hand.ToJson().dump();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:668:    int32_t Dance(DanceId dance_id) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:670:        std::string param = dance.ToJson().dump();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:683:    int32_t PlaySound(const std::string &sound_file_path) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:685:        std::string param = play_sound.ToJson().dump();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:694:    int32_t StopSound() {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:710:    int32_t ZeroTorqueDrag(bool active) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:712:        std::string param = zero_torque_drag.ToJson().dump();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:728:    int32_t RecordTrajectory(bool active) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:730:        std::string param = record_trajectory.ToJson().dump();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:746:    int32_t ReplayTrajectory(std::string path) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:748:        std::string param = replay_trajectory.ToJson().dump();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:763:    int32_t WholeBodyDance(WholeBodyDanceId dance_id) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:765:        std::string param = dance_param.ToJson().dump();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:780:    int32_t UpperBodyCustomControl(bool start) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:782:        std::string param = upper_body_param.ToJson().dump();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:790:    int32_t ResetOdometry() {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:806:    int32_t LoadCustomTrainedTraj(const CustomTrainedTraj &traj, std::string &tid) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:807:        std::string param = traj.ToJson().dump();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:809:        int32_t ret = SendApiRequestWithResponse(LocoApiId::kLoadCustomTrainedTraj, param, resp);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:831:    int32_t ActivateCustomTrainedTraj(const std::string &tid) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:833:        std::string param = param_obj.ToJson().dump();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:846:    int32_t UnloadCustomTrainedTraj(const std::string &tid) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:848:        std::string param = param_obj.ToJson().dump();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:862:    int32_t GetTrainedTrajStatus(GetTrainedTrajStatusResponse &response) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:865:        int32_t ret = SendApiRequestWithResponse(LocoApiId::kGetTrainedTrajStatus,
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:871:        response.FromJson(body_json);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:884:    int32_t EnterWBCGait() {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:897:    int32_t ExitWBCGait() {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:915:    int32_t VisualKick(bool start, VisualKickVersion version = VisualKickVersion::kV1) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:917:        std::string param = parameter.ToJson().dump();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:941:    int32_t LionDancePrepare(bool start) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:943:        std::string json = param.ToJson().dump();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:968:    int32_t LionDanceStart(int dance_id) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:970:        std::string json = param.ToJson().dump();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:991:    int32_t LionDanceMove(bool start) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:993:        std::string json = param.ToJson().dump();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:1012:    int32_t SwitchGait(GaitType gait_type) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:1014:        std::string json = param.ToJson().dump();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:67:            std::this_thread::sleep_for(std::chrono::seconds(2));
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:72:                              std::chrono::seconds(1))) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:76:            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:117:    bool MoveToTarget(float x, float y, float vel) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:139:                std::this_thread::sleep_for(std::chrono::milliseconds(20));
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:178:                    std::clamp(NormalizeAngle(hold_theta - cur_theta), -0.5f, 0.5f);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:181:                std::this_thread::sleep_for(std::chrono::milliseconds(20));
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:200:    bool MoveToRelative(float dx, float dy, float vel) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:222:    bool TurnAround(float angle, float vel) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:227:        float last_theta = std::get<2>(tracker_.GetPose());
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:249:                std::this_thread::sleep_for(std::chrono::milliseconds(20));
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:262:    void Stop() {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:272:    void Close() {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:291:        void InitChannel() {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:295:        void CloseChannel() {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:299:        bool Ready() const {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:300:            std::lock_guard<std::mutex> lock(mutex_);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:304:        std::tuple<float, float, float> GetPose() const {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:305:            std::lock_guard<std::mutex> lock(mutex_);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:310:        void HandleMessage(const void *msg) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:313:            std::lock_guard<std::mutex> lock(mutex_);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:331:    bool RetryApiCall(Func &&func,
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:345:                std::this_thread::sleep_for(delay);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:355:    void SafeMove(float vx, float vy, float vyaw) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:359:                std::cerr << "[WARN] Move command send timeout (code 100). Packet dropped, continuing..."
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:367:    void WaitForTrackerReady(std::chrono::milliseconds timeout) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:373:            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_api_const.hpp:120:enum class JointIndex {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_api_const.hpp:151:enum class JointIndexK1 {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_api_const.hpp:180:enum class JointIndexWith7DofArm {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_api_const.hpp:227:enum class BoosterHandType {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:86:enum class LocoApiId {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:143:enum class GaitType {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:176:    void FromJson(nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:220:    void FromJson(nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:262:    void FromJson(nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:294:    void FromJson(nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:317:    void FromJson(nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:348:    void FromJson(nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:391:    void FromJson(nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:447:    void FromJson(nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:492:    void FromJson(nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:515:enum class GetUpVersion {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:540:    void FromJson(nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:589:    void FromJson(nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:633:    void FromJson(nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:671:    void FromJson(nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:703:    void FromJson(nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:795:    void FromJson(nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:833:enum class GripperControlMode {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:870:    void FromJson(nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:915:    void FromJson(nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:962:    void FromJson(nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:996:    void FromJson(nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:1033:    void FromJson(nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:1083:    void FromJson(nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:1142:    void FromJson(nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:1173:enum class DanceId {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:1201:    void FromJson(nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:1228:    void FromJson(nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:1257:    void FromJson(nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:1287:    void FromJson(nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:1317:    void FromJson(nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:1339:enum class WholeBodyDanceId {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:1370:    void FromJson(nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:1397:    void FromJson(nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:1413:enum class JointOrder {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:1447:    void FromJson(nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:1498:    void FromJson(nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:1549:    void FromJson(nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:1577:    void FromJson(nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:1607:    void FromJson(nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:1637:    void FromJson(nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:1664:enum class VisualKickVersion {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:1692:    void FromJson(nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:1729:    void FromJson(nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:1761:    void FromJson(nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:1794:    void FromJson(nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/arm_controller.hpp:43:enum class ArmJoint {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/arm_controller.hpp:96:            std::this_thread::sleep_for(std::chrono::seconds(2));
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/arm_controller.hpp:101:                              std::chrono::seconds(1))) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/arm_controller.hpp:105:            std::this_thread::sleep_for(std::chrono::milliseconds(500));
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/arm_controller.hpp:181:    bool Finish() {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/arm_controller.hpp:203:                                      std::chrono::steady_clock::now() - start_time)
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/arm_controller.hpp:210:            std::vector<booster_interface::msg::MotorCmd> cmd_list(
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/arm_controller.hpp:244:            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/arm_controller.hpp:257:    void Close() {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/arm_controller.hpp:265:                          std::chrono::seconds(1))) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/arm_controller.hpp:286:        void InitChannel() {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/arm_controller.hpp:290:        void CloseChannel() {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/arm_controller.hpp:294:        bool Ready() const {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/arm_controller.hpp:295:            std::lock_guard<std::mutex> lock(mutex_);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/arm_controller.hpp:299:        float GetJointQ(int joint_idx) const {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/arm_controller.hpp:300:            std::lock_guard<std::mutex> lock(mutex_);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/arm_controller.hpp:307:        std::vector<float> GetAllQ() const {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/arm_controller.hpp:308:            std::lock_guard<std::mutex> lock(mutex_);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/arm_controller.hpp:313:        void HandleMessage(const void *msg) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/arm_controller.hpp:316:            std::lock_guard<std::mutex> lock(mutex_);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/arm_controller.hpp:345:    bool RetryApiCall(Func &&func,
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/arm_controller.hpp:359:                std::this_thread::sleep_for(delay);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/arm_controller.hpp:369:    bool WaitForTrackerReady(std::chrono::milliseconds timeout) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/arm_controller.hpp:375:            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_subscriber.hpp:67:    void InitChannel(const std::function<void(const void *)> &handler) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_subscriber.hpp:73:    void InitChannel() {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_subscriber.hpp:89:    void CloseChannel() {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_subscriber.hpp:125:    std::function<void(const void *)> handler_;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_factory.hpp:38:    void Init(int32_t domain_id, const std::string &network_interface = "");
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_factory.hpp:40:    void Init(const nlohmann::json &config);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_factory.hpp:42:    void InitDefault(int32_t domain_id);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_factory.hpp:44:    void InitWithConfigPath(int32_t domain_id, const std::string &config_file_path);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_factory.hpp:47:    void CloseWriter(const std::string &channel_name);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_factory.hpp:49:    void CloseReader(const std::string &channel_name);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_factory.hpp:51:    void CloseTopic(TopicPtr topic);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_factory.hpp:69:        std::function<void(const void *)> handler,
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_publisher.hpp:24:    void InitChannel() {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_publisher.hpp:29:    bool Write(MSG *msg) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_publisher.hpp:37:    void CloseChannel() {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/device/light/light_control_client.hpp:26:    void Init();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/device/light/light_control_client.hpp:29:    void Init(const std::string &robot_name);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/device/light/light_control_client.hpp:39:    int32_t SendApiRequest(LightApiId api_id, const std::string &param);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/device/light/light_control_client.hpp:52:    int32_t SendApiRequestWithResponse(LightApiId api_id, const std::string &param, Response &resp);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/device/light/light_control_client.hpp:60:    int32_t SetLEDLightColor(uint8_t r, uint8_t g, uint8_t b) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/device/light/light_control_client.hpp:62:        std::string param = set_color.ToJson().dump();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/device/light/light_control_client.hpp:67:    int32_t SetLEDLightColors(const std::vector<SetLEDLightColorParameter> &colors) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/device/light/light_control_client.hpp:69:        std::string param = set_colors.ToJson().dump();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/device/light/light_control_client.hpp:79:    int32_t StopLEDLightControl() {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/device/light/light_control_api.hpp:13:enum class LightApiId {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/device/light/light_control_api.hpp:34:                int r_val = std::stoi(color.substr(1, 2), nullptr, 16);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/device/light/light_control_api.hpp:35:                int g_val = std::stoi(color.substr(3, 2), nullptr, 16);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/device/light/light_control_api.hpp:36:                int b_val = std::stoi(color.substr(5, 2), nullptr, 16);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/device/light/light_control_api.hpp:49:    void FromJson(nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/device/light/light_control_api.hpp:78:    void FromJson(nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/api.hpp:46:enum class AiApiId {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/api.hpp:85:    void FromJson(nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/api.hpp:153:    void FromJson(nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/api.hpp:203:        interrupt_speech_duration_(interrupt_speech_duration), interrupt_keywords_(interrupt_keywords) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/api.hpp:213:    void FromJson(nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/api.hpp:264:    void FromJson(nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/api.hpp:314:    void FromJson(nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/api.hpp:335:enum class LuiApiId {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/api.hpp:366:    void FromJson(nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/api.hpp:408:    void FromJson(nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/client.hpp:66:    void Init();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/client.hpp:75:    void Init(const std::string &robot_name);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/client.hpp:92:    int32_t SendApiRequest(AiApiId api_id, const std::string &param);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/client.hpp:110:    int32_t SendApiRequestWithResponse(AiApiId api_id, const std::string &param, Response &resp);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/client.hpp:132:    int32_t StartAiChat(const StartAiChatParameter &param) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/client.hpp:133:        std::string body = param.ToJson().dump();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/client.hpp:147:    int32_t StopAiChat() {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/client.hpp:162:    int32_t Speak(const SpeakParameter &param) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/client.hpp:163:        std::string body = param.ToJson().dump();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/client.hpp:180:    int32_t StartFaceTracking() {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/client.hpp:197:    int32_t StopFaceTracking() {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/client.hpp:233:    void Init();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/client.hpp:242:    void Init(const std::string &robot_name);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/client.hpp:260:    int32_t SendApiRequest(LuiApiId api_id, const std::string &param);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/client.hpp:279:    int32_t SendApiRequestWithResponse(LuiApiId api_id, const std::string &param, Response &resp);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/client.hpp:294:    int32_t StartAsr() {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/client.hpp:305:    int32_t StopAsr() {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/client.hpp:322:    int32_t StartTts(const LuiTtsConfig &config) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/client.hpp:323:        std::string body = config.ToJson().dump();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/client.hpp:334:    int32_t StopTts() {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/client.hpp:352:    int32_t SendTtsText(const LuiTtsParameter &param) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/ai/client.hpp:353:        std::string body = param.ToJson().dump();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/vision/handeye_calib_client.hpp:25:    void Init();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/vision/handeye_calib_client.hpp:27:    void Init(const std::string &robot_name);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/vision/handeye_calib_client.hpp:30:    int32_t SendApiRequest(HandEyeCalibApiId api_id, const std::string &param);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/vision/handeye_calib_client.hpp:32:    int32_t SendApiRequestWithResponse(
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/vision/handeye_calib_client.hpp:38:    int32_t StartCalibration(const StartHandEyeCalibParameter &param);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/vision/handeye_calib_client.hpp:40:    int32_t StopCalibration();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/vision/handeye_calib_client.hpp:42:    int32_t GetStatus(HandEyeCalibStatus &status);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/vision/handeye_calib_client.hpp:44:    int32_t GetResult(HandEyeCalibResult &result);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/vision/handeye_calib_client.hpp:46:    int32_t ApplyResult(HandEyeCalibApplyResult &result);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/vision/vision_client.hpp:26:    void Init();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/vision/vision_client.hpp:28:    void Init(const std::string &robot_name);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/vision/vision_client.hpp:31:    int32_t SendApiRequest(VisionApiId api_id, const std::string &param);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/vision/vision_client.hpp:33:    int32_t SendApiRequestWithResponse(VisionApiId api_id, const std::string &param, Response &resp);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/vision/vision_client.hpp:38:    int32_t StartVisionService(bool enable_position, bool enable_color, bool enable_face_detection) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/vision/vision_client.hpp:40:        std::string param = param_obj.ToJson().dump();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/vision/vision_client.hpp:47:    int32_t StopVisionService() {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/vision/vision_client.hpp:57:    int32_t GetDetectionObject(std::vector<DetectResults> &objects, float ratio = 0.33f) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/vision/vision_client.hpp:59:        std::string param = detect_param.ToJson().dump();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/vision/vision_client.hpp:62:        int32_t ret = SendApiRequestWithResponse(VisionApiId::kGetDetectionObject, param, resp);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/vision/vision_api.hpp:12:enum class VisionApiId {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/vision/vision_api.hpp:34:    void FromJson(const nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/vision/vision_api.hpp:64:    void FromJson(const nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/vision/vision_api.hpp:85:    void FromJson(const nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/vision/handeye_calib_api.hpp:13:enum class HandEyeCalibApiId {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/vision/handeye_calib_api.hpp:31:    void FromJson(const nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/vision/handeye_calib_api.hpp:55:    void FromJson(const nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/vision/handeye_calib_api.hpp:106:    void FromJson(const nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/vision/handeye_calib_api.hpp:163:    void FromJson(const nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/x5_camera/x5_camera_api.hpp:13:enum class X5CameraApiId{
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/x5_camera/x5_camera_api.hpp:28:    void FromJson(nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/x5_camera/x5_camera_api.hpp:53:    void FromJson(nlohmann::json &json) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/x5_camera/x5_camera_client.hpp:26:    void Init();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/x5_camera/x5_camera_client.hpp:36:    int32_t SendApiRequest(X5CameraApiId api_id, const std::string &param);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/x5_camera/x5_camera_client.hpp:48:    int32_t SendApiRequestWithResponse(X5CameraApiId api_id, const std::string &param, Response &resp);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/x5_camera/x5_camera_client.hpp:61:    int32_t ChangeMode(CameraSetMode mode) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/x5_camera/x5_camera_client.hpp:63:        std::string param = change_mode.ToJson().dump();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/x5_camera/x5_camera_client.hpp:77:    int32_t GetStatus(GetStatusResponse &get_status_response) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/x5_camera/x5_camera_client.hpp:80:        int32_t ret = SendApiRequestWithResponse(X5CameraApiId::kGetStatus,
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/x5_camera/x5_camera_api_const.hpp:19:enum class CameraSetMode {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/x5_camera/x5_camera_api_const.hpp:27:enum class CameraControlStatus {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_capture_stream.h:32:    int32_t Init(const AudioCaptureStreamOptions &options);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_capture_stream.h:34:    int32_t Start();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_capture_stream.h:36:    int32_t Pause();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_capture_stream.h:38:    int32_t Stop();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_capture_stream.h:40:    int32_t Destroy();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_capture_stream.h:43:    int32_t GetInfo(AudioCaptureStreamInfo *out) const;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_capture_stream.h:45:    int32_t SetPreferredDevice(const std::string &device_id);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_capture_stream.h:48:    int64_t GetSessionId() const;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_capture_stream.h:53:    void SetFrameCallback(AudioCaptureFrameCallback callback);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_capture_stream.h:55:    void SetStateCallback(AudioCaptureStreamStateCallback callback);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_capture_stream.h:57:    void SetErrorCallback(AudioCaptureStreamErrorCallback callback);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_capture_stream.h:62:    void EnsureErrorListenerRegistered();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_localizer.h:23:    int32_t GetDoaAngle(int *angle_deg) const;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:46:        std::function<void(const booster_msgs::audio::BluetoothEventTopic &)>;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:54:    int32_t Init();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:56:    void Shutdown();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:59:    bool IsInitialized() const;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:61:    std::string GetClientId() const;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:63:    std::string GenerateRequestId();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:66:    std::shared_ptr<AudioPlayer> CreatePlayer();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:68:    std::shared_ptr<AudioRecorder> CreateRecorder();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:70:    std::shared_ptr<AudioLocalizer> CreateLocalizer();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:72:    std::shared_ptr<AudioCaptureStream> CreateCaptureStream();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:75:    int32_t SetSystemVolume(float volume);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:77:    int32_t GetSystemVolume(float *volume);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:79:    int32_t SetSystemMute(bool mute);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:81:    int32_t GetSystemMute(bool *mute);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:83:    int32_t GetDevices(AudioDeviceQueryType query_type, std::vector<AudioDeviceInfo> *devices);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:86:    int32_t StartBluetoothScan(const BluetoothScanOptions &options);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:88:    int32_t StopBluetoothScan();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:90:    int32_t GetBluetoothDevices(bool include_unpaired, std::vector<BluetoothDeviceInfo> *devices);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:92:    int32_t ConnectBluetoothDevice(
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:95:    int32_t DisconnectBluetoothDevice(const std::string &address);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:97:    int32_t ForgetBluetoothDevice(const std::string &address);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:99:    void SetProgressCallback(ProgressCallback callback);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:101:    void SetEventCallback(EventCallback callback);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:103:    void SetErrorCallback(ErrorCallback callback);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:105:    void SetBluetoothEventCallback(BluetoothEventCallback callback);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:113:    enum class ServiceMethod : int32_t {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:155:    int32_t CallService(ServiceMethod method, const Json &request, Json *response = nullptr,
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:158:    int64_t AddProgressListener(ProgressCallback callback);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:160:    void RemoveProgressListener(int64_t listener_id);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:161:    int64_t AddEventListener(EventCallback callback);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:162:    void RemoveEventListener(int64_t listener_id);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:163:    int64_t AddErrorListener(ErrorCallback callback);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:164:    void RemoveErrorListener(int64_t listener_id);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:165:    int64_t AddBluetoothEventListener(BluetoothEventCallback callback);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:166:    void RemoveBluetoothEventListener(int64_t listener_id);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:168:    int32_t RegisterClientLocked();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:169:    void PrewarmRpcClientsLocked();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:170:    int32_t SendRequestLocked(ServiceMethod method, Json request, Json *response, int64_t timeout_ms,
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:172:    std::shared_ptr<booster::robot::RpcClient> GetOrCreateRpcClientLocked(ServiceMethod method);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:173:    void EnsureTopicSubscribersLocked();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:177:    void HandleProgress(const void *msg);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:178:    void HandleEvent(const void *msg);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:179:    void HandleError(const void *msg);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:180:    void HandleBluetoothEvent(const void *msg);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_recorder.h:29:    int32_t Init(const RecorderInitOptions &options);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_recorder.h:31:    int32_t Start();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_recorder.h:33:    int32_t Pause();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_recorder.h:35:    int32_t Stop();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_recorder.h:37:    int32_t Destroy();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_recorder.h:39:    int32_t Release();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_recorder.h:41:    int32_t GetInfo(RecorderInfo *out) const;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_recorder.h:43:    int32_t SetPreferredDevice(const std::string &device_id);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_recorder.h:47:    int64_t GetSessionId() const;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_recorder.h:52:    void SetStateCallback(RecorderStateCallback callback);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_recorder.h:54:    void SetProgressCallback(RecorderProgressCallback callback);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_recorder.h:56:    void SetErrorCallback(RecorderErrorCallback callback);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_recorder.h:61:    void EnsureTopicListenersRegistered();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_recorder.h:62:    int32_t WaitForCachedState(
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_types.h:21:enum class AudioSourceType : int32_t {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_types.h:29:enum class PlayerState : int32_t {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_types.h:40:enum class PlayerPriority : int32_t {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_types.h:47:enum class RecorderState : int32_t {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_types.h:57:enum class AudioCaptureStreamState : int32_t {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_types.h:67:enum class AudioDeviceQueryType : int32_t {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_types.h:73:enum class AudioDeviceDirection : int32_t {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_types.h:79:enum class AudioDeviceTransport : int32_t {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_types.h:88:enum class AudioDeviceBackendAffinity : int32_t {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_types.h:192:enum class BluetoothScanState : int32_t {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_types.h:198:enum class BluetoothDeviceState : int32_t {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_types.h:208:enum class BluetoothMajorClass : int32_t {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_types.h:217:enum class BluetoothAudioProfile : int32_t {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_player.h:30:    int32_t Init(const PlayerInitOptions &options);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_player.h:32:    int32_t Start();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_player.h:34:    int32_t Pause();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_player.h:36:    int32_t Stop();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_player.h:38:    int32_t Reset();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_player.h:40:    int32_t Destroy();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_player.h:42:    int32_t Release();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_player.h:45:    int32_t SetVolume(float volume);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_player.h:47:    int32_t SetPreferredDevice(const std::string &device_id);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_player.h:49:    int32_t GetInfo(PlayerInfo *out) const;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_player.h:51:    int32_t PushPcmStream(const uint8_t *data, size_t size);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_player.h:54:    int64_t GetSessionId() const;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_player.h:59:    void SetStateCallback(PlayerStateCallback callback);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_player.h:61:    void SetProgressCallback(PlayerProgressCallback callback);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_player.h:63:    void SetCompletionCallback(PlayerCompletionCallback callback);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_player.h:65:    void SetErrorCallback(PlayerErrorCallback callback);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_player.h:70:    void EnsureTopicListenersRegistered();

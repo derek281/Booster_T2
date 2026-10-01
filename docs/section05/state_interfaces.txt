@@ -1,0 +1,657 @@
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/common/dds/dds_entity.hpp:29:#include <booster_fastdds/fastdds/dds/subscriber/Subscriber.hpp>
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/common/dds/dds_entity.hpp:30:#include <booster_fastdds/fastdds/dds/subscriber/DataReader.hpp>
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/common/dds/dds_entity.hpp:31:#include <booster_fastdds/fastdds/dds/subscriber/DataReaderListener.hpp>
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/common/dds/dds_entity.hpp:32:#include <booster_fastdds/fastdds/dds/subscriber/SampleInfo.hpp>
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/common/dds/dds_entity.hpp:33:#include <booster_fastdds/fastdds/dds/subscriber/qos/DataReaderQos.hpp>
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/common/dds/dds_entity.hpp:34:#include <booster_fastdds/fastdds/dds/subscriber/qos/SubscriberQos.hpp>
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/common/dds/dds_entity.hpp:65:using DdsSubscriber = booster_eprosima::fastdds::dds::Subscriber;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/common/dds/dds_entity.hpp:66:using DdsSubscriberPtr = std::shared_ptr<DdsSubscriber>;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/common/dds/dds_entity.hpp:78:using DdsSubscriberQos = booster_eprosima::fastdds::dds::SubscriberQos;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/common/dds/dds_entity.hpp:96:    // 0 means unbounded. Generic subscribers use a bounded queue by default.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/common/dds/dds_factory_model.hpp:28:        subscriber_->delete_datareader(subscriber_->lookup_datareader(channel_name.c_str()));
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/common/dds/dds_factory_model.hpp:98:        topic_channel->SetReader(subscriber_, reader_qos, cb, executor_options);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/common/dds/dds_factory_model.hpp:104:    DdsSubscriberPtr subscriber_;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/common/dds/dds_factory_model.hpp:111:    DdsSubscriberQos subscriber_qos_;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/common/dds/dds_topic_channel.hpp:37:        const DdsSubscriberPtr &subscriber,
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/common/dds/dds_topic_channel.hpp:41:        if (subscriber == nullptr || topic_ == nullptr) {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/common/dds/dds_topic_channel.hpp:42:            std::cerr << "Failed to create reader: subscriber or topic is not initialized." << std::endl;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/common/dds/dds_topic_channel.hpp:49:            subscriber->create_datareader(topic_.get(), qos, listener_.get()),
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/common/device_info.hpp:16:// Unified JSON-backed device / catalog info (IMU sensors, hands, robot model, and
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/common/device_info_parser.hpp:5: * ImuInfoList, HandList, RobotModel, CameraList, Camera.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/common/device_info_parser.hpp:9:#include <booster/idl/b1/ImuInfo.h>
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/common/device_info_parser.hpp:18: * Fill ImuInfoList from DeviceInfo when kind_ is kSensors (GetSensors RPC body in json_).
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/common/device_info_parser.hpp:19: * Otherwise clears imu_list.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/common/device_info_parser.hpp:21:/** @brief Converts sensor DeviceInfo to ImuInfoList, clearing on kind mismatch. */
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/common/device_info_parser.hpp:22:void ImuInfoListFromDeviceInfo(booster_interface::msg::ImuInfoList &imu_list,
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/rpc/rpc_server.hpp:7:#include <booster/robot/channel/channel_subscriber.hpp>
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/rpc/rpc_server.hpp:43:    std::shared_ptr<ChannelSubscriber<booster_msgs::msg::RpcReqMsg>> channel_subscriber_;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/rpc/rpc_client.hpp:14:#include <booster/robot/channel/channel_subscriber.hpp>
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/rpc/rpc_client.hpp:69:    std::shared_ptr<ChannelSubscriber<booster_msgs::msg::RpcRespMsg>> channel_subscriber_;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:62:     * @param timeout_ms Maximum wait duration in milliseconds.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:207:     * @brief Query IMU devices (static catalog from robot_config). RPC JSON uses field "imus".
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:208:     * @param[out] info kind_ is kSensors; json_ holds RPC body. Use booster::robot::ImuInfoListFromDeviceInfo(list, info)
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:787:     * @brief Reset the robot's odometry
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:790:    int32_t ResetOdometry() {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_client.hpp:791:        return SendApiRequest(LocoApiId::kResetOdometry, "");
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:15:#include <booster/idl/b1/Odometer.h>
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:19:#include <booster/robot/channel/channel_subscriber.hpp>
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:28: * @brief Blocking planar-position helper built on B1LocoClient and odometry.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:34: * The controller subscribes to kTopicOdometerState and repeatedly streams
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:36: * for odometry, resets the odometry origin, and may block for several seconds.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:37: * Translation methods use the reset odometry frame; they do not provide path
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:48:     * @brief Initializes transport, odometry tracking, and the locomotion client.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:50:     * The constructor waits up to five seconds for odometry, then retries
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:51:     * ResetOdometry() up to five times. A reset failure is logged but does not
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:56:     * @throws std::runtime_error If no odometry message is received within
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:69:            if (!RetryApiCall([this]() { return client_.ResetOdometry(); },
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:70:                              "ResetOdometry",
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:73:                std::cerr << "[ERROR] ResetOdometry failed after retries."
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:84:    /** @brief Stops motion and closes the odometry subscriber. */
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:102:     * @brief Moves to an absolute point in the current odometry frame.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:110:     * @param vel Positive maximum planar speed in metres per second.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:112:     * raised while reading odometry or sending commands.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:114:     * blocked robot, or stale-but-readable odometry can prevent it from
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:190:     * @brief Moves by an offset from the current odometry position.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:192:     * The offset is added in odometry-frame axes, not rotated by the robot's
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:195:     * @param dx X offset in metres in the odometry frame.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:196:     * @param dy Y offset in metres in the odometry frame.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:197:     * @param vel Positive maximum planar speed in metres per second.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:210:     * Rotation is measured by integrating wrapped odometry-yaw changes, which
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:267:     * @brief Stops the robot and releases the odometry subscription.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:286:            channel_subscriber_(
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:287:                kTopicOdometerState,
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:292:            channel_subscriber_.InitChannel();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:296:            channel_subscriber_.CloseChannel();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:311:            const auto *odom =
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:312:                static_cast<const booster_interface::msg::Odometer *>(msg);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:314:            x_ = odom->x();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:315:            y_ = odom->y();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:316:            theta_ = odom->theta();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:326:        ChannelSubscriber<booster_interface::msg::Odometer> channel_subscriber_;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/move_controller.hpp:371:                throw std::runtime_error("Odometer not responding.");
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_api_const.hpp:33:static const std::string kTopicFallDown = "rt/fall_down";
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_api_const.hpp:35:/** @brief Planar odometry topic used by MoveController. @note Supported model: K1 | T1 | T2 */
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_api_const.hpp:36:static const std::string kTopicOdometerState = "rt/odometer_state";
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_api_const.hpp:55:static const std::string kTopicRobotStates = "rt/robot_states";
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_api_const.hpp:95: * @brief ROS-compatible odometry topic.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_api_const.hpp:99:static const std::string kTopicRosOdometer = "rt/odom";
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_api_const.hpp:102: * @brief ROS-compatible IMU topic.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_api_const.hpp:106:static const std::string kTopicRosImu = "rt/imu/data";
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_api_const.hpp:113:static const std::string kTopicRosJointStates = "rt/joint_states";
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_api_const.hpp:247:enum RemoteControllerEvent {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:115:    kResetOdometry = 2031,                    ///< Reset the robot odometry origin.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/b1_loco_api.hpp:128:    kGetSensors = 2044,                       ///< Query the configured IMU sensor catalog.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/arm_controller.hpp:21:#include <booster/robot/channel/channel_subscriber.hpp>
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/arm_controller.hpp:57: * Construction enables B1LocoClient::UpperBodyCustomControl() and subscribes
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/arm_controller.hpp:281:            channel_subscriber_(
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/arm_controller.hpp:287:            channel_subscriber_.InitChannel();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/arm_controller.hpp:291:            channel_subscriber_.CloseChannel();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/b1/arm_controller.hpp:329:        ChannelSubscriber<booster_interface::msg::LowState> channel_subscriber_;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_subscriber.hpp:1:#ifndef __BOOSTER_ROBOTICS_SDK_CHANNEL_SUBSCRIBER_HPP__
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_subscriber.hpp:2:#define __BOOSTER_ROBOTICS_SDK_CHANNEL_SUBSCRIBER_HPP__
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_subscriber.hpp:13:using ChannelSubscriberOverflowPolicy = common::DdsExecutorOverflowPolicy;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_subscriber.hpp:15:using ChannelSubscriberMetrics = common::DdsReaderExecutorMetrics;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_subscriber.hpp:17:/** @brief Reliability and callback queue options for a subscriber. */
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_subscriber.hpp:18:struct ChannelSubscriberOptions {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_subscriber.hpp:23:/** @brief Typed DDS subscriber wrapper. */
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_subscriber.hpp:25:class ChannelSubscriber {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_subscriber.hpp:27:    /** @brief Creates a subscriber with optional reliability. */
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_subscriber.hpp:28:    explicit ChannelSubscriber(const std::string &channel_name, bool reliable = false) :
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_subscriber.hpp:33:    /** @brief Creates a subscriber with explicit executor options. */
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_subscriber.hpp:34:    explicit ChannelSubscriber(
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_subscriber.hpp:36:        const ChannelSubscriberOptions &options) :
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_subscriber.hpp:44:    /** @brief Creates a subscriber and callback with optional reliability. */
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_subscriber.hpp:45:    explicit ChannelSubscriber(const std::string &channel_name,
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_subscriber.hpp:56:    /** @brief Creates a subscriber, callback and executor options. */
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_subscriber.hpp:57:    explicit ChannelSubscriber(
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_subscriber.hpp:60:        const ChannelSubscriberOptions &options) :
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_subscriber.hpp:75:            std::cout << "ChannelSubscriber::InitChannel: setting reliability: "
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_subscriber.hpp:84:            std::cerr << "ChannelSubscriber::InitChannel: handler is not set" << std::endl;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_subscriber.hpp:102:    ChannelSubscriberMetrics GetMetrics() const {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_subscriber.hpp:104:            return ChannelSubscriberMetrics();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_subscriber.hpp:117:    /** @brief Returns the configured subscriber options. */
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_subscriber.hpp:118:    const ChannelSubscriberOptions &GetOptions() const {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_subscriber.hpp:126:    ChannelSubscriberOptions options_;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/channel/channel_factory.hpp:24: * @brief Process-wide factory for DDS publishers and subscribers.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:16:#include <booster/robot/channel/channel_subscriber.hpp>
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:173:    void EnsureTopicSubscribersLocked();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:198:    std::shared_ptr<booster::robot::ChannelSubscriber<booster_msgs::audio::AudioProgressTopic>>
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:199:        progress_subscriber_;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:200:    std::shared_ptr<booster::robot::ChannelSubscriber<booster_msgs::audio::AudioEventTopic>>
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:201:        event_subscriber_;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:202:    std::shared_ptr<booster::robot::ChannelSubscriber<booster_msgs::audio::AudioErrorTopic>>
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:203:        error_subscriber_;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:204:    std::shared_ptr<booster::robot::ChannelSubscriber<booster_msgs::audio::BluetoothEventTopic>>
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/robot/audio/audio_manager.h:205:        bluetooth_event_subscriber_;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/third_party/nlohmann_json/json.hpp:8671:    changed - we just simulate ungetting by modifying chars_read_total,
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/third_party/nlohmann_json/json.hpp:22151:    /// @brief returns the maximum possible number of elements
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/nav_msgs/Odometry.h:16: * @file Odometry.h
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/nav_msgs/Odometry.h:23:#ifndef _FAST_DDS_GENERATED_NAV_MSGS_MSG_ODOMETRY_H_
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/nav_msgs/Odometry.h:24:#define _FAST_DDS_GENERATED_NAV_MSGS_MSG_ODOMETRY_H_
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/nav_msgs/Odometry.h:47:    Generated Odometry is not compatible with current installed Fast DDS. Please, regenerate it with fastddsgen.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/nav_msgs/Odometry.h:68:#if defined(ODOMETRY_SOURCE)
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/nav_msgs/Odometry.h:69:#define ODOMETRY_DllAPI __declspec(dllexport)
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/nav_msgs/Odometry.h:71:#define ODOMETRY_DllAPI __declspec(dllimport)
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/nav_msgs/Odometry.h:72:#endif  // ODOMETRY_SOURCE
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/nav_msgs/Odometry.h:74:#define ODOMETRY_DllAPI
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/nav_msgs/Odometry.h:77:#define ODOMETRY_DllAPI
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/nav_msgs/Odometry.h:92: * @brief This class represents the structure Odometry defined by the user in
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/nav_msgs/Odometry.h:94: * @ingroup Odometry
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/nav_msgs/Odometry.h:96:class Odometry : public booster_eprosima::fastdds::dds::TopicDataType {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/nav_msgs/Odometry.h:100:   * @param x Reference to the object nav_msgs::msg::Odometry that will be
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/nav_msgs/Odometry.h:103:  eProsima_user_DllExport Odometry(const Odometry& x);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/nav_msgs/Odometry.h:107:   * @param x Reference to the object nav_msgs::msg::Odometry that will be
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/nav_msgs/Odometry.h:110:  eProsima_user_DllExport Odometry(Odometry&& x) noexcept;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/nav_msgs/Odometry.h:114:   * @param x Reference to the object nav_msgs::msg::Odometry that will be
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/nav_msgs/Odometry.h:117:  eProsima_user_DllExport Odometry& operator=(const Odometry& x);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/nav_msgs/Odometry.h:121:   * @param x Reference to the object nav_msgs::msg::Odometry that will be
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/nav_msgs/Odometry.h:124:  eProsima_user_DllExport Odometry& operator=(Odometry&& x) noexcept;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/nav_msgs/Odometry.h:128:   * @param x nav_msgs::msg::Odometry object to compare.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/nav_msgs/Odometry.h:130:  eProsima_user_DllExport bool operator==(const Odometry& x) const;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/nav_msgs/Odometry.h:134:   * @param x nav_msgs::msg::Odometry object to compare.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/nav_msgs/Odometry.h:136:  eProsima_user_DllExport bool operator!=(const Odometry& x) const;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/nav_msgs/Odometry.h:248:  typedef Odometry type;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/nav_msgs/Odometry.h:250:  eProsima_user_DllExport Odometry();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/nav_msgs/Odometry.h:252:  eProsima_user_DllExport ~Odometry() override;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/nav_msgs/Odometry.h:327:#endif  // _FAST_DDS_GENERATED_NAV_MSGS_MSG_ODOMETRY_H_
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/Odometer.h:16: * @file Odometer.h
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/Odometer.h:23:#ifndef _FAST_DDS_GENERATED_BOOSTER_INTERFACE_MSG_ODOMETER_H_
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/Odometer.h:24:#define _FAST_DDS_GENERATED_BOOSTER_INTERFACE_MSG_ODOMETER_H_
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/Odometer.h:47:    Generated Odometer is not compatible with current installed Fast DDS. Please, regenerate it with fastddsgen.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/Odometer.h:64:#if defined(ODOMETER_SOURCE)
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/Odometer.h:65:#define ODOMETER_DllAPI __declspec(dllexport)
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/Odometer.h:67:#define ODOMETER_DllAPI __declspec(dllimport)
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/Odometer.h:68:#endif  // ODOMETER_SOURCE
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/Odometer.h:70:#define ODOMETER_DllAPI
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/Odometer.h:73:#define ODOMETER_DllAPI
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/Odometer.h:88: * @brief This class represents the structure Odometer defined by the user in
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/Odometer.h:90: * @ingroup Odometer
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/Odometer.h:92:class Odometer : public booster_eprosima::fastdds::dds::TopicDataType {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/Odometer.h:96:   * @param x Reference to the object booster_interface::msg::Odometer that will
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/Odometer.h:99:  eProsima_user_DllExport Odometer(const Odometer& x);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/Odometer.h:103:   * @param x Reference to the object booster_interface::msg::Odometer that will
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/Odometer.h:106:  eProsima_user_DllExport Odometer(Odometer&& x) noexcept;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/Odometer.h:110:   * @param x Reference to the object booster_interface::msg::Odometer that will
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/Odometer.h:113:  eProsima_user_DllExport Odometer& operator=(const Odometer& x);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/Odometer.h:117:   * @param x Reference to the object booster_interface::msg::Odometer that will
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/Odometer.h:120:  eProsima_user_DllExport Odometer& operator=(Odometer&& x) noexcept;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/Odometer.h:124:   * @param x booster_interface::msg::Odometer object to compare.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/Odometer.h:126:  eProsima_user_DllExport bool operator==(const Odometer& x) const;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/Odometer.h:130:   * @param x booster_interface::msg::Odometer object to compare.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/Odometer.h:132:  eProsima_user_DllExport bool operator!=(const Odometer& x) const;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/Odometer.h:194:  typedef Odometer type;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/Odometer.h:196:  eProsima_user_DllExport Odometer();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/Odometer.h:198:  eProsima_user_DllExport ~Odometer() override;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/Odometer.h:273:#endif  // _FAST_DDS_GENERATED_BOOSTER_INTERFACE_MSG_ODOMETER_H_
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStates.h:16: * @file RobotStates.h
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStates.h:23:#ifndef _FAST_DDS_GENERATED_BOOSTER_INTERFACE_MSG_ROBOTSTATES_H_
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStates.h:24:#define _FAST_DDS_GENERATED_BOOSTER_INTERFACE_MSG_ROBOTSTATES_H_
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStates.h:45:#include "RobotStates.h"
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStates.h:49:    Generated RobotStates is not compatible with current installed Fast DDS. Please, regenerate it with fastddsgen.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStates.h:66:#if defined(ROBOTSTATES_SOURCE)
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStates.h:67:#define ROBOTSTATES_DllAPI __declspec(dllexport)
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStates.h:69:#define ROBOTSTATES_DllAPI __declspec(dllimport)
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStates.h:70:#endif  // ROBOTSTATES_SOURCE
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStates.h:72:#define ROBOTSTATES_DllAPI
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStates.h:75:#define ROBOTSTATES_DllAPI
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStates.h:90: * @brief This class represents the structure RobotStatesMsg defined by the user
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStates.h:92: * @ingroup RobotStates
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStates.h:94:class RobotStatesMsg : public booster_eprosima::fastdds::dds::TopicDataType {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStates.h:98:   * @param x Reference to the object booster_interface::msg::RobotStatesMsg
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStates.h:101:  eProsima_user_DllExport RobotStatesMsg(const RobotStatesMsg& x);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStates.h:105:   * @param x Reference to the object booster_interface::msg::RobotStatesMsg
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStates.h:108:  eProsima_user_DllExport RobotStatesMsg(RobotStatesMsg&& x) noexcept;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStates.h:112:   * @param x Reference to the object booster_interface::msg::RobotStatesMsg
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStates.h:115:  eProsima_user_DllExport RobotStatesMsg& operator=(const RobotStatesMsg& x);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStates.h:119:   * @param x Reference to the object booster_interface::msg::RobotStatesMsg
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStates.h:122:  eProsima_user_DllExport RobotStatesMsg& operator=(
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStates.h:123:      RobotStatesMsg&& x) noexcept;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStates.h:127:   * @param x booster_interface::msg::RobotStatesMsg object to compare.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStates.h:129:  eProsima_user_DllExport bool operator==(const RobotStatesMsg& x) const;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStates.h:133:   * @param x booster_interface::msg::RobotStatesMsg object to compare.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStates.h:135:  eProsima_user_DllExport bool operator!=(const RobotStatesMsg& x) const;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStates.h:206:  typedef RobotStatesMsg type;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStates.h:208:  eProsima_user_DllExport RobotStatesMsg();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStates.h:210:  eProsima_user_DllExport ~RobotStatesMsg() override;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStates.h:285:#endif  // _FAST_DDS_GENERATED_BOOSTER_INTERFACE_MSG_ROBOTSTATES_H_
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/FallDownState.h:16: * @file FallDownState.h
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/FallDownState.h:23:#ifndef _FAST_DDS_GENERATED_BOOSTER_INTERFACE_MSG_FALLDOWNSTATE_H_
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/FallDownState.h:24:#define _FAST_DDS_GENERATED_BOOSTER_INTERFACE_MSG_FALLDOWNSTATE_H_
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/FallDownState.h:47:    Generated FallDownState is not compatible with current installed Fast DDS. Please, regenerate it with fastddsgen.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/FallDownState.h:64:#if defined(FALLDOWNSTATE_SOURCE)
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/FallDownState.h:65:#define FALLDOWNSTATE_DllAPI __declspec(dllexport)
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/FallDownState.h:67:#define FALLDOWNSTATE_DllAPI __declspec(dllimport)
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/FallDownState.h:68:#endif  // FALLDOWNSTATE_SOURCE
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/FallDownState.h:70:#define FALLDOWNSTATE_DllAPI
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/FallDownState.h:73:#define FALLDOWNSTATE_DllAPI
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/FallDownState.h:88: * @brief This class represents the enumeration FallDownStateType defined by the
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/FallDownState.h:90: * @ingroup FallDownState
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/FallDownState.h:92:enum FallDownStateType : uint32_t {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/FallDownState.h:100: * @brief This class represents the structure FallDownState defined by the user
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/FallDownState.h:102: * @ingroup FallDownState
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/FallDownState.h:104:class FallDownState : public booster_eprosima::fastdds::dds::TopicDataType {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/FallDownState.h:108:   * @param x Reference to the object booster_interface::msg::FallDownState that
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/FallDownState.h:111:  eProsima_user_DllExport FallDownState(const FallDownState& x);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/FallDownState.h:115:   * @param x Reference to the object booster_interface::msg::FallDownState that
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/FallDownState.h:118:  eProsima_user_DllExport FallDownState(FallDownState&& x) noexcept;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/FallDownState.h:122:   * @param x Reference to the object booster_interface::msg::FallDownState that
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/FallDownState.h:125:  eProsima_user_DllExport FallDownState& operator=(const FallDownState& x);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/FallDownState.h:129:   * @param x Reference to the object booster_interface::msg::FallDownState that
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/FallDownState.h:132:  eProsima_user_DllExport FallDownState& operator=(FallDownState&& x) noexcept;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/FallDownState.h:136:   * @param x booster_interface::msg::FallDownState object to compare.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/FallDownState.h:138:  eProsima_user_DllExport bool operator==(const FallDownState& x) const;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/FallDownState.h:142:   * @param x booster_interface::msg::FallDownState object to compare.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/FallDownState.h:144:  eProsima_user_DllExport bool operator!=(const FallDownState& x) const;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/FallDownState.h:151:      booster_interface::msg::FallDownStateType _fall_down_state);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/FallDownState.h:157:  eProsima_user_DllExport booster_interface::msg::FallDownStateType
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/FallDownState.h:164:  eProsima_user_DllExport booster_interface::msg::FallDownStateType&
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/FallDownState.h:187:  booster_interface::msg::FallDownStateType m_fall_down_state{
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/FallDownState.h:192:  typedef FallDownState type;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/FallDownState.h:194:  eProsima_user_DllExport FallDownState();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/FallDownState.h:196:  eProsima_user_DllExport ~FallDownState() override;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/FallDownState.h:271:#endif  // _FAST_DDS_GENERATED_BOOSTER_INTERFACE_MSG_FALLDOWNSTATE_H_
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:16: * @file ImuInfo.h
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:23:#ifndef _FAST_DDS_GENERATED_BOOSTER_INTERFACE_MSG_IMUINFO_H_
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:24:#define _FAST_DDS_GENERATED_BOOSTER_INTERFACE_MSG_IMUINFO_H_
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:47:    Generated ImuInfo is not compatible with current installed Fast DDS. Please, regenerate it with fastddsgen.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:64:#if defined(IMUINFO_SOURCE)
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:65:#define IMUINFO_DllAPI __declspec(dllexport)
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:67:#define IMUINFO_DllAPI __declspec(dllimport)
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:68:#endif  // IMUINFO_SOURCE
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:70:#define IMUINFO_DllAPI
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:73:#define IMUINFO_DllAPI
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:88: * @brief This class represents the enumeration ImuModel defined by the user in
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:90: * @ingroup ImuInfo
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:92:enum ImuModel : uint32_t { IMU_MODEL_UNKNOWN, IMU_MODEL_HI13R4N };
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:95: * @brief This class represents the structure ImuInfo defined by the user in the
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:97: * @ingroup ImuInfo
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:99:class ImuInfo : public booster_eprosima::fastdds::dds::TopicDataType {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:103:   * @param x Reference to the object booster_interface::msg::ImuInfo that will
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:106:  eProsima_user_DllExport ImuInfo(const ImuInfo& x);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:110:   * @param x Reference to the object booster_interface::msg::ImuInfo that will
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:113:  eProsima_user_DllExport ImuInfo(ImuInfo&& x) noexcept;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:117:   * @param x Reference to the object booster_interface::msg::ImuInfo that will
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:120:  eProsima_user_DllExport ImuInfo& operator=(const ImuInfo& x);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:124:   * @param x Reference to the object booster_interface::msg::ImuInfo that will
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:127:  eProsima_user_DllExport ImuInfo& operator=(ImuInfo&& x) noexcept;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:131:   * @param x booster_interface::msg::ImuInfo object to compare.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:133:  eProsima_user_DllExport bool operator==(const ImuInfo& x) const;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:137:   * @param x booster_interface::msg::ImuInfo object to compare.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:139:  eProsima_user_DllExport bool operator!=(const ImuInfo& x) const;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:212:  eProsima_user_DllExport void model(booster_interface::msg::ImuModel _model);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:218:  eProsima_user_DllExport booster_interface::msg::ImuModel model() const;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:224:  eProsima_user_DllExport booster_interface::msg::ImuModel& model();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:230:  booster_interface::msg::ImuModel m_model{
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:231:      booster_interface::msg::IMU_MODEL_UNKNOWN};
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:235:  typedef ImuInfo type;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:237:  eProsima_user_DllExport ImuInfo();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:239:  eProsima_user_DllExport ~ImuInfo() override;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:309:class ImuInfoList : public booster_eprosima::fastdds::dds::TopicDataType {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:313:   * @param x Reference to the object booster_interface::msg::ImuInfoList that
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:316:  eProsima_user_DllExport ImuInfoList(const ImuInfoList& x);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:320:   * @param x Reference to the object booster_interface::msg::ImuInfoList that
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:323:  eProsima_user_DllExport ImuInfoList(ImuInfoList&& x) noexcept;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:327:   * @param x Reference to the object booster_interface::msg::ImuInfoList that
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:330:  eProsima_user_DllExport ImuInfoList& operator=(const ImuInfoList& x);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:334:   * @param x Reference to the object booster_interface::msg::ImuInfoList that
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:337:  eProsima_user_DllExport ImuInfoList& operator=(ImuInfoList&& x) noexcept;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:341:   * @param x booster_interface::msg::ImuInfoList object to compare.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:343:  eProsima_user_DllExport bool operator==(const ImuInfoList& x) const;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:347:   * @param x booster_interface::msg::ImuInfoList object to compare.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:349:  eProsima_user_DllExport bool operator!=(const ImuInfoList& x) const;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:352:   * @brief This function copies the value in member imus
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:353:   * @param _imus New value to be copied in member imus
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:355:  eProsima_user_DllExport void imus(
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:356:      const std::vector<booster_interface::msg::ImuInfo>& _imus);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:359:   * @brief This function moves the value in member imus
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:360:   * @param _imus New value to be moved in member imus
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:362:  eProsima_user_DllExport void imus(
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:363:      std::vector<booster_interface::msg::ImuInfo>&& _imus);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:366:   * @brief This function returns a constant reference to member imus
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:367:   * @return Constant reference to member imus
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:369:  eProsima_user_DllExport const std::vector<booster_interface::msg::ImuInfo>&
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:370:  imus() const;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:373:   * @brief This function returns a reference to member imus
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:374:   * @return Reference to member imus
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:376:  eProsima_user_DllExport std::vector<booster_interface::msg::ImuInfo>& imus();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:379:  std::vector<booster_interface::msg::ImuInfo> m_imus;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:383:  typedef ImuInfoList type;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:385:  eProsima_user_DllExport ImuInfoList();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:387:  eProsima_user_DllExport ~ImuInfoList() override;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuInfo.h:461:#endif  // _FAST_DDS_GENERATED_BOOSTER_INTERFACE_MSG_IMUINFO_H_
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RemoteControllerState.h:16: * @file RemoteControllerState.h
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RemoteControllerState.h:23:#ifndef _FAST_DDS_GENERATED_BOOSTER_INTERFACE_MSG_REMOTECONTROLLERSTATE_H_
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RemoteControllerState.h:24:#define _FAST_DDS_GENERATED_BOOSTER_INTERFACE_MSG_REMOTECONTROLLERSTATE_H_
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RemoteControllerState.h:47:    Generated RemoteControllerState is not compatible with current installed Fast DDS. Please, regenerate it with fastddsgen.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RemoteControllerState.h:64:#if defined(REMOTECONTROLLERSTATE_SOURCE)
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RemoteControllerState.h:65:#define REMOTECONTROLLERSTATE_DllAPI __declspec(dllexport)
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RemoteControllerState.h:67:#define REMOTECONTROLLERSTATE_DllAPI __declspec(dllimport)
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RemoteControllerState.h:68:#endif  // REMOTECONTROLLERSTATE_SOURCE
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RemoteControllerState.h:70:#define REMOTECONTROLLERSTATE_DllAPI
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RemoteControllerState.h:73:#define REMOTECONTROLLERSTATE_DllAPI
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RemoteControllerState.h:88: * @brief This class represents the structure RemoteControllerState defined by
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RemoteControllerState.h:90: * @ingroup RemoteControllerState
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RemoteControllerState.h:92:class RemoteControllerState : public booster_eprosima::fastdds::dds::TopicDataType {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RemoteControllerState.h:97:   * booster_interface::msg::RemoteControllerState that will be copied.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RemoteControllerState.h:99:  eProsima_user_DllExport RemoteControllerState(const RemoteControllerState& x);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RemoteControllerState.h:104:   * booster_interface::msg::RemoteControllerState that will be copied.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RemoteControllerState.h:106:  eProsima_user_DllExport RemoteControllerState(
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RemoteControllerState.h:107:      RemoteControllerState&& x) noexcept;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RemoteControllerState.h:112:   * booster_interface::msg::RemoteControllerState that will be copied.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RemoteControllerState.h:114:  eProsima_user_DllExport RemoteControllerState& operator=(
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RemoteControllerState.h:115:      const RemoteControllerState& x);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RemoteControllerState.h:120:   * booster_interface::msg::RemoteControllerState that will be copied.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RemoteControllerState.h:122:  eProsima_user_DllExport RemoteControllerState& operator=(
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RemoteControllerState.h:123:      RemoteControllerState&& x) noexcept;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RemoteControllerState.h:127:   * @param x booster_interface::msg::RemoteControllerState object to compare.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RemoteControllerState.h:129:  eProsima_user_DllExport bool operator==(const RemoteControllerState& x) const;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RemoteControllerState.h:133:   * @param x booster_interface::msg::RemoteControllerState object to compare.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RemoteControllerState.h:135:  eProsima_user_DllExport bool operator!=(const RemoteControllerState& x) const;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RemoteControllerState.h:653:  typedef RemoteControllerState type;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RemoteControllerState.h:655:  eProsima_user_DllExport RemoteControllerState();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RemoteControllerState.h:657:  eProsima_user_DllExport ~RemoteControllerState() override;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RemoteControllerState.h:732:#endif  // _FAST_DDS_GENERATED_BOOSTER_INTERFACE_MSG_REMOTECONTROLLERSTATE_H_
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:16: * @file RobotStatusDdsMsg.h
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:23:#ifndef _FAST_DDS_GENERATED_BOOSTER_INTERFACE_MSG_ROBOTSTATUSDDSMSG_H_
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:24:#define _FAST_DDS_GENERATED_BOOSTER_INTERFACE_MSG_ROBOTSTATUSDDSMSG_H_
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:47:    Generated RobotStatusDdsMsg is not compatible with current installed Fast DDS. Please, regenerate it with fastddsgen.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:52:#include "RobotDdsBatteryStatus.h"
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:53:#include "RobotDdsImuStatus.h"
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:68:#if defined(ROBOTSTATUSDDSMSG_SOURCE)
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:69:#define ROBOTSTATUSDDSMSG_DllAPI __declspec(dllexport)
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:71:#define ROBOTSTATUSDDSMSG_DllAPI __declspec(dllimport)
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:72:#endif  // ROBOTSTATUSDDSMSG_SOURCE
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:74:#define ROBOTSTATUSDDSMSG_DllAPI
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:77:#define ROBOTSTATUSDDSMSG_DllAPI
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:92: * @brief This class represents the structure RobotStatusDdsMsg defined by the
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:94: * @ingroup RobotStatusDdsMsg
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:96:class RobotStatusDdsMsg : public booster_eprosima::fastdds::dds::TopicDataType {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:100:   * @param x Reference to the object booster_interface::msg::RobotStatusDdsMsg
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:103:  eProsima_user_DllExport RobotStatusDdsMsg(const RobotStatusDdsMsg& x);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:107:   * @param x Reference to the object booster_interface::msg::RobotStatusDdsMsg
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:110:  eProsima_user_DllExport RobotStatusDdsMsg(RobotStatusDdsMsg&& x) noexcept;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:114:   * @param x Reference to the object booster_interface::msg::RobotStatusDdsMsg
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:117:  eProsima_user_DllExport RobotStatusDdsMsg& operator=(
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:118:      const RobotStatusDdsMsg& x);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:122:   * @param x Reference to the object booster_interface::msg::RobotStatusDdsMsg
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:125:  eProsima_user_DllExport RobotStatusDdsMsg& operator=(
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:126:      RobotStatusDdsMsg&& x) noexcept;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:130:   * @param x booster_interface::msg::RobotStatusDdsMsg object to compare.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:132:  eProsima_user_DllExport bool operator==(const RobotStatusDdsMsg& x) const;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:136:   * @param x booster_interface::msg::RobotStatusDdsMsg object to compare.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:138:  eProsima_user_DllExport bool operator!=(const RobotStatusDdsMsg& x) const;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:172:   * @brief This function copies the value in member imu_vec
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:173:   * @param _imu_vec New value to be copied in member imu_vec
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:175:  eProsima_user_DllExport void imu_vec(
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:176:      const std::vector<booster_interface::msg::RobotDdsImuStatus>& _imu_vec);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:179:   * @brief This function moves the value in member imu_vec
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:180:   * @param _imu_vec New value to be moved in member imu_vec
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:182:  eProsima_user_DllExport void imu_vec(
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:183:      std::vector<booster_interface::msg::RobotDdsImuStatus>&& _imu_vec);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:186:   * @brief This function returns a constant reference to member imu_vec
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:187:   * @return Constant reference to member imu_vec
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:190:      std::vector<booster_interface::msg::RobotDdsImuStatus>&
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:191:      imu_vec() const;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:194:   * @brief This function returns a reference to member imu_vec
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:195:   * @return Reference to member imu_vec
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:198:      std::vector<booster_interface::msg::RobotDdsImuStatus>&
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:199:      imu_vec();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:202:   * @brief This function copies the value in member battery_vec
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:203:   * @param _battery_vec New value to be copied in member battery_vec
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:205:  eProsima_user_DllExport void battery_vec(
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:206:      const std::vector<booster_interface::msg::RobotDdsBatteryStatus>&
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:207:          _battery_vec);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:210:   * @brief This function moves the value in member battery_vec
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:211:   * @param _battery_vec New value to be moved in member battery_vec
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:213:  eProsima_user_DllExport void battery_vec(
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:214:      std::vector<booster_interface::msg::RobotDdsBatteryStatus>&&
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:215:          _battery_vec);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:218:   * @brief This function returns a constant reference to member battery_vec
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:219:   * @return Constant reference to member battery_vec
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:222:      std::vector<booster_interface::msg::RobotDdsBatteryStatus>&
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:223:      battery_vec() const;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:226:   * @brief This function returns a reference to member battery_vec
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:227:   * @return Reference to member battery_vec
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:230:      std::vector<booster_interface::msg::RobotDdsBatteryStatus>&
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:231:      battery_vec();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:235:  std::vector<booster_interface::msg::RobotDdsImuStatus> m_imu_vec;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:236:  std::vector<booster_interface::msg::RobotDdsBatteryStatus> m_battery_vec;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:239:  typedef RobotStatusDdsMsg type;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:241:  eProsima_user_DllExport RobotStatusDdsMsg();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:243:  eProsima_user_DllExport ~RobotStatusDdsMsg() override;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotStatusDdsMsg.h:318:#endif  // _FAST_DDS_GENERATED_BOOSTER_INTERFACE_MSG_ROBOTSTATUSDDSMSG_H_
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/BatteryState.h:16: * @file BatteryState.h
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/BatteryState.h:23:#ifndef _FAST_DDS_GENERATED_BOOSTER_INTERFACE_MSG_BATTERYSTATE_H_
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/BatteryState.h:24:#define _FAST_DDS_GENERATED_BOOSTER_INTERFACE_MSG_BATTERYSTATE_H_
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/BatteryState.h:47:    Generated BatteryState is not compatible with current installed Fast DDS. Please, regenerate it with fastddsgen.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/BatteryState.h:64:#if defined(BATTERYSTATE_SOURCE)
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/BatteryState.h:65:#define BATTERYSTATE_DllAPI __declspec(dllexport)
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/BatteryState.h:67:#define BATTERYSTATE_DllAPI __declspec(dllimport)
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/BatteryState.h:68:#endif  // BATTERYSTATE_SOURCE
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/BatteryState.h:70:#define BATTERYSTATE_DllAPI
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/BatteryState.h:73:#define BATTERYSTATE_DllAPI
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/BatteryState.h:88: * @brief This class represents the structure BatteryState defined by the user
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/BatteryState.h:90: * @ingroup BatteryState
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/BatteryState.h:92:class BatteryState : public booster_eprosima::fastdds::dds::TopicDataType {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/BatteryState.h:96:   * @param x Reference to the object booster_interface::msg::BatteryState that
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/BatteryState.h:99:  eProsima_user_DllExport BatteryState(const BatteryState& x);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/BatteryState.h:103:   * @param x Reference to the object booster_interface::msg::BatteryState that
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/BatteryState.h:106:  eProsima_user_DllExport BatteryState(BatteryState&& x) noexcept;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/BatteryState.h:110:   * @param x Reference to the object booster_interface::msg::BatteryState that
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/BatteryState.h:113:  eProsima_user_DllExport BatteryState& operator=(const BatteryState& x);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/BatteryState.h:117:   * @param x Reference to the object booster_interface::msg::BatteryState that
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/BatteryState.h:120:  eProsima_user_DllExport BatteryState& operator=(BatteryState&& x) noexcept;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/BatteryState.h:124:   * @param x booster_interface::msg::BatteryState object to compare.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/BatteryState.h:126:  eProsima_user_DllExport bool operator==(const BatteryState& x) const;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/BatteryState.h:130:   * @param x booster_interface::msg::BatteryState object to compare.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/BatteryState.h:132:  eProsima_user_DllExport bool operator!=(const BatteryState& x) const;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/BatteryState.h:213:  typedef BatteryState type;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/BatteryState.h:215:  eProsima_user_DllExport BatteryState();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/BatteryState.h:217:  eProsima_user_DllExport ~BatteryState() override;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/BatteryState.h:292:#endif  // _FAST_DDS_GENERATED_BOOSTER_INTERFACE_MSG_BATTERYSTATE_H_
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsImuStatus.h:16: * @file RobotDdsImuStatus.h
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsImuStatus.h:23:#ifndef _FAST_DDS_GENERATED_BOOSTER_INTERFACE_MSG_ROBOTDDSIMUSTATUS_H_
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsImuStatus.h:24:#define _FAST_DDS_GENERATED_BOOSTER_INTERFACE_MSG_ROBOTDDSIMUSTATUS_H_
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsImuStatus.h:47:    Generated RobotDdsImuStatus is not compatible with current installed Fast DDS. Please, regenerate it with fastddsgen.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsImuStatus.h:64:#if defined(ROBOTDDSIMUSTATUS_SOURCE)
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsImuStatus.h:65:#define ROBOTDDSIMUSTATUS_DllAPI __declspec(dllexport)
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsImuStatus.h:67:#define ROBOTDDSIMUSTATUS_DllAPI __declspec(dllimport)
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsImuStatus.h:68:#endif  // ROBOTDDSIMUSTATUS_SOURCE
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsImuStatus.h:70:#define ROBOTDDSIMUSTATUS_DllAPI
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsImuStatus.h:73:#define ROBOTDDSIMUSTATUS_DllAPI
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsImuStatus.h:88: * @brief This class represents the structure RobotDdsImuStatus defined by the
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsImuStatus.h:90: * @ingroup RobotDdsImuStatus
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsImuStatus.h:92:class RobotDdsImuStatus : public booster_eprosima::fastdds::dds::TopicDataType {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsImuStatus.h:96:   * @param x Reference to the object booster_interface::msg::RobotDdsImuStatus
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsImuStatus.h:99:  eProsima_user_DllExport RobotDdsImuStatus(const RobotDdsImuStatus& x);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsImuStatus.h:103:   * @param x Reference to the object booster_interface::msg::RobotDdsImuStatus
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsImuStatus.h:106:  eProsima_user_DllExport RobotDdsImuStatus(RobotDdsImuStatus&& x) noexcept;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsImuStatus.h:110:   * @param x Reference to the object booster_interface::msg::RobotDdsImuStatus
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsImuStatus.h:113:  eProsima_user_DllExport RobotDdsImuStatus& operator=(
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsImuStatus.h:114:      const RobotDdsImuStatus& x);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsImuStatus.h:118:   * @param x Reference to the object booster_interface::msg::RobotDdsImuStatus
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsImuStatus.h:121:  eProsima_user_DllExport RobotDdsImuStatus& operator=(
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsImuStatus.h:122:      RobotDdsImuStatus&& x) noexcept;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsImuStatus.h:126:   * @param x booster_interface::msg::RobotDdsImuStatus object to compare.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsImuStatus.h:128:  eProsima_user_DllExport bool operator==(const RobotDdsImuStatus& x) const;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsImuStatus.h:132:   * @param x booster_interface::msg::RobotDdsImuStatus object to compare.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsImuStatus.h:134:  eProsima_user_DllExport bool operator!=(const RobotDdsImuStatus& x) const;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsImuStatus.h:221:  typedef RobotDdsImuStatus type;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsImuStatus.h:223:  eProsima_user_DllExport RobotDdsImuStatus();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsImuStatus.h:225:  eProsima_user_DllExport ~RobotDdsImuStatus() override;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsImuStatus.h:300:#endif  // _FAST_DDS_GENERATED_BOOSTER_INTERFACE_MSG_ROBOTDDSIMUSTATUS_H_
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsBatteryStatus.h:16: * @file RobotDdsBatteryStatus.h
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsBatteryStatus.h:23:#ifndef _FAST_DDS_GENERATED_BOOSTER_INTERFACE_MSG_ROBOTDDSBATTERYSTATUS_H_
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsBatteryStatus.h:24:#define _FAST_DDS_GENERATED_BOOSTER_INTERFACE_MSG_ROBOTDDSBATTERYSTATUS_H_
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsBatteryStatus.h:47:    Generated RobotDdsBatteryStatus is not compatible with current installed Fast DDS. Please, regenerate it with fastddsgen.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsBatteryStatus.h:64:#if defined(ROBOTDDSBATTERYSTATUS_SOURCE)
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsBatteryStatus.h:65:#define ROBOTDDSBATTERYSTATUS_DllAPI __declspec(dllexport)
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsBatteryStatus.h:67:#define ROBOTDDSBATTERYSTATUS_DllAPI __declspec(dllimport)
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsBatteryStatus.h:68:#endif  // ROBOTDDSBATTERYSTATUS_SOURCE
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsBatteryStatus.h:70:#define ROBOTDDSBATTERYSTATUS_DllAPI
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsBatteryStatus.h:73:#define ROBOTDDSBATTERYSTATUS_DllAPI
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsBatteryStatus.h:88: * @brief This class represents the structure RobotDdsBatteryStatus defined by
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsBatteryStatus.h:90: * @ingroup RobotDdsBatteryStatus
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsBatteryStatus.h:92:class RobotDdsBatteryStatus : public booster_eprosima::fastdds::dds::TopicDataType {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsBatteryStatus.h:97:   * booster_interface::msg::RobotDdsBatteryStatus that will be copied.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsBatteryStatus.h:99:  eProsima_user_DllExport RobotDdsBatteryStatus(const RobotDdsBatteryStatus& x);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsBatteryStatus.h:104:   * booster_interface::msg::RobotDdsBatteryStatus that will be copied.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsBatteryStatus.h:106:  eProsima_user_DllExport RobotDdsBatteryStatus(
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsBatteryStatus.h:107:      RobotDdsBatteryStatus&& x) noexcept;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsBatteryStatus.h:112:   * booster_interface::msg::RobotDdsBatteryStatus that will be copied.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsBatteryStatus.h:114:  eProsima_user_DllExport RobotDdsBatteryStatus& operator=(
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsBatteryStatus.h:115:      const RobotDdsBatteryStatus& x);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsBatteryStatus.h:120:   * booster_interface::msg::RobotDdsBatteryStatus that will be copied.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsBatteryStatus.h:122:  eProsima_user_DllExport RobotDdsBatteryStatus& operator=(
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsBatteryStatus.h:123:      RobotDdsBatteryStatus&& x) noexcept;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsBatteryStatus.h:127:   * @param x booster_interface::msg::RobotDdsBatteryStatus object to compare.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsBatteryStatus.h:129:  eProsima_user_DllExport bool operator==(const RobotDdsBatteryStatus& x) const;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsBatteryStatus.h:133:   * @param x booster_interface::msg::RobotDdsBatteryStatus object to compare.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsBatteryStatus.h:135:  eProsima_user_DllExport bool operator!=(const RobotDdsBatteryStatus& x) const;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsBatteryStatus.h:260:  typedef RobotDdsBatteryStatus type;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsBatteryStatus.h:262:  eProsima_user_DllExport RobotDdsBatteryStatus();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsBatteryStatus.h:264:  eProsima_user_DllExport ~RobotDdsBatteryStatus() override;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/RobotDdsBatteryStatus.h:339:#endif  // _FAST_DDS_GENERATED_BOOSTER_INTERFACE_MSG_ROBOTDDSBATTERYSTATUS_H_
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/LowState.h:52:#include "ImuState.h"
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/LowState.h:53:#include "MotorState.h"
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/LowState.h:138:   * @brief This function copies the value in member imu_state
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/LowState.h:139:   * @param _imu_state New value to be copied in member imu_state
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/LowState.h:141:  eProsima_user_DllExport void imu_state(
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/LowState.h:142:      const booster_interface::msg::ImuState& _imu_state);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/LowState.h:145:   * @brief This function moves the value in member imu_state
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/LowState.h:146:   * @param _imu_state New value to be moved in member imu_state
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/LowState.h:148:  eProsima_user_DllExport void imu_state(
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/LowState.h:149:      booster_interface::msg::ImuState&& _imu_state);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/LowState.h:152:   * @brief This function returns a constant reference to member imu_state
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/LowState.h:153:   * @return Constant reference to member imu_state
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/LowState.h:155:  eProsima_user_DllExport const booster_interface::msg::ImuState& imu_state()
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/LowState.h:159:   * @brief This function returns a reference to member imu_state
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/LowState.h:160:   * @return Reference to member imu_state
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/LowState.h:162:  eProsima_user_DllExport booster_interface::msg::ImuState& imu_state();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/LowState.h:170:      const std::vector<booster_interface::msg::MotorState>&
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/LowState.h:179:      std::vector<booster_interface::msg::MotorState>&& _motor_state_parallel);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/LowState.h:186:  eProsima_user_DllExport const std::vector<booster_interface::msg::MotorState>&
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/LowState.h:193:  eProsima_user_DllExport std::vector<booster_interface::msg::MotorState>&
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/LowState.h:202:      const std::vector<booster_interface::msg::MotorState>&
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/LowState.h:211:      std::vector<booster_interface::msg::MotorState>&& _motor_state_serial);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/LowState.h:218:  eProsima_user_DllExport const std::vector<booster_interface::msg::MotorState>&
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/LowState.h:225:  eProsima_user_DllExport std::vector<booster_interface::msg::MotorState>&
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/LowState.h:229:  booster_interface::msg::ImuState m_imu_state;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/LowState.h:230:  std::vector<booster_interface::msg::MotorState> m_motor_state_parallel;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/LowState.h:231:  std::vector<booster_interface::msg::MotorState> m_motor_state_serial;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/MotorState.h:16: * @file MotorState.h
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/MotorState.h:23:#ifndef _FAST_DDS_GENERATED_BOOSTER_INTERFACE_MSG_MOTORSTATE_H_
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/MotorState.h:24:#define _FAST_DDS_GENERATED_BOOSTER_INTERFACE_MSG_MOTORSTATE_H_
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/MotorState.h:47:    Generated MotorState is not compatible with current installed Fast DDS. Please, regenerate it with fastddsgen.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/MotorState.h:64:#if defined(MOTORSTATE_SOURCE)
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/MotorState.h:65:#define MOTORSTATE_DllAPI __declspec(dllexport)
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/MotorState.h:67:#define MOTORSTATE_DllAPI __declspec(dllimport)
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/MotorState.h:68:#endif  // MOTORSTATE_SOURCE
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/MotorState.h:70:#define MOTORSTATE_DllAPI
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/MotorState.h:73:#define MOTORSTATE_DllAPI
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/MotorState.h:88: * @brief This class represents the structure MotorState defined by the user in
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/MotorState.h:90: * @ingroup MotorState
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/MotorState.h:92:class MotorState : public booster_eprosima::fastdds::dds::TopicDataType {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/MotorState.h:96:   * @param x Reference to the object booster_interface::msg::MotorState that
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/MotorState.h:99:  eProsima_user_DllExport MotorState(const MotorState& x);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/MotorState.h:103:   * @param x Reference to the object booster_interface::msg::MotorState that
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/MotorState.h:106:  eProsima_user_DllExport MotorState(MotorState&& x) noexcept;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/MotorState.h:110:   * @param x Reference to the object booster_interface::msg::MotorState that
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/MotorState.h:113:  eProsima_user_DllExport MotorState& operator=(const MotorState& x);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/MotorState.h:117:   * @param x Reference to the object booster_interface::msg::MotorState that
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/MotorState.h:120:  eProsima_user_DllExport MotorState& operator=(MotorState&& x) noexcept;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/MotorState.h:124:   * @param x booster_interface::msg::MotorState object to compare.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/MotorState.h:126:  eProsima_user_DllExport bool operator==(const MotorState& x) const;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/MotorState.h:130:   * @param x booster_interface::msg::MotorState object to compare.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/MotorState.h:132:  eProsima_user_DllExport bool operator!=(const MotorState& x) const;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/MotorState.h:295:  typedef MotorState type;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/MotorState.h:297:  eProsima_user_DllExport MotorState();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/MotorState.h:299:  eProsima_user_DllExport ~MotorState() override;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/MotorState.h:374:#endif  // _FAST_DDS_GENERATED_BOOSTER_INTERFACE_MSG_MOTORSTATE_H_
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuState.h:16: * @file ImuState.h
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuState.h:23:#ifndef _FAST_DDS_GENERATED_BOOSTER_INTERFACE_MSG_IMUSTATE_H_
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuState.h:24:#define _FAST_DDS_GENERATED_BOOSTER_INTERFACE_MSG_IMUSTATE_H_
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuState.h:47:    Generated ImuState is not compatible with current installed Fast DDS. Please, regenerate it with fastddsgen.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuState.h:64:#if defined(IMUSTATE_SOURCE)
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuState.h:65:#define IMUSTATE_DllAPI __declspec(dllexport)
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuState.h:67:#define IMUSTATE_DllAPI __declspec(dllimport)
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuState.h:68:#endif  // IMUSTATE_SOURCE
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuState.h:70:#define IMUSTATE_DllAPI
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuState.h:73:#define IMUSTATE_DllAPI
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuState.h:88: * @brief This class represents the structure ImuState defined by the user in
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuState.h:90: * @ingroup ImuState
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuState.h:92:class ImuState : public booster_eprosima::fastdds::dds::TopicDataType {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuState.h:96:   * @param x Reference to the object booster_interface::msg::ImuState that will
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuState.h:99:  eProsima_user_DllExport ImuState(const ImuState& x);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuState.h:103:   * @param x Reference to the object booster_interface::msg::ImuState that will
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuState.h:106:  eProsima_user_DllExport ImuState(ImuState&& x) noexcept;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuState.h:110:   * @param x Reference to the object booster_interface::msg::ImuState that will
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuState.h:113:  eProsima_user_DllExport ImuState& operator=(const ImuState& x);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuState.h:117:   * @param x Reference to the object booster_interface::msg::ImuState that will
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuState.h:120:  eProsima_user_DllExport ImuState& operator=(ImuState&& x) noexcept;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuState.h:124:   * @param x booster_interface::msg::ImuState object to compare.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuState.h:126:  eProsima_user_DllExport bool operator==(const ImuState& x) const;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuState.h:130:   * @param x booster_interface::msg::ImuState object to compare.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuState.h:132:  eProsima_user_DllExport bool operator!=(const ImuState& x) const;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuState.h:212:  typedef ImuState type;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuState.h:214:  eProsima_user_DllExport ImuState();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuState.h:216:  eProsima_user_DllExport ~ImuState() override;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/b1/ImuState.h:291:#endif  // _FAST_DDS_GENERATED_BOOSTER_INTERFACE_MSG_IMUSTATE_H_
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/sensor_msgs/JointState.h:16: * @file JointState.h
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/sensor_msgs/JointState.h:23:#ifndef _FAST_DDS_GENERATED_SENSOR_MSGS_MSG_JOINTSTATE_H_
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/sensor_msgs/JointState.h:24:#define _FAST_DDS_GENERATED_SENSOR_MSGS_MSG_JOINTSTATE_H_
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/sensor_msgs/JointState.h:47:    Generated JointState is not compatible with current installed Fast DDS. Please, regenerate it with fastddsgen.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/sensor_msgs/JointState.h:66:#if defined(JOINTSTATE_SOURCE)
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/sensor_msgs/JointState.h:67:#define JOINTSTATE_DllAPI __declspec(dllexport)
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/sensor_msgs/JointState.h:69:#define JOINTSTATE_DllAPI __declspec(dllimport)
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/sensor_msgs/JointState.h:70:#endif  // JOINTSTATE_SOURCE
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/sensor_msgs/JointState.h:72:#define JOINTSTATE_DllAPI
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/sensor_msgs/JointState.h:75:#define JOINTSTATE_DllAPI
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/sensor_msgs/JointState.h:90: * @brief This class represents the structure JointState defined by the user in
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/sensor_msgs/JointState.h:92: * @ingroup JointState
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/sensor_msgs/JointState.h:94:class JointState : public booster_eprosima::fastdds::dds::TopicDataType {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/sensor_msgs/JointState.h:98:   * @param x Reference to the object sensor_msgs::msg::JointState that will be
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/sensor_msgs/JointState.h:101:  eProsima_user_DllExport JointState(const JointState& x);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/sensor_msgs/JointState.h:105:   * @param x Reference to the object sensor_msgs::msg::JointState that will be
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/sensor_msgs/JointState.h:108:  eProsima_user_DllExport JointState(JointState&& x) noexcept;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/sensor_msgs/JointState.h:112:   * @param x Reference to the object sensor_msgs::msg::JointState that will be
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/sensor_msgs/JointState.h:115:  eProsima_user_DllExport JointState& operator=(const JointState& x);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/sensor_msgs/JointState.h:119:   * @param x Reference to the object sensor_msgs::msg::JointState that will be
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/sensor_msgs/JointState.h:122:  eProsima_user_DllExport JointState& operator=(JointState&& x) noexcept;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/sensor_msgs/JointState.h:126:   * @param x sensor_msgs::msg::JointState object to compare.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/sensor_msgs/JointState.h:128:  eProsima_user_DllExport bool operator==(const JointState& x) const;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/sensor_msgs/JointState.h:132:   * @param x sensor_msgs::msg::JointState object to compare.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/sensor_msgs/JointState.h:134:  eProsima_user_DllExport bool operator!=(const JointState& x) const;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/sensor_msgs/JointState.h:264:  typedef JointState type;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/sensor_msgs/JointState.h:266:  eProsima_user_DllExport JointState();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/sensor_msgs/JointState.h:268:  eProsima_user_DllExport ~JointState() override;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/sensor_msgs/JointState.h:343:#endif  // _FAST_DDS_GENERATED_SENSOR_MSGS_MSG_JOINTSTATE_H_
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/sensor_msgs/Imu.h:16: * @file Imu.h
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/sensor_msgs/Imu.h:23:#ifndef _FAST_DDS_GENERATED_SENSOR_MSGS_MSG_IMU_H_
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/sensor_msgs/Imu.h:24:#define _FAST_DDS_GENERATED_SENSOR_MSGS_MSG_IMU_H_
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/sensor_msgs/Imu.h:47:    Generated Imu is not compatible with current installed Fast DDS. Please, regenerate it with fastddsgen.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/sensor_msgs/Imu.h:68:#if defined(IMU_SOURCE)
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/sensor_msgs/Imu.h:69:#define IMU_DllAPI __declspec(dllexport)
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/sensor_msgs/Imu.h:71:#define IMU_DllAPI __declspec(dllimport)
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/sensor_msgs/Imu.h:72:#endif  // IMU_SOURCE
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/sensor_msgs/Imu.h:74:#define IMU_DllAPI
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/sensor_msgs/Imu.h:77:#define IMU_DllAPI
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/sensor_msgs/Imu.h:94: * @brief This class represents the structure Imu defined by the user in the IDL
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/sensor_msgs/Imu.h:96: * @ingroup Imu
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/sensor_msgs/Imu.h:98:class Imu : public booster_eprosima::fastdds::dds::TopicDataType {
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/sensor_msgs/Imu.h:102:   * @param x Reference to the object sensor_msgs::msg::Imu that will be copied.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/sensor_msgs/Imu.h:104:  eProsima_user_DllExport Imu(const Imu& x);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/sensor_msgs/Imu.h:108:   * @param x Reference to the object sensor_msgs::msg::Imu that will be copied.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/sensor_msgs/Imu.h:110:  eProsima_user_DllExport Imu(Imu&& x) noexcept;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/sensor_msgs/Imu.h:114:   * @param x Reference to the object sensor_msgs::msg::Imu that will be copied.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/sensor_msgs/Imu.h:116:  eProsima_user_DllExport Imu& operator=(const Imu& x);
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/sensor_msgs/Imu.h:120:   * @param x Reference to the object sensor_msgs::msg::Imu that will be copied.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/sensor_msgs/Imu.h:122:  eProsima_user_DllExport Imu& operator=(Imu&& x) noexcept;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/sensor_msgs/Imu.h:126:   * @param x sensor_msgs::msg::Imu object to compare.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/sensor_msgs/Imu.h:128:  eProsima_user_DllExport bool operator==(const Imu& x) const;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/sensor_msgs/Imu.h:132:   * @param x sensor_msgs::msg::Imu object to compare.
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/sensor_msgs/Imu.h:134:  eProsima_user_DllExport bool operator!=(const Imu& x) const;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/sensor_msgs/Imu.h:351:  typedef Imu type;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/sensor_msgs/Imu.h:353:  eProsima_user_DllExport Imu();
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/sensor_msgs/Imu.h:355:  eProsima_user_DllExport ~Imu() override;
+/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk/include/booster/idl/sensor_msgs/Imu.h:430:#endif  // _FAST_DDS_GENERATED_SENSOR_MSGS_MSG_IMU_H_
