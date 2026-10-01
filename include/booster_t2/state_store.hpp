@@ -29,7 +29,8 @@ public:
         const RemoteControllerState& state);
 
     void updateJoints(
-        const std::vector<JointState>& joints);
+        const std::vector<JointState>& joints,
+        uint64_t timestamp_ns = 0);
 
     RobotState snapshot() const;
 

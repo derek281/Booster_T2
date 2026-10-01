@@ -117,6 +117,8 @@ struct RobotState
 
     std::vector<JointState> joints;
 
+    uint64_t joints_timestamp_ns = 0;
+
     uint64_t timestamp_ns = 0;
 };
 

@@ -115,7 +115,9 @@ void MockStateSource::publishTestState()
         joints.push_back(joint);
     }
 
-    store_.updateJoints(joints);
+    store_.updateJoints(
+        joints,
+        1000000000ULL);
 }
 
 }  // namespace booster_t2

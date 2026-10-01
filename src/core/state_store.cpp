@@ -68,11 +68,13 @@ void StateStore::updateRemoteController(
 }
 
 void StateStore::updateJoints(
-    const std::vector<JointState>& joints)
+    const std::vector<JointState>& joints,
+    uint64_t timestamp_ns)
 {
     std::lock_guard<std::mutex> lock(mutex_);
 
     state_.joints = joints;
+    state_.joints_timestamp_ns = timestamp_ns;
 }
 
 RobotState StateStore::snapshot() const
