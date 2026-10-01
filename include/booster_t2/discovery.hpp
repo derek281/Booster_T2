@@ -2,22 +2,17 @@
 
 #include <cstdint>
 #include <string>
-#include <vector>
 
 namespace booster_t2 {
 
 enum class DiscoveryStatus
 {
     UNKNOWN = 0,
-
     FOUND,
-
     NOT_FOUND,
-
     TIMEOUT,
-
     HARDWARE_PENDING,
-
+    CONFIG_ERROR,
     ERROR
 };
 
@@ -45,12 +40,27 @@ struct RobotIdentity
     bool valid = false;
 };
 
+struct DiscoveryOptions
+{
+    std::string network_interface;
+
+    std::string robot_name;
+
+    int domain_id = 0;
+
+    uint64_t timeout_ms = 3000;
+
+    bool enable_hardware = false;
+};
+
 struct DiscoveryResult
 {
     DiscoveryStatus status =
         DiscoveryStatus::UNKNOWN;
 
     RobotIdentity robot;
+
+    std::string backend;
 
     std::string message;
 
@@ -66,7 +76,8 @@ class DiscoveryInterface
 public:
     virtual ~DiscoveryInterface() = default;
 
-    virtual DiscoveryResult discover() = 0;
+    virtual DiscoveryResult discover(
+        const DiscoveryOptions& options) = 0;
 
     virtual const char* backendName() const = 0;
 };

@@ -22,6 +22,9 @@ const char* discoveryStatusToString(
         case DiscoveryStatus::HARDWARE_PENDING:
             return "HARDWARE_PENDING";
 
+        case DiscoveryStatus::CONFIG_ERROR:
+            return "CONFIG_ERROR";
+
         case DiscoveryStatus::ERROR:
             return "ERROR";
     }
