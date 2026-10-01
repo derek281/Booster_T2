@@ -36,6 +36,9 @@ add_library(
     src/core/state_store.cpp
     src/core/mock_state_source.cpp
     src/core/health_monitor.cpp
+    src/core/diagnostics.cpp
+    src/core/profile.cpp
+    src/core/config_loader.cpp
 )
 
 target_include_directories(
@@ -102,6 +105,52 @@ add_executable(
 target_link_libraries(
     test_booster_sdk_robot
 
+    PRIVATE
+        booster_t2_core
+)
+
+
+add_executable(
+    test_diagnostics
+    tests/test_diagnostics.cpp
+)
+
+target_link_libraries(
+    test_diagnostics
+    PRIVATE
+        booster_t2_core
+)
+
+add_executable(
+    booster_diagnostics
+    tools/booster_diagnostics.cpp
+)
+
+target_link_libraries(
+    booster_diagnostics
+    PRIVATE
+        booster_t2_core
+)
+
+
+add_executable(
+    test_config_loader
+    tests/test_config_loader.cpp
+)
+
+target_link_libraries(
+    test_config_loader
+    PRIVATE
+        booster_t2_core
+)
+
+add_executable(
+    booster_profile
+    tools/booster_profile.cpp
+)
+
+target_link_libraries(
+    booster_profile
     PRIVATE
         booster_t2_core
 )
