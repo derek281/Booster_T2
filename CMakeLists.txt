@@ -40,6 +40,7 @@ add_library(
     src/core/profile.cpp
     src/core/config_loader.cpp
     src/core/application.cpp
+    src/core/discovery.cpp
 )
 
 target_include_directories(
@@ -175,6 +176,18 @@ add_executable(
 
 target_link_libraries(
     booster_app
+    PRIVATE
+        booster_t2_core
+)
+
+
+add_executable(
+    test_discovery_model
+    tests/test_discovery_model.cpp
+)
+
+target_link_libraries(
+    test_discovery_model
     PRIVATE
         booster_t2_core
 )
