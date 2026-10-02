@@ -103,12 +103,20 @@ def link_poses(root: ET.Element, pose: dict[str, float], base_tf: np.ndarray | N
 
 
 def load_scene(
-    root: ET.Element, pose: dict[str, float] | None = None, base_tf: np.ndarray | None = None
+    root: ET.Element,
+    pose: dict[str, float] | None = None,
+    base_tf: np.ndarray | None = None,
+    links: set[str] | None = None,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Returns world-space triangles (N,3,3) and per-triangle base colour (N,3)."""
+    """Returns world-space triangles (N,3,3) and per-triangle base colour (N,3).
+
+    ``links`` limits the scene to those link names (all links when None).
+    """
     poses = link_poses(root, POSE if pose is None else pose, base_tf)
     tris, colors = [], []
     for link in root.findall("link"):
+        if links is not None and link.get("name") not in links:
+            continue
         pose = poses.get(link.get("name"))
         for visual in link.findall("visual"):
             mesh = visual.find("geometry/mesh")

@@ -7,6 +7,7 @@
  */
 import type { ComponentType } from "react";
 import type { IconName } from "@/components/Icon";
+import { ManipulationPage } from "@/pages/ManipulationPage";
 import { MotionsPage } from "@/pages/MotionsPage";
 import { NavigationPage } from "@/pages/NavigationPage";
 import { OverviewPage } from "@/pages/OverviewPage";
@@ -83,8 +84,8 @@ export const PAGES: PageDefinition[] = [
     path: "/manipulation",
     label: "Manipulation",
     icon: "manipulation",
-    description: "Arm, end effector and task status (no joint-level control)",
-    planned: ["Arm state", "End effector state", "Gripper", "Dexterous hand", "Task, target pose and progress"],
+    description: "Arm joint state and end-effector dry-run requests; grasping not integrated yet",
+    component: ManipulationPage,
   },
   {
     path: "/ai",

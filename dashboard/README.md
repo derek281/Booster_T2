@@ -102,7 +102,7 @@ Settings are read-only from the browser. No setting can widen limits or enable e
 
 ```bash
 cd backend && python3 -m pytest      # 74 tests: translation, robot topics and joints, motion catalog, mock core, API, WebSocket, ROS mode, local-only guard
-cd frontend && npm test              # 68 tests: utils, keyboard teleop rules, telemetry history, chart gaps, page rendering
+cd frontend && npm test              # 72 tests: utils, keyboard teleop rules, telemetry history, chart gaps, page rendering
 cd frontend && npm run typecheck
 ```
 
@@ -131,6 +131,7 @@ The T2 picture on the Overview page is rendered from the official BSD-licensed m
 ```bash
 python3 scripts/render_t2_image.py      # numpy + Pillow only; writes frontend/src/assets/booster_t2.png
 python3 scripts/render_t2_poses.py      # Motions card thumbnails (illustrative poses) -> frontend/src/assets/poses/
+python3 scripts/render_t2_arms.py       # Manipulation arm pictures -> frontend/src/assets/t2_arm_{left,right}.png
 ```
 
 Icons come from `lucide-react` (ISC licence).
