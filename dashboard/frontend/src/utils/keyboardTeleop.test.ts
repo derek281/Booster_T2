@@ -1,0 +1,148 @@
+import { describe, expect, it } from "vitest";
+import {
+  buildPresets,
+  computeCommand,
+  initialTeleopState,
+  sendBlockReason,
+  teleopReducer,
+  type KeyboardTeleopState,
+  type TeleopEvent,
+} from "./keyboardTeleop";
+
+const LIMITS = { vx_max: 0.25, vy_max: 0.25, vyaw_max: 0.5 };
+const NORMAL = { vx: 0.08, vy: 0.06, vyaw: 0.15 };
+const down = (code: string, repeat = false): TeleopEvent => ({ type: "keydown", key: { code, repeat } });
+const up = (code: string): TeleopEvent => ({ type: "keyup", key: { code, repeat: false } });
+
+function run(events: TeleopEvent[], start: KeyboardTeleopState = initialTeleopState) {
+  let state = start;
+  const effects: string[] = [];
+  for (const e of events) {
+    const t = teleopReducer(state, e);
+    state = t.state;
+    effects.push(...t.effects);
+  }
+  return { state, effects };
+}
+
+describe("deadman (Z) is hold-to-enable", () => {
+  it("holds on key-down and releases on key-up", () => {
+    const held = run([down("KeyZ")]);
+    expect(held.state.deadman).toBe(true);
+    expect(held.effects).toEqual(["publishDeadman"]);
+    const released = run([down("KeyZ"), up("KeyZ")]);
+    expect(released.state.deadman).toBe(false);
+    expect(released.effects).toEqual(["publishDeadman", "publishDeadman"]);
+  });
+
+  it("ignores auto-repeat", () => {
+    expect(run([down("KeyZ"), down("KeyZ", true), down("KeyZ", true)]).effects).toHaveLength(1);
+  });
+
+  it("is released when the window loses focus", () => {
+    const { state, effects } = run([down("KeyZ"), down("KeyW"), { type: "blur" }]);
+    expect(state.deadman).toBe(false);
+    expect(state.motion.forward).toBe(false);
+    expect(state.focused).toBe(false);
+    expect(effects).toEqual(["publishDeadman", "publishDeadman"]);
+  });
+});
+
+describe("STOP (Space / Esc) latches", () => {
+  it("clears motion, deadman and execute request", () => {
+    const { state, effects } = run([down("KeyZ"), down("KeyX"), down("KeyW"), down("Space")]);
+    expect(state).toMatchObject({ deadman: false, executeRequested: false, stopLatched: true });
+    expect(state.motion.forward).toBe(false);
+    expect(effects.at(-1)).toBe("stop");
+    expect(run([down("Escape")]).effects).toEqual(["stop"]);
+  });
+
+  it("needs a fresh Z press to clear, not a held/auto-repeated Z", () => {
+    const stopped = run([down("KeyZ"), down("Space"), down("KeyZ", true)]);
+    expect(stopped.state.stopLatched).toBe(true);
+    expect(stopped.state.deadman).toBe(false);
+    const resumed = run([up("KeyZ"), down("KeyZ")], stopped.state);
+    expect(resumed.state.stopLatched).toBe(false);
+    expect(resumed.state.deadman).toBe(true);
+  });
+});
+
+describe("other keys", () => {
+  it("X toggles the execute request once per press", () => {
+    const { state, effects } = run([down("KeyX"), down("KeyX", true)]);
+    expect(state.executeRequested).toBe(true);
+    expect(effects).toEqual(["publishExecute"]);
+    expect(run([down("KeyX"), up("KeyX"), down("KeyX")]).state.executeRequested).toBe(false);
+  });
+
+  it("F1-F3 choose presets, F4 (custom) is not selectable yet, R resets to normal", () => {
+    expect(run([down("F1")]).state.preset).toBe("slow");
+    expect(run([down("F3")]).state.preset).toBe("fast");
+    expect(run([down("F1"), down("F4")]).state.preset).toBe("slow");
+    expect(run([down("F3"), down("KeyR")]).state.preset).toBe("normal");
+  });
+
+  it("H toggles help", () => {
+    expect(run([down("KeyH")]).state.helpVisible).toBe(!initialTeleopState.helpVisible);
+  });
+});
+
+describe("computeCommand", () => {
+  const withKeys = (...codes: string[]) => run(codes.map((c) => down(c))).state;
+
+  it("maps keys to axes with the preset magnitude", () => {
+    expect(computeCommand(withKeys("KeyW"), NORMAL, LIMITS).command).toEqual({ vx: 0.08, vy: 0, vyaw: 0 });
+    expect(computeCommand(withKeys("KeyD", "KeyE"), NORMAL, LIMITS).command).toEqual({ vx: 0, vy: -0.06, vyaw: -0.15 });
+    expect(computeCommand(withKeys("KeyA", "KeyQ"), NORMAL, LIMITS).command).toEqual({ vx: 0, vy: 0.06, vyaw: 0.15 });
+  });
+
+  it("opposite keys cancel and idle is zero", () => {
+    const r = computeCommand(withKeys("KeyW", "KeyS"), NORMAL, LIMITS);
+    expect(r.command.vx).toBe(0);
+    expect(computeCommand(initialTeleopState, NORMAL, LIMITS)).toMatchObject({ moving: false, command: { vx: 0, vy: 0, vyaw: 0 } });
+  });
+
+  it("applies fast/slow factors, slow wins, and clamps to limits", () => {
+    const fastPreset = buildPresets(NORMAL)[2]!.velocity!;
+    const fast = computeCommand(withKeys("ShiftLeft", "KeyW", "KeyQ"), fastPreset, LIMITS);
+    expect(fast.command.vx).toBe(0.25); // 0.15 * 2 = 0.30 -> clamped
+    expect(fast.command.vyaw).toBe(0.5); // 0.30 * 2 = 0.60 -> clamped
+    expect(fast.clamped).toBe(true);
+    const both = computeCommand(withKeys("ShiftLeft", "KeyC", "KeyW"), NORMAL, LIMITS);
+    expect(both.factor).toBe(0.5);
+    expect(both.command.vx).toBeCloseTo(0.04);
+  });
+
+  it("never exceeds limits for any preset and modifier", () => {
+    for (const p of buildPresets(NORMAL)) {
+      if (!p.velocity) continue;
+      for (const mod of ["ShiftLeft", "KeyC", "KeyF"]) {
+        const r = computeCommand(withKeys(mod, "KeyW", "KeyA", "KeyQ"), p.velocity, LIMITS).command;
+        expect(Math.abs(r.vx)).toBeLessThanOrEqual(LIMITS.vx_max);
+        expect(Math.abs(r.vy)).toBeLessThanOrEqual(LIMITS.vy_max);
+        expect(Math.abs(r.vyaw)).toBeLessThanOrEqual(LIMITS.vyaw_max);
+      }
+    }
+  });
+});
+
+describe("sendBlockReason", () => {
+  const ok = { socket: "CONNECTED", frozen: null, teleopState: "IDLE", stopLatched: false, focused: true };
+  it("allows sending only when everything is live", () => {
+    expect(sendBlockReason(ok)).toBeNull();
+    expect(sendBlockReason({ ...ok, socket: "RECONNECTING" })).not.toBeNull();
+    expect(sendBlockReason({ ...ok, frozen: "lost" })).not.toBeNull();
+    expect(sendBlockReason({ ...ok, focused: false })).not.toBeNull();
+    expect(sendBlockReason({ ...ok, stopLatched: true })).toContain("STOP");
+    for (const s of ["UNAVAILABLE", "STALE", "ERROR"]) expect(sendBlockReason({ ...ok, teleopState: s })).not.toBeNull();
+  });
+});
+
+describe("release", () => {
+  it("drops deadman and keys but keeps focus", () => {
+    const { state, effects } = run([down("KeyZ"), down("KeyW"), { type: "release" }]);
+    expect(state).toMatchObject({ deadman: false, focused: true });
+    expect(state.motion.forward).toBe(false);
+    expect(effects).toEqual(["publishDeadman", "publishDeadman"]);
+  });
+});
