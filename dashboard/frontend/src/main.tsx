@@ -8,6 +8,7 @@ import "@/styles/components.css";
 import "@/styles/overview.css";
 import "@/styles/teleop.css";
 import "@/styles/motions.css";
+import "@/styles/sensors.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

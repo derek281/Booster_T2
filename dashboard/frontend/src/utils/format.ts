@@ -7,6 +7,13 @@ export function formatNumber(value: number | null | undefined, digits = 3): stri
   return /^-0\.?0*$/.test(fixed) ? fixed.slice(1) : value >= 0 ? `+${fixed}` : fixed;
 }
 
+/** Plain fixed-point number without a "+" sign; never shows "-0.00". */
+export function fixed(value: number | null | undefined, digits = 2): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) return EMPTY;
+  const out = value.toFixed(digits);
+  return /^-0\.?0*$/.test(out) ? out.slice(1) : out;
+}
+
 export function formatAge(ms: number | null | undefined): string {
   if (ms === null || ms === undefined || !Number.isFinite(ms)) return EMPTY;
   if (ms < 1000) return `${Math.round(ms)} ms`;

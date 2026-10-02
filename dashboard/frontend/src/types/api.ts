@@ -164,6 +164,18 @@ export interface MotorSummary {
   lost_total: number | null;
 }
 
+/** One motor from /low_state (rad, rad/s, Nm, degrees C as published). */
+export interface JointState {
+  index: number;
+  /** From the SDK T2 joint table; null when the layout is not recognised. */
+  name: string | null;
+  q: number | null;
+  dq: number | null;
+  tau: number | null;
+  temp_c: number | null;
+  lost: number | null;
+}
+
 export type RobotTopicKey = "low_state" | "robot_states" | "odometer" | "fall_down";
 
 export interface RobotTopicStatus {
@@ -188,6 +200,9 @@ export interface RobotLiveState {
   imu: ImuSummary | null;
   odometry: OdometrySummary | null;
   motors: MotorSummary | null;
+  /** Absent in snapshots from older backends. */
+  joints?: JointState[];
+  joint_layout?: string | null;
   topics: RobotTopicStatus[];
 }
 

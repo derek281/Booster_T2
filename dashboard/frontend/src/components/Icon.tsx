@@ -4,6 +4,13 @@
  */
 import {
   Activity,
+  BatteryMedium,
+  ExternalLink,
+  Gauge,
+  RadioTower,
+  Satellite,
+  ScanLine,
+  Thermometer,
   ArrowRight,
   BicepsFlexed,
   Bot,
@@ -98,6 +105,13 @@ const ICONS = {
   refresh: RefreshCw,
   stop_square: Square,
   maximize: Maximize2,
+  external: ExternalLink,
+  battery: BatteryMedium,
+  lidar: ScanLine,
+  thermometer: Thermometer,
+  force: Gauge,
+  gps: Satellite,
+  uwb: RadioTower,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof ICONS;

@@ -9,6 +9,7 @@ import type { ComponentType } from "react";
 import type { IconName } from "@/components/Icon";
 import { MotionsPage } from "@/pages/MotionsPage";
 import { OverviewPage } from "@/pages/OverviewPage";
+import { SensorsPage } from "@/pages/SensorsPage";
 import { TeleopPage } from "@/pages/TeleopPage";
 
 export interface PageDefinition {
@@ -47,8 +48,8 @@ export const PAGES: PageDefinition[] = [
     path: "/sensors",
     label: "Sensors",
     icon: "sensors",
-    description: "IMU, odometry, battery, joints, cameras and more",
-    planned: ["IMU", "Odometry", "Battery", "Joint state", "Temperature", "Cameras", "LiDAR", "Microphone"],
+    description: "IMU, joints, temperatures, odometry and sensor availability (read-only)",
+    component: SensorsPage,
   },
   {
     path: "/safety",
