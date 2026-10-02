@@ -12,6 +12,7 @@ import "@/styles/sensors.css";
 import "@/styles/perception.css";
 import "@/styles/navigation.css";
 import "@/styles/manipulation.css";
+import "@/styles/ai.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

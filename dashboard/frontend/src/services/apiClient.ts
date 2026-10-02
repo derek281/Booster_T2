@@ -3,6 +3,7 @@
  * through the Vite proxy in development or the same origin in production.
  * Override with the VITE_BACKEND_URL build-time variable if needed.
  */
+import type { AiState } from "@/types/ai";
 import type {
   CommandResult,
   DashboardConfig,
@@ -70,6 +71,7 @@ const post = <T>(path: string, body?: unknown) =>
   request<T>(path, { method: "POST", body: body === undefined ? undefined : JSON.stringify(body) });
 
 export const api = {
+  ai: { state: () => request<AiState>("/api/ai/state") },
   health: () => request<HealthResponse>("/api/health"),
   status: () => request<DashboardSnapshot>("/api/status"),
   config: () => request<DashboardConfig>("/api/config"),

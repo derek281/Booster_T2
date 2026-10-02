@@ -7,6 +7,7 @@
  */
 import type { ComponentType } from "react";
 import type { IconName } from "@/components/Icon";
+import { AiPage } from "@/pages/AiPage";
 import { ManipulationPage } from "@/pages/ManipulationPage";
 import { MotionsPage } from "@/pages/MotionsPage";
 import { NavigationPage } from "@/pages/NavigationPage";
@@ -91,8 +92,8 @@ export const PAGES: PageDefinition[] = [
     path: "/ai",
     label: "AI",
     icon: "ai",
-    description: "Voice, language models, planning and agents",
-    planned: ["Voice / ASR / TTS", "VLM and LLM", "Task planner", "Memory / context", "Autonomous behavior and agent status"],
+    description: "Robot AI conversation (read-only); LLM, vision and planning not integrated yet",
+    component: AiPage,
   },
   {
     path: "/replay",
