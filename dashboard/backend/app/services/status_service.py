@@ -217,7 +217,15 @@ def derive_alerts(
             alerts.append(Alert(severity=Severity.WARN, subsystem="application",
                                 message="Application state machine in SHUTDOWN"))
 
-    if teleop.state == TeleopState.STOP_REQUIRED and teleop.reason in WARN_TELEOP_REASONS:
+    # A watchdog timeout only matters while the operator holds the deadman
+    # (commands stopped arriving mid-operation). With the deadman released it
+    # is the expected idle state, e.g. after STOP or a dashboard restart.
+    benign_timeout = teleop.reason == "WATCHDOG_TIMEOUT" and teleop.deadman is False
+    if (
+        teleop.state == TeleopState.STOP_REQUIRED
+        and teleop.reason in WARN_TELEOP_REASONS
+        and not benign_timeout
+    ):
         alerts.append(Alert(severity=Severity.WARN, subsystem="teleop",
                             message=f"Stop required: {teleop.reason}"))
     if teleop.reason and teleop.reason.startswith("WRAPPER_REJECTED"):

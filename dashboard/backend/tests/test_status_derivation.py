@@ -37,3 +37,26 @@ def test_stale_teleop_never_executing():
 def test_stale_or_missing_bridge():
     assert derive_execution(bridge(True, f=fresh(stale=True)), teleop()) == ExecutionState.STALE
     assert derive_execution(bridge(None, f=fresh(received=False)), teleop()) == ExecutionState.UNAVAILABLE
+
+
+def _alerts_for(deadman):
+    import time
+
+    from app.models.status import DataSource, Link, LinkState
+    from app.ros.topic_cache import TopicCache
+    from app.config.settings import Settings
+    from app.services.robot_translator import translate_robot_state
+    from app.services.status_service import derive_alerts
+
+    teleop_status = TeleopStatus(
+        state=TeleopState.STOP_REQUIRED, reason="WATCHDOG_TIMEOUT", deadman=deadman,
+        stop_required=True, freshness=fresh(),
+    )
+    robot = translate_robot_state(TopicCache(), Settings(), Link(state=LinkState.MOCK, detail=""), DataSource.MOCK, time.monotonic())
+    ros = Link(state=LinkState.MOCK, detail="")
+    return [a.message for a in derive_alerts(DataSource.MOCK, ros, bridge(False), teleop_status, robot)]
+
+
+def test_watchdog_timeout_warns_only_while_deadman_held():
+    assert "Stop required: WATCHDOG_TIMEOUT" in _alerts_for(deadman=True)
+    assert "Stop required: WATCHDOG_TIMEOUT" not in _alerts_for(deadman=False)
