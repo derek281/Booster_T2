@@ -50,6 +50,9 @@ add_library(
 
     src/core/application_state_machine.cpp
     src/core/application_state_formatter.cpp
+
+    src/core/booster_t2_wrapper.cpp
+    src/core/booster_t2_wrapper_formatter.cpp
 )
 
 target_include_directories(
@@ -1439,6 +1442,34 @@ add_executable(
 
 target_link_libraries(
     booster_state_machine
+    PRIVATE
+        booster_t2_core
+)
+
+
+# ============================================================
+# Section 33 - reusable Booster T2 wrapper
+# ============================================================
+
+add_executable(
+    test_booster_t2_wrapper
+    tests/test_booster_t2_wrapper.cpp
+)
+
+target_link_libraries(
+    test_booster_t2_wrapper
+    PRIVATE
+        booster_t2_core
+)
+
+
+add_executable(
+    booster_wrapper_status
+    tools/booster_wrapper_status.cpp
+)
+
+target_link_libraries(
+    booster_wrapper_status
     PRIVATE
         booster_t2_core
 )
