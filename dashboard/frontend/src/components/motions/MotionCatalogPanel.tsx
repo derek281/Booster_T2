@@ -10,7 +10,7 @@ interface MotionCatalogPanelProps {
   onlyAvailable: boolean;
 }
 
-/** Tabs per category; cards grouped by the catalog's group. */
+/** Category tabs; each catalog group is its own box, sized by its card count. */
 export function MotionCatalogPanel({ motions, tab, onTab, onlyAvailable }: MotionCatalogPanelProps) {
   const { catalog, catalogError, last, pending, dryRun } = motions;
   if (!catalog) {
@@ -38,25 +38,22 @@ export function MotionCatalogPanel({ motions, tab, onTab, onlyAvailable }: Motio
 
   return (
     <section className="panel ma-catalog" aria-label="Motion catalog">
-      <nav className="tabs" role="tablist" aria-label="Motion categories">
+      <nav className="mtabs" role="tablist" aria-label="Motion categories">
         {catalog.categories.map((c) => (
           <button
             key={c.key}
             type="button"
             role="tab"
             aria-selected={tab === c.key}
-            className={`tabs__tab ${tab === c.key ? "tabs__tab--on" : ""}`}
+            className={`mtabs__tab ${tab === c.key ? "mtabs__tab--on" : ""}`}
             onClick={() => onTab(c.key)}
-            title={`${c.available} of ${c.total} can be dry-run`}
+            title={`${c.available} of ${c.total} available on T2`}
           >
             {c.label}
-            <span className="tabs__count mono">
-              {c.available}/{c.total}
-            </span>
           </button>
         ))}
       </nav>
-      <div className="panel__body catalog">
+      <div className="catalog">
         {visible.length === 0 ? (
           <EmptyState
             title="No available actions in this category on T2"
@@ -64,26 +61,31 @@ export function MotionCatalogPanel({ motions, tab, onTab, onlyAvailable }: Motio
           />
         ) : (
           [...groups.entries()].map(([group, actions]) => (
-            <section key={group} className="catalog__group">
-              <h3 className="catalog__title">{group}</h3>
-              <div className="catalog__cards">
+            <section
+              key={group}
+              className="mgroup"
+              style={{ flexGrow: actions.length, flexBasis: `${actions.length * 150}px`, maxWidth: `${actions.length * 260}px` }}
+              aria-label={group}
+            >
+              <h3 className="mgroup__title">{group}</h3>
+              <div className="mgroup__cards" style={{ gridTemplateColumns: `repeat(${actions.length}, minmax(0, 1fr))` }}>
                 {actions.map((a) => (
                   <ActionCard
                     key={a.id}
                     action={a}
                     selected={last?.action_id === a.id}
                     pending={pending === a.id}
-                    onDryRun={() => void dryRun(a.id)}
+                    onExecute={() => void dryRun(a.id)}
                   />
                 ))}
               </div>
             </section>
           ))
         )}
-        {hidden > 0 && visible.length > 0 && (
-          <p className="catalog__hidden muted">{hidden} action(s) not supported on T2 are hidden.</p>
-        )}
       </div>
+      {hidden > 0 && visible.length > 0 && (
+        <p className="catalog__hidden muted">{hidden} action(s) not supported on T2 are hidden.</p>
+      )}
     </section>
   );
 }

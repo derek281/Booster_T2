@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Icon } from "@/components/Icon";
 import { ActionLogPanel } from "@/components/motions/ActionLogPanel";
 import { ExecutionControlPanel } from "@/components/motions/ExecutionControlPanel";
-import { ExecutionStatusPanel } from "@/components/motions/ExecutionStatusPanel";
 import { MotionCatalogPanel } from "@/components/motions/MotionCatalogPanel";
 import { RobotModelPanel } from "@/components/motions/RobotModelPanel";
 import { useLiveView } from "@/hooks/useLiveView";
@@ -24,7 +23,7 @@ export function MotionsPage() {
       <header className="motions__header">
         <div className="motions__title">
           <h1 className="page-header__title">Motions</h1>
-          <p className="page-header__subtitle">Built-in actions and postures from the Booster T2 official SDK (dry-run only)</p>
+          <p className="page-header__subtitle">Built-in actions and postures (Booster T2 official SDK) · dry-run only</p>
         </div>
         <div className="motions__tools">
           <div className="info-card">
@@ -56,8 +55,7 @@ export function MotionsPage() {
       <div className="motions__grid">
         <RobotModelPanel snap={view.snapshot} view={view} />
         <MotionCatalogPanel motions={motions} tab={tab} onTab={setTab} onlyAvailable={onlyAvailable} />
-        <ExecutionControlPanel catalog={motions.catalog} />
-        <ExecutionStatusPanel motions={motions} />
+        <ExecutionControlPanel motions={motions} />
         <ActionLogPanel motions={motions} />
       </div>
     </div>

@@ -2,7 +2,6 @@ import { renderToString } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { ExecutionControlPanel } from "@/components/motions/ExecutionControlPanel";
-import { ExecutionStatusPanel } from "@/components/motions/ExecutionStatusPanel";
 import { MotionCatalogPanel } from "@/components/motions/MotionCatalogPanel";
 import type { Motions } from "@/hooks/useMotions";
 import catalogFixture from "@/test/fixtures/motion_catalog.json";
@@ -38,14 +37,15 @@ describe("Motions", () => {
       </MemoryRouter>,
     );
     for (const text of ["Motions", "Using Booster T2 built-in controllers", "Show Only Available", "Refresh Capabilities",
-      "Robot Model &amp; Joint Status", "Front View", "Side View", "Back View", "Execution Control", "Execution Status", "Action Log"]) {
+      "Robot Model &amp; Joint Status", "Front View", "Side View", "Back View", "Execution Control", "Execution Mode",
+      "Execution Status", "Stop Action", "Action Log"]) {
       expect(html).toContain(text);
     }
   });
 
   it("shows real SDK postures grouped, all seven tabs, and no invented postures", () => {
     const html = renderCatalog("posture", true);
-    for (const text of ["Robot Modes", "Transitions", "Prepare (Stand)", "Get Up", "Lie Down", "ChangeMode(RobotMode::kPrepare)"]) {
+    for (const text of ["Robot Modes", "Transitions", "Prepare (Stand)", "Get Up", "Lie Down", "ChangeMode(RobotMode::kPrepare)", "Available"]) {
       expect(html).toContain(text);
     }
     for (const tab of ["Posture", "Built-in Actions", "Head", "Arms", "Gripper", "Dexterous Hand", "Custom Trajectory"]) {
@@ -62,9 +62,18 @@ describe("Motions", () => {
     expect(renderCatalog("arms", true)).toContain("No available actions in this category on T2");
   });
 
-  it("only T2-supported actions have an enabled Dry Run button", () => {
+  it("every card has a pose thumbnail", () => {
     const html = renderCatalog("builtin", false);
-    const buttons = html.match(/<button[^>]*class="btn acard__btn"[^>]*>/g) ?? [];
+    const cards = html.match(/<article/g)?.length ?? 0;
+    const thumbs = html.match(/<div class="acard__thumb"[^>]*><img/g)?.length ?? 0;
+    expect(cards).toBeGreaterThan(0);
+    expect(thumbs).toBe(cards);
+  });
+
+  it("only T2-supported actions have an enabled Execute button, and config-dependent ones say Test Later", () => {
+    const html = renderCatalog("builtin", false);
+    expect(html).toContain("Test Later");
+    const buttons = html.match(/<button[^>]*class="btn acard__btn[^"]*"[^>]*>/g) ?? [];
     const enabled = buttons.filter((b) => !b.includes("disabled")).length;
     const supported = catalog.actions.filter((a) => a.category === "builtin" && a.availability === "DRY_RUN").length;
     expect(enabled).toBe(supported);
@@ -72,13 +81,13 @@ describe("Motions", () => {
   });
 
   it("execution is dry-run only: Execute Request and Stop are disabled", () => {
-    const html = renderToString(<ExecutionControlPanel catalog={catalog} />);
+    const html = renderToString(<ExecutionControlPanel motions={motions()} />);
     expect(html).toContain("Not available: no execution path");
     expect(html).toMatch(/<button[^>]*disabled[^>]*>.*Stop Action/);
   });
 
   it("shows the last dry run's checks including the hazard", () => {
-    const html = renderToString(<ExecutionStatusPanel motions={motions({ last: dampingRecord as MotionRequestRecord })} />);
+    const html = renderToString(<ExecutionControlPanel motions={motions({ last: dampingRecord as MotionRequestRecord })} />);
     expect(html).toContain("DRY RUN OK");
     expect(html).toContain("Nothing was sent to the robot");
     expect(html).toContain("Hazard");

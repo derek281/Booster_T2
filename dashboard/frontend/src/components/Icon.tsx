@@ -18,6 +18,7 @@ import {
   Hand,
   House,
   Info,
+  Maximize2,
   Keyboard,
   Layers,
   MapPin,
@@ -96,6 +97,7 @@ const ICONS = {
   info: Info,
   refresh: RefreshCw,
   stop_square: Square,
+  maximize: Maximize2,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof ICONS;

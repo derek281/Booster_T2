@@ -1,52 +1,66 @@
-import { Icon, type IconName } from "@/components/Icon";
 import { StatusDot } from "@/components/StatusDot";
-import type { MotionAction, MotionCategoryKey } from "@/types/motions";
-import { stateLabel } from "@/utils/status";
-
-const ICON: Record<MotionCategoryKey, IconName> = {
-  posture: "posture",
-  builtin: "builtin_action",
-  head: "head",
-  arms: "arms",
-  gripper: "gripper",
-  dexterous_hand: "dexterous_hand",
-  trajectory: "replay",
-};
+import type { CapabilityState } from "@/types/api";
+import type { MotionAction } from "@/types/motions";
+import type { Tone } from "@/utils/status";
+import { poseFor } from "@/utils/motionPoses";
 
 interface ActionCardProps {
   action: MotionAction;
   selected: boolean;
   pending: boolean;
-  onDryRun: () => void;
+  onExecute: () => void;
 }
 
-/** One SDK action. Only T2-supported actions can be dry-run. */
-export function ActionCard({ action, selected, pending, onDryRun }: ActionCardProps) {
-  const runnable = action.availability === "DRY_RUN";
+const AVAILABILITY: Partial<Record<CapabilityState, { label: string; tone: Tone }>> = {
+  DRY_RUN: { label: "Available", tone: "ok" },
+  TEST_LATER: { label: "Test Later", tone: "neutral" },
+  NOT_CONFIGURED: { label: "Needs Artifact", tone: "neutral" },
+};
+
+function availability(action: MotionAction): { label: string; tone: Tone } {
   return (
-    <article className={`acard ${selected ? "acard--selected" : ""} ${runnable ? "" : "acard--off"}`} title={action.availability_detail}>
-      <StatusDot state={action.availability} label={action.availability === "DRY_RUN" ? "Available (dry run)" : stateLabel(action.availability)} />
+    AVAILABILITY[action.availability] ?? {
+      label: action.support === "EXCLUDED_BY_POLICY" ? "Excluded" : "Not on T2",
+      tone: "neutral",
+    }
+  );
+}
+
+/**
+ * One SDK action. Only T2-supported actions can be requested, and in Dry Run
+ * mode Execute only validates the request: nothing is sent to the robot.
+ */
+export function ActionCard({ action, selected, pending, onExecute }: ActionCardProps) {
+  const runnable = action.availability === "DRY_RUN";
+  const avail = availability(action);
+  const pose = poseFor(action);
+  const notes = [action.availability_detail, `SDK: ${action.sdk_call} (${action.section})`, action.requirement, action.hazard && `Hazard: ${action.hazard}`]
+    .filter(Boolean)
+    .join("\n");
+  return (
+    <article className={`acard ${selected ? "acard--selected" : ""} ${runnable ? "" : "acard--off"}`} title={notes}>
+      <StatusDot state={action.availability} tone={avail.tone} label={avail.label} />
       <div className="acard__thumb" aria-hidden>
-        <Icon name={ICON[action.category]} size={34} strokeWidth={1.4} />
+        {pose && <img src={pose.src} alt="" className={pose.mirrored ? "acard__img--mirror" : undefined} loading="lazy" />}
       </div>
-      <h4 className="acard__name">{action.label}</h4>
+      <h4 className="acard__name">
+        {action.label}
+        {action.hazard && (
+          <span className="acard__hazard tone-warn" title={`Hazard: ${action.hazard}`}>
+            {" "}
+            ⚠
+          </span>
+        )}
+      </h4>
       <p className="acard__desc">{action.description}</p>
-      <code className="acard__sdk" title={`${action.sdk_call} · ${action.section}`}>
-        {action.sdk_call}
-      </code>
-      {(action.hazard || action.requirement) && (
-        <p className={`acard__note ${action.hazard ? "tone-warn" : "tone-neutral"}`} title={action.hazard ?? action.requirement ?? ""}>
-          {action.hazard ? `⚠ ${action.hazard}` : action.requirement}
-        </p>
-      )}
       <button
         type="button"
-        className="btn acard__btn"
+        className={`btn acard__btn ${runnable ? "acard__btn--on" : ""}`}
         disabled={!runnable || pending}
-        onClick={onDryRun}
-        title={runnable ? "Validate this request; nothing is sent to the robot" : action.availability_detail}
+        onClick={onExecute}
+        title={runnable ? "Dry Run mode: validates the request only, nothing is sent to the robot" : action.availability_detail}
       >
-        {pending ? "Validating…" : "Dry Run"}
+        {pending ? "Validating…" : "Execute"}
       </button>
     </article>
   );

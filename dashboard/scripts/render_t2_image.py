@@ -79,14 +79,14 @@ def axis_rotation(axis: np.ndarray, angle: float) -> np.ndarray:
     return t
 
 
-def link_poses(root: ET.Element, pose: dict[str, float]) -> dict[str, np.ndarray]:
+def link_poses(root: ET.Element, pose: dict[str, float], base_tf: np.ndarray | None = None) -> dict[str, np.ndarray]:
     children: dict[str, list[ET.Element]] = {}
     child_links = set()
     for joint in root.findall("joint"):
         children.setdefault(joint.find("parent").get("link"), []).append(joint)
         child_links.add(joint.find("child").get("link"))
     base = next(l.get("name") for l in root.findall("link") if l.get("name") not in child_links)
-    poses = {base: np.eye(4)}
+    poses = {base: np.eye(4) if base_tf is None else base_tf}
     stack = [base]
     while stack:
         parent = stack.pop()
@@ -102,9 +102,11 @@ def link_poses(root: ET.Element, pose: dict[str, float]) -> dict[str, np.ndarray
     return poses
 
 
-def load_scene(root: ET.Element) -> tuple[np.ndarray, np.ndarray]:
+def load_scene(
+    root: ET.Element, pose: dict[str, float] | None = None, base_tf: np.ndarray | None = None
+) -> tuple[np.ndarray, np.ndarray]:
     """Returns world-space triangles (N,3,3) and per-triangle base colour (N,3)."""
-    poses = link_poses(root, POSE)
+    poses = link_poses(root, POSE if pose is None else pose, base_tf)
     tris, colors = [], []
     for link in root.findall("link"):
         pose = poses.get(link.get("name"))
@@ -136,15 +138,15 @@ def look_at(eye: np.ndarray, target: np.ndarray, up=np.array([0.0, 0.0, 1.0])) -
 
 
 def render(
-    tris: np.ndarray, base: np.ndarray, width: int, height: int, ss: int = 2, yaw_deg: float = -28.0
+    tris: np.ndarray, base: np.ndarray, width: int, height: int, ss: int = 2, yaw_deg: float = -28.0, pitch_deg: float = 6.0
 ) -> Image.Image:
     W, H = width * ss, height * ss
 
     lo, hi = tris.reshape(-1, 3).min(0), tris.reshape(-1, 3).max(0)
     center = (lo + hi) / 2
-    tall = hi[2] - lo[2]
+    tall = (hi - lo).max()  # the height for a standing robot
     # Three-quarter front view from the robot's left, slightly above the waist.
-    yaw, pitch, dist = math.radians(yaw_deg), math.radians(6), tall * 3.2
+    yaw, pitch, dist = math.radians(yaw_deg), math.radians(pitch_deg), tall * 3.2
     eye = center + dist * np.array(
         [math.cos(pitch) * math.cos(yaw), math.cos(pitch) * math.sin(yaw), math.sin(pitch)]
     )
