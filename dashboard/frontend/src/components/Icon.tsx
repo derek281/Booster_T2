@@ -5,6 +5,10 @@
 import {
   Activity,
   BatteryMedium,
+  Box,
+  Hexagon,
+  ListOrdered,
+  Workflow,
   ExternalLink,
   Gauge,
   RadioTower,
@@ -112,6 +116,12 @@ const ICONS = {
   force: Gauge,
   gps: Satellite,
   uwb: RadioTower,
+  detection: Box,
+  face: ScanFace,
+  pose: PersonStanding,
+  obstacle: Hexagon,
+  list: ListOrdered,
+  pipeline: Workflow,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof ICONS;

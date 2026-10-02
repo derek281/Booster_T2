@@ -102,7 +102,7 @@ Settings are read-only from the browser. No setting can widen limits or enable e
 
 ```bash
 cd backend && python3 -m pytest      # 74 tests: translation, robot topics and joints, motion catalog, mock core, API, WebSocket, ROS mode, local-only guard
-cd frontend && npm test              # 56 tests: utils, keyboard teleop rules, telemetry history, chart gaps, page rendering
+cd frontend && npm test              # 59 tests: utils, keyboard teleop rules, telemetry history, chart gaps, page rendering
 cd frontend && npm run typecheck
 ```
 

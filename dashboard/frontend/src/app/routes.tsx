@@ -9,6 +9,7 @@ import type { ComponentType } from "react";
 import type { IconName } from "@/components/Icon";
 import { MotionsPage } from "@/pages/MotionsPage";
 import { OverviewPage } from "@/pages/OverviewPage";
+import { PerceptionPage } from "@/pages/PerceptionPage";
 import { SensorsPage } from "@/pages/SensorsPage";
 import { TeleopPage } from "@/pages/TeleopPage";
 
@@ -67,8 +68,8 @@ export const PAGES: PageDefinition[] = [
     path: "/perception",
     label: "Perception",
     icon: "perception",
-    description: "Camera streams and perception outputs",
-    planned: ["Camera streams", "Object / person detection", "Segmentation", "Tracking", "AprilTags", "Depth and point clouds"],
+    description: "Camera streams and perception outputs (not integrated yet)",
+    component: PerceptionPage,
   },
   {
     path: "/navigation",
