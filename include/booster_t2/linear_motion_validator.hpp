@@ -10,7 +10,7 @@ struct LinearMotionValidationLimits
      * Development-test limits for this application.
      * These are NOT Booster T2 hardware limits.
      */
-    float max_test_speed_mps = 0.25F;
+    float max_test_speed_mps = 1.50F;
 
     uint32_t max_test_duration_ms = 3000;
 };

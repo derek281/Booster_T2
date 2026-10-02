@@ -755,6 +755,17 @@ target_link_libraries(
 )
 
 add_executable(
+    test_speed_limits
+    tests/test_speed_limits.cpp
+)
+
+target_link_libraries(
+    test_speed_limits
+    PRIVATE
+        booster_t2_core
+)
+
+add_executable(
     booster_locomotion_supervisor
     tools/booster_locomotion_supervisor.cpp
 )

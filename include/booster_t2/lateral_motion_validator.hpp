@@ -10,7 +10,7 @@ struct LateralMotionValidationLimits
      * Application development-test limits.
      * NOT Booster T2 hardware limits.
      */
-    float max_test_speed_mps = 0.25F;
+    float max_test_speed_mps = 0.50F;
 
     uint32_t max_test_duration_ms = 3000;
 };

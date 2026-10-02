@@ -10,9 +10,9 @@ struct OmniMotionValidationLimits
      * Application development-test limits.
      * NOT Booster T2 hardware limits.
      */
-    float max_abs_vx_mps = 0.25F;
-    float max_abs_vy_mps = 0.25F;
-    float max_abs_vyaw_rad_s = 0.50F;
+    float max_abs_vx_mps = 1.50F;
+    float max_abs_vy_mps = 0.50F;
+    float max_abs_vyaw_rad_s = 1.00F;
 
     uint32_t max_duration_ms = 3000;
 };

@@ -10,7 +10,7 @@ struct TurningMotionValidationLimits
      * Development-test values only.
      * NOT Booster T2 physical limits.
      */
-    float max_test_yaw_rate_rad_s = 0.50F;
+    float max_test_yaw_rate_rad_s = 1.00F;
 
     uint32_t max_test_duration_ms = 3000;
 };
