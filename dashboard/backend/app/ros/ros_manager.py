@@ -14,6 +14,7 @@ from typing import Any, Optional
 from app.config.settings import Settings
 from app.models.status import DataSource, Link, LinkState
 from app.ros.topic_cache import TopicCache
+from app.services.subtitle_log import SubtitleLog
 
 logger = logging.getLogger(__name__)
 
@@ -26,6 +27,7 @@ class RosManager:
     def __init__(self, settings: Settings) -> None:
         self._settings = settings
         self.cache = TopicCache()
+        self.subtitles = SubtitleLog()
         self._context: Any = None
         self._node: Any = None
         self._executor: Any = None
@@ -69,7 +71,11 @@ class RosManager:
                 from app.ros.robot_state_bridge import RobotStateBridge
 
                 self._robot_bridge = RobotStateBridge(
-                    self._node, self.cache, self._settings.robot_topics, self._settings.robot_summary_hz
+                    self._node,
+                    self.cache,
+                    self._settings.robot_topics,
+                    self._settings.robot_summary_hz,
+                    self.subtitles,
                 )
             except ImportError as exc:
                 self._robot_error = (

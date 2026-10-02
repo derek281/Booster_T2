@@ -2,8 +2,8 @@
 
 from fastapi import APIRouter
 
-from app.api import config, health, logs, motions, status, teleop
+from app.api import ai, config, health, logs, motions, status, teleop
 
 api_router = APIRouter(prefix="/api")
-for module in (health, status, teleop, motions, logs, config):
+for module in (health, status, teleop, motions, logs, config, ai):
     api_router.include_router(module.router)

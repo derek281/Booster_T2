@@ -14,6 +14,7 @@ from app.config.settings import Settings  # noqa: E402
 from app.main import create_app  # noqa: E402
 from app.models.status import DataSource, Link, LinkState  # noqa: E402
 from app.ros.topic_cache import TopicCache  # noqa: E402
+from app.services.subtitle_log import SubtitleLog  # noqa: E402
 
 
 class FakeRosFeed:
@@ -23,6 +24,7 @@ class FakeRosFeed:
 
     def __init__(self) -> None:
         self.cache = TopicCache()
+        self.subtitles = SubtitleLog()
         self.link = Link(state=LinkState.CONNECTED, detail="test")
         self.published: list[tuple] = []
         self.fail = False

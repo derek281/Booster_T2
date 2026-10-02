@@ -18,6 +18,7 @@ from typing import Any, Callable
 from app.config.settings import RobotTopicNames
 from app.ros import robot_msg_convert as conv
 from app.ros.topic_cache import TopicCache
+from app.services.subtitle_log import SubtitleLog
 
 RATE_WINDOW_S = 1.0
 
@@ -52,10 +53,17 @@ class _Throttle:
 
 
 class RobotStateBridge:
-    def __init__(self, node: Any, cache: TopicCache, topics: RobotTopicNames, summary_hz: float) -> None:
+    def __init__(
+        self,
+        node: Any,
+        cache: TopicCache,
+        topics: RobotTopicNames,
+        summary_hz: float,
+        subtitles: SubtitleLog | None = None,
+    ) -> None:
         # Imported lazily: requires ros2_ws/install/setup.bash (booster_interface).
-        from booster_interface.msg import FallDownState, LowState, Odometer, RobotStatesMsg
-        from rclpy.qos import qos_profile_sensor_data
+        from booster_interface.msg import FallDownState, LowState, Odometer, RobotStatesMsg, Subtitle
+        from rclpy.qos import QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
 
         period = 1.0 / summary_hz
         specs = (
@@ -69,3 +77,15 @@ class RobotStateBridge:
             node.create_subscription(msg_type, topic, _Throttle(topic, cache, fn, period), qos_profile_sensor_data)
             for msg_type, topic, fn in specs
         ]
+        if subtitles is not None:
+            # Every subtitle chunk matters (no throttling); best effort with a
+            # deeper queue matches both reliable and best-effort publishers.
+            qos = QoSProfile(depth=50, reliability=ReliabilityPolicy.BEST_EFFORT)
+
+            def on_subtitle(msg: Any) -> None:
+                try:
+                    subtitles.add(conv.subtitle_to_dict(msg))
+                except Exception:  # noqa: BLE001 - malformed message must not kill the executor
+                    pass
+
+            self._subscriptions.append(node.create_subscription(Subtitle, topics.ai_subtitle, on_subtitle, qos))

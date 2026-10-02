@@ -68,6 +68,8 @@ class RobotTopicNames:
     robot_states: str = "/robot_states"
     odometer: str = "/odometer_state"
     fall_down: str = "/fall_down"
+    # AI service subtitles (ASR + robot replies); published only while it runs.
+    ai_subtitle: str = "/ai_subtitle"
 
 
 @dataclass(frozen=True)
@@ -146,6 +148,7 @@ def load_settings() -> Settings:
             robot_states=os.environ.get("DASHBOARD_ROBOT_STATES_TOPIC", "/robot_states"),
             odometer=os.environ.get("DASHBOARD_ROBOT_ODOMETER_TOPIC", "/odometer_state"),
             fall_down=os.environ.get("DASHBOARD_ROBOT_FALL_DOWN_TOPIC", "/fall_down"),
+            ai_subtitle=os.environ.get("DASHBOARD_ROBOT_AI_SUBTITLE_TOPIC", "/ai_subtitle"),
         ),
         robot_stale_ms=_env_int("DASHBOARD_ROBOT_STALE_MS", 1000, 100, 60_000),
         robot_states_stale_ms=_env_int("DASHBOARD_ROBOT_STATES_STALE_MS", 3000, 100, 60_000),

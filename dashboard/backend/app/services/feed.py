@@ -15,11 +15,14 @@ from typing import Protocol
 
 from app.models.status import DataSource, Link
 from app.ros.topic_cache import TopicCache
+from app.services.subtitle_log import SubtitleLog
 
 
 class TelemetryFeed(Protocol):
     source: DataSource
     cache: TopicCache
+    # Robot AI conversation (rt/ai_subtitle), read-only.
+    subtitles: SubtitleLog
 
     async def start(self) -> None: ...
 

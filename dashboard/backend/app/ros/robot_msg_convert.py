@@ -153,3 +153,15 @@ def fall_down_to_dict(msg: Any) -> dict[str, Any]:
         "fall_down_state": int(msg.fall_down_state),
         "is_recovery_available": bool(msg.is_recovery_available),
     }
+
+
+def subtitle_to_dict(msg: Any) -> dict[str, Any]:
+    return {
+        "text": str(msg.text),
+        "language": str(msg.language),
+        "user_id": str(msg.user_id),
+        "seq": int(msg.seq),
+        "definite": bool(msg.definite),
+        "paragraph": bool(msg.paragraph),
+        "round_id": int(msg.round_id),
+    }

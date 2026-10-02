@@ -23,6 +23,7 @@ from typing import Any, Optional
 from app.config.settings import Settings
 from app.models.status import DataSource, Link, LinkState
 from app.ros.topic_cache import TopicCache
+from app.services.subtitle_log import ROBOT_USER_ID, SubtitleLog
 
 MOCK_BACKEND_NAME = "MOCK-dashboard-feed"
 MOCK_JOINTS = 29  # T2 layout in the SDK (kJointCnt7DofArm)
@@ -31,6 +32,12 @@ BRIDGE_PERIOD_S = 0.5
 DEMO_CYCLE_S = 40.0
 # After a manual API request, the demo script yields for this long.
 MANUAL_HOLD_S = 5.0
+# Scripted AI subtitles (mock only, marked as such in the text).
+MOCK_CHAT_PERIOD_S = 30.0
+MOCK_CHAT = (
+    ("mock-user", "Hello Booster, what can you do? (mock subtitle)"),
+    (ROBOT_USER_ID, "Hello! This is a simulated reply from the mock feed. (mock subtitle)"),
+)
 
 
 class MockTeleopCore:
@@ -134,6 +141,9 @@ class MockFeed:
     def __init__(self, settings: Settings) -> None:
         self._settings = settings
         self.cache = TopicCache()
+        self.subtitles = SubtitleLog()
+        self._chat_round = 0
+        self._last_chat: Optional[float] = None
         self.core = MockTeleopCore(settings)
         self._task: Optional[asyncio.Task[None]] = None
         self._started = time.monotonic()
@@ -177,6 +187,7 @@ class MockFeed:
             self._last_bridge = now
             self._publish_bridge()
         self._publish_robot(now)
+        self._publish_chat(now)
 
     # -- links -------------------------------------------------------------
 
@@ -282,6 +293,19 @@ class MockFeed:
             self.cache.put(
                 topics.fall_down,
                 json.dumps({"fall_down_state": 0, "is_recovery_available": False, "rx_rate_hz": 1.0}),
+            )
+
+    def _publish_chat(self, now: float) -> None:
+        """A short scripted exchange every MOCK_CHAT_PERIOD_S (demo scenario only)."""
+        if self._settings.mock_scenario != "demo":
+            return
+        if self._last_chat is not None and now - self._last_chat < MOCK_CHAT_PERIOD_S:
+            return
+        self._last_chat = now
+        self._chat_round += 1
+        for i, (user, text) in enumerate(MOCK_CHAT):
+            self.subtitles.add(
+                {"text": text, "user_id": user, "language": "en", "round_id": self._chat_round, "seq": i, "definite": True}
             )
 
     def _publish_teleop(self) -> None:
