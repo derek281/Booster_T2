@@ -8,6 +8,7 @@
 import type { ComponentType } from "react";
 import type { IconName } from "@/components/Icon";
 import { MotionsPage } from "@/pages/MotionsPage";
+import { NavigationPage } from "@/pages/NavigationPage";
 import { OverviewPage } from "@/pages/OverviewPage";
 import { PerceptionPage } from "@/pages/PerceptionPage";
 import { SensorsPage } from "@/pages/SensorsPage";
@@ -75,8 +76,8 @@ export const PAGES: PageDefinition[] = [
     path: "/navigation",
     label: "Navigation",
     icon: "navigation",
-    description: "Map, localization and goals",
-    planned: ["Map", "Robot pose", "Goal selection", "Route", "Navigation and localization state", "Obstacles"],
+    description: "Odometry pose and trail; navigation stack not integrated yet",
+    component: NavigationPage,
   },
   {
     path: "/manipulation",

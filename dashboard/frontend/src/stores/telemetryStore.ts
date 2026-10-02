@@ -11,6 +11,7 @@ import type {
   DashboardSnapshot,
   LogEntry,
 } from "@/types/api";
+import { appendOdom, emptyTrail, odomPointFromSnapshot, type OdometryTrail } from "./odometryTrail";
 import { appendSample, sampleFromSnapshot, type TelemetrySample } from "./telemetryHistory";
 
 export const MAX_LOG_ENTRIES = 1000;
@@ -24,6 +25,8 @@ interface TelemetryState {
   logs: LogEntry[];
   /** Last ~12 s of accepted teleop command, for the Live Telemetry charts. */
   history: TelemetrySample[];
+  /** Fresh odometry since page load, for the Navigation map. */
+  odomTrail: OdometryTrail;
   config: DashboardConfig | null;
   configError: string | null;
 
@@ -32,6 +35,7 @@ interface TelemetryState {
   setProtocolError: (message: string | null) => void;
   appendLogs: (entries: LogEntry[]) => void;
   setConfig: (config: DashboardConfig | null, error: string | null) => void;
+  clearOdomTrail: () => void;
 }
 
 export const useTelemetryStore = create<TelemetryState>()((set) => ({
@@ -41,6 +45,7 @@ export const useTelemetryStore = create<TelemetryState>()((set) => ({
   protocolError: null,
   logs: [],
   history: [],
+  odomTrail: emptyTrail,
   config: null,
   configError: null,
 
@@ -51,6 +56,7 @@ export const useTelemetryStore = create<TelemetryState>()((set) => ({
         snapshot,
         snapshotReceivedAt: now,
         history: appendSample(s.history, sampleFromSnapshot(snapshot, now)),
+        odomTrail: appendOdom(s.odomTrail, odomPointFromSnapshot(snapshot, now)),
       };
     }),
   setConnection: (patch) => set((s) => ({ connection: { ...s.connection, ...patch } })),
@@ -63,4 +69,5 @@ export const useTelemetryStore = create<TelemetryState>()((set) => ({
       return { logs: [...s.logs, ...fresh].slice(-MAX_LOG_ENTRIES) };
     }),
   setConfig: (config, configError) => set({ config, configError }),
+  clearOdomTrail: () => set({ odomTrail: emptyTrail }),
 }));
