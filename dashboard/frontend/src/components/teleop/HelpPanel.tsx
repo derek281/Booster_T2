@@ -15,9 +15,13 @@ const SHORTCUTS: [string, string][] = [
   ["Esc", "Emergency Stop"],
 ];
 
-export function HelpPanel() {
+/** Always occupies its grid cell so the layout never shifts; H collapses the list. */
+export function HelpPanel({ visible }: { visible: boolean }) {
   return (
-    <Panel title="Help (Keyboard Shortcuts)" className="help">
+    <Panel title="Help (Keyboard Shortcuts)" className="help ta-help" meta={<span className="muted">H to {visible ? "hide" : "show"}</span>}>
+      {!visible ? (
+        <p className="help__hidden muted">Help hidden. Press H to show the shortcuts.</p>
+      ) : (
       <dl className="help__list">
         {SHORTCUTS.map(([k, v]) => (
           <div key={k}>
@@ -26,6 +30,7 @@ export function HelpPanel() {
           </div>
         ))}
       </dl>
+      )}
     </Panel>
   );
 }

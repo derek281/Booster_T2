@@ -63,31 +63,62 @@
 
 .teleop__grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
-  gap: var(--space-3);
-  align-items: start;
-}
-.teleop__left,
-.teleop__right {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  min-width: 0;
-}
-.teleop__pair {
-  display: grid;
-  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-areas:
+    "head    waist   cmd"
+    "kb      kb      status"
+    "presets limits  help";
   gap: var(--space-3);
   align-items: stretch;
+}
+.ta-head { grid-area: head; }
+.ta-waist { grid-area: waist; }
+.ta-cmd { grid-area: cmd; }
+.ta-kb { grid-area: kb; }
+.ta-status { grid-area: status; }
+.ta-presets { grid-area: presets; }
+.ta-limits { grid-area: limits; }
+.ta-help { grid-area: help; }
+
+/* Same header height everywhere so every panel body starts on one line. */
+.teleop__grid .panel__header {
+  min-height: 46px;
+}
+/* Bodies fill the row height; content is spread so edges line up. */
+.teleop__grid .panel__body {
+  display: flex;
+  flex-direction: column;
+}
+.cmd .panel__body,
+.tstat .panel__body {
+  justify-content: space-between;
+}
+.kb .panel__body,
+.presets .panel__body,
+.limits .panel__body,
+.help .panel__body {
+  justify-content: center;
 }
 
 /* Cameras */
 .cam .panel__body {
   padding-top: 2px;
 }
+/*
+ * Camera frames are exactly 16:9. Width = full panel width, unless the
+ * window is too short for the page to fit: then the frame narrows (still
+ * 16:9, centred) so the page stays on one screen. --teleop-other-height is
+ * everything on the page except the two camera frames (top bar, header,
+ * rows 2-3, gaps, panel chrome) at the default 1080p layout.
+ */
+.teleop {
+  --teleop-other-height: 772px;
+}
 .cam__frame {
   position: relative;
-  height: clamp(150px, 21vh, 250px);
+  aspect-ratio: 16 / 9;
+  width: min(100%, max(356px, calc((100vh - var(--teleop-other-height)) * 16 / 9)));
+  margin-inline: auto;
   border-radius: var(--radius-sm);
   overflow: hidden;
   background:
@@ -146,8 +177,9 @@
 }
 
 /* Keyboard controls */
-.kb__body {
+.teleop__grid .kb__body {
   display: grid;
+  align-items: center;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
   gap: var(--space-4);
 }
@@ -424,19 +456,35 @@
 .help__list div {
   grid-template-columns: 52px 1fr;
 }
+.help__hidden {
+  margin: 0;
+  text-align: center;
+  font-size: var(--fs-sm);
+}
 .help__list dt {
   color: var(--accent-strong);
   font-weight: 700;
 }
 
+/* Laptop: two aligned columns */
 @media (max-width: 1400px) {
   .teleop__grid {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      "head    waist"
+      "cmd     status"
+      "kb      kb"
+      "presets presets"
+      "limits  help";
   }
 }
-@media (max-width: 760px) {
-  .kb__body,
-  .teleop__pair {
+/* Narrow: one column */
+@media (max-width: 860px) {
+  .teleop__grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "head" "waist" "cmd" "status" "kb" "presets" "limits" "help";
+  }
+  .teleop__grid .kb__body {
     grid-template-columns: minmax(0, 1fr);
   }
   .kb__mods {

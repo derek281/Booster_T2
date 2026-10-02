@@ -7,7 +7,7 @@ export function KeyboardControlsPanel({ teleop }: { teleop: KeyboardTeleop }) {
   const m = state.motion;
   const off = blockReason !== null && !state.stopLatched;
   return (
-    <Panel title="Keyboard Controls" className="kb" bodyClassName="kb__body">
+    <Panel title="Keyboard Controls" className="kb ta-kb" bodyClassName="kb__body">
       <div className="kb__pad">
         <div className="kb__cell kb__w">
           <KeyCap label="W" caption="Forward (+X)" active={m.forward} disabled={off} />

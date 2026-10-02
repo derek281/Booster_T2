@@ -26,7 +26,7 @@ export function TeleopStatusPanel({
       title="Teleop Status (From ROS 2)"
       frozen={view.frozen}
       meta={<StatusBadge state={state} tone={teleopTone(state)} variant="solid" size="sm" />}
-      className="tstat"
+      className="tstat ta-status"
     >
       <BoolIndicator label="Command Valid" value={t.valid} trueText="Yes" falseText="No" falseTone="warn" stale={stale} />
       <BoolIndicator label="Deadman" value={t.deadman} trueText="ON (Z key)" falseText="OFF (Z key)" stale={stale} />

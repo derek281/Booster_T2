@@ -5,7 +5,7 @@ const fmt = (v: number) => v.toFixed(2);
 
 export function PresetsPanel({ teleop }: { teleop: KeyboardTeleop }) {
   return (
-    <Panel title="Velocity Presets (Keyboard)" className="presets">
+    <Panel title="Velocity Presets (Keyboard)" className="presets ta-presets">
       <div className="presets__grid">
         {teleop.presets.map((p) => {
           const active = teleop.state.preset === p.id;

@@ -46,25 +46,22 @@ export function TeleopPage() {
         <KeyboardActiveCard teleop={teleop} />
       </header>
 
+      {/* One grid: every row shares a height and every column shares its edges. */}
       <div className="teleop__grid">
-        <div className="teleop__left">
-          <CameraPanel title="Head Stereo Camera (Color)" />
-          <CameraPanel title="Abdominal / Waist Stereo Camera (Color)" />
-          <KeyboardControlsPanel teleop={teleop} />
-        </div>
-        <div className="teleop__right">
-          <CommandPanel teleop={teleop} status={snap?.teleop ?? null} />
-          {snap ? (
-            <TeleopStatusPanel snap={snap} view={view} lastSentAt={teleop.lastSentAt} />
-          ) : (
+        <CameraPanel title="Head Stereo Camera (Color)" className="ta-head" />
+        <CameraPanel title="Abdominal / Waist Stereo Camera (Color)" className="ta-waist" />
+        <CommandPanel teleop={teleop} status={snap?.teleop ?? null} />
+        <KeyboardControlsPanel teleop={teleop} />
+        {snap ? (
+          <TeleopStatusPanel snap={snap} view={view} lastSentAt={teleop.lastSentAt} />
+        ) : (
+          <div className="ta-status">
             <EmptyState tone="error" title="No teleop status" description="Waiting for telemetry from the backend." />
-          )}
-          <PresetsPanel teleop={teleop} />
-          <div className="teleop__pair">
-            <LimitsPanel limits={teleop.limits} watchdogMs={config?.teleop_watchdog_ms ?? null} />
-            {teleop.state.helpVisible && <HelpPanel />}
           </div>
-        </div>
+        )}
+        <PresetsPanel teleop={teleop} />
+        <LimitsPanel limits={teleop.limits} watchdogMs={config?.teleop_watchdog_ms ?? null} />
+        <HelpPanel visible={teleop.state.helpVisible} />
       </div>
     </div>
   );

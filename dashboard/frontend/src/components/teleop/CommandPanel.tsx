@@ -60,7 +60,7 @@ export function CommandPanel({ teleop, status }: { teleop: KeyboardTeleop; statu
           <StatusDot state={null} tone={valid ? "ok" : "warn"} label={valid ? "Valid" : "Not accepted"} strong title={status?.reason ?? undefined} />
         )
       }
-      className="cmd"
+      className="cmd ta-cmd"
     >
       <CommandAxis label="Linear X (vx)" value={command.command.vx} unit="m/s" limit={limits.vx_max} color="var(--series-vx)" />
       <CommandAxis label="Linear Y (vy)" value={command.command.vy} unit="m/s" limit={limits.vy_max} color="var(--series-vy)" />

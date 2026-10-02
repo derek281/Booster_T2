@@ -9,7 +9,7 @@ export function LimitsPanel({ limits, watchdogMs }: { limits: LocomotionLimits; 
     ["Watchdog", watchdogMs === null ? "—" : `${watchdogMs} ms`],
   ];
   return (
-    <Panel title="Motion Limits (Development)" className="limits">
+    <Panel title="Motion Limits (Development)" className="limits ta-limits">
       <dl className="limits__list">
         {rows.map(([k, v]) => (
           <div key={k}>
