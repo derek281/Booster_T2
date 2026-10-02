@@ -287,6 +287,10 @@ export interface DashboardConfig {
   deadman_lease_ms: number;
   stale_thresholds_ms: Record<string, number>;
   log_buffer_size: number;
+  robot_topics: Record<"low_state" | "robot_states" | "odometer" | "fall_down" | "ai_subtitle", string>;
+  robot_summary_hz: number;
+  network: { host: string; port: number; local_only: boolean; rmw_implementation: string | null };
+  execution: { physical_execution_enabled: boolean; motion_execution_path: boolean; detail: string };
 }
 
 /** Future sensor pages; the backend does not publish sensors yet. */

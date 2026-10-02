@@ -14,6 +14,7 @@ import { NavigationPage } from "@/pages/NavigationPage";
 import { OverviewPage } from "@/pages/OverviewPage";
 import { PerceptionPage } from "@/pages/PerceptionPage";
 import { SensorsPage } from "@/pages/SensorsPage";
+import { SettingsPage } from "@/pages/SettingsPage";
 import { TeleopPage } from "@/pages/TeleopPage";
 
 export interface PageDefinition {
@@ -113,13 +114,7 @@ export const PAGES: PageDefinition[] = [
     path: "/settings",
     label: "Settings",
     icon: "settings",
-    description: "Dashboard, ROS, network and teleop display settings",
-    planned: [
-      "Backend / WebSocket URL and theme",
-      "ROS domain ID and namespace",
-      "Robot interface and backend host",
-      "Teleop defaults and watchdog display",
-      "Settings never bypass safety or execution gates",
-    ],
+    description: "Effective configuration (read-only) and UI theme",
+    component: SettingsPage,
   },
 ];
