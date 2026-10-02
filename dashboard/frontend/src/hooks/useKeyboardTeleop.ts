@@ -31,7 +31,7 @@ import { useLiveView } from "./useLiveView";
 const SEND_PERIOD_MS = 100;
 const DEADMAN_REFRESH_MS = 300;
 const DEFAULT_NORMAL: Velocity = { vx: 0.08, vy: 0.06, vyaw: 0.15 };
-const DEFAULT_LIMITS = { vx_max: 0.25, vy_max: 0.25, vyaw_max: 0.5 };
+const DEFAULT_LIMITS = { vx_max: 1.5, vy_max: 0.5, vyaw_max: 1.0 };
 
 function isTypingTarget(target: EventTarget | null): boolean {
   const el = target as HTMLElement | null;

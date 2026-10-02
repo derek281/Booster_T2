@@ -36,10 +36,11 @@ def test_teleop_flow_in_mock(mock_client):
 
 
 def test_cmd_vel_rejects_out_of_limit(mock_client):
-    r = mock_client.post("/api/teleop/cmd-vel", json={"vx": 0.3})
+    assert mock_client.post("/api/teleop/cmd-vel", json={"vx": 1.5, "vy": -0.5, "vyaw": 1.0}).status_code == 200
+    r = mock_client.post("/api/teleop/cmd-vel", json={"vx": 1.51})
     assert r.status_code == 422
     assert "vx" in r.json()["detail"]
-    r = mock_client.post("/api/teleop/cmd-vel", json={"vyaw": -0.51})
+    r = mock_client.post("/api/teleop/cmd-vel", json={"vyaw": -1.01})
     assert r.status_code == 422
 
 
@@ -53,12 +54,12 @@ def test_cmd_vel_rejects_non_finite(mock_client):
 def test_logs_and_config(mock_client):
     logs = mock_client.get("/api/logs").json()
     assert any("MOCK mode" in e["message"] for e in logs)
-    mock_client.post("/api/teleop/cmd-vel", json={"vx": 1.0})
+    mock_client.post("/api/teleop/cmd-vel", json={"vx": 2.0})
     warns = mock_client.get("/api/logs", params={"min_severity": "WARN", "subsystem": "teleop"}).json()
     assert any("rejected" in e["message"] for e in warns)
     cfg = mock_client.get("/api/config").json()
     assert cfg["mode"] == "MOCK"
-    assert cfg["limits"] == {"vx_max": 0.25, "vy_max": 0.25, "vyaw_max": 0.5}
+    assert cfg["limits"] == {"vx_max": 1.5, "vy_max": 0.5, "vyaw_max": 1.0}
     assert cfg["teleop_defaults"] == {"vx": 0.08, "vy": 0.06, "vyaw": 0.15}
     assert cfg["identity"]["robot_model"] == "Booster T2"
     assert cfg["identity"]["workstation"]

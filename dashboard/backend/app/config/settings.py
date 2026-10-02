@@ -78,9 +78,11 @@ class LocomotionLimits:
     authority; these values never widen what the core accepts.
     """
 
-    vx_max: float = 0.25
-    vy_max: float = 0.25
-    vyaw_max: float = 0.50
+    # Raised 2026-10-02 from 0.25 / 0.25 / 0.50 (kept in sync with
+    # RosTeleopCore::kMaxV* and the C++ core validators).
+    vx_max: float = 1.50
+    vy_max: float = 0.50
+    vyaw_max: float = 1.00
 
 
 @dataclass(frozen=True)

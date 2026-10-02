@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "source": "ROS",
-  "server_time": 1790964394216.0854,
+  "server_time": 1790966953381.613,
   "backend": {
     "version": "0.1.0",
     "uptime_s": 0.0,
@@ -112,8 +112,8 @@
         "error": null,
         "freshness": {
           "received": true,
-          "last_update": 1790964394211.6758,
-          "age_ms": 4,
+          "last_update": 1790966953377.9573,
+          "age_ms": 3,
           "stale": false,
           "stale_after_ms": 1000
         }
@@ -125,8 +125,8 @@
         "error": null,
         "freshness": {
           "received": true,
-          "last_update": 1790964394211.6855,
-          "age_ms": 4,
+          "last_update": 1790966953377.9688,
+          "age_ms": 3,
           "stale": false,
           "stale_after_ms": 3000
         }
@@ -138,8 +138,8 @@
         "error": null,
         "freshness": {
           "received": true,
-          "last_update": 1790964394211.6917,
-          "age_ms": 4,
+          "last_update": 1790966953377.975,
+          "age_ms": 3,
           "stale": false,
           "stale_after_ms": 1000
         }
@@ -151,8 +151,8 @@
         "error": null,
         "freshness": {
           "received": true,
-          "last_update": 1790964394211.6956,
-          "age_ms": 4,
+          "last_update": 1790966953377.9797,
+          "age_ms": 3,
           "stale": false,
           "stale_after_ms": 0
         }
@@ -290,8 +290,8 @@
     }
   ],
   "limits": {
-    "vx_max": 0.25,
-    "vy_max": 0.25,
-    "vyaw_max": 0.5
+    "vx_max": 1.5,
+    "vy_max": 0.5,
+    "vyaw_max": 1.0
   }
 }

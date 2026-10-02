@@ -39,9 +39,9 @@ def test_valid_dry_run_and_execute_request():
 def test_limits_inclusive_and_rejected():
     c = core()
     c.set_deadman(True)
-    c.accept(0.25, -0.25, 0.5)
+    c.accept(1.5, -0.5, 1.0)
     assert c.decision["valid"] is True
-    c.accept(0.2501, 0.0, 0.0)
+    c.accept(1.5001, 0.0, 0.0)
     assert c.decision["reason"] == "COMPONENT_LIMIT_REJECTED"
 
 

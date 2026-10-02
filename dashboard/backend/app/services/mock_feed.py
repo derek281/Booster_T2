@@ -304,7 +304,7 @@ class MockFeed:
             if self._enter("drive"):
                 self.core.set_deadman(True)
             if 14.0 <= t < 14.3:
-                self.core.accept(0.30, 0.0, 0.0)  # deliberately out of limits
+                self.core.accept(1.60, 0.0, 0.0)  # deliberately out of limits
             else:
                 self._send_wave(t, defaults)
         elif t < 18.0:

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "source": "ROS",
-  "server_time": 1790964394204.306,
+  "server_time": 1790966953370.3406,
   "backend": {
     "version": "0.1.0",
     "uptime_s": 0.0,
@@ -276,8 +276,8 @@
     }
   ],
   "limits": {
-    "vx_max": 0.25,
-    "vy_max": 0.25,
-    "vyaw_max": 0.5
+    "vx_max": 1.5,
+    "vy_max": 0.5,
+    "vyaw_max": 1.0
   }
 }

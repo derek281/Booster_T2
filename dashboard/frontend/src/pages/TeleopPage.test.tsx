@@ -51,8 +51,9 @@ describe("TeleopPage", () => {
   it("idle keyboard requests zero velocity within limits", () => {
     const html = load(mockSnapshot as DashboardSnapshot);
     expect(html.match(/0\.00(<!-- -->)? <small>/g)?.length).toBe(3);
-    expect(html).toContain("±0.25");
+    expect(html).toContain("±1.50");
     expect(html).toContain("±0.50");
+    expect(html).toContain("±1.00");
   });
 
   it("explains why keyboard control is blocked", () => {
