@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from app.config.settings import Settings
 from app.services.feed import TelemetryFeed
 from app.services.log_service import LogService
+from app.services.motion_service import MotionService
 from app.services.status_service import StatusService
 from app.services.telemetry_hub import TelemetryHub
 from app.services.teleop_service import TeleopService
@@ -20,6 +21,7 @@ class Services:
     status: StatusService
     teleop: TeleopService
     hub: TelemetryHub
+    motions: MotionService
 
 
 def create_feed(settings: Settings) -> TelemetryFeed:
@@ -38,4 +40,5 @@ def build_services(settings: Settings, feed: TelemetryFeed | None = None) -> Ser
     status = StatusService(settings, feed)
     teleop = TeleopService(settings, feed, logs)
     hub = TelemetryHub(status, teleop, logs, settings.telemetry_hz)
-    return Services(settings, feed, logs, status, teleop, hub)
+    motions = MotionService(status, logs)
+    return Services(settings, feed, logs, status, teleop, hub, motions)
