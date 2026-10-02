@@ -47,6 +47,9 @@ add_library(
     src/core/replay_validator.cpp
     src/core/replay_engine.cpp
     src/core/replay_formatter.cpp
+
+    src/core/application_state_machine.cpp
+    src/core/application_state_formatter.cpp
 )
 
 target_include_directories(
@@ -1408,6 +1411,34 @@ add_executable(
 
 target_link_libraries(
     test_replay_framework
+    PRIVATE
+        booster_t2_core
+)
+
+
+# ============================================================
+# Section 32 - application state machine
+# ============================================================
+
+add_executable(
+    test_application_state_machine
+    tests/test_application_state_machine.cpp
+)
+
+target_link_libraries(
+    test_application_state_machine
+    PRIVATE
+        booster_t2_core
+)
+
+
+add_executable(
+    booster_state_machine
+    tools/booster_state_machine.cpp
+)
+
+target_link_libraries(
+    booster_state_machine
     PRIVATE
         booster_t2_core
 )
