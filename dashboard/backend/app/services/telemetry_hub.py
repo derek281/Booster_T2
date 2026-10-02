@@ -51,6 +51,12 @@ class EventMonitor:
         # Entering EXECUTING is deliberately a warning-level event.
         note("execution", snap.robot.execution.value, "execution",
              "Execution state", {"DRY_RUN", "EXEC_REQUESTED"})
+        note("robot_link", snap.robot_state.link.state.value, "robot", "Robot link",
+             {"CONNECTED", "MOCK"})
+        note("fall", snap.robot_state.fall_state or "NO_DATA", "robot", "Fall state",
+             {"IS_READY", "NO_DATA"})
+        note("robot_mode", snap.robot_state.mode or "NO_DATA", "robot", "Robot mode",
+             {"DAMPING", "PREPARE", "WALKING", "CUSTOM", "SOCCER", "NO_DATA"})
         note("teleop", snap.teleop.state.value, "teleop", "Teleop state",
              {"IDLE", "DRY_RUN", "ACTIVE", "STOP_REQUIRED"})
         for topic, fresh in (("bridge status", snap.bridge.freshness), ("teleop status", snap.teleop.freshness)):

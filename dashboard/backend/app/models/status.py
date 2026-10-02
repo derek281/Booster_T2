@@ -197,6 +197,60 @@ class RobotStatus(BaseModel):
     uptime_s: Optional[float] = None
 
 
+class ImuSummary(BaseModel):
+    """IMU from /low_state (radians, rad/s, m/s^2 as published)."""
+
+    roll: Optional[float] = None
+    pitch: Optional[float] = None
+    yaw: Optional[float] = None
+    gyro: list[Optional[float]] = Field(default_factory=list)
+    acc: list[Optional[float]] = Field(default_factory=list)
+
+
+class OdometrySummary(BaseModel):
+    x: Optional[float] = None
+    y: Optional[float] = None
+    theta: Optional[float] = None
+
+
+class MotorSummary(BaseModel):
+    count: int = 0
+    max_temp_c: Optional[float] = None
+    mean_temp_c: Optional[float] = None
+    hottest_index: Optional[int] = None
+    lost_total: Optional[int] = None
+
+
+class RobotTopicStatus(BaseModel):
+    key: str
+    topic: str
+    rate_hz: Optional[float] = None
+    error: Optional[str] = None
+    freshness: Freshness
+
+
+class RobotLiveState(BaseModel):
+    """Robot state read directly from the robot's own ROS 2 topics.
+
+    Values are the last received; check each topic's freshness before
+    presenting them as live. ``stale_after_ms == 0`` marks an event topic
+    (published on change), which is never considered stale.
+    """
+
+    link: Link
+    mode: Optional[str] = None
+    mode_code: Optional[int] = None
+    body_control: Optional[str] = None
+    body_control_code: Optional[int] = None
+    actions: list[str] = Field(default_factory=list)
+    fall_state: Optional[str] = None
+    recovery_available: Optional[bool] = None
+    imu: Optional[ImuSummary] = None
+    odometry: Optional[OdometrySummary] = None
+    motors: Optional[MotorSummary] = None
+    topics: list[RobotTopicStatus] = Field(default_factory=list)
+
+
 class Alert(BaseModel):
     severity: Severity
     subsystem: str
@@ -218,6 +272,7 @@ class DashboardSnapshot(BaseModel):
     robot: RobotStatus
     bridge: BridgeStatus
     teleop: TeleopStatus
+    robot_state: RobotLiveState
     capabilities: list[CapabilityStatus]
     health: list[SystemHealth]
     alerts: list[Alert]

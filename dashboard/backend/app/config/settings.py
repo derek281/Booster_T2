@@ -57,6 +57,20 @@ class TopicNames:
 
 
 @dataclass(frozen=True)
+class RobotTopicNames:
+    """Topics published by the robot itself (Booster SDK DDS, rt/<name>).
+
+    Types come from booster_interface (ros2_ws/src/booster_ros2_interface).
+    Read-only: the dashboard never subscribes to or publishes LowCmd.
+    """
+
+    low_state: str = "/low_state"
+    robot_states: str = "/robot_states"
+    odometer: str = "/odometer_state"
+    fall_down: str = "/fall_down"
+
+
+@dataclass(frozen=True)
 class LocomotionLimits:
     """Mirror of the ROS teleop core limits (docs/section35/SECTION35.md).
 
@@ -100,6 +114,13 @@ class Settings:
     deadman_lease_ms: int = 1000
     log_buffer_size: int = 2000
     topics: TopicNames = field(default_factory=TopicNames)
+    robot_topics: RobotTopicNames = field(default_factory=RobotTopicNames)
+    # Robot topic thresholds. Publish rates are not documented, so these are
+    # configurable; fall_down may be event-driven and is never marked stale.
+    robot_stale_ms: int = 1000
+    robot_states_stale_ms: int = 3000
+    # Robot messages are summarised at most this often (low_state can be ~500 Hz).
+    robot_summary_hz: float = 10.0
     limits: LocomotionLimits = field(default_factory=LocomotionLimits)
     teleop_defaults: TeleopDefaults = field(default_factory=TeleopDefaults)
 
@@ -118,6 +139,14 @@ def load_settings() -> Settings:
         ros_domain_id=_env_int("ROS_DOMAIN_ID", 0, 0, 232),
         ros_namespace=os.environ.get("DASHBOARD_ROS_NAMESPACE", ""),
         log_buffer_size=_env_int("DASHBOARD_LOG_BUFFER", 2000, 100, 100_000),
+        robot_topics=RobotTopicNames(
+            low_state=os.environ.get("DASHBOARD_ROBOT_LOW_STATE_TOPIC", "/low_state"),
+            robot_states=os.environ.get("DASHBOARD_ROBOT_STATES_TOPIC", "/robot_states"),
+            odometer=os.environ.get("DASHBOARD_ROBOT_ODOMETER_TOPIC", "/odometer_state"),
+            fall_down=os.environ.get("DASHBOARD_ROBOT_FALL_DOWN_TOPIC", "/fall_down"),
+        ),
+        robot_stale_ms=_env_int("DASHBOARD_ROBOT_STALE_MS", 1000, 100, 60_000),
+        robot_states_stale_ms=_env_int("DASHBOARD_ROBOT_STATES_STALE_MS", 3000, 100, 60_000),
     )
 
 

@@ -24,6 +24,7 @@ from app.models.status import (
     Link,
     LinkState,
     LocomotionLimitsModel,
+    RobotLiveState,
     RobotStatus,
     Severity,
     SubsystemState,
@@ -32,6 +33,7 @@ from app.models.status import (
     TeleopStatus,
 )
 from app.services.feed import TelemetryFeed
+from app.services.robot_translator import translate_robot_state
 from app.services.translator import (
     translate_bridge_status,
     translate_capabilities,
@@ -83,12 +85,17 @@ def _topic_health(
     return SubsystemState.OK, ""
 
 
+def _robot_topic(robot: RobotLiveState, key: str):
+    return next(t for t in robot.topics if t.key == key)
+
+
 def derive_health(
     source: DataSource,
     backend_ros: Link,
     ros_robot: Link,
     bridge: BridgeStatus,
     teleop: TeleopStatus,
+    robot: RobotLiveState,
 ) -> list[SystemHealth]:
     mock = source == DataSource.MOCK
 
@@ -119,24 +126,51 @@ def derive_health(
             )
             ros_detail = "; ".join(p[1] for p in worst)
 
+    low = _robot_topic(robot, "low_state")
+    low_live = low.freshness.received and not low.freshness.stale
     if mock:
-        robot_state, robot_detail = SubsystemState.MOCK, "No robot connected"
+        robot_state, robot_detail = SubsystemState.MOCK, "Simulated robot topics"
+    elif robot.fall_state in ("IS_FALLING", "HAS_FALLEN"):
+        robot_state, robot_detail = SubsystemState.ERROR, f"Fall state {robot.fall_state}"
     elif ros_robot.state == LinkState.CONNECTED:
         robot_state, robot_detail = SubsystemState.OK, ros_robot.detail
+    elif ros_robot.state == LinkState.DEGRADED:
+        robot_state, robot_detail = SubsystemState.DEGRADED, ros_robot.detail
+    elif ros_robot.state == LinkState.ERROR:
+        robot_state, robot_detail = SubsystemState.ERROR, ros_robot.detail
     else:
-        robot_state, robot_detail = SubsystemState.UNKNOWN, ros_robot.detail
+        robot_state, robot_detail = SubsystemState.OFFLINE, ros_robot.detail
+
+    # Network: whether robot DDS traffic reaches this workstation at all.
+    if mock:
+        net_state, net_detail = SubsystemState.MOCK, "Simulated"
+    elif ros_robot.state in (LinkState.CONNECTED, LinkState.DEGRADED):
+        net_state, net_detail = SubsystemState.OK, "Robot DDS traffic received"
+    elif low.freshness.received:
+        net_state, net_detail = SubsystemState.STALE, ros_robot.detail
+    else:
+        net_state, net_detail = SubsystemState.OFFLINE, "No robot DDS traffic on this network"
+
+    # Sensors: IMU + joint telemetry carried by /low_state.
+    if low.error:
+        sens_state, sens_detail = SubsystemState.ERROR, low.error
+    elif mock:
+        sens_state, sens_detail = SubsystemState.MOCK, "Simulated IMU and joints"
+    elif low_live:
+        count = robot.motors.count if robot.motors else 0
+        sens_state, sens_detail = SubsystemState.OK, f"IMU + {count} joints via {low.topic}"
+    elif low.freshness.received:
+        sens_state, sens_detail = SubsystemState.STALE, f"{low.topic} stale"
+    else:
+        sens_state, sens_detail = SubsystemState.OFFLINE, f"No {low.topic}"
 
     not_configured = "Not integrated yet"
     return [
         SystemHealth(key="robot", label="Robot", state=robot_state, detail=robot_detail),
         SystemHealth(key="ros", label="ROS 2", state=ros_state, detail=ros_detail),
         SystemHealth(key="backend", label="Backend", state=SubsystemState.OK, detail="Serving API"),
-        SystemHealth(
-            key="network", label="Network",
-            state=SubsystemState.MOCK if mock else SubsystemState.UNKNOWN,
-            detail="Simulated" if mock else "Robot network not monitored yet",
-        ),
-        SystemHealth(key="sensors", label="Sensors", state=SubsystemState.NOT_CONFIGURED, detail=not_configured),
+        SystemHealth(key="network", label="Network", state=net_state, detail=net_detail),
+        SystemHealth(key="sensors", label="Sensors", state=sens_state, detail=sens_detail),
         SystemHealth(key="perception", label="Perception", state=SubsystemState.NOT_CONFIGURED, detail=not_configured),
         SystemHealth(key="navigation", label="Navigation", state=SubsystemState.NOT_CONFIGURED, detail=not_configured),
         SystemHealth(key="ai", label="AI", state=SubsystemState.NOT_CONFIGURED, detail=not_configured),
@@ -148,6 +182,7 @@ def derive_alerts(
     backend_ros: Link,
     bridge: BridgeStatus,
     teleop: TeleopStatus,
+    robot: RobotLiveState,
 ) -> list[Alert]:
     alerts: list[Alert] = []
     if source == DataSource.MOCK:
@@ -187,6 +222,19 @@ def derive_alerts(
                             message=f"Stop required: {teleop.reason}"))
     if teleop.reason and teleop.reason.startswith("WRAPPER_REJECTED"):
         alerts.append(Alert(severity=Severity.WARN, subsystem="teleop", message=teleop.reason))
+
+    # Robot topics (observation only; the robot's own controllers handle safety).
+    if robot.link.state == LinkState.ERROR:
+        alerts.append(Alert(severity=Severity.ERROR, subsystem="robot", message=robot.link.detail))
+    elif source == DataSource.ROS and robot.link.state in (LinkState.DISCONNECTED, LinkState.DEGRADED):
+        alerts.append(Alert(severity=Severity.WARN, subsystem="robot", message=robot.link.detail))
+    for topic in robot.topics:
+        if topic.error:
+            alerts.append(Alert(severity=Severity.ERROR, subsystem="robot", message=f"{topic.topic}: {topic.error}"))
+    if robot.fall_state == "HAS_FALLEN":
+        alerts.append(Alert(severity=Severity.ERROR, subsystem="robot", message="Robot reports HAS_FALLEN"))
+    elif robot.fall_state == "IS_FALLING":
+        alerts.append(Alert(severity=Severity.ERROR, subsystem="robot", message="Robot reports IS_FALLING"))
     return alerts
 
 
@@ -210,13 +258,23 @@ class StatusService:
             cache.get(s.topics.bridge_capabilities), teleop, s.capabilities_stale_ms, now
         )
         backend_ros = self._feed.backend_ros_link()
-        ros_robot = self._feed.ros_robot_link()
         source = self._feed.source
+        robot_live = translate_robot_state(cache, s, self._feed.ros_robot_link(), source, now)
+        ros_robot = robot_live.link
 
+        # The robot's SDK publishes its state on DDS; receiving it is the
+        # evidence that the SDK side is up.
         if source == DataSource.MOCK:
             sdk, sdk_detail = SubsystemState.MOCK, "Booster SDK not used in mock mode"
+        elif ros_robot.state in (LinkState.CONNECTED, LinkState.DEGRADED):
+            sdk, sdk_detail = SubsystemState.OK, "Robot SDK publishing state on DDS"
+        elif ros_robot.state == LinkState.ERROR:
+            sdk, sdk_detail = SubsystemState.ERROR, ros_robot.detail
         else:
-            sdk, sdk_detail = SubsystemState.UNKNOWN, "SDK status not published by the bridge yet"
+            sdk, sdk_detail = SubsystemState.UNKNOWN, "No robot state received"
+
+        states_topic = _robot_topic(robot_live, "robot_states")
+        mode_live = states_topic.freshness.received and not states_topic.freshness.stale
 
         robot = RobotStatus(
             link=ros_robot,
@@ -227,7 +285,7 @@ class StatusService:
                 if bridge.freshness.received and not bridge.freshness.stale
                 else ApplicationState.UNKNOWN
             ),
-            robot_mode="MOCK" if source == DataSource.MOCK else None,
+            robot_mode=robot_live.mode if mode_live else None,
             execution=derive_execution(bridge, teleop),
             uptime_s=None,
         )
@@ -239,9 +297,10 @@ class StatusService:
             robot=robot,
             bridge=bridge,
             teleop=teleop,
+            robot_state=robot_live,
             capabilities=capabilities,
-            health=derive_health(source, backend_ros, ros_robot, bridge, teleop),
-            alerts=derive_alerts(source, backend_ros, bridge, teleop),
+            health=derive_health(source, backend_ros, ros_robot, bridge, teleop, robot_live),
+            alerts=derive_alerts(source, backend_ros, bridge, teleop, robot_live),
             limits=LocomotionLimitsModel(
                 vx_max=s.limits.vx_max, vy_max=s.limits.vy_max, vyaw_max=s.limits.vyaw_max
             ),

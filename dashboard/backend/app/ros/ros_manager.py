@@ -33,6 +33,8 @@ class RosManager:
         self._teleop: Any = None
         self._status_bridge: Any = None
         self._start_error: Optional[str] = None
+        self._robot_error: Optional[str] = None
+        self._robot_bridge: Any = None
         self._graph_lock = threading.Lock()
         self._publisher_counts: dict[str, int] = {}
 
@@ -63,6 +65,18 @@ class RosManager:
             topics = self._settings.topics
             self._status_bridge = StatusBridge(self._node, self.cache, topics)
             self._teleop = TeleopBridge(self._node, topics)
+            try:
+                from app.ros.robot_state_bridge import RobotStateBridge
+
+                self._robot_bridge = RobotStateBridge(
+                    self._node, self.cache, self._settings.robot_topics, self._settings.robot_summary_hz
+                )
+            except ImportError as exc:
+                self._robot_error = (
+                    f"booster_interface not available ({exc}). Build ros2_ws and source "
+                    "ros2_ws/install/setup.bash before starting the dashboard."
+                )
+                logger.error(self._robot_error)
             # Graph queries run on the executor thread; the API reads a copy.
             self._node.create_timer(1.0, self._refresh_graph)
             self._executor = SingleThreadedExecutor(context=self._context)
@@ -139,12 +153,14 @@ class RosManager:
         )
 
     def ros_robot_link(self) -> Link:
-        # The Section 34/35 bridge does not publish a robot link signal yet,
-        # so report UNKNOWN rather than inferring it from bridge liveness.
-        return Link(
-            state=LinkState.UNKNOWN,
-            detail="Robot link not reported by the ROS bridge yet",
-        )
+        """Configuration-level robot link. The live state is derived from
+        robot topic freshness in robot_translator; this only reports errors
+        that prevent reading the robot at all."""
+        if self._start_error:
+            return Link(state=LinkState.ERROR, detail=self._start_error)
+        if self._robot_error:
+            return Link(state=LinkState.ERROR, detail=self._robot_error)
+        return Link(state=LinkState.UNKNOWN, detail="Waiting for robot topics")
 
     def _require_teleop(self) -> Any:
         if self._teleop is None:

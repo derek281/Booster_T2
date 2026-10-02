@@ -25,6 +25,7 @@ from app.models.status import DataSource, Link, LinkState
 from app.ros.topic_cache import TopicCache
 
 MOCK_BACKEND_NAME = "MOCK-dashboard-feed"
+MOCK_JOINTS = 31  # T2 31-DoF
 TICK_S = 0.1
 BRIDGE_PERIOD_S = 0.5
 DEMO_CYCLE_S = 40.0
@@ -140,6 +141,8 @@ class MockFeed:
         self._last_manual: Optional[float] = None
         self._demo_phase: Optional[str] = None
         self._teleop_dropout = False
+        self._last_fall_publish = 0.0
+        self._joint_temps = [38.0 + (i % 7) for i in range(MOCK_JOINTS)]
 
     # -- lifecycle ---------------------------------------------------------
 
@@ -147,6 +150,7 @@ class MockFeed:
         self._started = time.monotonic()
         self._publish_bridge()
         self._publish_teleop()
+        self._publish_robot(time.monotonic())
         self._task = asyncio.create_task(self._run(), name="mock-feed")
 
     async def stop(self) -> None:
@@ -172,6 +176,7 @@ class MockFeed:
         if now - self._last_bridge >= BRIDGE_PERIOD_S:
             self._last_bridge = now
             self._publish_bridge()
+        self._publish_robot(now)
 
     # -- links -------------------------------------------------------------
 
@@ -228,6 +233,46 @@ class MockFeed:
         }
         self.cache.put(topics.bridge_status, json.dumps(status))
         self.cache.put(topics.bridge_capabilities, json.dumps(capabilities))
+
+    def _publish_robot(self, now: float) -> None:
+        """Simulated robot topics in the same dict shape as robot_msg_convert.
+
+        A standing robot in PREPARE mode. Odometry stays at zero because
+        execution is dry-run: the simulated robot never moves.
+        """
+        t = now - self._started
+        topics = self._settings.robot_topics
+        for i, temp in enumerate(self._joint_temps):
+            drift = 0.02 * math.sin(t / 7.0 + i)
+            self._joint_temps[i] = min(48.0, max(34.0, temp + drift))
+        temps = [int(round(v)) for v in self._joint_temps]
+        hottest = max(range(len(temps)), key=temps.__getitem__)
+        low_state = {
+            "imu": {
+                "rpy": [0.004 * math.sin(t * 1.3), 0.006 * math.sin(t * 0.9), 0.0],
+                "gyro": [0.002 * math.sin(t * 2.1), 0.0015 * math.cos(t * 1.7), 0.0],
+                "acc": [0.02 * math.sin(t), 0.01 * math.cos(t), 9.81],
+            },
+            "motors": {
+                "count": MOCK_JOINTS,
+                "max_temp_c": max(temps),
+                "mean_temp_c": round(sum(temps) / len(temps), 1),
+                "hottest_index": hottest,
+                "lost_total": 0,
+            },
+            "rx_rate_hz": 1 / TICK_S,
+        }
+        robot_states = {"current_mode": 1, "current_body_control": 2, "current_actions": [], "rx_rate_hz": 1 / TICK_S}
+        odometer = {"x": 0.0, "y": 0.0, "theta": 0.0, "rx_rate_hz": 1 / TICK_S}
+        self.cache.put(topics.low_state, json.dumps(low_state))
+        self.cache.put(topics.robot_states, json.dumps(robot_states))
+        self.cache.put(topics.odometer, json.dumps(odometer))
+        if now - self._last_fall_publish >= 1.0:
+            self._last_fall_publish = now
+            self.cache.put(
+                topics.fall_down,
+                json.dumps({"fall_down_state": 0, "is_recovery_available": False, "rx_rate_hz": 1.0}),
+            )
 
     def _publish_teleop(self) -> None:
         self.cache.put(self._settings.topics.teleop_status, json.dumps(self.core.decision))

@@ -17,6 +17,7 @@ controller and **not** a safety system. Execution authority stays in the C++ cor
 | Backend: health, status, capabilities, teleop, logs, config, `/ws/telemetry` | implemented |
 | Mock mode (`DASHBOARD_MOCK_MODE=true`) with demo scenario | implemented |
 | ROS 2 mode (Section 34 bridge + Section 35 teleop topics) | implemented, verified against the real nodes |
+| Robot state read directly from the robot (`/low_state`, `/robot_states`, `/odometer_state`, `/fall_down`) | implemented, verified with real `booster_interface` messages over DDS; not yet on the physical robot |
 | Shell: sidebar, top status bar | implemented |
 | Overview page | implemented |
 | Local-only access (loopback bind + request guard) | implemented |
@@ -54,6 +55,17 @@ Then open **http://127.0.0.1:8000** in Chrome or Firefox on this computer.
 
 ### ROS 2 mode
 
+ROS mode reads the robot directly through the official `booster_interface` messages
+(`ros2_ws/src/booster_ros2_interface`), so build the workspace first:
+
+```bash
+cd ~/robot_project/booster_t2/ros2_ws && source /opt/ros/humble/setup.bash && colcon build
+```
+
+The robot must be reachable from this computer (on WSL2: mirrored networking plus an IP on
+the robot's subnet) and use the same `ROS_DOMAIN_ID`. The dashboard only subscribes to robot
+state; it never uses `LowCmd`, `MotorCmd` or `/joint_ctrl`.
+
 ```bash
 source /opt/ros/humble/setup.bash && source ~/robot_project/booster_t2/ros2_ws/install/setup.bash
 ros2 run booster_t2_ros_bridge booster_t2_bridge_node &
@@ -75,7 +87,12 @@ ros2 run booster_t2_ros_bridge booster_t2_teleop_node &
 | `DASHBOARD_PORT` | `8000` | backend port (the address is always `127.0.0.1`) |
 | `DASHBOARD_TELEMETRY_HZ` | `5` | WebSocket snapshot rate (0.5–20) |
 | `DASHBOARD_ROS_NAMESPACE` | empty | namespace of the dashboard ROS node |
-| `ROS_DOMAIN_ID` | `0` | standard ROS 2 domain |
+| `ROS_DOMAIN_ID` | `0` | standard ROS 2 domain (must match the robot) |
+| `DASHBOARD_ROBOT_LOW_STATE_TOPIC` | `/low_state` | robot IMU + joint state (`booster_interface/LowState`) |
+| `DASHBOARD_ROBOT_STATES_TOPIC` | `/robot_states` | robot mode / body control / actions |
+| `DASHBOARD_ROBOT_ODOMETER_TOPIC` | `/odometer_state` | odometry x, y, θ |
+| `DASHBOARD_ROBOT_FALL_DOWN_TOPIC` | `/fall_down` | fall state (event topic, never marked stale) |
+| `DASHBOARD_ROBOT_STALE_MS` / `DASHBOARD_ROBOT_STATES_STALE_MS` | `1000` / `3000` | robot topic stale thresholds |
 
 Settings are read-only from the browser. No setting can widen limits or enable execution.
 
