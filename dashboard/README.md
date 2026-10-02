@@ -1,0 +1,101 @@
+# Booster T2 Dashboard
+
+Browser-based supervisory dashboard for the Booster T2 project.
+
+```
+Booster SDK / robot → C++ core → ROS 2 (booster_t2_ros_bridge) → FastAPI backend → REST + WebSocket → React frontend
+```
+
+The browser never talks to ROS 2 or the Booster SDK. The dashboard observes and forwards
+high-level operator requests to the existing ROS teleop topics. It is **not** a motion
+controller and **not** a safety system. Execution authority stays in the C++ core / ROS 2 layer.
+
+## Status
+
+| Area | State |
+|---|---|
+| Backend: health, status, capabilities, teleop, logs, config, `/ws/telemetry` | implemented |
+| Mock mode (`DASHBOARD_MOCK_MODE=true`) with demo scenario | implemented |
+| ROS 2 mode (Section 34 bridge + Section 35 teleop topics) | implemented, verified against the real nodes |
+| Shell: sidebar, top status bar | implemented |
+| Overview page | implemented |
+| Local-only access (loopback bind + request guard) | implemented |
+| Teleop, Motions, Sensors, Safety, Perception, Navigation, Manipulation, AI, Replay, Logs, Settings | placeholders (registered in `frontend/src/app/routes.tsx`) |
+
+## Local-only by design
+
+The dashboard runs on the robot workstation and is used **only from that computer**:
+
+* one process (FastAPI) serves both the UI and the API at `http://127.0.0.1:8000`
+* it binds to `127.0.0.1` only, so other computers cannot connect
+* every HTTP and WebSocket request must come from a loopback address with a
+  `localhost`/`127.0.0.1` Host header, otherwise it gets 403 (`backend/app/local_only.py`)
+* no CORS: other web origins cannot call the API from the browser
+
+Vite is only the build tool that turns the React/TypeScript source into static files
+(`frontend/dist`). It does not need to run to use the dashboard.
+
+## Install (once)
+
+```bash
+cd ~/robot_project/booster_t2/dashboard
+./scripts/install.sh          # backend/.venv + frontend/node_modules
+```
+
+## Run
+
+```bash
+./scripts/start_dashboard.sh          # mock mode, no robot or ROS needed
+./scripts/start_dashboard.sh --ros    # ROS 2 mode
+```
+
+Then open **http://127.0.0.1:8000** in Chrome or Firefox on this computer.
+`start_dashboard.sh` rebuilds the UI automatically when frontend sources changed.
+
+### ROS 2 mode
+
+```bash
+source /opt/ros/humble/setup.bash && source ~/robot_project/booster_t2/ros2_ws/install/setup.bash
+ros2 run booster_t2_ros_bridge booster_t2_bridge_node &
+ros2 run booster_t2_ros_bridge booster_t2_teleop_node &
+./scripts/start_dashboard.sh --ros
+```
+
+### UI development (optional)
+
+`./scripts/dev_frontend.sh` starts the Vite dev server with hot reload at
+`http://127.0.0.1:5173` (also this computer only). It needs the backend running.
+
+## Configuration (environment)
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `DASHBOARD_MOCK_MODE` | `true` | `false` = ROS 2 mode |
+| `DASHBOARD_MOCK_SCENARIO` | `demo` | `demo` cycles through every teleop state; `idle` = no simulated operator |
+| `DASHBOARD_PORT` | `8000` | backend port (the address is always `127.0.0.1`) |
+| `DASHBOARD_TELEMETRY_HZ` | `5` | WebSocket snapshot rate (0.5–20) |
+| `DASHBOARD_ROS_NAMESPACE` | empty | namespace of the dashboard ROS node |
+| `ROS_DOMAIN_ID` | `0` | standard ROS 2 domain |
+
+Settings are read-only from the browser. No setting can widen limits or enable execution.
+
+## Tests
+
+```bash
+cd backend && python3 -m pytest      # 42 tests: translation, mock core, API, WebSocket, ROS mode, local-only guard
+cd frontend && npm test              # 25 tests: utils, telemetry history, chart gaps, Overview rendering
+cd frontend && npm run typecheck
+```
+
+## Robot image
+
+The T2 picture on the Overview page is rendered from the official BSD-licensed model in
+`assets/booster_assets/robots/T2/T2_31dof` (URDF + STL meshes). Regenerate it with:
+
+```bash
+python3 scripts/render_t2_image.py      # numpy + Pillow only; writes frontend/src/assets/booster_t2.png
+```
+
+Icons come from `lucide-react` (ISC licence).
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for design details.
