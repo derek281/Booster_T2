@@ -59,9 +59,11 @@ JSON decision output.
 
 ## Limits
 
-- |vx| <= 0.25 m/s
-- |vy| <= 0.25 m/s
-- |vyaw| <= 0.50 rad/s
+- |vx| <= 1.50 m/s
+- |vy| <= 0.50 m/s
+- |vyaw| <= 1.00 rad/s
+
+(Raised on 2026-10-02 from 0.25 / 0.25 / 0.50.)
 
 ## Watchdog
 

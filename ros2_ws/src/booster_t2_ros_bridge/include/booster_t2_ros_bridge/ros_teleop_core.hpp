@@ -48,14 +48,17 @@ class RosTeleopCore
 
 public:
 
+    // Development limits (raised 2026-10-02 from 0.25 / 0.25 / 0.50).
+    // Keep in sync with the C++ core validators and the dashboard settings.
+
     static constexpr double kMaxVx =
-        0.25;
+        1.50;
 
     static constexpr double kMaxVy =
-        0.25;
+        0.50;
 
     static constexpr double kMaxVyaw =
-        0.50;
+        1.00;
 
 
     explicit RosTeleopCore(

@@ -110,10 +110,37 @@ int main()
     }
 
 
+    RosTeleopCommand boundary;
+
+    boundary.vx =
+        1.50;
+
+    boundary.vy =
+        -0.50;
+
+    boundary.vyaw =
+        1.00;
+
+
+    decision =
+        teleop.AcceptCommand(
+            boundary);
+
+
+    if(
+        !Expect(
+            decision.valid &&
+            decision.limits_ok,
+            "limits accepted at exact boundary"))
+    {
+        ++failures;
+    }
+
+
     RosTeleopCommand limit_test;
 
     limit_test.vx =
-        0.26;
+        1.51;
 
 
     decision =
@@ -137,7 +164,7 @@ int main()
         RosTeleopCommand{};
 
     limit_test.vy =
-        -0.26;
+        -0.51;
 
 
     decision =
@@ -159,7 +186,7 @@ int main()
         RosTeleopCommand{};
 
     limit_test.vyaw =
-        0.51;
+        1.01;
 
 
     decision =
