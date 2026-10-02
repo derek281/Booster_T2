@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "source": "ROS",
-  "server_time": 1790960140246.6843,
+  "server_time": 1790964394204.306,
   "backend": {
     "version": "0.1.0",
     "uptime_s": 0.0,
@@ -13,17 +13,17 @@
       "detail": "No booster_t2_ros_bridge publishers found"
     },
     "ros_robot": {
-      "state": "UNKNOWN",
-      "detail": "not reported"
+      "state": "DISCONNECTED",
+      "detail": "No data on /low_state: robot not reachable on this network?"
     }
   },
   "robot": {
     "link": {
-      "state": "UNKNOWN",
-      "detail": "not reported"
+      "state": "DISCONNECTED",
+      "detail": "No data on /low_state: robot not reachable on this network?"
     },
     "sdk": "UNKNOWN",
-    "sdk_detail": "SDK status not published by the bridge yet",
+    "sdk_detail": "No robot state received",
     "application_state": "UNKNOWN",
     "robot_mode": null,
     "execution": "UNAVAILABLE",
@@ -64,6 +64,76 @@
       "stale": true,
       "stale_after_ms": 1000
     }
+  },
+  "robot_state": {
+    "link": {
+      "state": "DISCONNECTED",
+      "detail": "No data on /low_state: robot not reachable on this network?"
+    },
+    "mode": null,
+    "mode_code": null,
+    "body_control": null,
+    "body_control_code": null,
+    "actions": [],
+    "fall_state": null,
+    "recovery_available": null,
+    "imu": null,
+    "odometry": null,
+    "motors": null,
+    "topics": [
+      {
+        "key": "low_state",
+        "topic": "/low_state",
+        "rate_hz": null,
+        "error": null,
+        "freshness": {
+          "received": false,
+          "last_update": null,
+          "age_ms": null,
+          "stale": true,
+          "stale_after_ms": 1000
+        }
+      },
+      {
+        "key": "robot_states",
+        "topic": "/robot_states",
+        "rate_hz": null,
+        "error": null,
+        "freshness": {
+          "received": false,
+          "last_update": null,
+          "age_ms": null,
+          "stale": true,
+          "stale_after_ms": 3000
+        }
+      },
+      {
+        "key": "odometer",
+        "topic": "/odometer_state",
+        "rate_hz": null,
+        "error": null,
+        "freshness": {
+          "received": false,
+          "last_update": null,
+          "age_ms": null,
+          "stale": true,
+          "stale_after_ms": 1000
+        }
+      },
+      {
+        "key": "fall_down",
+        "topic": "/fall_down",
+        "rate_hz": null,
+        "error": null,
+        "freshness": {
+          "received": false,
+          "last_update": null,
+          "age_ms": null,
+          "stale": true,
+          "stale_after_ms": 0
+        }
+      }
+    ]
   },
   "capabilities": [
     {
@@ -137,8 +207,8 @@
     {
       "key": "robot",
       "label": "Robot",
-      "state": "UNKNOWN",
-      "detail": "not reported"
+      "state": "OFFLINE",
+      "detail": "No data on /low_state: robot not reachable on this network?"
     },
     {
       "key": "ros",
@@ -155,14 +225,14 @@
     {
       "key": "network",
       "label": "Network",
-      "state": "UNKNOWN",
-      "detail": "Robot network not monitored yet"
+      "state": "OFFLINE",
+      "detail": "No robot DDS traffic on this network"
     },
     {
       "key": "sensors",
       "label": "Sensors",
-      "state": "NOT_CONFIGURED",
-      "detail": "Not integrated yet"
+      "state": "OFFLINE",
+      "detail": "No /low_state"
     },
     {
       "key": "perception",
@@ -198,6 +268,11 @@
       "severity": "WARN",
       "subsystem": "ros",
       "message": "No teleop status received"
+    },
+    {
+      "severity": "WARN",
+      "subsystem": "robot",
+      "message": "No data on /low_state: robot not reachable on this network?"
     }
   ],
   "limits": {

@@ -77,6 +77,38 @@ export function appStateTone(state: string | null | undefined): Tone {
   }
 }
 
+/** Booster RobotMode (SDK robot_shared.hpp). DAMPING: motors limp, may fall. */
+export function robotModeTone(mode: string | null | undefined): Tone {
+  switch (mode) {
+    case "DAMPING":
+      return "warn";
+    case "PREPARE":
+      return "info";
+    case "WALKING":
+      return "ok";
+    case "CUSTOM":
+    case "SOCCER":
+      return "info";
+    default:
+      return toneFor(mode);
+  }
+}
+
+/** Booster FallDownState. */
+export function fallTone(state: string | null | undefined): Tone {
+  switch (state) {
+    case "IS_READY":
+      return "ok";
+    case "IS_GETTING_UP":
+      return "warn";
+    case "IS_FALLING":
+    case "HAS_FALLEN":
+      return "error";
+    default:
+      return toneFor(state);
+  }
+}
+
 /** "NOT_CONFIGURED" -> "Not configured", for dot+text status values. */
 export function titleLabel(state: string | null | undefined): string {
   if (!state) return "N/A";

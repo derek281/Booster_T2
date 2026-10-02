@@ -1,207 +1,296 @@
 {
-    "schema_version": 1,
-    "source": "MOCK",
-    "server_time": 1790960139629.6711,
-    "backend": {
-        "version": "0.1.0",
-        "uptime_s": 157.6,
-        "mode": "MOCK"
+  "schema_version": 1,
+  "source": "MOCK",
+  "server_time": 1790964394191.2383,
+  "backend": {
+    "version": "0.1.0",
+    "uptime_s": 0.0,
+    "mode": "MOCK"
+  },
+  "connections": {
+    "backend_ros": {
+      "state": "MOCK",
+      "detail": "Mock feed, ROS 2 not used"
     },
-    "connections": {
-        "backend_ros": {
-            "state": "MOCK",
-            "detail": "Mock feed, ROS 2 not used"
-        },
-        "ros_robot": {
-            "state": "MOCK",
-            "detail": "No robot, simulated status only"
-        }
-    },
-    "robot": {
-        "link": {
-            "state": "MOCK",
-            "detail": "No robot, simulated status only"
-        },
-        "sdk": "MOCK",
-        "sdk_detail": "Booster SDK not used in mock mode",
-        "application_state": "ACTIVE",
-        "robot_mode": "MOCK",
-        "execution": "DRY_RUN",
-        "uptime_s": null
-    },
-    "bridge": {
-        "initialized": true,
-        "execution_enabled": false,
-        "application_state": "ACTIVE",
-        "backend_name": "MOCK-dashboard-feed",
-        "operation_count": 195,
-        "error": null,
-        "freshness": {
-            "received": true,
-            "last_update": 1790960139388.805,
-            "age_ms": 240,
-            "stale": false,
-            "stale_after_ms": 2000
-        }
-    },
-    "teleop": {
-        "state": "STOP_REQUIRED",
-        "valid": false,
-        "deadman": false,
-        "execute_requested": false,
-        "watchdog_ok": false,
-        "limits_ok": true,
-        "finite": true,
-        "stop_required": true,
-        "dry_run_only": true,
-        "command": {
-            "vx": 0.0,
-            "vy": 0.0,
-            "vyaw": 0.0
-        },
-        "reason": "WATCHDOG_TIMEOUT",
-        "error": null,
-        "freshness": {
-            "received": true,
-            "last_update": 1790960139588.8662,
-            "age_ms": 40,
-            "stale": false,
-            "stale_after_ms": 1000
-        }
-    },
-    "capabilities": [
-        {
-            "key": "locomotion",
-            "label": "Locomotion",
-            "state": "DRY_RUN",
-            "detail": "Teleop node, dry-run only"
-        },
-        {
-            "key": "posture",
-            "label": "Posture",
-            "state": "UNAVAILABLE",
-            "detail": "Not exposed by ROS bridge"
-        },
-        {
-            "key": "builtin_action",
-            "label": "Built-in actions",
-            "state": "UNAVAILABLE",
-            "detail": "Not exposed by ROS bridge"
-        },
-        {
-            "key": "head",
-            "label": "Head",
-            "state": "UNAVAILABLE",
-            "detail": "Not exposed by ROS bridge"
-        },
-        {
-            "key": "arms",
-            "label": "Arms",
-            "state": "NOT_CONFIGURED",
-            "detail": "Arm state exists in core; not exposed over ROS 2"
-        },
-        {
-            "key": "gripper",
-            "label": "Gripper",
-            "state": "UNAVAILABLE",
-            "detail": "Not exposed by ROS bridge"
-        },
-        {
-            "key": "dexterous_hand",
-            "label": "Dexterous hand",
-            "state": "UNAVAILABLE",
-            "detail": "Not exposed by ROS bridge"
-        },
-        {
-            "key": "perception",
-            "label": "Perception",
-            "state": "NOT_CONFIGURED",
-            "detail": "Module not integrated yet"
-        },
-        {
-            "key": "navigation",
-            "label": "Navigation",
-            "state": "NOT_CONFIGURED",
-            "detail": "Module not integrated yet"
-        },
-        {
-            "key": "voice",
-            "label": "Voice",
-            "state": "NOT_CONFIGURED",
-            "detail": "Module not integrated yet"
-        },
-        {
-            "key": "ai",
-            "label": "AI",
-            "state": "NOT_CONFIGURED",
-            "detail": "Module not integrated yet"
-        }
-    ],
-    "health": [
-        {
-            "key": "robot",
-            "label": "Robot",
-            "state": "MOCK",
-            "detail": "No robot connected"
-        },
-        {
-            "key": "ros",
-            "label": "ROS 2",
-            "state": "MOCK",
-            "detail": "Simulated topics"
-        },
-        {
-            "key": "backend",
-            "label": "Backend",
-            "state": "OK",
-            "detail": "Serving API"
-        },
-        {
-            "key": "network",
-            "label": "Network",
-            "state": "MOCK",
-            "detail": "Simulated"
-        },
-        {
-            "key": "sensors",
-            "label": "Sensors",
-            "state": "NOT_CONFIGURED",
-            "detail": "Not integrated yet"
-        },
-        {
-            "key": "perception",
-            "label": "Perception",
-            "state": "NOT_CONFIGURED",
-            "detail": "Not integrated yet"
-        },
-        {
-            "key": "navigation",
-            "label": "Navigation",
-            "state": "NOT_CONFIGURED",
-            "detail": "Not integrated yet"
-        },
-        {
-            "key": "ai",
-            "label": "AI",
-            "state": "NOT_CONFIGURED",
-            "detail": "Not integrated yet"
-        }
-    ],
-    "alerts": [
-        {
-            "severity": "INFO",
-            "subsystem": "dashboard",
-            "message": "Mock mode: all robot data is simulated"
-        },
-        {
-            "severity": "WARN",
-            "subsystem": "teleop",
-            "message": "Stop required: WATCHDOG_TIMEOUT"
-        }
-    ],
-    "limits": {
-        "vx_max": 0.25,
-        "vy_max": 0.25,
-        "vyaw_max": 0.5
+    "ros_robot": {
+      "state": "MOCK",
+      "detail": "No robot, simulated status only"
     }
+  },
+  "robot": {
+    "link": {
+      "state": "MOCK",
+      "detail": "No robot, simulated status only"
+    },
+    "sdk": "MOCK",
+    "sdk_detail": "Booster SDK not used in mock mode",
+    "application_state": "ACTIVE",
+    "robot_mode": "PREPARE",
+    "execution": "DRY_RUN",
+    "uptime_s": null
+  },
+  "bridge": {
+    "initialized": true,
+    "execution_enabled": false,
+    "application_state": "ACTIVE",
+    "backend_name": "MOCK-dashboard-feed",
+    "operation_count": 0,
+    "error": null,
+    "freshness": {
+      "received": true,
+      "last_update": 1790964394185.1182,
+      "age_ms": 5,
+      "stale": false,
+      "stale_after_ms": 2000
+    }
+  },
+  "teleop": {
+    "state": "IDLE",
+    "valid": false,
+    "deadman": false,
+    "execute_requested": false,
+    "watchdog_ok": false,
+    "limits_ok": true,
+    "finite": true,
+    "stop_required": true,
+    "dry_run_only": true,
+    "command": {
+      "vx": 0.0,
+      "vy": 0.0,
+      "vyaw": 0.0
+    },
+    "reason": "NO_COMMAND",
+    "error": null,
+    "freshness": {
+      "received": true,
+      "last_update": 1790964394185.1045,
+      "age_ms": 5,
+      "stale": false,
+      "stale_after_ms": 1000
+    }
+  },
+  "robot_state": {
+    "link": {
+      "state": "MOCK",
+      "detail": "No robot, simulated status only"
+    },
+    "mode": "PREPARE",
+    "mode_code": 1,
+    "body_control": "PREPARE",
+    "body_control_code": 2,
+    "actions": [],
+    "fall_state": "IS_READY",
+    "recovery_available": false,
+    "imu": {
+      "roll": 6.364932496471811e-06,
+      "pitch": 6.609739044926028e-06,
+      "yaw": 0.0,
+      "gyro": [
+        5.140903524667026e-06,
+        0.0014999967525667513,
+        0.0
+      ],
+      "acc": [
+        2.4480513819747627e-05,
+        0.009999992508802734,
+        9.81
+      ]
+    },
+    "odometry": {
+      "x": 0.0,
+      "y": 0.0,
+      "theta": 0.0
+    },
+    "motors": {
+      "count": 31,
+      "max_temp_c": 44.0,
+      "mean_temp_c": 40.8,
+      "hottest_index": 6,
+      "lost_total": 0
+    },
+    "topics": [
+      {
+        "key": "low_state",
+        "topic": "/low_state",
+        "rate_hz": 10.0,
+        "error": null,
+        "freshness": {
+          "received": true,
+          "last_update": 1790964394185.1658,
+          "age_ms": 5,
+          "stale": false,
+          "stale_after_ms": 1000
+        }
+      },
+      {
+        "key": "robot_states",
+        "topic": "/robot_states",
+        "rate_hz": 10.0,
+        "error": null,
+        "freshness": {
+          "received": true,
+          "last_update": 1790964394185.172,
+          "age_ms": 5,
+          "stale": false,
+          "stale_after_ms": 3000
+        }
+      },
+      {
+        "key": "odometer",
+        "topic": "/odometer_state",
+        "rate_hz": 10.0,
+        "error": null,
+        "freshness": {
+          "received": true,
+          "last_update": 1790964394185.1765,
+          "age_ms": 5,
+          "stale": false,
+          "stale_after_ms": 1000
+        }
+      },
+      {
+        "key": "fall_down",
+        "topic": "/fall_down",
+        "rate_hz": 1.0,
+        "error": null,
+        "freshness": {
+          "received": true,
+          "last_update": 1790964394184.1584,
+          "age_ms": 6,
+          "stale": false,
+          "stale_after_ms": 0
+        }
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "key": "locomotion",
+      "label": "Locomotion",
+      "state": "DRY_RUN",
+      "detail": "Teleop node, dry-run only"
+    },
+    {
+      "key": "posture",
+      "label": "Posture",
+      "state": "UNAVAILABLE",
+      "detail": "Not exposed by ROS bridge"
+    },
+    {
+      "key": "builtin_action",
+      "label": "Built-in actions",
+      "state": "UNAVAILABLE",
+      "detail": "Not exposed by ROS bridge"
+    },
+    {
+      "key": "head",
+      "label": "Head",
+      "state": "UNAVAILABLE",
+      "detail": "Not exposed by ROS bridge"
+    },
+    {
+      "key": "arms",
+      "label": "Arms",
+      "state": "NOT_CONFIGURED",
+      "detail": "Arm state exists in core; not exposed over ROS 2"
+    },
+    {
+      "key": "gripper",
+      "label": "Gripper",
+      "state": "UNAVAILABLE",
+      "detail": "Not exposed by ROS bridge"
+    },
+    {
+      "key": "dexterous_hand",
+      "label": "Dexterous hand",
+      "state": "UNAVAILABLE",
+      "detail": "Not exposed by ROS bridge"
+    },
+    {
+      "key": "perception",
+      "label": "Perception",
+      "state": "NOT_CONFIGURED",
+      "detail": "Module not integrated yet"
+    },
+    {
+      "key": "navigation",
+      "label": "Navigation",
+      "state": "NOT_CONFIGURED",
+      "detail": "Module not integrated yet"
+    },
+    {
+      "key": "voice",
+      "label": "Voice",
+      "state": "NOT_CONFIGURED",
+      "detail": "Module not integrated yet"
+    },
+    {
+      "key": "ai",
+      "label": "AI",
+      "state": "NOT_CONFIGURED",
+      "detail": "Module not integrated yet"
+    }
+  ],
+  "health": [
+    {
+      "key": "robot",
+      "label": "Robot",
+      "state": "MOCK",
+      "detail": "Simulated robot topics"
+    },
+    {
+      "key": "ros",
+      "label": "ROS 2",
+      "state": "MOCK",
+      "detail": "Simulated topics"
+    },
+    {
+      "key": "backend",
+      "label": "Backend",
+      "state": "OK",
+      "detail": "Serving API"
+    },
+    {
+      "key": "network",
+      "label": "Network",
+      "state": "MOCK",
+      "detail": "Simulated"
+    },
+    {
+      "key": "sensors",
+      "label": "Sensors",
+      "state": "MOCK",
+      "detail": "Simulated IMU and joints"
+    },
+    {
+      "key": "perception",
+      "label": "Perception",
+      "state": "NOT_CONFIGURED",
+      "detail": "Not integrated yet"
+    },
+    {
+      "key": "navigation",
+      "label": "Navigation",
+      "state": "NOT_CONFIGURED",
+      "detail": "Not integrated yet"
+    },
+    {
+      "key": "ai",
+      "label": "AI",
+      "state": "NOT_CONFIGURED",
+      "detail": "Not integrated yet"
+    }
+  ],
+  "alerts": [
+    {
+      "severity": "INFO",
+      "subsystem": "dashboard",
+      "message": "Mock mode: all robot data is simulated"
+    }
+  ],
+  "limits": {
+    "vx_max": 0.25,
+    "vy_max": 0.25,
+    "vyaw_max": 0.5
+  }
 }

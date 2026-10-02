@@ -11,6 +11,7 @@ import { useTelemetryStore } from "@/stores/telemetryStore";
 import type { DashboardSnapshot, SocketState } from "@/types/api";
 import mockSnapshot from "@/test/fixtures/snapshot_mock.json";
 import rosNoData from "@/test/fixtures/snapshot_ros_no_data.json";
+import rosRobot from "@/test/fixtures/snapshot_ros_robot.json";
 import { OverviewPage } from "./OverviewPage";
 
 // During server rendering Zustand reads the store's *initial* state. Point the
@@ -59,9 +60,19 @@ describe("OverviewPage", () => {
     expect(html).toContain("ROS 2 LIVE");
     expect(html).not.toContain("MOCK DATA");
     expect(html).toContain("N/A");
-    expect(html).toContain("NO DATA");
     expect(html).toContain("Disconnected");
+    expect(html).not.toContain("WALKING");
     expect(html).not.toContain("failed to render");
+  });
+
+  it("renders real robot state from robot topics", () => {
+    const html = load(rosRobot as DashboardSnapshot);
+    expect(html).toContain("WALKING");
+    expect(html).toContain("HUMANLIKE GAIT");
+    expect(html).toContain("Is ready");
+    expect(html).toContain("3 · max 45 °C");
+    expect(html).toContain("0.50, 0.10 m");
+    expect(html).not.toContain("MOCK DATA");
   });
 
   it("shows a connecting state before the first snapshot", () => {

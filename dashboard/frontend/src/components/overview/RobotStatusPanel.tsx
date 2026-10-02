@@ -1,12 +1,11 @@
-import { DataAgeIndicator } from "@/components/DataAgeIndicator";
 import { Panel } from "@/components/Panel";
 import { StatusBadge } from "@/components/StatusBadge";
 import { StatusDot } from "@/components/StatusDot";
 import { TelemetryValue } from "@/components/TelemetryValue";
 import type { LiveView } from "@/hooks/useLiveView";
 import type { DashboardSnapshot } from "@/types/api";
-import { formatDuration } from "@/utils/format";
-import { appStateTone } from "@/utils/status";
+import { formatAge, formatDuration } from "@/utils/format";
+import { appStateTone, fallTone, robotModeTone } from "@/utils/status";
 
 const EXECUTION_HINT: Record<string, string> = {
   DRY_RUN: "Commands are evaluated by the core but never reach the robot",
@@ -19,10 +18,15 @@ const EXECUTION_HINT: Record<string, string> = {
 
 export function RobotStatusPanel({ snap, view }: { snap: DashboardSnapshot; view: LiveView }) {
   const bridgeAge = view.ageOf(snap.bridge.freshness);
-  const { robot, connections, bridge } = snap;
+  const { robot, connections, bridge, robot_state: rs } = snap;
   const f = view.frozen !== null;
   const live = (state: string) => (f ? "STALE" : state);
   const appState = f || bridgeAge.stale ? "STALE" : robot.application_state;
+
+  const fallTopic = rs.topics.find((t) => t.key === "fall_down");
+  const fall = fallTopic ? view.ageOf(fallTopic.freshness) : null;
+  const fallState = rs.fall_state === null ? null : f ? "STALE" : rs.fall_state;
+  const mode = robot.robot_mode === null ? null : live(robot.robot_mode);
 
   return (
     <Panel
@@ -34,7 +38,12 @@ export function RobotStatusPanel({ snap, view }: { snap: DashboardSnapshot; view
       <div className="kv-list">
         <TelemetryValue icon="robot" label="Robot Connection" value={<StatusDot state={live(connections.ros_robot.state)} strong />} hint={connections.ros_robot.detail} />
         <TelemetryValue icon="sdk" label="SDK Status" value={<StatusDot state={live(robot.sdk)} strong />} hint={robot.sdk_detail} />
-        <TelemetryValue icon="ros" label="ROS 2 Status" value={<StatusDot state={live(connections.backend_ros.state)} strong />} hint={connections.backend_ros.detail} />
+        <TelemetryValue
+          icon="ros"
+          label="ROS 2 Status"
+          value={<StatusDot state={live(connections.backend_ros.state)} strong />}
+          hint={`${connections.backend_ros.detail} · bridge status ${bridgeAge.received ? formatAge(bridgeAge.ageMs) + " old" : "not received"}`}
+        />
         <TelemetryValue
           icon="state"
           label="Application State"
@@ -44,8 +53,18 @@ export function RobotStatusPanel({ snap, view }: { snap: DashboardSnapshot; view
         <TelemetryValue
           icon="mode"
           label="Robot Mode"
-          value={robot.robot_mode === null ? null : <StatusBadge state={live(robot.robot_mode)} variant="solid" size="sm" />}
-          hint="Robot mode is not published by the ROS bridge yet"
+          value={mode === null ? null : <StatusBadge state={mode} tone={robotModeTone(mode)} variant="solid" size="sm" />}
+          hint={rs.body_control ? `Body control: ${rs.body_control.replace(/_/g, " ")}` : "Robot mode from /robot_states"}
+        />
+        <TelemetryValue
+          icon="posture"
+          label="Fall State"
+          value={fallState === null ? null : <StatusDot state={fallState} tone={fallTone(fallState)} strong />}
+          hint={
+            fall?.received
+              ? `Last fall_down event ${formatAge(fall.ageMs)} ago${rs.recovery_available ? " · recovery available" : ""}`
+              : "No /fall_down message received"
+          }
         />
         <TelemetryValue
           icon="execution"
@@ -57,9 +76,8 @@ export function RobotStatusPanel({ snap, view }: { snap: DashboardSnapshot; view
           icon="uptime"
           label="Uptime"
           value={robot.uptime_s === null ? null : <span className="mono">{formatDuration(robot.uptime_s)}</span>}
-          hint="Robot uptime is not published by the ROS bridge yet"
+          hint="Robot uptime is not published by the robot topics"
         />
-        <TelemetryValue icon="telemetry" label="Bridge Data" value={<DataAgeIndicator age={bridgeAge} />} hint={bridge.backend_name ?? undefined} />
       </div>
       {bridge.error && (
         <p className="inline-error tone-error" role="alert">

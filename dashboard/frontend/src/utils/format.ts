@@ -44,3 +44,8 @@ export function formatBool(
   if (value === null || value === undefined) return EMPTY;
   return value ? yes : no;
 }
+
+export function formatDegrees(radians: number | null | undefined, digits = 1): string {
+  if (radians === null || radians === undefined || !Number.isFinite(radians)) return EMPTY;
+  return `${((radians * 180) / Math.PI).toFixed(digits)}°`;
+}

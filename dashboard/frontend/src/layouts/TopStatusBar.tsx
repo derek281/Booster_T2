@@ -5,7 +5,7 @@ import { StatePill } from "@/components/StatePill";
 import { useLiveView } from "@/hooks/useLiveView";
 import { useNow } from "@/hooks/useNow";
 import { useTelemetryStore } from "@/stores/telemetryStore";
-import { appStateTone, teleopTone } from "@/utils/status";
+import { appStateTone, robotModeTone, teleopTone } from "@/utils/status";
 
 /**
  * Always-visible status bar. Each hop is shown separately: Browser<->Backend
@@ -84,7 +84,12 @@ export function TopStatusBar({ collapsed }: { collapsed: boolean }) {
           <StatePill label="App State" state={app.state} tone={appStateTone(app.state)} detail={app.detail} />
           <StatePill label="Execution" state={exec.state} detail={exec.detail} />
           <StatePill label="Teleop" state={teleop.state} tone={teleopTone(teleop.state)} detail={teleop.detail} />
-          <StatePill label="Mode" state={mode.state} detail={mode.detail || "Robot mode as reported by the bridge"} />
+          <StatePill
+            label="Mode"
+            state={mode.state}
+            tone={robotModeTone(mode.state)}
+            detail={mode.detail || `Robot mode from ${snapshot?.robot_state.topics.find((t) => t.key === "robot_states")?.topic ?? "/robot_states"}`}
+          />
         </div>
 
         <Link to="/logs" className="topbar__alerts" title={`Warnings:\n${alertTitle(warnings)}\n\nErrors:\n${alertTitle(errors)}`}>

@@ -141,6 +141,56 @@ export interface RobotStatus {
   uptime_s: number | null;
 }
 
+export interface ImuSummary {
+  /** Radians, as published by the robot. */
+  roll: number | null;
+  pitch: number | null;
+  yaw: number | null;
+  gyro: (number | null)[];
+  acc: (number | null)[];
+}
+
+export interface OdometrySummary {
+  x: number | null;
+  y: number | null;
+  theta: number | null;
+}
+
+export interface MotorSummary {
+  count: number;
+  max_temp_c: number | null;
+  mean_temp_c: number | null;
+  hottest_index: number | null;
+  lost_total: number | null;
+}
+
+export type RobotTopicKey = "low_state" | "robot_states" | "odometer" | "fall_down";
+
+export interface RobotTopicStatus {
+  key: RobotTopicKey;
+  topic: string;
+  rate_hz: number | null;
+  error: string | null;
+  /** stale_after_ms === 0 marks an event topic (never stale). */
+  freshness: Freshness;
+}
+
+/** Robot state read directly from the robot's own ROS 2 topics. */
+export interface RobotLiveState {
+  link: Link;
+  mode: string | null;
+  mode_code: number | null;
+  body_control: string | null;
+  body_control_code: number | null;
+  actions: string[];
+  fall_state: string | null;
+  recovery_available: boolean | null;
+  imu: ImuSummary | null;
+  odometry: OdometrySummary | null;
+  motors: MotorSummary | null;
+  topics: RobotTopicStatus[];
+}
+
 export interface Alert {
   severity: Severity;
   subsystem: string;
@@ -162,6 +212,7 @@ export interface DashboardSnapshot {
   robot: RobotStatus;
   bridge: BridgeStatus;
   teleop: TeleopStatus;
+  robot_state: RobotLiveState;
   capabilities: CapabilityStatus[];
   health: SystemHealth[];
   alerts: Alert[];

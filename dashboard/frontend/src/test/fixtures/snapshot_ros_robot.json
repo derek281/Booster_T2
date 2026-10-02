@@ -1,0 +1,297 @@
+{
+  "schema_version": 1,
+  "source": "ROS",
+  "server_time": 1790964394216.0854,
+  "backend": {
+    "version": "0.1.0",
+    "uptime_s": 0.0,
+    "mode": "ROS"
+  },
+  "connections": {
+    "backend_ros": {
+      "state": "CONNECTED",
+      "detail": "test"
+    },
+    "ros_robot": {
+      "state": "CONNECTED",
+      "detail": "Receiving /low_state at 498 Hz"
+    }
+  },
+  "robot": {
+    "link": {
+      "state": "CONNECTED",
+      "detail": "Receiving /low_state at 498 Hz"
+    },
+    "sdk": "OK",
+    "sdk_detail": "Robot SDK publishing state on DDS",
+    "application_state": "UNKNOWN",
+    "robot_mode": "WALKING",
+    "execution": "UNAVAILABLE",
+    "uptime_s": null
+  },
+  "bridge": {
+    "initialized": null,
+    "execution_enabled": null,
+    "application_state": "UNKNOWN",
+    "backend_name": null,
+    "operation_count": null,
+    "error": null,
+    "freshness": {
+      "received": false,
+      "last_update": null,
+      "age_ms": null,
+      "stale": true,
+      "stale_after_ms": 2000
+    }
+  },
+  "teleop": {
+    "state": "UNAVAILABLE",
+    "valid": null,
+    "deadman": null,
+    "execute_requested": null,
+    "watchdog_ok": null,
+    "limits_ok": null,
+    "finite": null,
+    "stop_required": null,
+    "dry_run_only": null,
+    "command": null,
+    "reason": null,
+    "error": null,
+    "freshness": {
+      "received": false,
+      "last_update": null,
+      "age_ms": null,
+      "stale": true,
+      "stale_after_ms": 1000
+    }
+  },
+  "robot_state": {
+    "link": {
+      "state": "CONNECTED",
+      "detail": "Receiving /low_state at 498 Hz"
+    },
+    "mode": "WALKING",
+    "mode_code": 2,
+    "body_control": "HUMANLIKE_GAIT",
+    "body_control_code": 3,
+    "actions": [],
+    "fall_state": "IS_READY",
+    "recovery_available": false,
+    "imu": {
+      "roll": 0.1,
+      "pitch": -0.2,
+      "yaw": null,
+      "gyro": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "acc": [
+        0.0,
+        0.0,
+        9.8
+      ]
+    },
+    "odometry": {
+      "x": 0.5,
+      "y": 0.1,
+      "theta": 0.2
+    },
+    "motors": {
+      "count": 3,
+      "max_temp_c": 45.0,
+      "mean_temp_c": 42.0,
+      "hottest_index": 1,
+      "lost_total": 3
+    },
+    "topics": [
+      {
+        "key": "low_state",
+        "topic": "/low_state",
+        "rate_hz": 498.0,
+        "error": null,
+        "freshness": {
+          "received": true,
+          "last_update": 1790964394211.6758,
+          "age_ms": 4,
+          "stale": false,
+          "stale_after_ms": 1000
+        }
+      },
+      {
+        "key": "robot_states",
+        "topic": "/robot_states",
+        "rate_hz": null,
+        "error": null,
+        "freshness": {
+          "received": true,
+          "last_update": 1790964394211.6855,
+          "age_ms": 4,
+          "stale": false,
+          "stale_after_ms": 3000
+        }
+      },
+      {
+        "key": "odometer",
+        "topic": "/odometer_state",
+        "rate_hz": null,
+        "error": null,
+        "freshness": {
+          "received": true,
+          "last_update": 1790964394211.6917,
+          "age_ms": 4,
+          "stale": false,
+          "stale_after_ms": 1000
+        }
+      },
+      {
+        "key": "fall_down",
+        "topic": "/fall_down",
+        "rate_hz": null,
+        "error": null,
+        "freshness": {
+          "received": true,
+          "last_update": 1790964394211.6956,
+          "age_ms": 4,
+          "stale": false,
+          "stale_after_ms": 0
+        }
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "key": "locomotion",
+      "label": "Locomotion",
+      "state": "UNAVAILABLE",
+      "detail": "No capability data received"
+    },
+    {
+      "key": "posture",
+      "label": "Posture",
+      "state": "UNAVAILABLE",
+      "detail": "No capability data received"
+    },
+    {
+      "key": "builtin_action",
+      "label": "Built-in actions",
+      "state": "UNAVAILABLE",
+      "detail": "No capability data received"
+    },
+    {
+      "key": "head",
+      "label": "Head",
+      "state": "UNAVAILABLE",
+      "detail": "No capability data received"
+    },
+    {
+      "key": "arms",
+      "label": "Arms",
+      "state": "NOT_CONFIGURED",
+      "detail": "Arm state exists in core; not exposed over ROS 2"
+    },
+    {
+      "key": "gripper",
+      "label": "Gripper",
+      "state": "UNAVAILABLE",
+      "detail": "No capability data received"
+    },
+    {
+      "key": "dexterous_hand",
+      "label": "Dexterous hand",
+      "state": "UNAVAILABLE",
+      "detail": "No capability data received"
+    },
+    {
+      "key": "perception",
+      "label": "Perception",
+      "state": "NOT_CONFIGURED",
+      "detail": "Module not integrated yet"
+    },
+    {
+      "key": "navigation",
+      "label": "Navigation",
+      "state": "NOT_CONFIGURED",
+      "detail": "Module not integrated yet"
+    },
+    {
+      "key": "voice",
+      "label": "Voice",
+      "state": "NOT_CONFIGURED",
+      "detail": "Module not integrated yet"
+    },
+    {
+      "key": "ai",
+      "label": "AI",
+      "state": "NOT_CONFIGURED",
+      "detail": "Module not integrated yet"
+    }
+  ],
+  "health": [
+    {
+      "key": "robot",
+      "label": "Robot",
+      "state": "OK",
+      "detail": "Receiving /low_state at 498 Hz"
+    },
+    {
+      "key": "ros",
+      "label": "ROS 2",
+      "state": "DEGRADED",
+      "detail": "bridge: no data; teleop: no data"
+    },
+    {
+      "key": "backend",
+      "label": "Backend",
+      "state": "OK",
+      "detail": "Serving API"
+    },
+    {
+      "key": "network",
+      "label": "Network",
+      "state": "OK",
+      "detail": "Robot DDS traffic received"
+    },
+    {
+      "key": "sensors",
+      "label": "Sensors",
+      "state": "OK",
+      "detail": "IMU + 3 joints via /low_state"
+    },
+    {
+      "key": "perception",
+      "label": "Perception",
+      "state": "NOT_CONFIGURED",
+      "detail": "Not integrated yet"
+    },
+    {
+      "key": "navigation",
+      "label": "Navigation",
+      "state": "NOT_CONFIGURED",
+      "detail": "Not integrated yet"
+    },
+    {
+      "key": "ai",
+      "label": "AI",
+      "state": "NOT_CONFIGURED",
+      "detail": "Not integrated yet"
+    }
+  ],
+  "alerts": [
+    {
+      "severity": "WARN",
+      "subsystem": "ros",
+      "message": "No bridge status received"
+    },
+    {
+      "severity": "WARN",
+      "subsystem": "ros",
+      "message": "No teleop status received"
+    }
+  ],
+  "limits": {
+    "vx_max": 0.25,
+    "vy_max": 0.25,
+    "vyaw_max": 0.5
+  }
+}
