@@ -1,0 +1,224 @@
+"""Stable frontend-facing status models.
+
+These models are the dashboard's public contract. ROS message formats are
+translated into them in ``app.services.translator`` so the frontend never
+depends on raw ROS JSON. Bump ``SCHEMA_VERSION`` on breaking changes.
+"""
+
+from __future__ import annotations
+
+from enum import Enum
+from typing import Optional
+
+from pydantic import BaseModel, Field
+
+SCHEMA_VERSION = 1
+
+
+class DataSource(str, Enum):
+    MOCK = "MOCK"
+    ROS = "ROS"
+
+
+class LinkState(str, Enum):
+    """State of one hop in the chain backend <-> ROS 2 <-> robot."""
+
+    CONNECTED = "CONNECTED"
+    DEGRADED = "DEGRADED"
+    DISCONNECTED = "DISCONNECTED"
+    UNKNOWN = "UNKNOWN"
+    MOCK = "MOCK"
+    ERROR = "ERROR"
+
+
+class SubsystemState(str, Enum):
+    OK = "OK"
+    DEGRADED = "DEGRADED"
+    STALE = "STALE"
+    ERROR = "ERROR"
+    OFFLINE = "OFFLINE"
+    UNKNOWN = "UNKNOWN"
+    NOT_CONFIGURED = "NOT_CONFIGURED"
+    MOCK = "MOCK"
+
+
+class CapabilityState(str, Enum):
+    AVAILABLE = "AVAILABLE"
+    UNAVAILABLE = "UNAVAILABLE"
+    NOT_CONFIGURED = "NOT_CONFIGURED"
+    DRY_RUN = "DRY_RUN"
+    ACTIVE = "ACTIVE"
+    STALE = "STALE"
+    ERROR = "ERROR"
+    TEST_LATER = "TEST_LATER"
+
+
+class ApplicationState(str, Enum):
+    """Names from ApplicationStateMachine::StateName() in the C++ core."""
+
+    STARTUP = "STARTUP"
+    IDLE = "IDLE"
+    READY = "READY"
+    ACTIVE = "ACTIVE"
+    PAUSED = "PAUSED"
+    ERROR = "ERROR"
+    SHUTDOWN = "SHUTDOWN"
+    UNKNOWN = "UNKNOWN"
+
+
+class ExecutionState(str, Enum):
+    """Physical execution as reported by the core, never decided here.
+
+    DRY_RUN         commands are evaluated but never reach the robot
+    EXEC_REQUESTED  operator requested execution; core still dry-run only
+    EXECUTING       core reports execution enabled and not dry-run
+    """
+
+    DRY_RUN = "DRY_RUN"
+    EXEC_REQUESTED = "EXEC_REQUESTED"
+    EXECUTING = "EXECUTING"
+    UNAVAILABLE = "UNAVAILABLE"
+    STALE = "STALE"
+    ERROR = "ERROR"
+
+
+class TeleopState(str, Enum):
+    IDLE = "IDLE"
+    DRY_RUN = "DRY_RUN"
+    ACTIVE = "ACTIVE"
+    STOP_REQUIRED = "STOP_REQUIRED"
+    STALE = "STALE"
+    UNAVAILABLE = "UNAVAILABLE"
+    ERROR = "ERROR"
+
+
+class Severity(str, Enum):
+    DEBUG = "DEBUG"
+    INFO = "INFO"
+    WARN = "WARN"
+    ERROR = "ERROR"
+    CRITICAL = "CRITICAL"
+
+
+class Freshness(BaseModel):
+    """Age of the newest data for one live source.
+
+    ``last_update`` is wall-clock epoch milliseconds for display; ``age_ms``
+    is computed from a monotonic clock so it is immune to clock changes.
+    """
+
+    received: bool = False
+    last_update: Optional[float] = None
+    age_ms: Optional[int] = None
+    stale: bool = True
+    stale_after_ms: int
+
+
+class Link(BaseModel):
+    state: LinkState
+    detail: str = ""
+
+
+class Connections(BaseModel):
+    # frontend <-> backend is measured by the browser itself.
+    backend_ros: Link
+    ros_robot: Link
+
+
+class BackendInfo(BaseModel):
+    version: str
+    uptime_s: float
+    mode: DataSource
+
+
+class Velocity(BaseModel):
+    vx: float = 0.0
+    vy: float = 0.0
+    vyaw: float = 0.0
+
+
+class BridgeStatus(BaseModel):
+    """Translated /booster_t2/bridge/status."""
+
+    initialized: Optional[bool] = None
+    execution_enabled: Optional[bool] = None
+    application_state: ApplicationState = ApplicationState.UNKNOWN
+    backend_name: Optional[str] = None
+    operation_count: Optional[int] = None
+    error: Optional[str] = None
+    freshness: Freshness
+
+
+class TeleopStatus(BaseModel):
+    """Translated /booster_t2/teleop/status (RosTeleopCore decision)."""
+
+    state: TeleopState
+    valid: Optional[bool] = None
+    deadman: Optional[bool] = None
+    execute_requested: Optional[bool] = None
+    watchdog_ok: Optional[bool] = None
+    limits_ok: Optional[bool] = None
+    finite: Optional[bool] = None
+    stop_required: Optional[bool] = None
+    dry_run_only: Optional[bool] = None
+    command: Optional[Velocity] = None
+    reason: Optional[str] = None
+    error: Optional[str] = None
+    freshness: Freshness
+
+
+class CapabilityStatus(BaseModel):
+    key: str
+    label: str
+    state: CapabilityState
+    detail: str = ""
+
+
+class SystemHealth(BaseModel):
+    key: str
+    label: str
+    state: SubsystemState
+    detail: str = ""
+
+
+class RobotStatus(BaseModel):
+    """Robot-level summary.
+
+    Fields the bridge does not publish yet stay ``None`` rather than being
+    guessed; the UI renders them as UNAVAILABLE.
+    """
+
+    link: Link
+    sdk: SubsystemState
+    sdk_detail: str = ""
+    application_state: ApplicationState
+    robot_mode: Optional[str] = None
+    execution: ExecutionState
+    uptime_s: Optional[float] = None
+
+
+class Alert(BaseModel):
+    severity: Severity
+    subsystem: str
+    message: str
+
+
+class LocomotionLimitsModel(BaseModel):
+    vx_max: float
+    vy_max: float
+    vyaw_max: float
+
+
+class DashboardSnapshot(BaseModel):
+    schema_version: int = SCHEMA_VERSION
+    source: DataSource
+    server_time: float = Field(description="Epoch milliseconds")
+    backend: BackendInfo
+    connections: Connections
+    robot: RobotStatus
+    bridge: BridgeStatus
+    teleop: TeleopStatus
+    capabilities: list[CapabilityStatus]
+    health: list[SystemHealth]
+    alerts: list[Alert]
+    limits: LocomotionLimitsModel

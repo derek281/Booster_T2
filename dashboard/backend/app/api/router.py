@@ -1,0 +1,9 @@
+"""Aggregates all REST routers under /api. New modules add a router here."""
+
+from fastapi import APIRouter
+
+from app.api import config, health, logs, status, teleop
+
+api_router = APIRouter(prefix="/api")
+for module in (health, status, teleop, logs, config):
+    api_router.include_router(module.router)

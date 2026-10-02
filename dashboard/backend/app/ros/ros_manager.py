@@ -1,0 +1,161 @@
+"""Owns the rclpy context, the dashboard node and its executor thread.
+
+rclpy is imported lazily so the backend (and its tests) run in mock mode on
+machines without ROS 2. In ROS mode, start the backend from a shell where
+``/opt/ros/humble/setup.bash`` and ``ros2_ws/install/setup.bash`` are sourced.
+"""
+
+from __future__ import annotations
+
+import logging
+import threading
+from typing import Any, Optional
+
+from app.config.settings import Settings
+from app.models.status import DataSource, Link, LinkState
+from app.ros.topic_cache import TopicCache
+
+logger = logging.getLogger(__name__)
+
+NODE_NAME = "booster_t2_dashboard"
+
+
+class RosManager:
+    source = DataSource.ROS
+
+    def __init__(self, settings: Settings) -> None:
+        self._settings = settings
+        self.cache = TopicCache()
+        self._context: Any = None
+        self._node: Any = None
+        self._executor: Any = None
+        self._thread: Optional[threading.Thread] = None
+        self._teleop: Any = None
+        self._status_bridge: Any = None
+        self._start_error: Optional[str] = None
+        self._graph_lock = threading.Lock()
+        self._publisher_counts: dict[str, int] = {}
+
+    async def start(self) -> None:
+        try:
+            import rclpy
+            from rclpy.context import Context
+            from rclpy.executors import SingleThreadedExecutor
+
+            from app.ros.status_bridge import StatusBridge
+            from app.ros.teleop_bridge import TeleopBridge
+        except ImportError as exc:
+            self._start_error = (
+                f"rclpy unavailable ({exc}). Source /opt/ros/humble/setup.bash "
+                "or set DASHBOARD_MOCK_MODE=true."
+            )
+            logger.error(self._start_error)
+            return
+
+        try:
+            self._context = Context()
+            rclpy.init(context=self._context)
+            self._node = rclpy.create_node(
+                NODE_NAME,
+                namespace=self._settings.ros_namespace or None,
+                context=self._context,
+            )
+            topics = self._settings.topics
+            self._status_bridge = StatusBridge(self._node, self.cache, topics)
+            self._teleop = TeleopBridge(self._node, topics)
+            # Graph queries run on the executor thread; the API reads a copy.
+            self._node.create_timer(1.0, self._refresh_graph)
+            self._executor = SingleThreadedExecutor(context=self._context)
+            self._executor.add_node(self._node)
+            self._thread = threading.Thread(
+                target=self._spin, name="ros-executor", daemon=True
+            )
+            self._thread.start()
+            logger.info("ROS 2 node %s started", NODE_NAME)
+        except Exception as exc:  # noqa: BLE001 - surface any init failure
+            self._start_error = f"ROS 2 initialization failed: {exc}"
+            logger.exception(self._start_error)
+
+    def _spin(self) -> None:
+        try:
+            self._executor.spin()
+        except Exception:  # noqa: BLE001 - executor ends on shutdown
+            logger.exception("ROS executor stopped")
+
+    def _refresh_graph(self) -> None:
+        topics = self._settings.topics
+        counts = {
+            name: self._node.count_publishers(name)
+            for name in (
+                topics.bridge_status,
+                topics.bridge_capabilities,
+                topics.teleop_status,
+            )
+        }
+        with self._graph_lock:
+            self._publisher_counts = counts
+
+    async def stop(self) -> None:
+        if self._teleop is not None:
+            # Leave the teleop node in a released state when the dashboard
+            # goes away. The ROS watchdog would stop it anyway.
+            try:
+                self._teleop.publish_cmd_vel(0.0, 0.0, 0.0)
+                self._teleop.publish_deadman(False)
+            except Exception:  # noqa: BLE001
+                logger.exception("Failed to publish release on shutdown")
+        if self._executor is not None:
+            self._executor.shutdown()
+        if self._node is not None:
+            self._node.destroy_node()
+        if self._context is not None and self._context.ok():
+            self._context.shutdown()
+        if self._thread is not None:
+            self._thread.join(timeout=2.0)
+
+    def backend_ros_link(self) -> Link:
+        if self._start_error:
+            return Link(state=LinkState.ERROR, detail=self._start_error)
+        if self._context is None or not self._context.ok():
+            return Link(state=LinkState.DISCONNECTED, detail="rclpy not running")
+        topics = self._settings.topics
+        with self._graph_lock:
+            counts = dict(self._publisher_counts)
+        if not counts:
+            return Link(state=LinkState.UNKNOWN, detail="Discovering ROS graph")
+        bridge = counts.get(topics.bridge_status, 0) > 0
+        teleop = counts.get(topics.teleop_status, 0) > 0
+        if bridge and teleop:
+            return Link(state=LinkState.CONNECTED, detail="Bridge and teleop nodes found")
+        if bridge or teleop:
+            missing = "teleop" if bridge else "bridge"
+            return Link(
+                state=LinkState.DEGRADED,
+                detail=f"{missing} node not publishing",
+            )
+        return Link(
+            state=LinkState.DISCONNECTED,
+            detail="No booster_t2_ros_bridge publishers found",
+        )
+
+    def ros_robot_link(self) -> Link:
+        # The Section 34/35 bridge does not publish a robot link signal yet,
+        # so report UNKNOWN rather than inferring it from bridge liveness.
+        return Link(
+            state=LinkState.UNKNOWN,
+            detail="Robot link not reported by the ROS bridge yet",
+        )
+
+    def _require_teleop(self) -> Any:
+        if self._teleop is None:
+            raise RuntimeError(self._start_error or "ROS 2 not running")
+        return self._teleop
+
+    def publish_cmd_vel(self, vx: float, vy: float, vyaw: float) -> None:
+        self._require_teleop().publish_cmd_vel(vx, vy, vyaw)
+
+    def publish_deadman(self, held: bool) -> None:
+        self._require_teleop().publish_deadman(held)
+
+    def publish_execute_request(self, requested: bool) -> None:
+        self._require_teleop().publish_execute_request(requested)

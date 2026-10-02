@@ -1,0 +1,22 @@
+from __future__ import annotations
+
+from fastapi import APIRouter, Depends
+
+from app import __version__
+from app.api.deps import get_services
+from app.models.api import HealthResponse
+from app.services.container import Services
+
+router = APIRouter(tags=["health"])
+
+
+@router.get("/health", response_model=HealthResponse)
+def health(services: Services = Depends(get_services)) -> HealthResponse:
+    """Backend liveness. ``status`` is about the backend process only."""
+    return HealthResponse(
+        status="ok",
+        version=__version__,
+        mode=services.feed.source,
+        uptime_s=round(services.status.uptime_s, 1),
+        ros_link=services.feed.backend_ros_link().state,
+    )

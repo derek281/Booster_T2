@@ -1,0 +1,126 @@
+"""Dashboard backend settings.
+
+All settings come from environment variables (prefix ``DASHBOARD_``) so the
+same code runs on a laptop in mock mode and on the robot workstation against
+ROS 2 without edits.
+
+Settings are display/plumbing configuration only. Nothing here can enable
+physical execution: execution authority lives in the C++ core / ROS 2 layer.
+"""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass, field
+from functools import lru_cache
+
+
+def _env_bool(name: str, default: bool) -> bool:
+    raw = os.environ.get(name)
+    if raw is None:
+        return default
+    return raw.strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _env_int(name: str, default: int, minimum: int, maximum: int) -> int:
+    raw = os.environ.get(name)
+    if raw is None:
+        return default
+    try:
+        value = int(raw)
+    except ValueError:
+        return default
+    return max(minimum, min(maximum, value))
+
+
+def _env_float(name: str, default: float, minimum: float, maximum: float) -> float:
+    raw = os.environ.get(name)
+    if raw is None:
+        return default
+    try:
+        value = float(raw)
+    except ValueError:
+        return default
+    return max(minimum, min(maximum, value))
+
+
+@dataclass(frozen=True)
+class TopicNames:
+    """ROS 2 topic names published/consumed by booster_t2_ros_bridge."""
+
+    bridge_status: str = "/booster_t2/bridge/status"
+    bridge_capabilities: str = "/booster_t2/bridge/capabilities"
+    teleop_status: str = "/booster_t2/teleop/status"
+    teleop_cmd_vel: str = "/booster_t2/teleop/cmd_vel"
+    teleop_deadman: str = "/booster_t2/teleop/deadman"
+    teleop_execute_enable: str = "/booster_t2/teleop/execute_enable"
+
+
+@dataclass(frozen=True)
+class LocomotionLimits:
+    """Mirror of the ROS teleop core limits (docs/section35/SECTION35.md).
+
+    Used for input validation and display. The ROS teleop core remains the
+    authority; these values never widen what the core accepts.
+    """
+
+    vx_max: float = 0.25
+    vy_max: float = 0.25
+    vyaw_max: float = 0.50
+
+
+@dataclass(frozen=True)
+class TeleopDefaults:
+    vx: float = 0.08
+    vy: float = 0.06
+    vyaw: float = 0.15
+
+
+@dataclass(frozen=True)
+class Settings:
+    mock_mode: bool = True
+    # "demo" scripts a fake operator so every UI state can be exercised;
+    # "idle" publishes mock status with no simulated operator input.
+    mock_scenario: str = "demo"
+    # The dashboard is local-only: the backend always binds loopback.
+    host: str = "127.0.0.1"
+    port: int = 8000
+    telemetry_hz: float = 5.0
+    ros_domain_id: int = 0
+    ros_namespace: str = ""
+    # Topic stale thresholds. The bridge publishes every 500 ms and the teleop
+    # node every 100 ms, so these allow several missed messages.
+    bridge_stale_ms: int = 2000
+    capabilities_stale_ms: int = 2000
+    teleop_stale_ms: int = 1000
+    # Teleop core watchdog (display only, the ROS node owns the real value).
+    teleop_watchdog_ms: int = 500
+    # The backend republishes deadman=false if the UI stops refreshing a held
+    # deadman within this lease. This is link hygiene, not a safety system.
+    deadman_lease_ms: int = 1000
+    log_buffer_size: int = 2000
+    topics: TopicNames = field(default_factory=TopicNames)
+    limits: LocomotionLimits = field(default_factory=LocomotionLimits)
+    teleop_defaults: TeleopDefaults = field(default_factory=TeleopDefaults)
+
+    @property
+    def mode(self) -> str:
+        return "MOCK" if self.mock_mode else "ROS"
+
+
+def load_settings() -> Settings:
+    scenario = os.environ.get("DASHBOARD_MOCK_SCENARIO", "demo").strip().lower()
+    return Settings(
+        mock_mode=_env_bool("DASHBOARD_MOCK_MODE", True),
+        mock_scenario=scenario if scenario in {"demo", "idle"} else "demo",
+        port=_env_int("DASHBOARD_PORT", 8000, 1, 65535),
+        telemetry_hz=_env_float("DASHBOARD_TELEMETRY_HZ", 5.0, 0.5, 20.0),
+        ros_domain_id=_env_int("ROS_DOMAIN_ID", 0, 0, 232),
+        ros_namespace=os.environ.get("DASHBOARD_ROS_NAMESPACE", ""),
+        log_buffer_size=_env_int("DASHBOARD_LOG_BUFFER", 2000, 100, 100_000),
+    )
+
+
+@lru_cache(maxsize=1)
+def get_settings() -> Settings:
+    return load_settings()

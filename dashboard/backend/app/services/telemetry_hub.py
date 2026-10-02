@@ -1,0 +1,113 @@
+"""Single background loop that produces snapshots for all WebSocket clients.
+
+One snapshot is built per tick regardless of the number of clients. Each
+subscriber gets a size-1 queue holding only the newest snapshot, so a slow
+client never builds up a backlog of old data.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import contextlib
+import logging
+from typing import Optional
+
+from app.models.status import DashboardSnapshot, Severity
+from app.services.log_service import LogService
+from app.services.status_service import StatusService
+from app.services.teleop_service import TeleopService
+
+logger = logging.getLogger(__name__)
+
+
+class EventMonitor:
+    """Turns state transitions in successive snapshots into log entries."""
+
+    def __init__(self, logs: LogService) -> None:
+        self._logs = logs
+        self._previous: dict[str, str] = {}
+
+    def _changed(self, key: str, value: str) -> Optional[str]:
+        old = self._previous.get(key)
+        self._previous[key] = value
+        return old if old != value else None
+
+    def observe(self, snap: DashboardSnapshot) -> None:
+        def note(key: str, value: str, subsystem: str, label: str, healthy: set[str]) -> None:
+            """Log a transition: INFO when entering a healthy value, else WARN."""
+            if key not in self._previous:
+                self._previous[key] = value
+                self._logs.add(Severity.INFO, subsystem, f"{label}: {value}")
+                return
+            old = self._changed(key, value)
+            if old is not None:
+                severity = Severity.INFO if value in healthy else Severity.WARN
+                self._logs.add(severity, subsystem, f"{label}: {old} -> {value}")
+
+        note("backend_ros", snap.connections.backend_ros.state.value, "ros",
+             "Backend<->ROS link", {"CONNECTED", "MOCK"})
+        note("app_state", snap.robot.application_state.value, "application",
+             "Application state", {"STARTUP", "IDLE", "READY", "ACTIVE", "PAUSED"})
+        # Entering EXECUTING is deliberately a warning-level event.
+        note("execution", snap.robot.execution.value, "execution",
+             "Execution state", {"DRY_RUN", "EXEC_REQUESTED"})
+        note("teleop", snap.teleop.state.value, "teleop", "Teleop state",
+             {"IDLE", "DRY_RUN", "ACTIVE", "STOP_REQUIRED"})
+        for topic, fresh in (("bridge status", snap.bridge.freshness), ("teleop status", snap.teleop.freshness)):
+            value = "NO_DATA" if not fresh.received else ("STALE" if fresh.stale else "FRESH")
+            note(f"topic:{topic}", value, "ros", f"Topic {topic}", {"FRESH"})
+
+
+class TelemetryHub:
+    def __init__(
+        self,
+        status: StatusService,
+        teleop: TeleopService,
+        logs: LogService,
+        rate_hz: float,
+    ) -> None:
+        self._status = status
+        self._teleop = teleop
+        self._monitor = EventMonitor(logs)
+        self._period = 1.0 / rate_hz
+        self._subscribers: set[asyncio.Queue[DashboardSnapshot]] = set()
+        self._task: Optional[asyncio.Task[None]] = None
+        self.latest: Optional[DashboardSnapshot] = None
+
+    async def start(self) -> None:
+        self._task = asyncio.create_task(self._run(), name="telemetry-hub")
+
+    async def stop(self) -> None:
+        if self._task is not None:
+            self._task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await self._task
+
+    def tick(self) -> DashboardSnapshot:
+        self._teleop.enforce_deadman_lease()
+        snap = self._status.snapshot()
+        self._monitor.observe(snap)
+        self.latest = snap
+        for queue in self._subscribers:
+            if queue.full():
+                queue.get_nowait()
+            queue.put_nowait(snap)
+        return snap
+
+    async def _run(self) -> None:
+        while True:
+            try:
+                self.tick()
+            except Exception:  # noqa: BLE001 - keep the loop alive
+                logger.exception("Telemetry tick failed")
+            await asyncio.sleep(self._period)
+
+    def subscribe(self) -> asyncio.Queue[DashboardSnapshot]:
+        queue: asyncio.Queue[DashboardSnapshot] = asyncio.Queue(maxsize=1)
+        if self.latest is not None:
+            queue.put_nowait(self.latest)
+        self._subscribers.add(queue)
+        return queue
+
+    def unsubscribe(self, queue: asyncio.Queue[DashboardSnapshot]) -> None:
+        self._subscribers.discard(queue)

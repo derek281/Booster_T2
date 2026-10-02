@@ -1,0 +1,39 @@
+from app.models.status import BridgeStatus, ExecutionState, Freshness, TeleopState, TeleopStatus
+from app.services.status_service import derive_execution
+
+
+def fresh(stale=False, received=True):
+    return Freshness(received=received, stale=stale, age_ms=10, last_update=1.0, stale_after_ms=1000)
+
+
+def bridge(enabled, **kw):
+    return BridgeStatus(execution_enabled=enabled, freshness=kw.get("f", fresh()))
+
+
+def teleop(dry_run=True, requested=False, f=None):
+    return TeleopStatus(state=TeleopState.DRY_RUN, dry_run_only=dry_run,
+                        execute_requested=requested, freshness=f or fresh())
+
+
+def test_dry_run_default():
+    assert derive_execution(bridge(False), teleop()) == ExecutionState.DRY_RUN
+
+
+def test_requested_is_not_executing():
+    assert derive_execution(bridge(False), teleop(requested=True)) == ExecutionState.EXEC_REQUESTED
+
+
+def test_executing_requires_bridge_and_teleop():
+    assert derive_execution(bridge(True), teleop(dry_run=True)) == ExecutionState.DRY_RUN
+    assert derive_execution(bridge(False), teleop(dry_run=False)) == ExecutionState.DRY_RUN
+    assert derive_execution(bridge(True), teleop(dry_run=False)) == ExecutionState.EXECUTING
+
+
+def test_stale_teleop_never_executing():
+    stale_teleop = teleop(dry_run=False, f=fresh(stale=True))
+    assert derive_execution(bridge(True), stale_teleop) == ExecutionState.DRY_RUN
+
+
+def test_stale_or_missing_bridge():
+    assert derive_execution(bridge(True, f=fresh(stale=True)), teleop()) == ExecutionState.STALE
+    assert derive_execution(bridge(None, f=fresh(received=False)), teleop()) == ExecutionState.UNAVAILABLE

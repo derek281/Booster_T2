@@ -1,0 +1,5 @@
+# Runtime. rclpy/std_msgs/geometry_msgs come from ROS 2 Humble (apt),
+# not pip; they are only needed when DASHBOARD_MOCK_MODE=false.
+fastapi>=0.110
+uvicorn[standard]>=0.29
+pydantic>=2.6
