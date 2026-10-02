@@ -31,7 +31,8 @@ function availability(action: MotionAction): { label: string; tone: Tone } {
  * mode Execute only validates the request: nothing is sent to the robot.
  */
 export function ActionCard({ action, selected, pending, onExecute }: ActionCardProps) {
-  const runnable = action.availability === "DRY_RUN";
+  // Actions with a parameter (custom grasp closure) are requested from the Manipulation page.
+  const runnable = action.availability === "DRY_RUN" && !action.param;
   const avail = availability(action);
   const pose = poseFor(action);
   const notes = [action.availability_detail, `SDK: ${action.sdk_call} (${action.section})`, action.requirement, action.hazard && `Hazard: ${action.hazard}`]
@@ -58,7 +59,13 @@ export function ActionCard({ action, selected, pending, onExecute }: ActionCardP
         className={`btn acard__btn ${runnable ? "acard__btn--on" : ""}`}
         disabled={!runnable || pending}
         onClick={onExecute}
-        title={runnable ? "Dry Run mode: validates the request only, nothing is sent to the robot" : action.availability_detail}
+        title={
+          runnable
+            ? "Dry Run mode: validates the request only, nothing is sent to the robot"
+            : action.param
+              ? "Needs a closure value: use Custom Grasp on the Manipulation page"
+              : action.availability_detail
+        }
       >
         {pending ? "Validating…" : "Execute"}
       </button>

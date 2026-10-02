@@ -98,3 +98,21 @@ def test_ros_mode_without_robot_reports_link(ros_client):
     assert link["ok"] is False and "DISCONNECTED" in link["detail"]
     mode = next(c for c in rec["checks"] if c["name"] == "Robot mode")
     assert mode["detail"].startswith("Unknown")
+
+
+def test_custom_grasp_needs_a_valid_closure(mock_client):
+    ok = mock_client.post("/api/motions/hand_grasp_left/request", json={"mode": "dry_run", "closure": 0.4}).json()
+    assert ok["result"] == "DRY_RUN_OK" and ok["closure"] == 0.4
+    assert ok["label"] == "Custom Grasp Left Hand (0.40)"
+    assert next(c for c in ok["checks"] if c["name"] == "Closure")["ok"] is True
+    for bad in ({"mode": "dry_run"}, {"mode": "dry_run", "closure": 1.5}, {"mode": "dry_run", "closure": -0.1}):
+        rec = mock_client.post("/api/motions/hand_grasp_right/request", json=bad).json()
+        assert rec["result"] == "REJECTED" and rec["closure"] is None, bad
+
+
+def test_closure_is_ignored_for_actions_without_parameters(mock_client):
+    rec = mock_client.post("/api/motions/hand_open_left/request", json={"mode": "dry_run", "closure": 0.7}).json()
+    assert rec["result"] == "DRY_RUN_OK" and rec["closure"] is None
+    catalog = mock_client.get("/api/motions/catalog").json()
+    params = {a["id"]: a["param"] for a in catalog["actions"] if a["param"]}
+    assert params == {"hand_grasp_left": "closure", "hand_grasp_right": "closure"}

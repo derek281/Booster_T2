@@ -124,6 +124,7 @@
   gap: var(--space-3);
 }
 .mview__figure {
+  position: relative;
   margin: 0;
   display: grid;
   place-items: center;
@@ -138,6 +139,10 @@
 .mview__figure img {
   max-height: 220px;
   max-width: 100%;
+}
+.mview__zoom {
+  right: 8px;
+  bottom: 8px;
 }
 .mview__layers {
   margin: 0;
@@ -181,13 +186,13 @@
 }
 .marm__body {
   display: grid;
-  grid-template-columns: 96px minmax(0, 1fr);
+  grid-template-columns: 130px minmax(0, 1fr);
   gap: var(--space-2);
   align-items: center;
 }
 .marm__img {
   max-width: 100%;
-  max-height: 170px;
+  max-height: 210px;
   justify-self: center;
 }
 .marm__caption {
@@ -295,10 +300,26 @@
   flex: 1;
   accent-color: var(--accent);
 }
+.mslider__value {
+  min-width: 52px;
+  padding: 3px 8px;
+  text-align: right;
+  background: var(--bg-inset);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
 .mslider__ends {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: var(--space-2);
+  align-items: center;
   font-size: var(--fs-xs);
+}
+.mslider__ends span:nth-child(2) {
+  text-align: right;
+}
+.mslider__ends .mbtn {
+  padding: 4px 14px;
 }
 .mfield {
   display: grid;
@@ -317,6 +338,12 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.mfield__box--select {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  cursor: not-allowed;
 }
 .mcart {
   display: grid;

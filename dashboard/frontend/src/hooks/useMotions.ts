@@ -44,11 +44,11 @@ export function useMotions() {
   }, [refreshCatalog, refreshLog]);
 
   const dryRun = useCallback(
-    async (actionId: string) => {
+    async (actionId: string, closure?: number) => {
       setPending(actionId);
       setRequestError(null);
       try {
-        const record = await api.motions.request(actionId, "dry_run");
+        const record = await api.motions.request(actionId, "dry_run", closure);
         setLast(record);
         await refreshLog();
       } catch (err) {

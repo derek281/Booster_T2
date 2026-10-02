@@ -30,6 +30,8 @@ export interface MotionAction {
   section: string;
   requirement: string | null;
   hazard: string | null;
+  /** Request parameter the action needs ("closure"), null when none. */
+  param?: string | null;
 }
 
 export interface MotionCategory {
@@ -68,4 +70,5 @@ export interface MotionRequestRecord {
   message: string;
   checks: MotionCheck[];
   source: DataSource;
+  closure?: number | null;
 }

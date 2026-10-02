@@ -32,6 +32,16 @@ function SideTabs({ side, onSide }: { side: Side; onSide: (s: Side) => void }) {
   );
 }
 
+/** Read-only value styled like the mockup's selects; disabled with a reason. */
+function SelectBox({ value, title }: { value: string; title: string }) {
+  return (
+    <span className="mfield__box mfield__box--select" title={title} aria-disabled="true">
+      {value}
+      <span aria-hidden>▾</span>
+    </span>
+  );
+}
+
 function Rows({ rows }: { rows: [string, ReactNode][] }) {
   return (
     <dl className="mrows">
@@ -97,11 +107,20 @@ const VIEW_LAYERS = ["Target Object", "Grasp Pose", "Workspace", "Collision Obje
 /** Robot render from the URDF. Target, grasp and workspace layers need a planner. */
 export function RobotViewPanel() {
   const [model, setModel] = useState(true);
+  const [zoomed, setZoomed] = useState(false);
   return (
     <Panel title="3D View (Robot + Target)" className="mp-view" bodyClassName="mview">
       <figure className="mview__figure">
         {model ? <img src={robotFront} alt="Booster T2 rendered from URDF" /> : <span className="muted">Robot model hidden</span>}
+        <button type="button" className="model__zoom-btn mview__zoom" onClick={() => setZoomed(true)} aria-label="Enlarge view" title="Enlarge">
+          <Icon name="maximize" size={16} />
+        </button>
       </figure>
+      {zoomed && (
+        <div className="model__zoom" role="dialog" aria-label="Robot model" onClick={() => setZoomed(false)}>
+          <img src={robotFront} alt="Booster T2" />
+        </div>
+      )}
       <ul className="mview__layers">
         <li>
           <label>
@@ -184,14 +203,20 @@ export function ArmStatePanel({ snap, health }: { snap: DashboardSnapshot | null
   );
 }
 
+const GRASP_PRESETS = ["Power Grasp", "Pinch", "Tripod", "Lateral", "Hook", "Point"];
+
 /**
  * Open / Close dry-run the real SDK catalog actions for the selected end
- * effector (gripper_* or hand_*). The catalog has no stop, grasp presets or
- * partial close for T2, so those stay disabled.
+ * effector (gripper_* or hand_*); Custom Grasp dry-runs ControlDexterousHand
+ * with one closure for every finger. The SDK has no hand stop or named grasp
+ * presets, so those stay disabled.
  */
 export function EndEffectorPanel({ motions, effector }: { motions: Motions; effector: EndEffector }) {
   const [side, setSide] = useState<Side>("left");
+  const [closure, setClosure] = useState(0);
   const prefix = effector === "gripper" ? "gripper" : "hand";
+  const grasp = effector === "dexterous_hand" ? action(motions, `hand_grasp_${side}`) : undefined;
+  const graspOk = grasp?.availability === "DRY_RUN";
   const buttons = (["open", "close"] as const).map((verb) => ({ verb, a: action(motions, `${prefix}_${verb}_${side}`) }));
   return (
     <Panel title="End Effector Control" className="mp-ee" bodyClassName="mform" meta={dryRunBadge}>
@@ -218,15 +243,39 @@ export function EndEffectorPanel({ motions, effector }: { motions: Motions; effe
         </button>
       </div>
       <span className="mform__label">Grasp Presets</span>
-      <p className="mform__note muted">No grasp presets in the T2 SDK catalog (only open / close).</p>
-      <span className="mform__label">Custom Grasp</span>
-      <div className="mslider" title="Partial close is not in the T2 SDK catalog">
-        <input type="range" min={0} max={1} step={0.05} defaultValue={0} disabled aria-label="Custom grasp" />
-        <span className="mono">0.00</span>
+      <div className="mbtns mbtns--3">
+        {GRASP_PRESETS.map((p) => (
+          <button key={p} type="button" className="mbtn" disabled title="Not in the T2 SDK: grasp presets would need project-defined finger angles">
+            {p}
+          </button>
+        ))}
       </div>
-      <div className="mslider__ends muted">
-        <span>0.0 (Open)</span>
-        <span>1.0 (Close)</span>
+      <span className="mform__label">Custom Grasp</span>
+      <div className="mslider" title={grasp ? `${grasp.sdk_call}: every finger at this closure` : "Partial close is only available for the dexterous hand"}>
+        <input
+          type="range"
+          min={0}
+          max={1}
+          step={0.05}
+          value={closure}
+          onChange={(e) => setClosure(Number(e.target.value))}
+          disabled={!graspOk}
+          aria-label="Custom grasp closure"
+        />
+        <span className="mslider__value mono">{closure.toFixed(2)}</span>
+      </div>
+      <div className="mslider__ends">
+        <span className="muted">0.0 (Open)</span>
+        <span className="muted">1.0 (Close)</span>
+        <button
+          type="button"
+          className={`mbtn ${graspOk ? "mbtn--accent" : ""}`}
+          disabled={!graspOk || motions.pending !== null}
+          onClick={() => grasp && void motions.dryRun(grasp.id, closure)}
+          title={graspOk ? "Dry run: validates the closure request, nothing is sent to the robot" : "Partial close is only available for the dexterous hand"}
+        >
+          {motions.pending === grasp?.id ? "…" : "Execute"}
+        </button>
       </div>
     </Panel>
   );
@@ -241,9 +290,9 @@ export function ArmMotionPanel({ motions }: { motions: Motions }) {
   return (
     <Panel title="Arm Motion Control" className="mp-armctl" bodyClassName="mform">
       <SideTabs side={side} onSide={setSide} />
-      <div className="mfield" title={custom?.availability_detail}>
+      <div className="mfield">
         <span>Control Mode</span>
-        <span className="mfield__box">Not available</span>
+        <SelectBox value="Not available" title={custom?.availability_detail ?? why} />
       </div>
       <span className="mform__label">Preset Poses</span>
       <div className="mbtns mbtns--3">
@@ -274,10 +323,16 @@ export function ArmMotionPanel({ motions }: { motions: Motions }) {
 export function TargetGraspPanel() {
   return (
     <Panel title="Target & Grasp" className="mp-grasp" bodyClassName="mform">
-      {["Target Source", "Grasp Type", "Approach Offset (m)", "Grasp Height (m)"].map((f) => (
+      {["Target Source", "Grasp Type"].map((f) => (
+        <div key={f} className="mfield">
+          <span>{f}</span>
+          <SelectBox value="Not available" title={NO_PIPELINE} />
+        </div>
+      ))}
+      {["Approach Offset (m)", "Grasp Height (m)"].map((f) => (
         <div key={f} className="mfield" title={NO_PIPELINE}>
           <span>{f}</span>
-          <span className="mfield__box">{EMPTY}</span>
+          <span className="mfield__box mono">{EMPTY}</span>
         </div>
       ))}
       <button type="button" className="mbtn mbtn--primary" disabled title={NO_PIPELINE}>
@@ -320,6 +375,7 @@ export function ManipExecutionPanel({ motions }: { motions: Motions }) {
         rows={[
           ["Current Step", "Idle"],
           ["Last Request", last?.label ?? EMPTY],
+          ["Progress", <span key="p" className="mono" title="Nothing executes: requests are dry-run only">0 %</span>],
           [
             "Result",
             last ? (
@@ -374,7 +430,7 @@ export function RecentActionsPanel({ motions }: { motions: Motions }) {
               <tr>
                 <th>Time</th>
                 <th>Action</th>
-                <th>Target</th>
+                <th>Target / Value</th>
                 <th>Result</th>
               </tr>
             </thead>
@@ -383,7 +439,7 @@ export function RecentActionsPanel({ motions }: { motions: Motions }) {
                 <tr key={r.seq}>
                   <td className="mono">{new Date(r.timestamp).toLocaleTimeString(undefined, { hour12: false })}</td>
                   <td>{r.label}</td>
-                  <td>{EMPTY}</td>
+                  <td>{r.closure != null ? `closure ${r.closure.toFixed(2)}` : EMPTY}</td>
                   <td className={r.result === "DRY_RUN_OK" ? "tone-dryrun mrecent__res" : "tone-error mrecent__res"} title={r.message}>
                     {r.result === "DRY_RUN_OK" ? "Dry run OK" : "Rejected"}
                   </td>

@@ -72,9 +72,15 @@ describe("ManipulationPage", () => {
     expect(hand).toContain("ControlDexterousHand(LEFT, ...)");
     const grip = renderToString(<EndEffectorPanel motions={motions()} effector="gripper" />);
     expect(text(grip)).toContain("Gripper Control");
-    // Stop, presets and partial close are not in the catalog.
+    // Stop and named grasp presets are not in the SDK.
     expect(hand).toMatch(/<button[^>]*disabled[^>]*>Stop</);
-    expect(hand).toMatch(/<input[^>]*type="range"[^>]*disabled/);
+    for (const preset of ["Power Grasp", "Pinch", "Tripod", "Lateral", "Hook", "Point"]) {
+      expect(hand).toMatch(new RegExp(`<button[^>]*disabled[^>]*>${preset}<`));
+    }
+    // Custom grasp (ControlDexterousHand with one closure) only for the hand.
+    expect(hand).not.toMatch(/<input[^>]*type="range"[^>]*disabled/);
+    expect(hand).toMatch(/<button[^>]*class="mbtn mbtn--accent"(?![^>]*disabled)[^>]*>Execute</);
+    expect(grip).toMatch(/<input[^>]*type="range"[^>]*disabled/);
   });
 
   it("Recent Actions lists only manipulation dry runs", () => {

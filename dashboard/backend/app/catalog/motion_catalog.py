@@ -42,6 +42,8 @@ class MotionAction:
     catalog_key: Optional[str] = None
     requirement: Optional[str] = None
     hazard: Optional[str] = None
+    # Name of the one numeric request parameter this action needs, if any.
+    param: Optional[str] = None
 
 
 CATEGORIES: tuple[tuple[str, str], ...] = (
@@ -162,6 +164,14 @@ MOTION_CATALOG: tuple[MotionAction, ...] = (
                      requirement=HAND_REQ)
         for side in ("left", "right")
         for verb, label in (("open", "Open"), ("close", "Close"))
+    ),
+    # Same SDK call with every finger at one closure (0 = open, 1 = closed).
+    *(
+        MotionAction(f"hand_grasp_{side}", f"Custom Grasp {side.capitalize()} Hand", "dexterous_hand",
+                     "Dexterous Hand", f"Close all axes of the {side} hand to a set closure (0 open, 1 closed)",
+                     f"ControlDexterousHand({side.upper()}, finger angles)", S.SUPPORTED, "Section 23",
+                     requirement=HAND_REQ, param="closure")
+        for side in ("left", "right")
     ),
     # -- custom trained trajectory --------------------------------------------------
     MotionAction("traj_load", "Load Trajectory", "trajectory", "Lifecycle",

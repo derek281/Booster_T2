@@ -24,6 +24,8 @@ class MotionActionModel(BaseModel):
     section: str
     requirement: Optional[str] = None
     hazard: Optional[str] = None
+    # Request parameter this action needs (e.g. "closure"), None when none.
+    param: Optional[str] = None
 
 
 class MotionCategory(BaseModel):
@@ -47,6 +49,8 @@ class MotionMode(str, Enum):
 
 class MotionRequestBody(BaseModel):
     mode: MotionMode = MotionMode.DRY_RUN
+    # Hand closure for actions with param "closure": 0 = open, 1 = closed.
+    closure: Optional[float] = None
 
 
 class MotionResult(str, Enum):
@@ -73,3 +77,4 @@ class MotionRequestRecord(BaseModel):
     message: str
     checks: list[MotionCheck]
     source: DataSource
+    closure: Optional[float] = None

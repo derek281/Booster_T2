@@ -8,8 +8,10 @@ nothing is sent to the robot. The result is never "running" or "completed".
 
 from __future__ import annotations
 
+import math
 import threading
 import time
+from typing import Optional
 from collections import deque
 
 from app.catalog.motion_catalog import BY_ID, CATEGORIES, MOTION_CATALOG, MotionAction, T2Support
@@ -63,6 +65,7 @@ def to_model(action: MotionAction) -> MotionActionModel:
         section=action.section,
         requirement=action.requirement,
         hazard=action.hazard,
+        param=action.param,
     )
 
 
@@ -92,7 +95,7 @@ class MotionService:
             execution_path_detail=EXECUTION_PATH_DETAIL,
         )
 
-    def request(self, action_id: str, mode: MotionMode) -> MotionRequestRecord:
+    def request(self, action_id: str, mode: MotionMode, closure: Optional[float] = None) -> MotionRequestRecord:
         action = BY_ID.get(action_id)
         if action is None:
             raise UnknownMotion(action_id)
@@ -111,6 +114,23 @@ class MotionService:
                 blocking=True,
             )
         ]
+        param_ok = True
+        if action.param == "closure":
+            param_ok = closure is not None and math.isfinite(closure) and 0.0 <= closure <= 1.0
+            checks.append(
+                MotionCheck(
+                    name="Closure",
+                    ok=param_ok,
+                    detail=(
+                        f"{closure:.2f} (0 open, 1 closed)"
+                        if param_ok
+                        else "A closure between 0.0 (open) and 1.0 (closed) is required"
+                    ),
+                    blocking=True,
+                )
+            )
+        else:
+            closure = None
         if action.requirement:
             checks.append(MotionCheck(name="Requirement", ok=None, detail=f"{action.requirement}; not verified by the dashboard"))
         if action.hazard:
@@ -140,31 +160,34 @@ class MotionService:
         )
         checks.append(MotionCheck(name="Execution path", ok=None, detail=EXECUTION_PATH_DETAIL))
 
-        result = MotionResult.DRY_RUN_OK if supported else MotionResult.REJECTED
-        message = (
-            "Validated only. Nothing was sent to the robot."
-            if supported
-            else f"Rejected: {model.availability_detail}."
-        )
+        result = MotionResult.DRY_RUN_OK if supported and param_ok else MotionResult.REJECTED
+        if not supported:
+            message = f"Rejected: {model.availability_detail}."
+        elif not param_ok:
+            message = "Rejected: closure must be between 0.0 and 1.0."
+        else:
+            message = "Validated only. Nothing was sent to the robot."
+        label = f"{action.label} ({closure:.2f})" if param_ok and closure is not None else action.label
         with self._lock:
             self._seq += 1
             record = MotionRequestRecord(
                 seq=self._seq,
                 timestamp=time.time() * 1000.0,
                 action_id=action.id,
-                label=action.label,
+                label=label,
                 category=action.category,
                 mode=mode,
                 result=result,
                 message=message,
                 checks=checks,
                 source=snap.source,
+                closure=closure if param_ok else None,
             )
             self._records.append(record)
         self._logs.add(
-            Severity.INFO if supported else Severity.WARN,
+            Severity.INFO if result == MotionResult.DRY_RUN_OK else Severity.WARN,
             "motions",
-            f"Dry run {action.label}: {result.value}",
+            f"Dry run {label}: {result.value}",
         )
         return record
 

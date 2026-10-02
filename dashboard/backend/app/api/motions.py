@@ -25,7 +25,7 @@ def request(
 ) -> MotionRequestRecord:
     body = body or MotionRequestBody()
     try:
-        return services.motions.request(action_id, body.mode)
+        return services.motions.request(action_id, body.mode, closure=body.closure)
     except UnknownMotion as exc:
         raise HTTPException(404, f"Unknown motion '{action_id}'") from exc
     except ExecutionUnavailable as exc:

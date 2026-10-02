@@ -84,8 +84,8 @@ export const api = {
   },
   motions: {
     catalog: () => request<MotionCatalog>("/api/motions/catalog"),
-    request: (id: string, mode: MotionMode = "dry_run") =>
-      post<MotionRequestRecord>(`/api/motions/${encodeURIComponent(id)}/request`, { mode }),
+    request: (id: string, mode: MotionMode = "dry_run", closure?: number) =>
+      post<MotionRequestRecord>(`/api/motions/${encodeURIComponent(id)}/request`, closure === undefined ? { mode } : { mode, closure }),
     log: (limit = 50) => request<MotionRequestRecord[]>(`/api/motions/log?limit=${limit}`),
   },
 };

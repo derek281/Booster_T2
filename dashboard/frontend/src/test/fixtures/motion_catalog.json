@@ -33,8 +33,8 @@
     {
       "key": "dexterous_hand",
       "label": "Dexterous Hand",
-      "total": 4,
-      "available": 4
+      "total": 6,
+      "available": 6
     },
     {
       "key": "trajectory",
@@ -56,7 +56,8 @@
       "availability_detail": "T2-supported: dry-run validation only",
       "section": "Section 12",
       "requirement": null,
-      "hazard": null
+      "hazard": null,
+      "param": null
     },
     {
       "id": "mode_walking",
@@ -70,7 +71,8 @@
       "availability_detail": "T2-supported: dry-run validation only",
       "section": "Sections 13-17",
       "requirement": null,
-      "hazard": null
+      "hazard": null,
+      "param": null
     },
     {
       "id": "mode_damping",
@@ -84,7 +86,8 @@
       "availability_detail": "T2-supported: dry-run validation only",
       "section": "SDK",
       "requirement": null,
-      "hazard": "Motors go limp: the robot may fall unless supported"
+      "hazard": "Motors go limp: the robot may fall unless supported",
+      "param": null
     },
     {
       "id": "get_up",
@@ -98,11 +101,12 @@
       "availability_detail": "T2-supported: dry-run validation only",
       "section": "Section 12",
       "requirement": null,
-      "hazard": null
+      "hazard": null,
+      "param": null
     },
     {
       "id": "get_up_walking",
-      "label": "Get Up \u2192 Walking",
+      "label": "Get Up → Walking",
       "category": "posture",
       "group": "Transitions",
       "description": "Get up and enter walking mode (V1)",
@@ -112,7 +116,8 @@
       "availability_detail": "T2-supported: dry-run validation only",
       "section": "Section 24",
       "requirement": null,
-      "hazard": null
+      "hazard": null,
+      "param": null
     },
     {
       "id": "lie_down",
@@ -126,11 +131,12 @@
       "availability_detail": "T2-supported: dry-run validation only",
       "section": "Section 24",
       "requirement": null,
-      "hazard": null
+      "hazard": null,
+      "param": null
     },
     {
       "id": "get_up_soccer",
-      "label": "Get Up \u2192 Soccer",
+      "label": "Get Up → Soccer",
       "category": "posture",
       "group": "Transitions",
       "description": "Get up into soccer mode",
@@ -140,7 +146,8 @@
       "availability_detail": "Not supported on T2 (SDK 1.7.3)",
       "section": "Section 24",
       "requirement": null,
-      "hazard": null
+      "hazard": null,
+      "param": null
     },
     {
       "id": "wave_hand",
@@ -154,7 +161,8 @@
       "availability_detail": "T2-supported: dry-run validation only",
       "section": "Section 20",
       "requirement": null,
-      "hazard": null
+      "hazard": null,
+      "param": null
     },
     {
       "id": "handshake",
@@ -168,7 +176,8 @@
       "availability_detail": "T2-supported: dry-run validation only",
       "section": "Section 20",
       "requirement": null,
-      "hazard": null
+      "hazard": null,
+      "param": null
     },
     {
       "id": "hand_on_chest",
@@ -182,7 +191,8 @@
       "availability_detail": "T2-supported: dry-run validation only",
       "section": "Section 20",
       "requirement": null,
-      "hazard": null
+      "hazard": null,
+      "param": null
     },
     {
       "id": "dance_bow_and_arrow",
@@ -196,7 +206,8 @@
       "availability_detail": "T2-supported: dry-run validation only",
       "section": "Section 20",
       "requirement": null,
-      "hazard": "Whole-body motion: clear space around the robot"
+      "hazard": "Whole-body motion: clear space around the robot",
+      "param": null
     },
     {
       "id": "dance_charleston",
@@ -210,7 +221,8 @@
       "availability_detail": "T2-supported: dry-run validation only",
       "section": "Section 20",
       "requirement": null,
-      "hazard": "Whole-body motion: clear space around the robot"
+      "hazard": "Whole-body motion: clear space around the robot",
+      "param": null
     },
     {
       "id": "dance",
@@ -224,7 +236,8 @@
       "availability_detail": "Not supported on T2 (SDK 1.7.3)",
       "section": "Section 24",
       "requirement": null,
-      "hazard": null
+      "hazard": null,
+      "param": null
     },
     {
       "id": "lion_dance",
@@ -238,7 +251,8 @@
       "availability_detail": "Not supported on T2 (SDK 1.7.3)",
       "section": "Section 24",
       "requirement": null,
-      "hazard": null
+      "hazard": null,
+      "param": null
     },
     {
       "id": "shoot",
@@ -252,7 +266,8 @@
       "availability_detail": "Depends on robot configuration: test later",
       "section": "Section 24",
       "requirement": null,
-      "hazard": null
+      "hazard": null,
+      "param": null
     },
     {
       "id": "visual_kick",
@@ -266,7 +281,8 @@
       "availability_detail": "Depends on robot configuration: test later",
       "section": "Section 24",
       "requirement": null,
-      "hazard": null
+      "hazard": null,
+      "param": null
     },
     {
       "id": "wbc_gait_enter",
@@ -280,7 +296,8 @@
       "availability_detail": "Depends on robot configuration: test later",
       "section": "Section 24",
       "requirement": null,
-      "hazard": null
+      "hazard": null,
+      "param": null
     },
     {
       "id": "wbc_gait_exit",
@@ -294,7 +311,8 @@
       "availability_detail": "Depends on robot configuration: test later",
       "section": "Section 24",
       "requirement": null,
-      "hazard": null
+      "hazard": null,
+      "param": null
     },
     {
       "id": "head_center",
@@ -308,7 +326,8 @@
       "availability_detail": "T2-supported: dry-run validation only",
       "section": "Section 18",
       "requirement": null,
-      "hazard": null
+      "hazard": null,
+      "param": null
     },
     {
       "id": "head_yaw_pos",
@@ -322,21 +341,23 @@
       "availability_detail": "T2-supported: dry-run validation only",
       "section": "Section 18",
       "requirement": null,
-      "hazard": null
+      "hazard": null,
+      "param": null
     },
     {
       "id": "head_yaw_neg",
-      "label": "Yaw \u22120.30",
+      "label": "Yaw −0.30",
       "category": "head",
       "group": "Head Presets",
-      "description": "yaw \u22120.30 rad (limit)",
+      "description": "yaw −0.30 rad (limit)",
       "sdk_call": "RotateHead(0.0, -0.30)",
       "support": "SUPPORTED",
       "availability": "DRY_RUN",
       "availability_detail": "T2-supported: dry-run validation only",
       "section": "Section 18",
       "requirement": null,
-      "hazard": null
+      "hazard": null,
+      "param": null
     },
     {
       "id": "head_pitch_pos",
@@ -350,21 +371,23 @@
       "availability_detail": "T2-supported: dry-run validation only",
       "section": "Section 18",
       "requirement": null,
-      "hazard": null
+      "hazard": null,
+      "param": null
     },
     {
       "id": "head_pitch_neg",
-      "label": "Pitch \u22120.30",
+      "label": "Pitch −0.30",
       "category": "head",
       "group": "Head Presets",
-      "description": "pitch \u22120.30 rad (limit)",
+      "description": "pitch −0.30 rad (limit)",
       "sdk_call": "RotateHead(-0.30, 0.0)",
       "support": "SUPPORTED",
       "availability": "DRY_RUN",
       "availability_detail": "T2-supported: dry-run validation only",
       "section": "Section 18",
       "requirement": null,
-      "hazard": null
+      "hazard": null,
+      "param": null
     },
     {
       "id": "hand_ee_move",
@@ -378,7 +401,8 @@
       "availability_detail": "Not supported on T2 (SDK 1.7.3)",
       "section": "Section 21",
       "requirement": null,
-      "hazard": null
+      "hazard": null,
+      "param": null
     },
     {
       "id": "dual_hand_ee_move",
@@ -392,7 +416,8 @@
       "availability_detail": "Not supported on T2 (SDK 1.7.3)",
       "section": "Section 21",
       "requirement": null,
-      "hazard": null
+      "hazard": null,
+      "param": null
     },
     {
       "id": "hand_ee_stop",
@@ -406,7 +431,8 @@
       "availability_detail": "Not supported on T2 (SDK 1.7.3)",
       "section": "Section 21",
       "requirement": null,
-      "hazard": null
+      "hazard": null,
+      "param": null
     },
     {
       "id": "upper_body_custom",
@@ -420,7 +446,8 @@
       "availability_detail": "Excluded by project policy",
       "section": "Section 24",
       "requirement": null,
-      "hazard": null
+      "hazard": null,
+      "param": null
     },
     {
       "id": "gripper_open_left",
@@ -434,7 +461,8 @@
       "availability_detail": "T2-supported: dry-run validation only",
       "section": "Section 22",
       "requirement": "Gripper end effector installed (JZ / YS gripper variant)",
-      "hazard": null
+      "hazard": null,
+      "param": null
     },
     {
       "id": "gripper_close_left",
@@ -448,7 +476,8 @@
       "availability_detail": "T2-supported: dry-run validation only",
       "section": "Section 22",
       "requirement": "Gripper end effector installed (JZ / YS gripper variant)",
-      "hazard": null
+      "hazard": null,
+      "param": null
     },
     {
       "id": "gripper_open_right",
@@ -462,7 +491,8 @@
       "availability_detail": "T2-supported: dry-run validation only",
       "section": "Section 22",
       "requirement": "Gripper end effector installed (JZ / YS gripper variant)",
-      "hazard": null
+      "hazard": null,
+      "param": null
     },
     {
       "id": "gripper_close_right",
@@ -476,7 +506,8 @@
       "availability_detail": "T2-supported: dry-run validation only",
       "section": "Section 22",
       "requirement": "Gripper end effector installed (JZ / YS gripper variant)",
-      "hazard": null
+      "hazard": null,
+      "param": null
     },
     {
       "id": "hand_open_left",
@@ -490,7 +521,8 @@
       "availability_detail": "T2-supported: dry-run validation only",
       "section": "Section 23",
       "requirement": "Dexterous hand installed and hand type verified (Section 23)",
-      "hazard": null
+      "hazard": null,
+      "param": null
     },
     {
       "id": "hand_close_left",
@@ -504,7 +536,8 @@
       "availability_detail": "T2-supported: dry-run validation only",
       "section": "Section 23",
       "requirement": "Dexterous hand installed and hand type verified (Section 23)",
-      "hazard": null
+      "hazard": null,
+      "param": null
     },
     {
       "id": "hand_open_right",
@@ -518,7 +551,8 @@
       "availability_detail": "T2-supported: dry-run validation only",
       "section": "Section 23",
       "requirement": "Dexterous hand installed and hand type verified (Section 23)",
-      "hazard": null
+      "hazard": null,
+      "param": null
     },
     {
       "id": "hand_close_right",
@@ -532,7 +566,38 @@
       "availability_detail": "T2-supported: dry-run validation only",
       "section": "Section 23",
       "requirement": "Dexterous hand installed and hand type verified (Section 23)",
-      "hazard": null
+      "hazard": null,
+      "param": null
+    },
+    {
+      "id": "hand_grasp_left",
+      "label": "Custom Grasp Left Hand",
+      "category": "dexterous_hand",
+      "group": "Dexterous Hand",
+      "description": "Close all axes of the left hand to a set closure (0 open, 1 closed)",
+      "sdk_call": "ControlDexterousHand(LEFT, finger angles)",
+      "support": "SUPPORTED",
+      "availability": "DRY_RUN",
+      "availability_detail": "T2-supported: dry-run validation only",
+      "section": "Section 23",
+      "requirement": "Dexterous hand installed and hand type verified (Section 23)",
+      "hazard": null,
+      "param": "closure"
+    },
+    {
+      "id": "hand_grasp_right",
+      "label": "Custom Grasp Right Hand",
+      "category": "dexterous_hand",
+      "group": "Dexterous Hand",
+      "description": "Close all axes of the right hand to a set closure (0 open, 1 closed)",
+      "sdk_call": "ControlDexterousHand(RIGHT, finger angles)",
+      "support": "SUPPORTED",
+      "availability": "DRY_RUN",
+      "availability_detail": "T2-supported: dry-run validation only",
+      "section": "Section 23",
+      "requirement": "Dexterous hand installed and hand type verified (Section 23)",
+      "hazard": null,
+      "param": "closure"
     },
     {
       "id": "traj_load",
@@ -546,7 +611,8 @@
       "availability_detail": "Needs a trained trajectory artifact",
       "section": "Section 27",
       "requirement": "Trained trajectory artifact (model + parameters) required",
-      "hazard": null
+      "hazard": null,
+      "param": null
     },
     {
       "id": "traj_activate",
@@ -560,7 +626,8 @@
       "availability_detail": "Needs a trained trajectory artifact",
       "section": "Section 27",
       "requirement": "Trained trajectory artifact (model + parameters) required",
-      "hazard": null
+      "hazard": null,
+      "param": null
     },
     {
       "id": "traj_unload",
@@ -574,7 +641,8 @@
       "availability_detail": "Needs a trained trajectory artifact",
       "section": "Section 27",
       "requirement": "Trained trajectory artifact (model + parameters) required",
-      "hazard": null
+      "hazard": null,
+      "param": null
     },
     {
       "id": "traj_status",
@@ -588,7 +656,8 @@
       "availability_detail": "T2-supported: dry-run validation only",
       "section": "Section 27",
       "requirement": null,
-      "hazard": null
+      "hazard": null,
+      "param": null
     },
     {
       "id": "traj_record",
@@ -602,7 +671,8 @@
       "availability_detail": "Not supported on T2 (SDK 1.7.3)",
       "section": "Section 24",
       "requirement": null,
-      "hazard": null
+      "hazard": null,
+      "param": null
     },
     {
       "id": "traj_replay",
@@ -616,7 +686,8 @@
       "availability_detail": "Not supported on T2 (SDK 1.7.3)",
       "section": "Section 24",
       "requirement": null,
-      "hazard": null
+      "hazard": null,
+      "param": null
     }
   ],
   "execution_path": false,
