@@ -1,0 +1,251 @@
+/**
+ * Frontend mirror of the backend's stable API models
+ * (dashboard/backend/app/models). Keep in sync with SCHEMA_VERSION there.
+ */
+
+export const SCHEMA_VERSION = 1;
+
+export type DataSource = "MOCK" | "ROS";
+
+export type LinkState = "CONNECTED" | "DEGRADED" | "DISCONNECTED" | "UNKNOWN" | "MOCK" | "ERROR";
+
+export type SubsystemState =
+  | "OK"
+  | "DEGRADED"
+  | "STALE"
+  | "ERROR"
+  | "OFFLINE"
+  | "UNKNOWN"
+  | "NOT_CONFIGURED"
+  | "MOCK";
+
+export type CapabilityState =
+  | "AVAILABLE"
+  | "UNAVAILABLE"
+  | "NOT_CONFIGURED"
+  | "DRY_RUN"
+  | "ACTIVE"
+  | "STALE"
+  | "ERROR"
+  | "TEST_LATER";
+
+export type ApplicationState =
+  | "STARTUP"
+  | "IDLE"
+  | "READY"
+  | "ACTIVE"
+  | "PAUSED"
+  | "ERROR"
+  | "SHUTDOWN"
+  | "UNKNOWN";
+
+export type ExecutionState =
+  | "DRY_RUN"
+  | "EXEC_REQUESTED"
+  | "EXECUTING"
+  | "UNAVAILABLE"
+  | "STALE"
+  | "ERROR";
+
+export type TeleopState =
+  | "IDLE"
+  | "DRY_RUN"
+  | "ACTIVE"
+  | "STOP_REQUIRED"
+  | "STALE"
+  | "UNAVAILABLE"
+  | "ERROR";
+
+export type Severity = "DEBUG" | "INFO" | "WARN" | "ERROR" | "CRITICAL";
+
+export interface Freshness {
+  received: boolean;
+  /** Epoch milliseconds (server wall clock). */
+  last_update: number | null;
+  /** Age at the time the snapshot was built. */
+  age_ms: number | null;
+  stale: boolean;
+  stale_after_ms: number;
+}
+
+export interface Link {
+  state: LinkState;
+  detail: string;
+}
+
+export interface Connections {
+  backend_ros: Link;
+  ros_robot: Link;
+}
+
+export interface BackendInfo {
+  version: string;
+  uptime_s: number;
+  mode: DataSource;
+}
+
+export interface Velocity {
+  vx: number;
+  vy: number;
+  vyaw: number;
+}
+
+export interface BridgeStatus {
+  initialized: boolean | null;
+  execution_enabled: boolean | null;
+  application_state: ApplicationState;
+  backend_name: string | null;
+  operation_count: number | null;
+  error: string | null;
+  freshness: Freshness;
+}
+
+export interface TeleopStatus {
+  state: TeleopState;
+  valid: boolean | null;
+  deadman: boolean | null;
+  execute_requested: boolean | null;
+  watchdog_ok: boolean | null;
+  limits_ok: boolean | null;
+  finite: boolean | null;
+  stop_required: boolean | null;
+  dry_run_only: boolean | null;
+  command: Velocity | null;
+  reason: string | null;
+  error: string | null;
+  freshness: Freshness;
+}
+
+export interface CapabilityStatus {
+  key: string;
+  label: string;
+  state: CapabilityState;
+  detail: string;
+}
+
+export interface SystemHealth {
+  key: string;
+  label: string;
+  state: SubsystemState;
+  detail: string;
+}
+
+export interface RobotStatus {
+  link: Link;
+  sdk: SubsystemState;
+  sdk_detail: string;
+  application_state: ApplicationState;
+  /** null = not published by the bridge yet. */
+  robot_mode: string | null;
+  execution: ExecutionState;
+  uptime_s: number | null;
+}
+
+export interface Alert {
+  severity: Severity;
+  subsystem: string;
+  message: string;
+}
+
+export interface LocomotionLimits {
+  vx_max: number;
+  vy_max: number;
+  vyaw_max: number;
+}
+
+export interface DashboardSnapshot {
+  schema_version: number;
+  source: DataSource;
+  server_time: number;
+  backend: BackendInfo;
+  connections: Connections;
+  robot: RobotStatus;
+  bridge: BridgeStatus;
+  teleop: TeleopStatus;
+  capabilities: CapabilityStatus[];
+  health: SystemHealth[];
+  alerts: Alert[];
+  limits: LocomotionLimits;
+}
+
+export interface LogEntry {
+  seq: number;
+  timestamp: number;
+  severity: Severity;
+  subsystem: string;
+  message: string;
+}
+
+export interface HealthResponse {
+  status: string;
+  version: string;
+  mode: DataSource;
+  uptime_s: number;
+  ros_link: LinkState;
+}
+
+export interface CommandResult {
+  forwarded: boolean;
+  source: DataSource;
+  message: string;
+}
+
+export interface SystemIdentity {
+  robot_model: string;
+  robot_variant: string;
+  sdk: string;
+  ros_distro: string;
+  workstation: string;
+}
+
+export interface DashboardConfig {
+  version: string;
+  identity: SystemIdentity;
+  mode: DataSource;
+  mock_scenario: string | null;
+  telemetry_hz: number;
+  ros_domain_id: number;
+  ros_namespace: string;
+  topics: Record<
+    | "bridge_status"
+    | "bridge_capabilities"
+    | "teleop_status"
+    | "teleop_cmd_vel"
+    | "teleop_deadman"
+    | "teleop_execute_enable",
+    string
+  >;
+  limits: LocomotionLimits;
+  teleop_defaults: Velocity;
+  teleop_watchdog_ms: number;
+  deadman_lease_ms: number;
+  stale_thresholds_ms: Record<string, number>;
+  log_buffer_size: number;
+}
+
+/** Future sensor pages; the backend does not publish sensors yet. */
+export interface SensorStatus {
+  key: string;
+  label: string;
+  state: SubsystemState;
+  rate_hz: number | null;
+  freshness: Freshness;
+  detail: string;
+}
+
+/** Frontend <-> backend WebSocket link, measured in the browser. */
+export type SocketState = "CONNECTING" | "CONNECTED" | "RECONNECTING" | "DISCONNECTED";
+
+export interface ConnectionStatus {
+  socket: SocketState;
+  /** Consecutive failed attempts since the last successful connection. */
+  attempt: number;
+  /** performance.now() timestamp of the next retry, if scheduled. */
+  nextRetryAt: number | null;
+  lastError: string | null;
+}
+
+export type TelemetryMessage =
+  | { type: "hello"; data: { schema_version: number; source: DataSource } }
+  | { type: "snapshot"; data: DashboardSnapshot }
+  | { type: "logs"; data: LogEntry[] };

@@ -1,0 +1,149 @@
+/*
+ * Design tokens. Dark navy control-station theme is the default;
+ * [data-theme="light"] on <html> swaps the palette. Status colours are shared
+ * by every component via .tone-* classes.
+ */
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg-app: #0a1120;
+  --bg-sidebar: #0c1424;
+  --bg-topbar: #0c1424;
+  --bg-panel: #0f1828;
+  --bg-panel-raised: #142036;
+  --bg-inset: #131e32;
+  --bg-hover: #17243b;
+  --border: #1d2a42;
+  --border-strong: #2a3a57;
+
+  --text: #d5deec;
+  --text-strong: #f4f7fc;
+  --text-muted: #8d9ab0;
+  --text-faint: #5f6d85;
+
+  --accent: #2f7bf5;
+  --accent-strong: #3d86ff;
+  --on-accent: #ffffff;
+
+  --tone-ok: #22c55e;
+  --tone-info: #3d86ff;
+  --tone-warn: #f5b400;
+  --tone-error: #f04444;
+  --tone-stale: #c99a4a;
+  --tone-mock: #c26bd6;
+  --tone-dryrun: #f5c518;
+  --tone-active: #ff7b2e;
+  --tone-neutral: #7c879a;
+
+  /* Solid pill fills (top bar / state pills) and their text colour. */
+  --pill-ok: #16a34a;
+  --pill-info: #2f7bf5;
+  --pill-warn: #f5b400;
+  --pill-error: #dc2626;
+  --pill-stale: #8a6a35;
+  --pill-mock: #9b4fb0;
+  --pill-dryrun: #f5c518;
+  --pill-active: #ff7b2e;
+  --pill-neutral: #2a3549;
+  --pill-text-dark: #10151f;
+  --pill-text-light: #f4f7fc;
+
+  /* Live telemetry series (validated: dark surface #0f1828, all pairs). */
+  --series-vx: #199e70;
+  --series-vy: #3987e5;
+  --series-vyaw: #d95926;
+  --chart-grid: #1d2a42;
+  --chart-axis: #5f6d85;
+
+  --shadow-panel: 0 1px 0 rgba(255, 255, 255, 0.02) inset, 0 6px 18px rgba(0, 0, 0, 0.18);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  --bg-app: #eef2f7;
+  --bg-sidebar: #ffffff;
+  --bg-topbar: #ffffff;
+  --bg-panel: #ffffff;
+  --bg-panel-raised: #f5f7fb;
+  --bg-inset: #f4f6fa;
+  --bg-hover: #e9eef6;
+  --border: #dbe2ec;
+  --border-strong: #c4cfdd;
+
+  --text: #253041;
+  --text-strong: #0f1722;
+  --text-muted: #5b6778;
+  --text-faint: #8a95a5;
+
+  --accent: #1f6fe5;
+  --accent-strong: #155bc4;
+  --on-accent: #ffffff;
+
+  --tone-ok: #15803d;
+  --tone-info: #1f6fe5;
+  --tone-warn: #a16207;
+  --tone-error: #c81e1e;
+  --tone-stale: #8a6a2f;
+  --tone-mock: #9333a8;
+  --tone-dryrun: #a16207;
+  --tone-active: #c2410c;
+  --tone-neutral: #6e7781;
+
+  --pill-ok: #16a34a;
+  --pill-info: #1f6fe5;
+  --pill-warn: #f5b400;
+  --pill-error: #dc2626;
+  --pill-stale: #b08a4a;
+  --pill-mock: #9b4fb0;
+  --pill-dryrun: #f5c518;
+  --pill-active: #ea580c;
+  --pill-neutral: #e3e8f0;
+  --pill-text-dark: #10151f;
+  --pill-text-light: #ffffff;
+
+  /* Light steps of the same hues (aqua < 3:1: charts carry visible labels). */
+  --series-vx: #1baf7a;
+  --series-vy: #2a78d6;
+  --series-vyaw: #eb6834;
+  --chart-grid: #e3e8f0;
+  --chart-axis: #8a95a5;
+
+  --shadow-panel: 0 1px 2px rgba(15, 23, 34, 0.06);
+}
+
+:root {
+  --font-ui: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, "Ubuntu", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", "Cascadia Mono", "Ubuntu Mono", Menlo, Consolas, monospace;
+
+  --sidebar-width: 216px;
+  --sidebar-collapsed: 64px;
+  --topbar-height: 64px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+
+  --radius-sm: 4px;
+  --radius: 8px;
+
+  --fs-xs: 11px;
+  --fs-sm: 12.5px;
+  --fs-md: 13.5px;
+  --fs-lg: 16px;
+  --fs-xl: 26px;
+}
+
+/* Tone helpers: set --tone (text/dot colour) and --pill (solid fill). */
+.tone-ok { --tone: var(--tone-ok); --pill: var(--pill-ok); --pill-text: var(--pill-text-light); }
+.tone-info { --tone: var(--tone-info); --pill: var(--pill-info); --pill-text: var(--pill-text-light); }
+.tone-warn { --tone: var(--tone-warn); --pill: var(--pill-warn); --pill-text: var(--pill-text-dark); }
+.tone-error { --tone: var(--tone-error); --pill: var(--pill-error); --pill-text: var(--pill-text-light); }
+.tone-stale { --tone: var(--tone-stale); --pill: var(--pill-stale); --pill-text: var(--pill-text-light); }
+.tone-mock { --tone: var(--tone-mock); --pill: var(--pill-mock); --pill-text: var(--pill-text-light); }
+.tone-dryrun { --tone: var(--tone-dryrun); --pill: var(--pill-dryrun); --pill-text: var(--pill-text-dark); }
+.tone-active { --tone: var(--tone-active); --pill: var(--pill-active); --pill-text: var(--pill-text-dark); }
+.tone-neutral { --tone: var(--tone-neutral); --pill: var(--pill-neutral); --pill-text: var(--text); }
