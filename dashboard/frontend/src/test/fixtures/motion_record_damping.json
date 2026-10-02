@@ -1,0 +1,43 @@
+{
+  "seq": 1,
+  "timestamp": 1790967635933.4802,
+  "action_id": "mode_damping",
+  "label": "Damping",
+  "category": "posture",
+  "mode": "dry_run",
+  "result": "DRY_RUN_OK",
+  "message": "Validated only. Nothing was sent to the robot.",
+  "checks": [
+    {
+      "name": "T2 support",
+      "ok": true,
+      "detail": "T2-supported: dry-run validation only (SDK, ChangeMode(RobotMode::kDamping))",
+      "blocking": true
+    },
+    {
+      "name": "Hazard",
+      "ok": null,
+      "detail": "Motors go limp: the robot may fall unless supported",
+      "blocking": false
+    },
+    {
+      "name": "Robot link",
+      "ok": true,
+      "detail": "MOCK: No robot, simulated status only",
+      "blocking": false
+    },
+    {
+      "name": "Robot mode",
+      "ok": null,
+      "detail": "PREPARE (body control PREPARE); mode acceptability is decided by the core action validator",
+      "blocking": false
+    },
+    {
+      "name": "Execution path",
+      "ok": null,
+      "detail": "No action execution interface to the robot yet (the ROS bridge exposes none) and physical execution is disabled. Requests are dry-run only.",
+      "blocking": false
+    }
+  ],
+  "source": "MOCK"
+}

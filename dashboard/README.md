@@ -22,7 +22,8 @@ controller and **not** a safety system. Execution authority stays in the C++ cor
 | Overview page | implemented |
 | Local-only access (loopback bind + request guard) | implemented |
 | Teleop page: keyboard-only teleoperation (dry-run via the ROS teleop core) | implemented; camera panels are placeholders (no stream yet) |
-| Motions, Sensors, Safety, Perception, Navigation, Manipulation, AI, Replay, Logs, Settings | placeholders (registered in `frontend/src/app/routes.tsx`) |
+| Motions page: T2 built-in actions/postures from the project catalog, dry-run validation only | implemented; no action execution path to the robot yet |
+| Sensors, Sensors, Safety, Perception, Navigation, Manipulation, AI, Replay, Logs, Settings | placeholders (registered in `frontend/src/app/routes.tsx`) |
 
 ## Local-only by design
 
@@ -101,7 +102,7 @@ Settings are read-only from the browser. No setting can widen limits or enable e
 
 ```bash
 cd backend && python3 -m pytest      # 61 tests: translation, robot topics, mock core, API, WebSocket, ROS mode, local-only guard
-cd frontend && npm test              # 44 tests: utils, keyboard teleop rules, telemetry history, chart gaps, page rendering
+cd frontend && npm test              # 50 tests: utils, keyboard teleop rules, telemetry history, chart gaps, page rendering
 cd frontend && npm run typecheck
 ```
 

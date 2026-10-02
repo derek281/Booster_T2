@@ -10,6 +10,7 @@ import type {
   HealthResponse,
   LogEntry,
 } from "@/types/api";
+import type { MotionCatalog, MotionMode, MotionRequestRecord } from "@/types/motions";
 
 const BASE = (import.meta.env.VITE_BACKEND_URL as string | undefined)?.replace(/\/$/, "") ?? "";
 const TIMEOUT_MS = 5000;
@@ -80,6 +81,12 @@ export const api = {
     cmdVel: (vx: number, vy: number, vyaw: number) =>
       post<CommandResult>("/api/teleop/cmd-vel", { vx, vy, vyaw }),
     stop: () => post<CommandResult>("/api/teleop/stop"),
+  },
+  motions: {
+    catalog: () => request<MotionCatalog>("/api/motions/catalog"),
+    request: (id: string, mode: MotionMode = "dry_run") =>
+      post<MotionRequestRecord>(`/api/motions/${encodeURIComponent(id)}/request`, { mode }),
+    log: (limit = 50) => request<MotionRequestRecord[]>(`/api/motions/log?limit=${limit}`),
   },
 };
 

@@ -1,0 +1,65 @@
+import { useState } from "react";
+import { Panel } from "@/components/Panel";
+import { StatusBadge } from "@/components/StatusBadge";
+import type { Motions } from "@/hooks/useMotions";
+
+/** Dry-run request history from the backend. Clear View only hides rows locally. */
+export function ActionLogPanel({ motions }: { motions: Motions }) {
+  const [clearedAfter, setClearedAfter] = useState(0);
+  const labels = new Map(motions.catalog?.categories.map((c) => [c.key, c.label]));
+  const rows = motions.log.filter((r) => r.seq > clearedAfter);
+  return (
+    <Panel
+      title="Action Log"
+      className="ma-log"
+      meta={
+        <button
+          type="button"
+          className="btn btn--sm"
+          onClick={() => setClearedAfter(motions.log[0]?.seq ?? clearedAfter)}
+          title="Hide current rows in this view (backend history is kept)"
+        >
+          Clear View
+        </button>
+      }
+    >
+      {rows.length === 0 ? (
+        <p className="muted">No requests in view.</p>
+      ) : (
+        <div className="table-wrap action-log">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Action</th>
+                <th>Category</th>
+                <th>Status</th>
+                <th>Result</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.seq}>
+                  <td className="mono">{new Date(r.timestamp).toLocaleTimeString(undefined, { hour12: false })}</td>
+                  <td>{r.label}</td>
+                  <td>{labels.get(r.category) ?? r.category}</td>
+                  <td>
+                    <StatusBadge
+                      state={r.result}
+                      tone={r.result === "DRY_RUN_OK" ? "dryrun" : "error"}
+                      label={r.result === "DRY_RUN_OK" ? "DRY RUN OK" : "REJECTED"}
+                      size="sm"
+                    />
+                  </td>
+                  <td className="action-log__msg" title={r.message}>
+                    {r.message}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Panel>
+  );
+}

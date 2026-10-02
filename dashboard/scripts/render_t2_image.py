@@ -28,7 +28,12 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[2]
 MODEL_DIR = ROOT / "assets/booster_assets/robots/T2/T2_31dof"
 URDF = MODEL_DIR / "T2_31dof.urdf"
-DEFAULT_OUT = ROOT / "dashboard/frontend/src/assets/booster_t2.png"
+ASSETS = ROOT / "dashboard/frontend/src/assets"
+DEFAULT_OUT = ASSETS / "booster_t2.png"
+
+# Camera yaw (degrees) around the robot for each named view.
+VIEWS = {"front": -28.0, "side": -90.0, "back": 160.0}
+VIEW_FILES = {"front": "booster_t2.png", "side": "booster_t2_side.png", "back": "booster_t2_back.png"}
 
 # Relaxed standing pose (radians). The zero configuration is a T-pose; lower
 # the arms with shoulder roll (axis x, within the +/-1.518 rad limits).
@@ -130,14 +135,16 @@ def look_at(eye: np.ndarray, target: np.ndarray, up=np.array([0.0, 0.0, 1.0])) -
     return np.stack([r, u, f])  # rows: camera x (right), y (up), z (forward)
 
 
-def render(tris: np.ndarray, base: np.ndarray, width: int, height: int, ss: int = 2) -> Image.Image:
+def render(
+    tris: np.ndarray, base: np.ndarray, width: int, height: int, ss: int = 2, yaw_deg: float = -28.0
+) -> Image.Image:
     W, H = width * ss, height * ss
 
     lo, hi = tris.reshape(-1, 3).min(0), tris.reshape(-1, 3).max(0)
     center = (lo + hi) / 2
     tall = hi[2] - lo[2]
     # Three-quarter front view from the robot's left, slightly above the waist.
-    yaw, pitch, dist = math.radians(-28), math.radians(6), tall * 3.2
+    yaw, pitch, dist = math.radians(yaw_deg), math.radians(6), tall * 3.2
     eye = center + dist * np.array(
         [math.cos(pitch) * math.cos(yaw), math.cos(pitch) * math.sin(yaw), math.sin(pitch)]
     )
@@ -224,18 +231,22 @@ def render(tris: np.ndarray, base: np.ndarray, width: int, height: int, ss: int 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    parser.add_argument("--out", type=Path, default=None, help="output PNG (single view only)")
     parser.add_argument("--size", default="480x640", help="WIDTHxHEIGHT of the output PNG")
+    parser.add_argument("--view", choices=[*VIEWS, "all"], default="front")
     args = parser.parse_args()
     width, height = (int(v) for v in args.size.lower().split("x"))
 
     root = ET.parse(URDF).getroot()
     tris, colors = load_scene(root)
-    img = render(tris, colors, width, height)
-    img = img.crop(img.getbbox())  # trim transparent margins
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    img.save(args.out, optimize=True)
-    print(f"{len(tris):,} triangles -> {args.out} {img.size}")
+    views = list(VIEWS) if args.view == "all" else [args.view]
+    for view in views:
+        img = render(tris, colors, width, height, yaw_deg=VIEWS[view])
+        img = img.crop(img.getbbox())  # trim transparent margins
+        out = args.out if (args.out and len(views) == 1) else ASSETS / VIEW_FILES[view]
+        out.parent.mkdir(parents=True, exist_ok=True)
+        img.save(out, optimize=True)
+        print(f"{view}: {len(tris):,} triangles -> {out} {img.size}")
 
 
 if __name__ == "__main__":

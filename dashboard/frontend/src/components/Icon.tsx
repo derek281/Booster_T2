@@ -17,6 +17,7 @@ import {
   Grip,
   Hand,
   House,
+  Info,
   Keyboard,
   Layers,
   MapPin,
@@ -28,11 +29,13 @@ import {
   PersonStanding,
   Play,
   Radar,
+  RefreshCw,
   ScanEye,
   ScanFace,
   Server,
   Settings,
   Shield,
+  Square,
   SlidersHorizontal,
   Table2,
   Timer,
@@ -90,6 +93,9 @@ const ICONS = {
   table: Table2,
   keyboard: Keyboard,
   camera_off: VideoOff,
+  info: Info,
+  refresh: RefreshCw,
+  stop_square: Square,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof ICONS;

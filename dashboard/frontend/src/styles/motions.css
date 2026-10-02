@@ -1,0 +1,420 @@
+/*
+ * Motions page, 12-column grid. The model/catalog edge (column 3) is shared
+ * by both rows so the layout stays aligned:
+ *   model (3)   | catalog (9)
+ *   control (3) | status (4) | log (5)
+ */
+.motions__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+.motions__title {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+.motions__tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+.info-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 8px var(--space-4);
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.info-card svg {
+  color: var(--accent-strong);
+  flex-shrink: 0;
+}
+.info-card div {
+  display: flex;
+  flex-direction: column;
+}
+.info-card strong {
+  font-size: var(--fs-sm);
+  color: var(--text-strong);
+}
+.info-card span {
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--text);
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+.switch__track {
+  position: relative;
+  width: 36px;
+  height: 20px;
+  border-radius: 10px;
+  background: var(--border-strong);
+  transition: background 0.15s;
+}
+.switch__thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  transition: left 0.15s;
+}
+.switch--on .switch__track {
+  background: var(--accent);
+}
+.switch--on .switch__thumb {
+  left: 19px;
+}
+.btn--accent {
+  border-color: var(--accent);
+  color: var(--accent-strong);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.motions__grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-areas:
+    "model   model   model   catalog catalog catalog catalog catalog catalog catalog catalog catalog"
+    "control control control status  status  status  status  log     log     log     log     log";
+  gap: var(--space-3);
+  align-items: stretch;
+}
+.ma-model { grid-area: model; }
+.ma-catalog { grid-area: catalog; }
+.ma-control { grid-area: control; }
+.ma-status { grid-area: status; }
+.ma-log { grid-area: log; }
+.motions__grid .panel__header {
+  min-height: 46px;
+}
+
+/* Robot model */
+.model {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.model__figure {
+  margin: 0;
+  display: grid;
+  place-items: center;
+  height: 380px;
+  background: radial-gradient(ellipse at 50% 40%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 70%);
+  border-radius: var(--radius);
+}
+.model__figure img {
+  max-height: 100%;
+  max-width: 100%;
+  object-fit: contain;
+}
+.model__views {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.seg {
+  padding: 7px 6px;
+  background: var(--bg-inset);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+.seg:hover {
+  background: var(--bg-hover);
+}
+.seg--on,
+.seg--on:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.model__joints .tv {
+  min-height: 28px;
+}
+
+/* Tabs + catalog */
+.tabs {
+  display: flex;
+  gap: 4px;
+  padding: 10px var(--space-4) 0;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+}
+.tabs__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  background: var(--bg-inset);
+  border: 1px solid var(--border);
+  border-bottom: 0;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  color: var(--text);
+  font-size: var(--fs-md);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tabs__tab:hover {
+  background: var(--bg-hover);
+}
+.tabs__tab--on,
+.tabs__tab--on:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+.tabs__count {
+  font-size: var(--fs-xs);
+  opacity: 0.75;
+}
+.catalog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-top: var(--space-3);
+}
+.catalog__title {
+  margin: 0 0 var(--space-2);
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  color: var(--text-strong);
+}
+.catalog__cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: var(--space-3);
+}
+.catalog__hidden {
+  margin: 0;
+  font-size: var(--fs-xs);
+}
+
+/* Action card */
+.acard {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  padding: 10px var(--space-3);
+  background: var(--bg-inset);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.acard--selected {
+  border-color: var(--accent-strong);
+  box-shadow: 0 0 0 1px var(--accent-strong) inset;
+}
+.acard--off {
+  opacity: 0.7;
+}
+.acard .sdot {
+  font-size: var(--fs-xs);
+}
+.acard__thumb {
+  display: grid;
+  place-items: center;
+  height: 64px;
+  color: var(--text-strong);
+}
+.acard--off .acard__thumb {
+  color: var(--text-faint);
+}
+.acard__name {
+  margin: 0;
+  font-size: var(--fs-md);
+  color: var(--text-strong);
+}
+.acard__desc {
+  margin: 0;
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+  min-height: 2.6em;
+}
+.acard__sdk {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.acard__note {
+  margin: 0;
+  font-size: 10.5px;
+  color: var(--tone);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.acard__btn {
+  margin-top: auto;
+  width: 100%;
+  border-color: var(--accent);
+  color: var(--text-strong);
+  background: color-mix(in srgb, var(--accent) 22%, var(--bg-inset));
+}
+.acard__btn:hover:not(:disabled) {
+  background: var(--accent);
+}
+
+/* Execution control */
+.exec {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.exec__label {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text-strong);
+}
+.exec__modes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.exec__mode {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-inset);
+  cursor: default;
+}
+.exec__mode div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.exec__mode strong {
+  font-size: var(--fs-sm);
+}
+.exec__mode span {
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+.exec__mode--on {
+  border-color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 10%, var(--bg-inset));
+}
+.exec__mode--on svg,
+.exec__mode--on strong {
+  color: var(--tone);
+}
+.exec__mode--off {
+  opacity: 0.5;
+}
+.exec__stop {
+  margin-top: auto;
+  padding: 12px;
+  font-size: var(--fs-md);
+}
+
+/* Execution status */
+.exec-status__empty {
+  margin: 0;
+}
+.exec-status__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.exec-status__head strong {
+  color: var(--text-strong);
+}
+.exec-status__head .mono {
+  margin-left: auto;
+  font-size: var(--fs-xs);
+}
+.exec-status__msg {
+  margin: 6px 0;
+  font-size: var(--fs-sm);
+  color: var(--text);
+}
+.checks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.checks li {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr);
+  gap: var(--space-2);
+  align-items: center;
+  min-height: 26px;
+  border-bottom: 1px solid var(--border);
+  font-size: var(--fs-xs);
+}
+.checks li:last-child {
+  border-bottom: 0;
+}
+.checks__detail {
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Action log */
+.action-log {
+  max-height: 260px;
+  overflow-y: auto;
+}
+.action-log__msg {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: left !important;
+}
+
+/* Responsive */
+@media (max-width: 1400px) {
+  .motions__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      "model   catalog"
+      "control status"
+      "log     log";
+  }
+}
+@media (max-width: 900px) {
+  .motions__grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "catalog" "model" "control" "status" "log";
+  }
+  .model__figure {
+    height: 260px;
+  }
+}

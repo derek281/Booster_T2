@@ -7,6 +7,7 @@
  */
 import type { ComponentType } from "react";
 import type { IconName } from "@/components/Icon";
+import { MotionsPage } from "@/pages/MotionsPage";
 import { OverviewPage } from "@/pages/OverviewPage";
 import { TeleopPage } from "@/pages/TeleopPage";
 
@@ -39,14 +40,8 @@ export const PAGES: PageDefinition[] = [
     path: "/motions",
     label: "Motions",
     icon: "motions",
-    description: "Posture, built-in actions and trajectory lifecycle",
-    planned: [
-      "Posture actions",
-      "Built-in gestures",
-      "Head, arm, gripper and dexterous hand actions",
-      "Custom trained trajectory lifecycle",
-      "Driven by the backend action catalog once it is exposed over ROS 2",
-    ],
+    description: "Booster T2 built-in actions and postures (dry-run validation)",
+    component: MotionsPage,
   },
   {
     path: "/sensors",
