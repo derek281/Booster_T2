@@ -18,6 +18,12 @@ find_package(
     REQUIRED
 )
 
+
+find_package(
+    geometry_msgs
+    REQUIRED
+)
+
 find_package(
     std_msgs
     REQUIRED
@@ -96,5 +102,75 @@ install(
         share/${PROJECT_NAME}
 )
 
+
+
+# ============================================================
+# Section 35 - ROS 2 teleop
+# ============================================================
+
+add_library(
+    booster_t2_ros_teleop_core
+    src/ros_teleop_core.cpp
+    src/ros_teleop_formatter.cpp
+)
+
+target_include_directories(
+    booster_t2_ros_teleop_core
+    PUBLIC
+        "${CMAKE_CURRENT_SOURCE_DIR}/include"
+)
+
+
+add_executable(
+    booster_t2_teleop_node
+    src/booster_t2_teleop_node.cpp
+)
+
+target_include_directories(
+    booster_t2_teleop_node
+    PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/include"
+        "${BOOSTER_T2_ROOT}/include"
+)
+
+target_link_libraries(
+    booster_t2_teleop_node
+    booster_t2_ros_teleop_core
+    "${BOOSTER_T2_CORE_LIBRARY}"
+)
+
+ament_target_dependencies(
+    booster_t2_teleop_node
+    rclcpp
+    geometry_msgs
+    std_msgs
+)
+
+
+add_executable(
+    test_ros_teleop_core
+    test/test_ros_teleop_core.cpp
+)
+
+target_include_directories(
+    test_ros_teleop_core
+    PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/include"
+)
+
+target_link_libraries(
+    test_ros_teleop_core
+    booster_t2_ros_teleop_core
+)
+
+
+install(
+    TARGETS
+        booster_t2_teleop_node
+        test_ros_teleop_core
+
+    DESTINATION
+        lib/${PROJECT_NAME}
+)
 
 ament_package()

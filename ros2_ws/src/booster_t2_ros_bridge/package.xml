@@ -24,6 +24,10 @@
   </depend>
 
   <depend>
+    geometry_msgs
+  </depend>
+
+  <depend>
     std_msgs
   </depend>
 
