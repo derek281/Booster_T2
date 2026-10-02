@@ -1,0 +1,48 @@
+<?xml version="1.0"?>
+<package format="3">
+
+  <name>booster_t2_ros_bridge</name>
+
+  <version>0.1.0</version>
+
+  <description>
+    Read-only ROS 2 bridge for the Booster T2 application wrapper.
+  </description>
+
+  <maintainer email="member1@example.com">
+    member1
+  </maintainer>
+
+  <license>Proprietary</license>
+
+  <buildtool_depend>
+    ament_cmake
+  </buildtool_depend>
+
+  <depend>
+    rclcpp
+  </depend>
+
+  <depend>
+    std_msgs
+  </depend>
+
+  <depend>
+    std_srvs
+  </depend>
+
+  <exec_depend>
+    launch
+  </exec_depend>
+
+  <exec_depend>
+    launch_ros
+  </exec_depend>
+
+  <export>
+    <build_type>
+      ament_cmake
+    </build_type>
+  </export>
+
+</package>
