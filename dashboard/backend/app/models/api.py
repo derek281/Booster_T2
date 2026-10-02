@@ -75,6 +75,33 @@ class TopicConfig(BaseModel):
     teleop_execute_enable: str
 
 
+class RobotTopicConfig(BaseModel):
+    low_state: str
+    robot_states: str
+    odometer: str
+    fall_down: str
+    ai_subtitle: str
+
+
+class NetworkConfig(BaseModel):
+    """Where the dashboard listens and how it reaches ROS 2."""
+
+    host: str
+    port: int
+    # Always true: the backend binds loopback only and has no CORS.
+    local_only: bool
+    # RMW_IMPLEMENTATION from the environment; None = the ROS distro default.
+    rmw_implementation: Optional[str]
+
+
+class ExecutionConfig(BaseModel):
+    """Execution facts (not settings): the dashboard cannot enable motion."""
+
+    physical_execution_enabled: bool
+    motion_execution_path: bool
+    detail: str
+
+
 class TeleopDefaultsModel(BaseModel):
     vx: float
     vy: float
@@ -106,3 +133,7 @@ class DashboardConfig(BaseModel):
     deadman_lease_ms: int
     stale_thresholds_ms: dict[str, int]
     log_buffer_size: int
+    robot_topics: RobotTopicConfig
+    robot_summary_hz: float
+    network: NetworkConfig
+    execution: ExecutionConfig

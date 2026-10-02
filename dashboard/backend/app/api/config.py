@@ -7,9 +7,18 @@ from fastapi import APIRouter, Depends
 
 from app import __version__
 from app.api.deps import get_services
-from app.models.api import DashboardConfig, SystemIdentity, TeleopDefaultsModel, TopicConfig
+from app.models.api import (
+    DashboardConfig,
+    ExecutionConfig,
+    NetworkConfig,
+    RobotTopicConfig,
+    SystemIdentity,
+    TeleopDefaultsModel,
+    TopicConfig,
+)
 from app.models.status import LocomotionLimitsModel
 from app.services.container import Services
+from app.services.motion_service import EXECUTION_PATH_DETAIL
 
 router = APIRouter(tags=["config"])
 
@@ -55,6 +64,27 @@ def config(services: Services = Depends(get_services)) -> DashboardConfig:
             "bridge_status": s.bridge_stale_ms,
             "bridge_capabilities": s.capabilities_stale_ms,
             "teleop_status": s.teleop_stale_ms,
+            "robot_state": s.robot_stale_ms,
+            "robot_states": s.robot_states_stale_ms,
         },
         log_buffer_size=s.log_buffer_size,
+        robot_topics=RobotTopicConfig(
+            low_state=s.robot_topics.low_state,
+            robot_states=s.robot_topics.robot_states,
+            odometer=s.robot_topics.odometer,
+            fall_down=s.robot_topics.fall_down,
+            ai_subtitle=s.robot_topics.ai_subtitle,
+        ),
+        robot_summary_hz=s.robot_summary_hz,
+        network=NetworkConfig(
+            host=s.host,
+            port=s.port,
+            local_only=s.host in {"127.0.0.1", "::1", "localhost"},
+            rmw_implementation=os.environ.get("RMW_IMPLEMENTATION") or None,
+        ),
+        execution=ExecutionConfig(
+            physical_execution_enabled=False,
+            motion_execution_path=False,
+            detail=EXECUTION_PATH_DETAIL,
+        ),
     )

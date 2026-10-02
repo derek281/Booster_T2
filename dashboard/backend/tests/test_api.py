@@ -127,3 +127,17 @@ def test_event_monitor_logs_recovery_as_info(ros_client):
     entries = {(e.severity, e.message) for e in logs.query()}
     assert (Severity.INFO, "Backend<->ROS link: DISCONNECTED -> CONNECTED") in entries
     assert (Severity.WARN, "Topic bridge status: FRESH -> NO_DATA") in entries
+
+
+def test_config_reports_network_topics_and_execution_facts(mock_client):
+    cfg = mock_client.get("/api/config").json()
+    assert cfg["network"]["host"] == "127.0.0.1" and cfg["network"]["local_only"] is True
+    assert cfg["robot_topics"]["ai_subtitle"] == "/ai_subtitle"
+    assert cfg["execution"]["physical_execution_enabled"] is False
+    assert cfg["execution"]["motion_execution_path"] is False
+    assert cfg["stale_thresholds_ms"]["robot_state"] == 1000
+
+
+def test_config_has_no_write_endpoint(mock_client):
+    for method in ("post", "put", "patch", "delete"):
+        assert getattr(mock_client, method)("/api/config").status_code == 405
