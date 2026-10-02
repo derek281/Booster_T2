@@ -8,6 +8,7 @@
 import type { ComponentType } from "react";
 import type { IconName } from "@/components/Icon";
 import { OverviewPage } from "@/pages/OverviewPage";
+import { TeleopPage } from "@/pages/TeleopPage";
 
 export interface PageDefinition {
   path: string;
@@ -31,14 +32,8 @@ export const PAGES: PageDefinition[] = [
     path: "/teleop",
     label: "Teleop",
     icon: "teleop",
-    description: "Supervised velocity teleoperation through the ROS 2 teleop core",
-    planned: [
-      "Directional pad: forward, backward, left, right, rotate, stop",
-      "vx / vy / vyaw controls with displayed limits",
-      "Deadman and execution-request controls",
-      "Large STOP button (high-level stop request only)",
-      "Watchdog, last command and dry-run indicators",
-    ],
+    description: "Keyboard teleoperation through the ROS 2 teleop core (dry-run)",
+    component: TeleopPage,
   },
   {
     path: "/motions",

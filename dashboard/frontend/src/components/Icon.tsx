@@ -17,6 +17,7 @@ import {
   Grip,
   Hand,
   House,
+  Keyboard,
   Layers,
   MapPin,
   Mic,
@@ -37,6 +38,7 @@ import {
   Timer,
   TriangleAlert,
   Video,
+  VideoOff,
   Wifi,
   Wrench,
   Zap,
@@ -86,6 +88,8 @@ const ICONS = {
   expand: PanelLeftOpen,
   arrow_right: ArrowRight,
   table: Table2,
+  keyboard: Keyboard,
+  camera_off: VideoOff,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof ICONS;

@@ -5,27 +5,13 @@
  */
 import { renderToString } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
-import type { StateCreator } from "zustand";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { useTelemetryStore } from "@/stores/telemetryStore";
 import type { DashboardSnapshot, SocketState } from "@/types/api";
 import mockSnapshot from "@/test/fixtures/snapshot_mock.json";
 import rosNoData from "@/test/fixtures/snapshot_ros_no_data.json";
 import rosRobot from "@/test/fixtures/snapshot_ros_robot.json";
 import { OverviewPage } from "./OverviewPage";
-
-// During server rendering Zustand reads the store's *initial* state. Point the
-// server snapshot at the current state so tests can set state before render.
-vi.mock("zustand", async (importOriginal) => {
-  const z = await importOriginal<typeof import("zustand")>();
-  const impl = (createState: StateCreator<object>) => {
-    const api = z.createStore(createState);
-    api.getInitialState = api.getState;
-    const hook = (selector: (s: unknown) => unknown) => z.useStore(api, selector as never);
-    return Object.assign(hook, api);
-  };
-  return { ...z, create: (createState?: StateCreator<object>) => (createState ? impl(createState) : impl) };
-});
 
 function load(snapshot: DashboardSnapshot | null, socket: SocketState = "CONNECTED", ageMs = 0) {
   useTelemetryStore.setState({

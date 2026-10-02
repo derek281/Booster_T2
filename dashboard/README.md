@@ -21,7 +21,8 @@ controller and **not** a safety system. Execution authority stays in the C++ cor
 | Shell: sidebar, top status bar | implemented |
 | Overview page | implemented |
 | Local-only access (loopback bind + request guard) | implemented |
-| Teleop, Motions, Sensors, Safety, Perception, Navigation, Manipulation, AI, Replay, Logs, Settings | placeholders (registered in `frontend/src/app/routes.tsx`) |
+| Teleop page: keyboard-only teleoperation (dry-run via the ROS teleop core) | implemented; camera panels are placeholders (no stream yet) |
+| Motions, Sensors, Safety, Perception, Navigation, Manipulation, AI, Replay, Logs, Settings | placeholders (registered in `frontend/src/app/routes.tsx`) |
 
 ## Local-only by design
 
@@ -100,9 +101,26 @@ Settings are read-only from the browser. No setting can widen limits or enable e
 
 ```bash
 cd backend && python3 -m pytest      # 61 tests: translation, robot topics, mock core, API, WebSocket, ROS mode, local-only guard
-cd frontend && npm test              # 26 tests: utils, telemetry history, chart gaps, Overview rendering
+cd frontend && npm test              # 44 tests: utils, keyboard teleop rules, telemetry history, chart gaps, page rendering
 cd frontend && npm run typecheck
 ```
+
+## Keyboard teleop (Teleop page)
+
+| Key | Action |
+|---|---|
+| **Z (hold)** | Deadman. Release, window blur, hidden tab or leaving the page all release it |
+| W / S, A / D, Q / E | Forward / backward, left / right, rotate left / right |
+| Shift (hold) / C (hold) | Fast ×2 / slow ×0.5, always clamped to the limits. Ctrl is not used: Ctrl+W closes the browser tab |
+| Space / Esc | STOP (latched until Z is released and pressed again) |
+| X | Toggle execute request (operator intent only; the core stays dry-run) |
+| F1 / F2 / F3 | Slow / Normal / Fast preset (F4 custom: later) |
+| R / H | Reset to Normal preset / show-hide help |
+
+While Z or a motion key is held the page streams `cmd-vel` at 10 Hz and refreshes the deadman
+every 300 ms (backend lease 1 s). Nothing is sent while the backend link is down, the page has
+no focus, STOP is latched or the teleop status is unavailable or stale. The ROS teleop core
+validates every request and remains the authority.
 
 ## Robot image
 
