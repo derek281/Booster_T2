@@ -54,6 +54,41 @@ ACTIONS = {
 
 FALL_STATES = {0: "IS_READY", 1: "IS_FALLING", 2: "HAS_FALLEN", 3: "IS_GETTING_UP"}
 
+# T2 joint layout: JointIndexWith7DofArm in robot/b1/b1_api_const.hpp
+# (kJointCnt7DofArm = 29). Names are only applied when the motor count
+# matches this table exactly; any other layout is shown by index.
+T2_JOINT_NAMES = (
+    "head_yaw",
+    "head_pitch",
+    "left_shoulder_pitch",
+    "left_shoulder_roll",
+    "left_elbow_pitch",
+    "left_elbow_yaw",
+    "left_wrist_pitch",
+    "left_wrist_yaw",
+    "left_hand_roll",
+    "right_shoulder_pitch",
+    "right_shoulder_roll",
+    "right_elbow_pitch",
+    "right_elbow_yaw",
+    "right_wrist_pitch",
+    "right_wrist_yaw",
+    "right_hand_roll",
+    "waist",
+    "left_hip_pitch",
+    "left_hip_roll",
+    "left_hip_yaw",
+    "left_knee_pitch",
+    "crank_up_left",
+    "crank_down_left",
+    "right_hip_pitch",
+    "right_hip_roll",
+    "right_hip_yaw",
+    "right_knee_pitch",
+    "crank_up_right",
+    "crank_down_right",
+)
+
 
 def _f(value: Any) -> Optional[float]:
     try:
@@ -65,6 +100,11 @@ def _f(value: Any) -> Optional[float]:
 
 def _vec(values: Iterable[Any]) -> list[Optional[float]]:
     return [_f(v) for v in values]
+
+
+def _r(value: Any, digits: int = 4) -> Optional[float]:
+    v = _f(value)
+    return None if v is None else round(v, digits)
 
 
 def low_state_to_dict(msg: Any) -> dict[str, Any]:
@@ -82,6 +122,17 @@ def low_state_to_dict(msg: Any) -> dict[str, Any]:
             "hottest_index": hottest,
             "lost_total": int(sum(int(m.lost) for m in motors)),
         },
+        # Read-only per-joint state (motor order as published).
+        "joints": [
+            {
+                "q": _r(m.q),
+                "dq": _r(m.dq),
+                "tau": _r(m.tau_est),
+                "temp": int(m.temperature),
+                "lost": int(m.lost),
+            }
+            for m in motors
+        ],
     }
 
 

@@ -25,7 +25,7 @@ from app.models.status import DataSource, Link, LinkState
 from app.ros.topic_cache import TopicCache
 
 MOCK_BACKEND_NAME = "MOCK-dashboard-feed"
-MOCK_JOINTS = 31  # T2 31-DoF
+MOCK_JOINTS = 29  # T2 layout in the SDK (kJointCnt7DofArm)
 TICK_S = 0.1
 BRIDGE_PERIOD_S = 0.5
 DEMO_CYCLE_S = 40.0
@@ -260,6 +260,16 @@ class MockFeed:
                 "hottest_index": hottest,
                 "lost_total": 0,
             },
+            "joints": [
+                {
+                    "q": round(0.05 * math.sin(t / 3.0 + i), 4),
+                    "dq": round(0.02 * math.cos(t / 3.0 + i), 4),
+                    "tau": round(0.4 * math.sin(t / 5.0 + 2 * i), 4),
+                    "temp": temps[i],
+                    "lost": 0,
+                }
+                for i in range(MOCK_JOINTS)
+            ],
             "rx_rate_hz": 1 / TICK_S,
         }
         robot_states = {"current_mode": 1, "current_body_control": 2, "current_actions": [], "rx_rate_hz": 1 / TICK_S}

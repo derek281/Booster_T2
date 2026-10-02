@@ -221,6 +221,18 @@ class MotorSummary(BaseModel):
     lost_total: Optional[int] = None
 
 
+class JointState(BaseModel):
+    """One motor from /low_state (rad, rad/s, Nm, degrees C as published)."""
+
+    index: int
+    name: Optional[str] = None
+    q: Optional[float] = None
+    dq: Optional[float] = None
+    tau: Optional[float] = None
+    temp_c: Optional[float] = None
+    lost: Optional[int] = None
+
+
 class RobotTopicStatus(BaseModel):
     key: str
     topic: str
@@ -248,6 +260,9 @@ class RobotLiveState(BaseModel):
     imu: Optional[ImuSummary] = None
     odometry: Optional[OdometrySummary] = None
     motors: Optional[MotorSummary] = None
+    joints: list[JointState] = Field(default_factory=list)
+    # Name of the joint layout used for ``joints[].name`` (None = unnamed).
+    joint_layout: Optional[str] = None
     topics: list[RobotTopicStatus] = Field(default_factory=list)
 
 

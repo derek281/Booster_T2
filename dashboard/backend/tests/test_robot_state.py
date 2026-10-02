@@ -41,6 +41,25 @@ def test_low_state_summary():
     assert d["imu"]["rpy"] == [0.1, -0.2, None]  # NaN never passes through
 
 
+def test_low_state_per_joint_values():
+    d = conv.low_state_to_dict(low_state())
+    assert d["joints"][1] == {"q": 0.0, "dq": 0.0, "tau": 0.0, "temp": 45, "lost": 1}
+
+
+def test_joint_names_only_for_the_sdk_t2_layout():
+    def joints(n):
+        cache = TopicCache()
+        put(cache, T.low_state, conv.low_state_to_dict(low_state(temps=[40] * n)))
+        st = translate_robot_state(cache, SETTINGS, WAITING, DataSource.ROS, time.monotonic())
+        return st.joints, st.joint_layout
+
+    named, layout = joints(29)
+    assert [j.name for j in named[:3]] == ["head_yaw", "head_pitch", "left_shoulder_pitch"]
+    assert layout is not None
+    unnamed, layout = joints(31)  # unknown layout: never guess names
+    assert len(unnamed) == 31 and all(j.name is None for j in unnamed) and layout is None
+
+
 def test_low_state_falls_back_to_parallel_motors():
     assert conv.low_state_to_dict(low_state(serial=False))["motors"]["count"] == 3
 
@@ -221,5 +240,8 @@ def test_api_mock_robot_state_is_mock(mock_client):
     snap = mock_client.get("/api/status").json()
     assert snap["robot_state"]["link"]["state"] == "MOCK"
     assert snap["robot_state"]["mode"] == "PREPARE"
-    assert snap["robot_state"]["motors"]["count"] == 31
+    assert snap["robot_state"]["motors"]["count"] == 29
+    joints = snap["robot_state"]["joints"]
+    assert len(joints) == 29 and joints[0]["name"] == "head_yaw" and joints[28]["name"] == "crank_down_right"
+    assert snap["robot_state"]["joint_layout"].startswith("T2")
     assert snap["robot_state"]["odometry"] == {"x": 0.0, "y": 0.0, "theta": 0.0}

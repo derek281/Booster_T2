@@ -15,6 +15,7 @@ from app.models.status import (
     DataSource,
     Freshness,
     ImuSummary,
+    JointState,
     Link,
     LinkState,
     MotorSummary,
@@ -121,6 +122,21 @@ def translate_robot_state(
             hottest_index=m.get("hottest_index") if isinstance(m.get("hottest_index"), int) else None,
             lost_total=m.get("lost_total") if isinstance(m.get("lost_total"), int) else None,
         )
+        joints = [j for j in ls.get("joints") or [] if isinstance(j, dict)]
+        names = conv.T2_JOINT_NAMES if len(joints) == len(conv.T2_JOINT_NAMES) else None
+        state.joint_layout = "T2 (SDK JointIndexWith7DofArm)" if names else None
+        state.joints = [
+            JointState(
+                index=i,
+                name=names[i] if names else None,
+                q=_num(j.get("q")),
+                dq=_num(j.get("dq")),
+                tau=_num(j.get("tau")),
+                temp_c=_num(j.get("temp")),
+                lost=j.get("lost") if isinstance(j.get("lost"), int) else None,
+            )
+            for i, j in enumerate(joints)
+        ]
 
     if (od := data["odometer"]) is not None:
         state.odometry = OdometrySummary(x=_num(od.get("x")), y=_num(od.get("y")), theta=_num(od.get("theta")))
