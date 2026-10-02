@@ -40,7 +40,7 @@ add_library(
     src/core/profile.cpp
     src/core/config_loader.cpp
     src/core/application.cpp
-    src/core/discovery.cpp    src/core/mock_discovery.cpp    src/core/booster_discovery.cpp    src/core/discovery_service.cpp    src/core/identity_store.cpp    src/core/discovery_formatter.cpp    src/core/robot_mode_status.cpp    src/core/mock_mode_status_provider.cpp    src/core/mode_status_store.cpp    src/core/mode_status_formatter.cpp    src/core/mode_status_service.cpp    src/core/low_level_state.cpp    src/core/mock_low_level_state_source.cpp    src/core/low_level_state_store.cpp    src/core/low_level_state_monitor.cpp    src/core/low_level_state_formatter.cpp    src/core/low_level_state_service.cpp    src/core/imu_state.cpp    src/core/mock_imu_source.cpp    src/core/imu_store.cpp    src/core/imu_monitor.cpp    src/core/imu_validator.cpp    src/core/imu_formatter.cpp    src/core/imu_service.cpp    src/core/odometry_state.cpp    src/core/mock_odometry_source.cpp    src/core/odometry_store.cpp    src/core/odometry_monitor.cpp    src/core/odometry_validator.cpp    src/core/odometry_continuity.cpp    src/core/odometry_formatter.cpp    src/core/odometry_service.cpp    src/core/remote_controller_state.cpp    src/core/mock_remote_controller_source.cpp    src/core/remote_controller_store.cpp    src/core/remote_controller_monitor.cpp    src/core/remote_controller_validator.cpp    src/core/remote_controller_formatter.cpp    src/core/remote_controller_service.cpp    src/core/posture_control.cpp    src/core/posture_gate.cpp    src/core/mock_posture_controller.cpp    src/core/posture_store.cpp    src/core/posture_formatter.cpp    src/core/posture_service.cpp    src/core/linear_motion.cpp    src/core/linear_motion_gate.cpp    src/core/linear_motion_validator.cpp    src/core/mock_linear_motion_controller.cpp    src/core/linear_motion_store.cpp    src/core/linear_motion_formatter.cpp    src/core/linear_motion_service.cpp    src/core/lateral_motion.cpp    src/core/lateral_motion_gate.cpp    src/core/lateral_motion_validator.cpp    src/core/mock_lateral_motion_controller.cpp    src/core/lateral_motion_store.cpp    src/core/lateral_motion_formatter.cpp    src/core/lateral_motion_service.cpp    src/core/turning_motion.cpp    src/core/turning_motion_gate.cpp    src/core/turning_motion_validator.cpp    src/core/mock_turning_motion_controller.cpp    src/core/turning_motion_store.cpp    src/core/turning_motion_formatter.cpp    src/core/turning_motion_service.cpp    src/core/omni_motion.cpp    src/core/omni_motion_gate.cpp    src/core/omni_motion_validator.cpp    src/core/mock_omni_motion_controller.cpp    src/core/omni_motion_store.cpp    src/core/omni_motion_formatter.cpp    src/core/omni_motion_service.cpp    src/core/locomotion_supervisor.cpp    src/core/locomotion_supervisor_formatter.cpp    src/core/locomotion_watchdog.cpp    src/core/head_control.cpp    src/core/head_control_gate.cpp    src/core/head_control_validator.cpp    src/core/mock_head_controller.cpp    src/core/head_control_store.cpp    src/core/head_control_formatter.cpp    src/core/head_control_service.cpp    src/core/arm_state.cpp    src/core/mock_arm_state_source.cpp    src/core/arm_state_validator.cpp    src/core/arm_state_store.cpp    src/core/arm_state_monitor.cpp    src/core/arm_state_formatter.cpp    src/core/arm_state_service.cpp    src/core/builtin_action.cpp    src/core/builtin_action_gate.cpp    src/core/mock_builtin_action_controller.cpp    src/core/builtin_action_store.cpp    src/core/builtin_action_formatter.cpp    src/core/builtin_action_service.cpp    src/core/end_effector_capability.cpp    src/core/t2_end_effector_capabilities.cpp    src/core/end_effector_guard.cpp    src/core/end_effector_formatter.cpp    src/core/end_effector_service.cpp    src/core/gripper_control.cpp    src/core/gripper_validator.cpp    src/core/gripper_gate.cpp    src/core/mock_gripper_controller.cpp    src/core/gripper_store.cpp    src/core/gripper_formatter.cpp    src/core/gripper_service.cpp    src/core/dexterous_hand.cpp    src/core/dexterous_hand_validator.cpp    src/core/dexterous_hand_gate.cpp    src/core/mock_dexterous_hand_controller.cpp    src/core/dexterous_hand_store.cpp    src/core/dexterous_hand_formatter.cpp    src/core/dexterous_hand_service.cpp    src/core/extended_action_capability.cpp    src/core/extended_action_formatter.cpp    src/core/action_validation.cpp    src/core/action_validator.cpp    src/core/action_validation_store.cpp    src/core/action_validation_formatter.cpp    src/core/action_validation_service.cpp
+    src/core/discovery.cpp    src/core/mock_discovery.cpp    src/core/booster_discovery.cpp    src/core/discovery_service.cpp    src/core/identity_store.cpp    src/core/discovery_formatter.cpp    src/core/robot_mode_status.cpp    src/core/mock_mode_status_provider.cpp    src/core/mode_status_store.cpp    src/core/mode_status_formatter.cpp    src/core/mode_status_service.cpp    src/core/low_level_state.cpp    src/core/mock_low_level_state_source.cpp    src/core/low_level_state_store.cpp    src/core/low_level_state_monitor.cpp    src/core/low_level_state_formatter.cpp    src/core/low_level_state_service.cpp    src/core/imu_state.cpp    src/core/mock_imu_source.cpp    src/core/imu_store.cpp    src/core/imu_monitor.cpp    src/core/imu_validator.cpp    src/core/imu_formatter.cpp    src/core/imu_service.cpp    src/core/odometry_state.cpp    src/core/mock_odometry_source.cpp    src/core/odometry_store.cpp    src/core/odometry_monitor.cpp    src/core/odometry_validator.cpp    src/core/odometry_continuity.cpp    src/core/odometry_formatter.cpp    src/core/odometry_service.cpp    src/core/remote_controller_state.cpp    src/core/mock_remote_controller_source.cpp    src/core/remote_controller_store.cpp    src/core/remote_controller_monitor.cpp    src/core/remote_controller_validator.cpp    src/core/remote_controller_formatter.cpp    src/core/remote_controller_service.cpp    src/core/posture_control.cpp    src/core/posture_gate.cpp    src/core/mock_posture_controller.cpp    src/core/posture_store.cpp    src/core/posture_formatter.cpp    src/core/posture_service.cpp    src/core/linear_motion.cpp    src/core/linear_motion_gate.cpp    src/core/linear_motion_validator.cpp    src/core/mock_linear_motion_controller.cpp    src/core/linear_motion_store.cpp    src/core/linear_motion_formatter.cpp    src/core/linear_motion_service.cpp    src/core/lateral_motion.cpp    src/core/lateral_motion_gate.cpp    src/core/lateral_motion_validator.cpp    src/core/mock_lateral_motion_controller.cpp    src/core/lateral_motion_store.cpp    src/core/lateral_motion_formatter.cpp    src/core/lateral_motion_service.cpp    src/core/turning_motion.cpp    src/core/turning_motion_gate.cpp    src/core/turning_motion_validator.cpp    src/core/mock_turning_motion_controller.cpp    src/core/turning_motion_store.cpp    src/core/turning_motion_formatter.cpp    src/core/turning_motion_service.cpp    src/core/omni_motion.cpp    src/core/omni_motion_gate.cpp    src/core/omni_motion_validator.cpp    src/core/mock_omni_motion_controller.cpp    src/core/omni_motion_store.cpp    src/core/omni_motion_formatter.cpp    src/core/omni_motion_service.cpp    src/core/locomotion_supervisor.cpp    src/core/locomotion_supervisor_formatter.cpp    src/core/locomotion_watchdog.cpp    src/core/head_control.cpp    src/core/head_control_gate.cpp    src/core/head_control_validator.cpp    src/core/mock_head_controller.cpp    src/core/head_control_store.cpp    src/core/head_control_formatter.cpp    src/core/head_control_service.cpp    src/core/arm_state.cpp    src/core/mock_arm_state_source.cpp    src/core/arm_state_validator.cpp    src/core/arm_state_store.cpp    src/core/arm_state_monitor.cpp    src/core/arm_state_formatter.cpp    src/core/arm_state_service.cpp    src/core/builtin_action.cpp    src/core/builtin_action_gate.cpp    src/core/mock_builtin_action_controller.cpp    src/core/builtin_action_store.cpp    src/core/builtin_action_formatter.cpp    src/core/builtin_action_service.cpp    src/core/end_effector_capability.cpp    src/core/t2_end_effector_capabilities.cpp    src/core/end_effector_guard.cpp    src/core/end_effector_formatter.cpp    src/core/end_effector_service.cpp    src/core/gripper_control.cpp    src/core/gripper_validator.cpp    src/core/gripper_gate.cpp    src/core/mock_gripper_controller.cpp    src/core/gripper_store.cpp    src/core/gripper_formatter.cpp    src/core/gripper_service.cpp    src/core/dexterous_hand.cpp    src/core/dexterous_hand_validator.cpp    src/core/dexterous_hand_gate.cpp    src/core/mock_dexterous_hand_controller.cpp    src/core/dexterous_hand_store.cpp    src/core/dexterous_hand_formatter.cpp    src/core/dexterous_hand_service.cpp    src/core/extended_action_capability.cpp    src/core/extended_action_formatter.cpp    src/core/action_validation.cpp    src/core/action_validator.cpp    src/core/action_validation_store.cpp    src/core/action_validation_formatter.cpp    src/core/action_validation_service.cpp    src/core/action_sequence.cpp    src/core/mock_action_sequence_backend.cpp    src/core/action_sequence_executor.cpp    src/core/action_sequence_store.cpp    src/core/action_sequence_formatter.cpp
 )
 
 target_include_directories(
@@ -1150,6 +1150,54 @@ target_include_directories(
 
 target_link_libraries(
     booster_real_action_validation_probe
+    PRIVATE
+        booster_t2_core
+        ${BOOSTER_SDK_LIBRARY}
+        Threads::Threads
+        dl
+        rt
+)
+
+
+# ============================================================
+# Section 26 - action / behavior sequencing
+# ============================================================
+
+add_executable(
+    test_action_sequence
+    tests/test_action_sequence.cpp
+)
+
+target_link_libraries(
+    test_action_sequence
+    PRIVATE
+        booster_t2_core
+)
+
+add_executable(
+    booster_action_sequence
+    tools/booster_action_sequence.cpp
+)
+
+target_link_libraries(
+    booster_action_sequence
+    PRIVATE
+        booster_t2_core
+)
+
+add_executable(
+    booster_real_action_sequence_probe
+    tools/booster_real_action_sequence_probe.cpp
+)
+
+target_include_directories(
+    booster_real_action_sequence_probe
+    PRIVATE
+        ${BOOSTER_SDK_ROOT}/include
+)
+
+target_link_libraries(
+    booster_real_action_sequence_probe
     PRIVATE
         booster_t2_core
         ${BOOSTER_SDK_LIBRARY}
