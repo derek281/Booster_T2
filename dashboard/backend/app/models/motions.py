@@ -17,6 +17,19 @@ from app.models.robots import RobotId
 from app.models.status import CapabilityState, DataSource
 
 
+class MotionMode(str, Enum):
+    """What a request asks for (Stage 18). Never inferred from each other.
+
+    ``dry_run``: validate only. ``simulate``: run through the robot's action
+    authority in simulation; nothing reaches the robot. ``physical``: real
+    robot motion; refused while physical execution is disabled.
+    """
+
+    DRY_RUN = "dry_run"
+    SIMULATE = "simulate"
+    PHYSICAL = "physical"
+
+
 class MotionActionModel(BaseModel):
     """One action of a robot's motion catalog."""
 
@@ -31,6 +44,10 @@ class MotionActionModel(BaseModel):
     hazard: Optional[str] = None
     # Request parameter this action needs (e.g. "closure"), None when none.
     param: Optional[str] = None
+    # Modes this action may be requested in now (Stage 18); dry run is always validation only.
+    modes: list[MotionMode] = Field(default_factory=lambda: [MotionMode.DRY_RUN])
+    # Why a mode is not offered for this action (e.g. protected, not approved), None = no restriction.
+    mode_detail: Optional[str] = None
     # Robot-specific facts (e.g. Booster: t2_support, sdk_call, section). Optional, display only.
     extensions: dict[str, Any] = Field(default_factory=dict)
 
@@ -53,6 +70,10 @@ class MotionExecution(BaseModel):
     dry_run: bool
     # A software path hands actions to the robot's own action authority.
     software_execution: bool
+    # That authority can run actions in simulation (mode "simulate"): nothing reaches the robot.
+    simulation: bool = False
+    # A hardware adapter to the robot's own high-level command service is installed.
+    real_adapter: bool = False
     # Physical execution is enabled by policy.
     physical_execution: bool
     # An active action can be cancelled through that authority.
@@ -68,11 +89,6 @@ class MotionCatalogResponse(BaseModel):
     execution: MotionExecution
 
 
-class MotionMode(str, Enum):
-    DRY_RUN = "dry_run"
-    EXECUTE = "execute"
-
-
 class MotionRequestBody(CommandRequestBase):
     mode: MotionMode = MotionMode.DRY_RUN
     # Hand closure for actions with param "closure": 0 = open, 1 = closed.
@@ -80,18 +96,49 @@ class MotionRequestBody(CommandRequestBase):
 
 
 class MotionState(str, Enum):
-    """Lifecycle of one motion request: only the states a robot path can report.
+    """Lifecycle of one motion request: only states a robot path reports.
 
-    Validation is synchronous and executes nothing, so a dry run ends in one of
-    these two terminal states. A path with an action authority that reports
-    acceptance, progress or completion would add those states with it.
+    Dry run: VALIDATED or REJECTED (validation is synchronous). Execution,
+    as the robot's action authority reports it: ACCEPTED, RUNNING, then
+    COMPLETED / FAILED / TIMED_OUT; ACKNOWLEDGED when the robot confirms
+    acceptance only (no completion is reported); REJECTED when refused;
+    UNCONFIRMED when the outcome is unknown (no response, contact lost, an
+    impossible report). There is no VALIDATING (synchronous) and no
+    CANCELLING / CANCELLED (no robot path has a cancel).
     """
 
     VALIDATED = "VALIDATED"
     REJECTED = "REJECTED"
+    ACCEPTED = "ACCEPTED"
+    RUNNING = "RUNNING"
+    COMPLETED = "COMPLETED"
+    ACKNOWLEDGED = "ACKNOWLEDGED"
+    FAILED = "FAILED"
+    TIMED_OUT = "TIMED_OUT"
+    UNCONFIRMED = "UNCONFIRMED"
 
 
-TERMINAL_STATES = frozenset({MotionState.VALIDATED, MotionState.REJECTED})
+ACTIVE_STATES = frozenset({MotionState.ACCEPTED, MotionState.RUNNING})
+TERMINAL_STATES = frozenset(set(MotionState) - ACTIVE_STATES)
+
+# Allowed state changes after a request's first state; terminal states have none.
+MOTION_TRANSITIONS: dict[MotionState, frozenset[MotionState]] = {
+    MotionState.ACCEPTED: frozenset({
+        MotionState.RUNNING, MotionState.COMPLETED, MotionState.FAILED, MotionState.TIMED_OUT, MotionState.UNCONFIRMED,
+    }),
+    MotionState.RUNNING: frozenset({
+        MotionState.COMPLETED, MotionState.FAILED, MotionState.TIMED_OUT, MotionState.UNCONFIRMED,
+    }),
+    **{state: frozenset() for state in TERMINAL_STATES},
+}
+
+
+class MotionEvent(BaseModel):
+    """One lifecycle step of a request."""
+
+    state: MotionState
+    at: float = Field(description="Unix epoch milliseconds")
+    reason: str
 
 
 class MotionCheck(BaseModel):
@@ -112,6 +159,10 @@ class MotionRequestRecord(CommandOutcome):
 
     seq: int
     requested_at: float = Field(description="Unix epoch milliseconds")
+    # When the robot's action authority took the request (None: it never did).
+    started_at: Optional[float] = Field(None, description="Unix epoch milliseconds")
+    # Last lifecycle change.
+    updated_at: Optional[float] = Field(None, description="Unix epoch milliseconds")
     # When the request reached a terminal state (None while it has not).
     finished_at: Optional[float] = Field(None, description="Unix epoch milliseconds")
     action_id: str
@@ -122,6 +173,12 @@ class MotionRequestRecord(CommandOutcome):
     checks: list[MotionCheck]
     source: DataSource
     closure: Optional[float] = None
+    # Who decided: "validation" (dry run, or refused by validation), "simulation" or "hardware".
+    backend: str = "validation"
+    # Whether the request reached physical hardware (never while physical execution is disabled).
+    physical: bool = False
+    # Lifecycle steps, oldest first.
+    events: list[MotionEvent] = Field(default_factory=list)
 
 
 class ReportedActions(BaseModel):

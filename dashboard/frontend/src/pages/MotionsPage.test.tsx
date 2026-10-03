@@ -19,6 +19,8 @@ import catalogFixture from "@/test/fixtures/motion_catalog.json";
 import dampingRecord from "@/test/fixtures/motion_record_damping.json";
 import rejectedRecord from "@/test/fixtures/motion_record_rejected.json";
 import statusFixture from "@/test/fixtures/motion_status.json";
+import statusCompleted from "@/test/fixtures/motion_status_completed.json";
+import statusRunning from "@/test/fixtures/motion_status_running.json";
 import registered from "@/test/fixtures/robots.json";
 import mockSnapshot from "@/test/fixtures/snapshot_mock.json";
 import type { DashboardSnapshot, HealthResponse } from "@/types/api";
@@ -42,6 +44,7 @@ function motions(overrides: Partial<Motions> = {}): Motions {
     pending: null,
     requestError: null,
     dryRun: async () => undefined,
+    simulate: async () => undefined,
     ...overrides,
   };
 }
@@ -67,7 +70,8 @@ const renderCatalog = (tab: MotionCategoryKey | null, onlyAvailable: boolean, m 
 /** The availability summary's headline badge text. */
 const headline = (html: string) => /class="tavail__title">Motions<\/span><span class="badge[^"]*"[^>]*>([^<]*)</.exec(html)?.[1];
 const item = (html: string, label: string) => new RegExp(`tavail__label">${label}</span><span class="badge[^"]*"[^>]*>([^<]*)<`).exec(html)?.[1];
-const buttons = (html: string) => html.match(/<button[^>]*class="btn acard__btn[^"]*"[^>]*>/g) ?? [];
+const buttons = (html: string) => (html.match(/<button[^>]*class="btn acard__btn[^"]*"[^>]*>/g) ?? []).filter((b) => b.includes('aria-label="Dry run'));
+const simButtons = (html: string) => (html.match(/<button[^>]*class="btn acard__btn[^"]*"[^>]*>/g) ?? []).filter((b) => b.includes('aria-label="Simulate'));
 const ros = (runtime = {}) => healthWith("booster_t2", { booster_t2: boosterRos(runtime) });
 
 describe("Motions page (Stage 15)", () => {
@@ -85,7 +89,7 @@ describe("Motions page (Stage 15)", () => {
     const html = page();
     expect(headline(html)).toBe("AVAILABLE");
     expect(item(html, "Requests")).toBe("ACCEPTED");
-    expect(html).toContain("Booster T2 accepts motion requests; requests are validated only (dry run); nothing is executed");
+    expect(html).toContain("Booster T2 accepts motion requests; dry runs and simulations are accepted; physical execution is disabled");
     for (const text of ["Show Only Available", "Refresh Catalog", "Robot Model &amp; Joint Status", "Front View", "Side View", "Back View",
       "Execution Control", "Execution Mode", "Active Motion", "Stop Action", "Action Log", "Loading motion catalog…"]) {
       expect(html).toContain(text);
@@ -227,25 +231,28 @@ describe("execution and motion status (Stage 16)", () => {
   const withLast = (last: MotionRequestRecord | null) => motions({ status: { ...status, last } });
   const panel = (m: Motions) => renderToString(<ExecutionControlPanel motions={m} />);
 
-  it("shows the execution facts separately and offers no Execute", () => {
+  it("shows the execution facts separately and offers no physical button", () => {
     const html = panel(motions({ status }));
-    expect(html).toContain("Not available: no software execution path, physical execution disabled");
-    for (const fact of [">AVAILABLE<", ">NO PATH<", ">DISABLED<", ">NOT SUPPORTED<"]) expect(html).toContain(fact);
+    expect(html).toContain("Not available: physical execution disabled");
+    for (const fact of [">AVAILABLE<", ">PRESENT<", ">INSTALLED<", ">DISABLED<", ">NOT SUPPORTED<"]) expect(html).toContain(fact);
+    expect(html).toContain("<strong>Simulate</strong>");
+    expect(html).toContain("<strong>Physical</strong>");
     expect(html).toMatch(/<button[^>]*disabled[^>]*>.*Stop Action.*Not supported/);
     expect(html.match(/<button/g)?.length).toBe(1); // the disabled Stop Action only: no Execute button
     expect(html).not.toMatch(/E-STOP|Emergency/i);
   });
 
-  it("Execute stays unavailable while physical execution is disabled, even with a software path", () => {
-    const facts = { dry_run: true, software_execution: true, physical_execution: false, cancel: false, detail: "" };
+  it("Physical stays unavailable while physical execution is disabled, even with a hardware adapter", () => {
+    const facts = { dry_run: true, software_execution: true, simulation: true, real_adapter: true, physical_execution: false, cancel: false, detail: "" };
     expect(executeBlockReason(facts)).toBe("Not available: physical execution disabled");
+    expect(executeBlockReason({ ...facts, real_adapter: false })).toBe("Not available: no hardware adapter, physical execution disabled");
     expect(executeBlockReason(null)).toBe("Execution facts not read yet");
   });
 
   it("says No active motion from the status, and does not guess before it is read", () => {
     const html = panel(motions({ status }));
     expect(html).toContain("No active motion");
-    expect(html).toContain("the dashboard cannot start motions on this robot");
+    expect(html).toContain("physical execution disabled");
     expect(html).toContain("Robot reports: no action running");
     expect(panel(motions())).toContain("Motion status not read yet");
     expect(panel(motions())).not.toContain("No active motion");
@@ -278,5 +285,63 @@ describe("execution and motion status (Stage 16)", () => {
   it("shows a refused request with the backend's message", () => {
     const html = panel(motions({ requestError: "Execution is not available from the dashboard" }));
     expect(html).toContain('role="alert">Request refused: Execution is not available from the dashboard<');
+  });
+});
+
+describe("simulation (Stage 18)", () => {
+  const running = statusRunning as MotionStatus;
+  const completed = statusCompleted as MotionStatus;
+
+  it("offers Simulate only where the catalog allows it, never a physical button", () => {
+    const html = renderCatalog("builtin", false);
+    const offered = catalog.actions.filter((a) => a.category === "builtin" && a.modes?.includes("simulate"));
+    expect(offered.length).toBeGreaterThan(0);
+    expect(simButtons(html).length).toBe(offered.length);
+    expect(simButtons(html).every((b) => !b.includes("disabled"))).toBe(true);
+    expect(html).toContain(`aria-label="Simulate ${offered[0]!.label}"`);
+    expect(html).not.toMatch(/aria-label="(Execute|Physical)/);
+    expect(html).not.toMatch(/>Execute</);
+  });
+
+  it("explains a protected action instead of offering Simulate", () => {
+    const html = renderCatalog("posture", true);
+    const damping = catalog.actions.find((a) => a.id === "mode_damping")!;
+    expect(damping.modes).toEqual(["dry_run"]);
+    expect(html).toContain(`<p class="acard__why">${damping.mode_detail}</p>`);
+    expect(html).not.toContain('aria-label="Simulate Damping"');
+  });
+
+  it("allows one motion at a time: Simulate waits while another motion runs", () => {
+    const html = renderCatalog("builtin", false, motions({ status: running }));
+    expect(simButtons(html).every((b) => b.includes("disabled"))).toBe(true);
+    expect(html).toContain("Wave Hand is running: one motion at a time");
+    expect(buttons(html).some((b) => !b.includes("disabled"))).toBe(true); // dry runs still allowed
+  });
+
+  it("disables Simulate while the backend refuses motion requests", () => {
+    const html = renderCatalog("builtin", false, motions(), "command refused: booster_t2 is CONNECTING");
+    expect(simButtons(html).every((b) => b.includes("disabled"))).toBe(true);
+  });
+
+  it("shows the active simulated motion from the status", () => {
+    const html = renderToString(<ExecutionControlPanel motions={motions({ status: running })} />);
+    expect(html).toContain("<strong>Wave Hand</strong>");
+    expect(html).toContain(">RUNNING<");
+    expect(html).toMatch(/sim-wave-1 · Simulation · /);
+    expect(html).not.toContain("No active motion");
+  });
+
+  it("shows the completed result as the backend recorded it", () => {
+    const html = renderToString(<ExecutionControlPanel motions={motions({ status: completed })} />);
+    expect(html).toContain("No active motion");
+    expect(html).toContain(">COMPLETED<");
+    expect(html).toContain("sim-wave-1 · simulate · Simulation");
+    expect(completed.last!.physical).toBe(false);
+  });
+
+  it("names a simulated request apart from a dry run in the log", () => {
+    const html = renderToString(<ActionLogPanel motions={motions({ log: [completed.last!, dampingRecord as MotionRequestRecord] })} />);
+    expect(html).toContain(">COMPLETED<");
+    expect(html).toContain(">VALIDATED<");
   });
 });

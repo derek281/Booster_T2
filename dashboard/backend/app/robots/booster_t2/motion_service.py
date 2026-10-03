@@ -1,11 +1,19 @@
-"""Booster T2 motion path: catalog, dry-run validation, robot activity.
+"""Booster T2 motion path: catalog, validation, simulated execution, robot activity.
 
-The dashboard has no execution path for actions (Stage 16 audit): the ROS
-bridge exposes no action interface, the C++ wrapper has no bound backend and
-the SDK action calls exist only in standalone probe tools; physical execution
-is disabled. A dry run is checked against the catalog and the current robot
-state and recorded (state VALIDATED or REJECTED), and nothing is sent to the
-robot. An execute request is refused. Nothing here is ever "running".
+Order of every request (Stage 18):
+
+    command guard (Stage 05 target, Stage 10 lifecycle)       ensure_command_target
+    catalog lookup                                             404 NOT_FOUND
+    mode policy: physical                                      409 COMMAND_DISABLED (disabled by policy)
+    Booster validation (catalog support, parameters, link,     REJECTED record (nothing dispatched)
+    mode)  -- the dashboard's existing checks, unchanged
+    dry_run                                                    VALIDATED record (nothing dispatched)
+    simulate                                                   the Booster action port (Stage 17),
+                                                               simulation backend: nothing reaches the robot
+
+The action port (``<booster_t2>/python/booster_t2_actions``) owns the action
+lifecycle; this service records each request and reads its state from the
+port. Physical execution is disabled: no request reaches the robot.
 """
 
 from __future__ import annotations
@@ -13,8 +21,8 @@ from __future__ import annotations
 import math
 import threading
 import time
-from typing import Optional
-from collections import deque
+from collections import OrderedDict
+from typing import Any, Optional
 
 from app.robots.booster_t2.motion_catalog import BY_ID, CATALOG_ROBOT_ID, CATEGORIES, MOTION_CATALOG, MotionAction, T2Support
 from app.models.motions import (
@@ -22,6 +30,7 @@ from app.models.motions import (
     MotionCatalogResponse,
     MotionCategory,
     MotionCheck,
+    MotionEvent,
     MotionExecution,
     MotionMode,
     MotionRequestRecord,
@@ -36,20 +45,10 @@ from app.services.errors import ApiProblem
 from app.services.log_service import LogService
 from app.robots.booster_t2.status_service import StatusService
 
-EXECUTION_PATH_DETAIL = (
-    "No action execution interface to the robot yet (the ROS bridge exposes "
-    "none) and physical execution is disabled. Requests are dry-run only."
-)
-
-# Separate facts (Stage 16): validation exists; no software execution path,
-# physical execution disabled by policy, no cancel (nothing can be running).
-EXECUTION = MotionExecution(
-    dry_run=True,
-    software_execution=False,
-    physical_execution=False,
-    cancel=False,
-    detail=EXECUTION_PATH_DETAIL,
-)
+NO_PORT_DETAIL = "The Booster action interface is not loaded in this backend; requests are validated only."
+PHYSICAL_DETAIL = "Physical execution is disabled by policy: no request reaches the robot."
+PROTECTED_DETAIL = "Protected: may drop the robot. Dry run only until operator protection exists."
+NOT_APPROVED_DETAIL = "Not an approved Booster action: dry run only."
 
 _AVAILABILITY = {
     T2Support.SUPPORTED: (CapabilityState.DRY_RUN, "T2-supported: dry-run validation only"),
@@ -72,24 +71,24 @@ class UnknownMotion(ApiProblem, KeyError):
         return self.message
 
 
-class ExecutionUnavailable(ApiProblem, RuntimeError):
-    """HTTP 409 ``COMMAND_DISABLED``: execution is not available from the dashboard."""
-
-    def __init__(self, message: str, robot_id: str) -> None:
-        super().__init__(
-            ErrorCode.COMMAND_DISABLED,
-            message,
-            robot_id=robot_id,
-            details={
-                "reason": "no_execution_path",
-                "software_execution": EXECUTION.software_execution,
-                "physical_execution": EXECUTION.physical_execution,
-            },
-        )
+class MotionRefused(ApiProblem, RuntimeError):
+    """A motion request refused by policy or by the action interface (nothing dispatched)."""
 
 
-def to_model(action: MotionAction) -> MotionActionModel:
+def to_model(action: MotionAction, port: Any, simulation: bool = False) -> MotionActionModel:
     availability, detail = _AVAILABILITY[action.support]
+    modes = [MotionMode.DRY_RUN]
+    mode_detail: Optional[str] = None
+    spec = port.spec(action.id) if port is not None else None
+    if action.support == T2Support.SUPPORTED:
+        if port is None:
+            mode_detail = NO_PORT_DETAIL
+        elif spec is None:
+            mode_detail = NOT_APPROVED_DETAIL
+        elif spec.hazard.value == "protected":
+            mode_detail = PROTECTED_DETAIL
+        elif simulation:
+            modes.append(MotionMode.SIMULATE)
     return MotionActionModel(
         id=action.id,
         label=action.label,
@@ -101,13 +100,33 @@ def to_model(action: MotionAction) -> MotionActionModel:
         requirement=action.requirement,
         hazard=action.hazard,
         param=action.param,
+        modes=modes,
+        mode_detail=mode_detail,
         extensions={"t2_support": action.support.value, "sdk_call": action.sdk_call, "section": action.section},
     )
 
 
+# Action-port refusals (by class name: the port package is loaded lazily) -> common errors.
+_PORT_ERRORS: dict[str, tuple[ErrorCode, str]] = {
+    "ActionBusy": (ErrorCode.MOTION_CONFLICT, "busy"),
+    "RequestIdConflict": (ErrorCode.REQUEST_ID_CONFLICT, "request_id_conflict"),
+    "ActionNotApproved": (ErrorCode.COMMAND_DISABLED, "not_approved"),
+    "ActionProtected": (ErrorCode.COMMAND_DISABLED, "protected"),
+    "PhysicalExecutionDisabled": (ErrorCode.COMMAND_DISABLED, "physical_execution_disabled"),
+    "ActionInterfaceUnavailable": (ErrorCode.RUNTIME_UNAVAILABLE, "action_interface_unavailable"),
+}
+
+_MS = 1000.0
+
+
 class MotionService:
     def __init__(
-        self, status: StatusService, logs: LogService, registry: ActiveRobotSource, history: int = 200
+        self,
+        status: StatusService,
+        logs: LogService,
+        registry: ActiveRobotSource,
+        actions: Any = None,
+        history: int = 200,
     ) -> None:
         # The catalog belongs to one robot and is checked against that robot's
         # live state: refuse to pair it with another robot's feed.
@@ -119,12 +138,42 @@ class MotionService:
         self._status = status
         self._logs = logs
         self._registry = registry
+        # The Booster action port (Stage 17), None = not loaded (validation only).
+        self._actions = actions
         self._lock = threading.Lock()
-        self._records: deque[MotionRequestRecord] = deque(maxlen=history)
+        self._history = history
+        self._records: "OrderedDict[str, MotionRequestRecord]" = OrderedDict()
         self._seq = 0
 
+    # ---- facts ----------------------------------------------------------------
+
+    def execution(self) -> MotionExecution:
+        if self._actions is None:
+            return MotionExecution(
+                dry_run=True, software_execution=False, simulation=False, real_adapter=False,
+                physical_execution=False, cancel=False, detail=NO_PORT_DETAIL,
+            )
+        facts = self._actions.facts()
+        parts = [
+            "Requests go to the Booster action interface."
+            + (" Simulation runs the action lifecycle without the robot." if facts.simulation else f" Simulation unavailable: {facts.simulation_reason}."),
+            f"Hardware adapter: {facts.hardware_reason}." if facts.hardware_reason else "Hardware adapter configured.",
+            "Physical execution is disabled by policy." if not facts.physical_enabled else "Physical execution is enabled.",
+            "No cancel: the Booster SDK has none.",
+        ]
+        return MotionExecution(
+            dry_run=True,
+            software_execution=facts.action_interface,
+            simulation=facts.simulation,
+            real_adapter=facts.real_adapter,
+            physical_execution=False,  # disabled by policy in this backend, whatever the port says
+            cancel=facts.cancel,
+            detail=" ".join(parts),
+        )
+
     def catalog(self) -> MotionCatalogResponse:
-        actions = [to_model(a) for a in MOTION_CATALOG]
+        execution = self.execution()
+        actions = [to_model(a, self._actions, execution.simulation) for a in MOTION_CATALOG]
         categories = [
             MotionCategory(
                 key=key,
@@ -134,12 +183,14 @@ class MotionService:
             )
             for key, label in CATEGORIES
         ]
-        return MotionCatalogResponse(
-            robot_id=self.robot_id,
-            categories=categories,
-            actions=actions,
-            execution=EXECUTION,
-        )
+        return MotionCatalogResponse(robot_id=self.robot_id, categories=categories, actions=actions, execution=execution)
+
+    def _execution_path_check(self, mode: MotionMode, action_id: str) -> str:
+        if mode == MotionMode.SIMULATE:
+            return "Simulation through the Booster action interface: nothing reaches the robot"
+        return "Dry run: validated only. " + PHYSICAL_DETAIL
+
+    # ---- requests ---------------------------------------------------------------
 
     def request(
         self, action_id: str, mode: MotionMode, closure: Optional[float] = None, request_id: Optional[str] = None
@@ -152,12 +203,17 @@ class MotionService:
         action = BY_ID.get(action_id)
         if action is None:
             raise UnknownMotion(action_id, self.robot_id)
-        if mode == MotionMode.EXECUTE:
-            self._logs.add(Severity.WARN, "motions", f"Execute request refused for {action.label}: no execution path")
-            raise ExecutionUnavailable(EXECUTION_PATH_DETAIL, self.robot_id)
+        if mode == MotionMode.PHYSICAL:
+            self._logs.add(Severity.WARN, "motions", f"Physical request refused for {action.label}: physical execution disabled")
+            raise MotionRefused(
+                ErrorCode.COMMAND_DISABLED,
+                PHYSICAL_DETAIL,
+                robot_id=self.robot_id,
+                details={"reason": "physical_execution_disabled", "physical_execution": False},
+            )
 
         snap = self._status.snapshot()
-        model = to_model(action)
+        model = to_model(action, None)
         supported = action.support == T2Support.SUPPORTED
         checks = [
             MotionCheck(
@@ -211,46 +267,115 @@ class MotionService:
                 ),
             )
         )
-        checks.append(MotionCheck(name="Execution path", ok=None, detail=EXECUTION_PATH_DETAIL))
+        checks.append(MotionCheck(name="Execution path", ok=None, detail=self._execution_path_check(mode, action.id)))
 
-        state = MotionState.VALIDATED if supported and param_ok else MotionState.REJECTED
+        valid = supported and param_ok
         if not supported:
             message = f"Rejected: {model.availability_detail}."
         elif not param_ok:
             message = "Rejected: closure must be between 0.0 and 1.0."
-        else:
+        elif mode == MotionMode.DRY_RUN:
             message = "Validated only. Nothing was sent to the robot."
+        else:
+            message = "Validated; sent to the Booster action interface (simulation)."
         label = f"{action.label} ({closure:.2f})" if param_ok and closure is not None else action.label
-        now = time.time() * 1000.0
+        now = time.time() * _MS
+        state = MotionState.VALIDATED if valid else MotionState.REJECTED
+        base = dict(
+            robot_id=self.robot_id,
+            command="motion_request",
+            execution_mode=execution_mode_for(snap.source),
+            request_id=request_id,
+            requested_at=now,
+            action_id=action.id,
+            label=label,
+            category=action.category,
+            mode=mode,
+            checks=checks,
+            source=snap.source,
+            closure=closure if param_ok else None,
+        )
+        if mode == MotionMode.DRY_RUN or not valid:
+            # Validation is synchronous: the request is terminal when recorded.
+            record = self._record(dict(
+                base, accepted=valid, state=state, message=message, updated_at=now, finished_at=now,
+                events=[MotionEvent(state=state, at=now, reason=message)],
+            ))
+            self._logs.add(
+                Severity.INFO if valid else Severity.WARN, "motions",
+                f"{'Dry run' if mode == MotionMode.DRY_RUN else 'Simulation'} {label} ({request_id}): {state.value}",
+            )
+            return record
+        return self._simulate(action, base, request_id)
+
+    def _simulate(self, action: MotionAction, base: dict[str, Any], request_id: Optional[str]) -> MotionRequestRecord:
+        if self._actions is None:
+            raise MotionRefused(ErrorCode.COMMAND_DISABLED, NO_PORT_DETAIL, robot_id=self.robot_id, details={"reason": "no_action_interface"})
+        if request_id is None:
+            raise ValueError("simulate needs a request id")  # MotionRequests always gives one
+        try:
+            port_record = self._actions.submit(request_id, action.id, "simulate")
+        except Exception as exc:
+            mapped = _PORT_ERRORS.get(type(exc).__name__)
+            if mapped is None:
+                raise MotionRefused(
+                    ErrorCode.RUNTIME_UNAVAILABLE, f"Booster action interface error ({type(exc).__name__})",
+                    robot_id=self.robot_id, details={"reason": "action_interface_error"},
+                ) from exc
+            code, reason = mapped
+            details: dict[str, Any] = {"reason": reason}
+            if getattr(exc, "active_request_id", None):
+                details["active_request_id"] = exc.active_request_id
+            self._logs.add(Severity.WARN, "motions", f"Simulation of {action.label} refused: {exc}")
+            raise MotionRefused(code, str(exc), robot_id=self.robot_id, details=details) from exc
+        record = self._record(self._merge(dict(base, accepted=True, message="", state=MotionState.ACCEPTED, backend="simulation"), port_record))
+        self._logs.add(Severity.INFO, "motions", f"Simulation {action.label} ({request_id}): {record.state.value}")
+        return record
+
+    @staticmethod
+    def _merge(fields: dict[str, Any], port_record: Any) -> dict[str, Any]:
+        state = MotionState(port_record.state.value)
+        return dict(
+            fields,
+            state=state,
+            accepted=state != MotionState.REJECTED,
+            message=port_record.reason,
+            # One clock per record: the action port's, for every time of a dispatched request.
+            requested_at=port_record.requested_at * _MS,
+            started_at=port_record.started_at * _MS if port_record.started_at is not None else None,
+            updated_at=port_record.updated_at * _MS,
+            finished_at=port_record.finished_at * _MS if port_record.finished_at is not None else None,
+            events=[MotionEvent(state=MotionState(e.state.value), at=e.at * _MS, reason=e.reason) for e in port_record.events],
+        )
+
+    def _record(self, fields: dict[str, Any]) -> MotionRequestRecord:
         with self._lock:
             self._seq += 1
-            record = MotionRequestRecord(
-                robot_id=self.robot_id,
-                command="motion_request",
-                accepted=state == MotionState.VALIDATED,
-                execution_mode=execution_mode_for(snap.source),
-                request_id=request_id,
-                seq=self._seq,
-                requested_at=now,
-                # Validation is synchronous: the request is terminal when recorded.
-                finished_at=now,
-                action_id=action.id,
-                label=label,
-                category=action.category,
-                mode=mode,
-                state=state,
-                message=message,
-                checks=checks,
-                source=snap.source,
-                closure=closure if param_ok else None,
-            )
-            self._records.append(record)
-        self._logs.add(
-            Severity.INFO if state == MotionState.VALIDATED else Severity.WARN,
-            "motions",
-            f"Dry run {label} ({request_id}): {state.value}",
-        )
-        return record
+            record = MotionRequestRecord(seq=self._seq, **fields)
+            if record.request_id is not None:
+                self._records[record.request_id] = record
+            else:
+                self._records[f"#{record.seq}"] = record
+            while len(self._records) > self._history:
+                self._records.popitem(last=False)
+            return record
+
+    def _refresh(self, record: MotionRequestRecord) -> MotionRequestRecord:
+        """A dispatched request's current state, from the action port (validation records are final)."""
+        if record.backend == "validation" or self._actions is None or record.request_id is None:
+            return record
+        port_record = self._actions.get(record.request_id)
+        if port_record is None:
+            return record
+        kept = record.model_dump(exclude={"state", "accepted", "message", "requested_at", "started_at", "updated_at", "finished_at", "events"})
+        return MotionRequestRecord(**self._merge(kept, port_record))
+
+    # ---- reads -------------------------------------------------------------------
+
+    def get(self, request_id: str) -> Optional[MotionRequestRecord]:
+        with self._lock:
+            record = self._records.get(request_id)
+        return self._refresh(record) if record is not None else None
 
     def reported_actions(self) -> Optional[ReportedActions]:
         """What the robot reports doing (/robot_states current_actions); read-only."""
@@ -270,4 +395,5 @@ class MotionService:
 
     def log(self, limit: int = 50) -> list[MotionRequestRecord]:
         with self._lock:
-            return list(self._records)[-limit:][::-1]
+            records = list(self._records.values())[-limit:][::-1]
+        return [self._refresh(r) for r in records]

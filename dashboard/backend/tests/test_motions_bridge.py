@@ -50,7 +50,7 @@ def test_booster_catalog_comes_from_its_adapter_motion_path(ros_client):
     assert path is services.registry.adapter("booster_t2").paths.motions
     body = ros_client.get(url("booster_t2", "catalog")).json()
     assert body == path.catalog().model_dump(mode="json")
-    assert body["robot_id"] == "booster_t2" and body["execution"]["software_execution"] is False
+    assert body["robot_id"] == "booster_t2" and body["execution"]["physical_execution"] is False
     assert {a["id"] for a in body["actions"]} >= {ACTION}
 
 
@@ -86,7 +86,7 @@ def test_unknown_motion_and_execute_keep_their_errors_on_both_routes(ros_client)
     canonical = _error(request(ros_client, "booster_t2", "backflip"), "NOT_FOUND")
     legacy = _error(ros_client.post("/api/motions/backflip/request", json={"mode": "dry_run"}), "NOT_FOUND")
     assert canonical == legacy and canonical["details"] == {"action_id": "backflip"}
-    _error(request(ros_client, "booster_t2", body={"mode": "execute"}), "COMMAND_DISABLED")
+    _error(request(ros_client, "booster_t2", body={"mode": "physical"}), "COMMAND_DISABLED")
     _error(request(ros_client, "booster_t2", body={"mode": "fly"}), "INVALID_REQUEST")
     assert ros_client.get(url("booster_t2", "log")).json() == []
 

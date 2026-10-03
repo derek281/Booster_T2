@@ -120,7 +120,7 @@ export function executionBadges(health: RobotHealthSnapshot | null, key: Capabil
     badges.push({ key: "later", label: "TEST LATER", tone: "info", title: "Implemented, not hardware-tested" });
   }
   if (!r.physical_commands_enabled) {
-    badges.push({ key: "physical", label: "PHYSICAL DISABLED", tone: "neutral", title: "Physical execution is disabled for this robot" });
+    badges.push({ key: "physical-disabled", label: "PHYSICAL DISABLED", tone: "neutral", title: "Physical execution is disabled for this robot" });
   }
   return badges;
 }

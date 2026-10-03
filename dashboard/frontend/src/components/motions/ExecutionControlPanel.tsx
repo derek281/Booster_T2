@@ -4,16 +4,22 @@ import { StatusBadge } from "@/components/StatusBadge";
 import type { Motions } from "@/hooks/useMotions";
 import type { MotionExecution } from "@/types/motions";
 import { formatAge, formatTimestamp } from "@/utils/format";
-import { motionStateView } from "@/utils/motionView";
+import { backendText, motionStateView } from "@/utils/motionView";
 
-/** Why Execute is not offered, from the path's separate execution facts. */
+/** Why physical execution is not offered, from the path's separate execution facts. */
 export function executeBlockReason(execution: MotionExecution | null): string {
   if (!execution) return "Execution facts not read yet";
   const reasons = [
-    execution.software_execution ? null : "no software execution path",
+    execution.real_adapter ? null : "no hardware adapter",
     execution.physical_execution ? null : "physical execution disabled",
   ].filter(Boolean);
   return reasons.length ? `Not available: ${reasons.join(", ")}` : "Not offered by the dashboard";
+}
+
+/** Simulation availability text. */
+function simulationText(execution: MotionExecution | null): string {
+  if (!execution) return "Not read yet";
+  return execution.simulation ? "Use Simulate on an action" : "Not available";
 }
 
 function Fact({ label, ok, yes, no }: { label: string; ok: boolean | null; yes: string; no: string }) {
@@ -28,9 +34,10 @@ function Fact({ label, ok, yes, no }: { label: string; ok: boolean | null; yes: 
 }
 
 /**
- * Execution facts, the active motion and the last request (Stage 16), from the
- * robot's motion status: nothing here is inferred. Dry run is the only mode
- * the page requests; Execute is shown with the reasons it is not available.
+ * Execution facts, the active motion and the last request (Stages 16-18),
+ * from the robot's motion status: nothing here is inferred. The page requests
+ * dry runs and simulations; physical execution is shown with the reasons it is
+ * not available and has no button.
  */
 export function ExecutionControlPanel({ motions }: { motions: Motions }) {
   const { catalog, status, requestError } = motions;
@@ -57,18 +64,28 @@ export function ExecutionControlPanel({ motions }: { motions: Motions }) {
               <span>Nothing is sent to the robot</span>
             </div>
           </div>
+          <div className={`exec__mode ${execution?.simulation ? "exec__mode--on tone-info" : "exec__mode--off"}`} aria-disabled="true" role="button" title={execution?.detail}>
+            <Icon name="replay" size={20} />
+            <div>
+              <strong>Simulate</strong>
+              <span>Action lifecycle without the robot</span>
+              <span>{simulationText(execution)}</span>
+            </div>
+          </div>
           <div className="exec__mode exec__mode--off" aria-disabled="true" role="button" title={execution?.detail ?? executeReason}>
             <Icon name="execution" size={20} />
             <div>
-              <strong>Execute Request</strong>
-              <span>Send to robot</span>
+              <strong>Physical</strong>
+              <span>Real robot motion</span>
               <span>{executeReason}</span>
             </div>
           </div>
         </div>
         <dl className="exec__kv exec__facts" aria-label="Execution facts">
           <Fact label="Dry run" ok={execution?.dry_run ?? null} yes="Available" no="Not available" />
-          <Fact label="Software execution" ok={execution?.software_execution ?? null} yes="Path present" no="No path" />
+          <Fact label="Action interface" ok={execution?.software_execution ?? null} yes="Present" no="No path" />
+          <Fact label="Simulation" ok={execution ? !!execution.simulation : null} yes="Available" no="Not available" />
+          <Fact label="Hardware adapter" ok={execution ? !!execution.real_adapter : null} yes="Installed" no="None" />
           <Fact label="Physical execution" ok={execution?.physical_execution ?? null} yes="Enabled" no="Disabled" />
           <Fact label="Cancel" ok={execution?.cancel ?? null} yes="Supported" no="Not supported" />
         </dl>
@@ -78,13 +95,15 @@ export function ExecutionControlPanel({ motions }: { motions: Motions }) {
         <span className="exec__label">Active Motion</span>
         {active ? (
           <p className="exec__active">
-            <strong>{active.label}</strong> <StatusBadge state={active.state} label={motionStateView(active.state).label} size="sm" />{" "}
-            <span className="mono">{active.request_id}</span>
+            <strong>{active.label}</strong>{" "}
+            <StatusBadge state={active.state} tone={motionStateView(active.state).tone} label={motionStateView(active.state).label} size="sm" />{" "}
+            <span className="mono exec__id">{`${active.request_id ?? "—"} · ${backendText(active.backend)} · ${formatAge(Date.now() - (active.started_at ?? active.requested_at))}`}</span>
           </p>
         ) : (
           <p className="exec__active" title={execution?.detail}>
             {status ? "No active motion" : "Motion status not read yet"}
             {status && !status.execution.software_execution && <small className="muted"> · the dashboard cannot start motions on this robot</small>}
+            {status?.execution.software_execution && !status.execution.physical_execution && <small className="muted"> · physical execution disabled</small>}
           </p>
         )}
         <p className="exec__reported" title={reported?.detail}>
@@ -110,7 +129,7 @@ export function ExecutionControlPanel({ motions }: { motions: Motions }) {
                 <StatusBadge state={last.state} tone={state.tone} label={state.label} size="sm" title={last.message} />
               </dd>
               <dt>Request</dt>
-              <dd className="mono exec__id" title={last.request_id ?? undefined}>{`${last.request_id ?? "—"} · ${last.mode === "dry_run" ? "dry run" : last.mode}`}</dd>
+              <dd className="mono exec__id" title={last.request_id ?? undefined}>{`${last.request_id ?? "—"} · ${last.mode === "dry_run" ? "dry run" : last.mode} · ${backendText(last.backend)}`}</dd>
               <dt>Requested</dt>
               <dd className="mono">{`${formatTimestamp(last.requested_at)} · ${formatAge(Date.now() - last.requested_at)} ago`}</dd>
               <dt>Checks</dt>

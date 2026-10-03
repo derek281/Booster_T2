@@ -1,0 +1,80 @@
+{
+  "robot_id": "booster_t2",
+  "server_time": 1791051635465.1501,
+  "execution": {
+    "dry_run": true,
+    "software_execution": true,
+    "simulation": true,
+    "real_adapter": true,
+    "physical_execution": false,
+    "cancel": false,
+    "detail": "Requests go to the Booster action interface. Simulation runs the action lifecycle without the robot. Hardware adapter: no Booster RPC service is configured for this process; physical execution is disabled by policy. Physical execution is disabled by policy. No cancel: the Booster SDK has none."
+  },
+  "active": null,
+  "last": {
+    "robot_id": "booster_t2",
+    "command": "motion_request",
+    "accepted": true,
+    "execution_mode": "MOCK",
+    "request_id": "sim-wave-1",
+    "message": "simulated Wave Hand completed",
+    "seq": 3,
+    "requested_at": 1790000000000.0,
+    "started_at": 1790000000000.0,
+    "updated_at": 1790000006500.0,
+    "finished_at": 1790000006500.0,
+    "action_id": "wave_hand",
+    "label": "Wave Hand",
+    "category": "builtin",
+    "mode": "simulate",
+    "state": "COMPLETED",
+    "checks": [
+      {
+        "name": "T2 support",
+        "ok": true,
+        "detail": "T2-supported: dry-run validation only (Section 20, WaveHand())",
+        "blocking": true
+      },
+      {
+        "name": "Robot link",
+        "ok": true,
+        "detail": "MOCK: No robot, simulated status only",
+        "blocking": false
+      },
+      {
+        "name": "Robot mode",
+        "ok": null,
+        "detail": "PREPARE (body control PREPARE); mode acceptability is decided by the core action validator",
+        "blocking": false
+      },
+      {
+        "name": "Execution path",
+        "ok": null,
+        "detail": "Simulation through the Booster action interface: nothing reaches the robot",
+        "blocking": false
+      }
+    ],
+    "source": "MOCK",
+    "closure": null,
+    "backend": "simulation",
+    "physical": false,
+    "events": [
+      {
+        "state": "RUNNING",
+        "at": 1790000000000.0,
+        "reason": "simulated Wave Hand running"
+      },
+      {
+        "state": "COMPLETED",
+        "at": 1790000006500.0,
+        "reason": "simulated Wave Hand completed"
+      }
+    ]
+  },
+  "robot_reported": {
+    "actions": [],
+    "received": true,
+    "stale": false,
+    "detail": "/robot_states: actions the robot reports running (not requested by the dashboard)"
+  }
+}

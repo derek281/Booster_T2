@@ -6,8 +6,10 @@
   "request_id": "op-damping-1",
   "message": "Validated only. Nothing was sent to the robot.",
   "seq": 1,
-  "requested_at": 1791048514952.246,
-  "finished_at": 1791048514952.246,
+  "requested_at": 1791051635439.788,
+  "started_at": null,
+  "updated_at": 1791051635439.788,
+  "finished_at": 1791051635439.788,
   "action_id": "mode_damping",
   "label": "Damping",
   "category": "posture",
@@ -41,10 +43,19 @@
     {
       "name": "Execution path",
       "ok": null,
-      "detail": "No action execution interface to the robot yet (the ROS bridge exposes none) and physical execution is disabled. Requests are dry-run only.",
+      "detail": "Dry run: validated only. Physical execution is disabled by policy: no request reaches the robot.",
       "blocking": false
     }
   ],
   "source": "MOCK",
-  "closure": null
+  "closure": null,
+  "backend": "validation",
+  "physical": false,
+  "events": [
+    {
+      "state": "VALIDATED",
+      "at": 1791051635439.788,
+      "reason": "Validated only. Nothing was sent to the robot."
+    }
+  ]
 }

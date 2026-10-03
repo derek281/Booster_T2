@@ -32,7 +32,7 @@ from tests.unitree_contract import RecordingLoader
 
 APP = Path(__file__).resolve().parents[1] / "app"
 ACTION = "wave_hand"
-EXECUTE = {"mode": "execute"}
+EXECUTE = {"mode": "physical"}
 
 
 def url(robot_id: str, suffix: str) -> str:
@@ -95,19 +95,20 @@ def test_validation_failure_is_a_normalized_rejected_record(ros_client):
     assert grasp["state"] == "REJECTED" and grasp["closure"] is None
 
 
-def test_execute_is_dispatched_to_the_robot_path_and_refused_there(ros_client, ros_feed, monkeypatch):
+def test_physical_is_dispatched_to_the_robot_path_and_refused_there(ros_client, ros_feed, monkeypatch):
     modes = []
     original = MotionService.request
     monkeypatch.setattr(MotionService, "request", lambda self, a, mode, **k: modes.append(mode.value) or original(self, a, mode, **k))
     detail = _error(request(ros_client, "booster_t2", body=EXECUTE), "COMMAND_DISABLED")
-    assert modes == ["execute"]  # the common service dispatched; the Booster path decided
-    assert detail["details"] == {"reason": "no_execution_path", "software_execution": False, "physical_execution": False}
+    assert modes == ["physical"]  # the common service dispatched; the Booster path decided
+    assert detail["details"] == {"reason": "physical_execution_disabled", "physical_execution": False}
     assert ros_client.get(url("booster_t2", "log")).json() == []  # nothing recorded
     assert ros_feed.published == []  # nothing sent
 
 
 def test_physical_execution_stays_disabled_everywhere(ros_client):
-    facts = {"dry_run": True, "software_execution": False, "physical_execution": False, "cancel": False}
+    facts = {"dry_run": True, "software_execution": True, "simulation": True, "real_adapter": True,
+             "physical_execution": False, "cancel": False}
     execution = ros_client.get(url("booster_t2", "catalog")).json()["execution"]
     assert {k: execution[k] for k in facts} == facts
     assert ros_client.get(url("booster_t2", "status")).json()["execution"] == execution
@@ -204,7 +205,7 @@ def test_motion_state_and_requests_stay_with_their_robot(two_robots):
     assert feed.published == []
 
 
-@pytest.mark.parametrize("mode", ["dry_run", "execute"])
+@pytest.mark.parametrize("mode", ["dry_run", "simulate", "physical"])
 def test_unknown_robot_is_a_common_404(ros_client, mode):
     _error(request(ros_client, "robot_x", body={"mode": mode}), "ROBOT_NOT_FOUND")
     _error(ros_client.get(url("robot_x", "status")), "ROBOT_NOT_FOUND")

@@ -8,15 +8,19 @@ package; it adds no command logic:
     telemetry  StatusService  ─┐
     teleop     TeleopService  ─┼─ TelemetryFeed: RosManager (ROS 2 → teleop core,
     motions    MotionService  ─┘                  dry run) or MockFeed
+                 └─ BoosterActionPort (Stage 17/18: <booster_t2>/python, simulation)
     runtime    the feed (started / stopped by RobotRuntimeManager, Stage 10)
 
-Physical execution stays disabled: the ROS teleop core forces dry run and
-motions are validated only.
+Physical execution stays disabled: the ROS teleop core forces dry run,
+motions are validated or simulated through the Booster action port, and the
+port is built with physical execution off.
 """
 
 from __future__ import annotations
 
+import logging
 from types import MappingProxyType
+from typing import Any, Callable, Optional
 
 from app.models.robot_api import RobotRuntimeStatus
 from app.models.runtime import RuntimeEvidence
@@ -65,9 +69,27 @@ def create_booster_feed(settings):  # type: ignore[no-untyped-def]
     return RosManager(settings)
 
 
+_log = logging.getLogger(__name__)
+
+
+def default_action_port() -> Any:
+    """The Booster action port, or None when its package cannot be loaded (validation only)."""
+    from app.robots.booster_t2.actions import create_action_port
+
+    try:
+        return create_action_port()
+    except (ImportError, OSError) as exc:
+        _log.warning("Booster action interface not loaded: %s", exc)
+        return None
+
+
 class BoosterT2Adapter(RobotAdapter):
 
     capability_map = BOOSTER_T2_SUPPORT
+
+    def __init__(self, *, action_port_factory: Optional[Callable[[], Any]] = None) -> None:
+        # Builds the Booster action port at attach (tests inject one with a fake clock).
+        self._action_port_factory = action_port_factory if action_port_factory is not None else default_action_port
 
     @property
     def descriptor(self) -> RobotDescriptor:
@@ -99,7 +121,7 @@ class BoosterT2Adapter(RobotAdapter):
         self._paths = RobotPaths(
             telemetry=status,
             teleop=TeleopService(context.settings, feed, context.logs, context.active),
-            motions=MotionService(status, context.logs, context.active),
+            motions=MotionService(status, context.logs, context.active, actions=self._action_port_factory()),
             runtime=feed,
         )
         return self._paths
@@ -117,7 +139,7 @@ class BoosterT2Adapter(RobotAdapter):
             loaded=True,
             attached=True,
             physical_commands_enabled=False,
-            detail=f"Booster T2 {source.value} feed attached; teleop ends in the dry-run teleop core, motions are validated only",
+            detail=f"Booster T2 {source.value} feed attached; teleop ends in the dry-run teleop core, motions are validated or simulated (physical disabled)",
             releasable=False,
             release_detail=RELEASE_DETAIL,
         )

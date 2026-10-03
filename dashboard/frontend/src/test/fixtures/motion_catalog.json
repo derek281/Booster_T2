@@ -56,6 +56,11 @@
       "requirement": null,
       "hazard": null,
       "param": null,
+      "modes": [
+        "dry_run",
+        "simulate"
+      ],
+      "mode_detail": null,
       "extensions": {
         "t2_support": "SUPPORTED",
         "sdk_call": "ChangeMode(RobotMode::kPrepare)",
@@ -73,6 +78,11 @@
       "requirement": null,
       "hazard": null,
       "param": null,
+      "modes": [
+        "dry_run",
+        "simulate"
+      ],
+      "mode_detail": null,
       "extensions": {
         "t2_support": "SUPPORTED",
         "sdk_call": "ChangeMode(RobotMode::kWalking)",
@@ -90,6 +100,10 @@
       "requirement": null,
       "hazard": "Motors go limp: the robot may fall unless supported",
       "param": null,
+      "modes": [
+        "dry_run"
+      ],
+      "mode_detail": "Protected: may drop the robot. Dry run only until operator protection exists.",
       "extensions": {
         "t2_support": "SUPPORTED",
         "sdk_call": "ChangeMode(RobotMode::kDamping)",
@@ -107,6 +121,11 @@
       "requirement": null,
       "hazard": null,
       "param": null,
+      "modes": [
+        "dry_run",
+        "simulate"
+      ],
+      "mode_detail": null,
       "extensions": {
         "t2_support": "SUPPORTED",
         "sdk_call": "GetUp()",
@@ -124,6 +143,11 @@
       "requirement": null,
       "hazard": null,
       "param": null,
+      "modes": [
+        "dry_run",
+        "simulate"
+      ],
+      "mode_detail": null,
       "extensions": {
         "t2_support": "SUPPORTED",
         "sdk_call": "GetUpWithMode(RobotMode::kWalking)",
@@ -141,6 +165,10 @@
       "requirement": null,
       "hazard": null,
       "param": null,
+      "modes": [
+        "dry_run"
+      ],
+      "mode_detail": "Protected: may drop the robot. Dry run only until operator protection exists.",
       "extensions": {
         "t2_support": "SUPPORTED",
         "sdk_call": "LieDown()",
@@ -158,6 +186,10 @@
       "requirement": null,
       "hazard": null,
       "param": null,
+      "modes": [
+        "dry_run"
+      ],
+      "mode_detail": null,
       "extensions": {
         "t2_support": "NOT_T2_SUPPORTED",
         "sdk_call": "GetUpWithMode(RobotMode::kSoccer)",
@@ -175,6 +207,11 @@
       "requirement": null,
       "hazard": null,
       "param": null,
+      "modes": [
+        "dry_run",
+        "simulate"
+      ],
+      "mode_detail": null,
       "extensions": {
         "t2_support": "SUPPORTED",
         "sdk_call": "WaveHand()",
@@ -192,6 +229,11 @@
       "requirement": null,
       "hazard": null,
       "param": null,
+      "modes": [
+        "dry_run",
+        "simulate"
+      ],
+      "mode_detail": null,
       "extensions": {
         "t2_support": "SUPPORTED",
         "sdk_call": "Handshake()",
@@ -209,6 +251,11 @@
       "requirement": null,
       "hazard": null,
       "param": null,
+      "modes": [
+        "dry_run",
+        "simulate"
+      ],
+      "mode_detail": null,
       "extensions": {
         "t2_support": "SUPPORTED",
         "sdk_call": "HandOnChestGreeting()",
@@ -226,6 +273,11 @@
       "requirement": null,
       "hazard": "Whole-body motion: clear space around the robot",
       "param": null,
+      "modes": [
+        "dry_run",
+        "simulate"
+      ],
+      "mode_detail": null,
       "extensions": {
         "t2_support": "SUPPORTED",
         "sdk_call": "WholeBodyDance(WholeBodyDanceId::kBowAndArrow)",
@@ -243,6 +295,11 @@
       "requirement": null,
       "hazard": "Whole-body motion: clear space around the robot",
       "param": null,
+      "modes": [
+        "dry_run",
+        "simulate"
+      ],
+      "mode_detail": null,
       "extensions": {
         "t2_support": "SUPPORTED",
         "sdk_call": "WholeBodyDance(WholeBodyDanceId::kCharlestonDance)",
@@ -260,6 +317,10 @@
       "requirement": null,
       "hazard": null,
       "param": null,
+      "modes": [
+        "dry_run"
+      ],
+      "mode_detail": null,
       "extensions": {
         "t2_support": "NOT_T2_SUPPORTED",
         "sdk_call": "Dance(...)",
@@ -277,6 +338,10 @@
       "requirement": null,
       "hazard": null,
       "param": null,
+      "modes": [
+        "dry_run"
+      ],
+      "mode_detail": null,
       "extensions": {
         "t2_support": "NOT_T2_SUPPORTED",
         "sdk_call": "LionDancePrepare/Start/Move()",
@@ -294,6 +359,10 @@
       "requirement": null,
       "hazard": null,
       "param": null,
+      "modes": [
+        "dry_run"
+      ],
+      "mode_detail": null,
       "extensions": {
         "t2_support": "CONFIGURATION_DEPENDENT",
         "sdk_call": "Shoot()",
@@ -311,6 +380,10 @@
       "requirement": null,
       "hazard": null,
       "param": null,
+      "modes": [
+        "dry_run"
+      ],
+      "mode_detail": null,
       "extensions": {
         "t2_support": "CONFIGURATION_DEPENDENT",
         "sdk_call": "VisualKick()",
@@ -328,6 +401,10 @@
       "requirement": null,
       "hazard": null,
       "param": null,
+      "modes": [
+        "dry_run"
+      ],
+      "mode_detail": null,
       "extensions": {
         "t2_support": "CONFIGURATION_DEPENDENT",
         "sdk_call": "EnterWBCGait()",
@@ -345,6 +422,10 @@
       "requirement": null,
       "hazard": null,
       "param": null,
+      "modes": [
+        "dry_run"
+      ],
+      "mode_detail": null,
       "extensions": {
         "t2_support": "CONFIGURATION_DEPENDENT",
         "sdk_call": "ExitWBCGait()",
@@ -362,6 +443,11 @@
       "requirement": null,
       "hazard": null,
       "param": null,
+      "modes": [
+        "dry_run",
+        "simulate"
+      ],
+      "mode_detail": null,
       "extensions": {
         "t2_support": "SUPPORTED",
         "sdk_call": "RotateHead(0.0, 0.0)",
@@ -379,6 +465,11 @@
       "requirement": null,
       "hazard": null,
       "param": null,
+      "modes": [
+        "dry_run",
+        "simulate"
+      ],
+      "mode_detail": null,
       "extensions": {
         "t2_support": "SUPPORTED",
         "sdk_call": "RotateHead(0.0, +0.30)",
@@ -396,6 +487,11 @@
       "requirement": null,
       "hazard": null,
       "param": null,
+      "modes": [
+        "dry_run",
+        "simulate"
+      ],
+      "mode_detail": null,
       "extensions": {
         "t2_support": "SUPPORTED",
         "sdk_call": "RotateHead(0.0, -0.30)",
@@ -413,6 +509,11 @@
       "requirement": null,
       "hazard": null,
       "param": null,
+      "modes": [
+        "dry_run",
+        "simulate"
+      ],
+      "mode_detail": null,
       "extensions": {
         "t2_support": "SUPPORTED",
         "sdk_call": "RotateHead(+0.30, 0.0)",
@@ -430,6 +531,11 @@
       "requirement": null,
       "hazard": null,
       "param": null,
+      "modes": [
+        "dry_run",
+        "simulate"
+      ],
+      "mode_detail": null,
       "extensions": {
         "t2_support": "SUPPORTED",
         "sdk_call": "RotateHead(-0.30, 0.0)",
@@ -447,6 +553,10 @@
       "requirement": null,
       "hazard": null,
       "param": null,
+      "modes": [
+        "dry_run"
+      ],
+      "mode_detail": null,
       "extensions": {
         "t2_support": "NOT_T2_SUPPORTED",
         "sdk_call": "MoveHandEndEffector / V2",
@@ -464,6 +574,10 @@
       "requirement": null,
       "hazard": null,
       "param": null,
+      "modes": [
+        "dry_run"
+      ],
+      "mode_detail": null,
       "extensions": {
         "t2_support": "NOT_T2_SUPPORTED",
         "sdk_call": "MoveDualHandEndEffector",
@@ -481,6 +595,10 @@
       "requirement": null,
       "hazard": null,
       "param": null,
+      "modes": [
+        "dry_run"
+      ],
+      "mode_detail": null,
       "extensions": {
         "t2_support": "NOT_T2_SUPPORTED",
         "sdk_call": "StopHandEndEffector",
@@ -498,6 +616,10 @@
       "requirement": null,
       "hazard": null,
       "param": null,
+      "modes": [
+        "dry_run"
+      ],
+      "mode_detail": null,
       "extensions": {
         "t2_support": "EXCLUDED_BY_POLICY",
         "sdk_call": "UpperBodyCustomControl",
@@ -515,6 +637,10 @@
       "requirement": "Gripper end effector installed (JZ / YS gripper variant)",
       "hazard": null,
       "param": null,
+      "modes": [
+        "dry_run"
+      ],
+      "mode_detail": "Not an approved Booster action: dry run only.",
       "extensions": {
         "t2_support": "SUPPORTED",
         "sdk_call": "ControlGripper(LEFT, POSITION)",
@@ -532,6 +658,10 @@
       "requirement": "Gripper end effector installed (JZ / YS gripper variant)",
       "hazard": null,
       "param": null,
+      "modes": [
+        "dry_run"
+      ],
+      "mode_detail": "Not an approved Booster action: dry run only.",
       "extensions": {
         "t2_support": "SUPPORTED",
         "sdk_call": "ControlGripper(LEFT, POSITION)",
@@ -549,6 +679,10 @@
       "requirement": "Gripper end effector installed (JZ / YS gripper variant)",
       "hazard": null,
       "param": null,
+      "modes": [
+        "dry_run"
+      ],
+      "mode_detail": "Not an approved Booster action: dry run only.",
       "extensions": {
         "t2_support": "SUPPORTED",
         "sdk_call": "ControlGripper(RIGHT, POSITION)",
@@ -566,6 +700,10 @@
       "requirement": "Gripper end effector installed (JZ / YS gripper variant)",
       "hazard": null,
       "param": null,
+      "modes": [
+        "dry_run"
+      ],
+      "mode_detail": "Not an approved Booster action: dry run only.",
       "extensions": {
         "t2_support": "SUPPORTED",
         "sdk_call": "ControlGripper(RIGHT, POSITION)",
@@ -583,6 +721,10 @@
       "requirement": "Dexterous hand installed and hand type verified (Section 23)",
       "hazard": null,
       "param": null,
+      "modes": [
+        "dry_run"
+      ],
+      "mode_detail": "Not an approved Booster action: dry run only.",
       "extensions": {
         "t2_support": "SUPPORTED",
         "sdk_call": "ControlDexterousHand(LEFT, ...)",
@@ -600,6 +742,10 @@
       "requirement": "Dexterous hand installed and hand type verified (Section 23)",
       "hazard": null,
       "param": null,
+      "modes": [
+        "dry_run"
+      ],
+      "mode_detail": "Not an approved Booster action: dry run only.",
       "extensions": {
         "t2_support": "SUPPORTED",
         "sdk_call": "ControlDexterousHand(LEFT, ...)",
@@ -617,6 +763,10 @@
       "requirement": "Dexterous hand installed and hand type verified (Section 23)",
       "hazard": null,
       "param": null,
+      "modes": [
+        "dry_run"
+      ],
+      "mode_detail": "Not an approved Booster action: dry run only.",
       "extensions": {
         "t2_support": "SUPPORTED",
         "sdk_call": "ControlDexterousHand(RIGHT, ...)",
@@ -634,6 +784,10 @@
       "requirement": "Dexterous hand installed and hand type verified (Section 23)",
       "hazard": null,
       "param": null,
+      "modes": [
+        "dry_run"
+      ],
+      "mode_detail": "Not an approved Booster action: dry run only.",
       "extensions": {
         "t2_support": "SUPPORTED",
         "sdk_call": "ControlDexterousHand(RIGHT, ...)",
@@ -651,6 +805,10 @@
       "requirement": "Dexterous hand installed and hand type verified (Section 23)",
       "hazard": null,
       "param": "closure",
+      "modes": [
+        "dry_run"
+      ],
+      "mode_detail": "Not an approved Booster action: dry run only.",
       "extensions": {
         "t2_support": "SUPPORTED",
         "sdk_call": "ControlDexterousHand(LEFT, finger angles)",
@@ -668,6 +826,10 @@
       "requirement": "Dexterous hand installed and hand type verified (Section 23)",
       "hazard": null,
       "param": "closure",
+      "modes": [
+        "dry_run"
+      ],
+      "mode_detail": "Not an approved Booster action: dry run only.",
       "extensions": {
         "t2_support": "SUPPORTED",
         "sdk_call": "ControlDexterousHand(RIGHT, finger angles)",
@@ -685,6 +847,10 @@
       "requirement": "Trained trajectory artifact (model + parameters) required",
       "hazard": null,
       "param": null,
+      "modes": [
+        "dry_run"
+      ],
+      "mode_detail": null,
       "extensions": {
         "t2_support": "REQUIRES_ARTIFACT",
         "sdk_call": "LoadCustomTrainedTraj",
@@ -702,6 +868,10 @@
       "requirement": "Trained trajectory artifact (model + parameters) required",
       "hazard": null,
       "param": null,
+      "modes": [
+        "dry_run"
+      ],
+      "mode_detail": null,
       "extensions": {
         "t2_support": "REQUIRES_ARTIFACT",
         "sdk_call": "ActivateCustomTrainedTraj",
@@ -719,6 +889,10 @@
       "requirement": "Trained trajectory artifact (model + parameters) required",
       "hazard": null,
       "param": null,
+      "modes": [
+        "dry_run"
+      ],
+      "mode_detail": null,
       "extensions": {
         "t2_support": "REQUIRES_ARTIFACT",
         "sdk_call": "UnloadCustomTrainedTraj",
@@ -736,6 +910,10 @@
       "requirement": null,
       "hazard": null,
       "param": null,
+      "modes": [
+        "dry_run"
+      ],
+      "mode_detail": "Not an approved Booster action: dry run only.",
       "extensions": {
         "t2_support": "SUPPORTED",
         "sdk_call": "GetTrainedTrajStatus",
@@ -753,6 +931,10 @@
       "requirement": null,
       "hazard": null,
       "param": null,
+      "modes": [
+        "dry_run"
+      ],
+      "mode_detail": null,
       "extensions": {
         "t2_support": "NOT_T2_SUPPORTED",
         "sdk_call": "RecordTrajectory",
@@ -770,6 +952,10 @@
       "requirement": null,
       "hazard": null,
       "param": null,
+      "modes": [
+        "dry_run"
+      ],
+      "mode_detail": null,
       "extensions": {
         "t2_support": "NOT_T2_SUPPORTED",
         "sdk_call": "ReplayTrajectory",
@@ -779,9 +965,11 @@
   ],
   "execution": {
     "dry_run": true,
-    "software_execution": false,
+    "software_execution": true,
+    "simulation": true,
+    "real_adapter": true,
     "physical_execution": false,
     "cancel": false,
-    "detail": "No action execution interface to the robot yet (the ROS bridge exposes none) and physical execution is disabled. Requests are dry-run only."
+    "detail": "Requests go to the Booster action interface. Simulation runs the action lifecycle without the robot. Hardware adapter: no Booster RPC service is configured for this process; physical execution is disabled by policy. Physical execution is disabled by policy. No cancel: the Booster SDK has none."
   }
 }

@@ -89,6 +89,10 @@ class MotionPath(Protocol):
         """What the robot reports doing, from its telemetry; None = no such report."""
         ...
 
+    def get(self, request_id: str) -> Optional[MotionRequestRecord]:
+        """One request of this robot by its id (current state), None = unknown here."""
+        ...
+
 
 class RuntimeHandle(Protocol):
     """A loaded runtime's lifecycle, driven by ``RobotRuntimeManager`` (Stage 10).

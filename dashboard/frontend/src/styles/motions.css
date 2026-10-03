@@ -532,3 +532,11 @@
 .exec__id {
   overflow-wrap: anywhere;
 }
+.acard__btns {
+  display: flex;
+  gap: 6px;
+}
+.acard__btns .acard__btn {
+  flex: 1 1 0;
+  min-width: 0;
+}

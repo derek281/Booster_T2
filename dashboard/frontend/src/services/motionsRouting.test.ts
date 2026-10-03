@@ -12,7 +12,7 @@ import statusFixture from "@/test/fixtures/motion_status.json";
 import type { MotionCatalog, MotionRequestRecord } from "@/types/motions";
 import type { RobotId } from "@/types/robots";
 import { api, ApiError } from "./apiClient";
-import { loadCatalog, loadLog, loadStatus, motionsRobot, requestDryRun, type MotionsTarget, type MotionsView } from "./robotMotions";
+import { loadCatalog, loadLog, loadStatus, motionsRobot, requestDryRun, requestSimulation, type MotionsTarget, type MotionsView } from "./robotMotions";
 
 interface Sent {
   url: string;
@@ -179,5 +179,33 @@ describe("backend refusals keep the common error model", () => {
     recordFetch(404, { detail: { code: "NOT_FOUND", message: "Unknown motion 'backflip'", robot_id: "booster_t2", retryable: false, details: { action_id: "backflip" } } });
     const err = (await api.motions("booster_t2").request("backflip").catch((e: unknown) => e)) as ApiError;
     expect([err.status, err.code, err.message, err.robotId]).toEqual([404, "NOT_FOUND", "Unknown motion 'backflip'", "booster_t2"]);
+  });
+});
+
+describe("simulation requests (Stage 18)", () => {
+  it("sends mode simulate to the robot-scoped route", async () => {
+    recordFetch(200, dampingRecord);
+    const { view, names } = recordingView();
+    await requestSimulation(target("booster_t2"), view, "wave_hand");
+    expect(sent[0]).toMatchObject({ url: "/api/robots/booster_t2/motions/wave_hand/request", method: "POST", body: { mode: "simulate" } });
+    expect(names()).toEqual(["pending", "requestError", "last", "log", "status", "pending"]);
+  });
+
+  it("a simulation started for robot A never reports into robot B's view", async () => {
+    recordFetch(200, dampingRecord, true);
+    const { view, names } = recordingView();
+    const inFlight = requestSimulation(target("booster_t2"), view, "wave_hand");
+    shown.robot = "unitree_r1";
+    await release();
+    await inFlight;
+    expect(names()).toEqual(["pending", "requestError"]);
+  });
+
+  it("a second motion while one runs shows the backend's conflict", async () => {
+    const message = "Wave Hand (sim-1) is still running; one action at a time";
+    recordFetch(409, { detail: { code: "MOTION_CONFLICT", message, robot_id: "booster_t2", retryable: false, details: { reason: "busy", active_request_id: "sim-1" } } });
+    const { view, calls } = recordingView();
+    await requestSimulation(target("booster_t2"), view, "handshake");
+    expect(calls).toContainEqual(["requestError", message]);
   });
 });

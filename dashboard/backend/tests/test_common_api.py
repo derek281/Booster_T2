@@ -327,7 +327,7 @@ def test_active_alias_never_relabels_another_robots_data(mismatch_client):
         ("POST", "/api/teleop/cmd-vel", {"vx": 9.0}, "COMMAND_REJECTED"),
         ("POST", "/api/teleop/cmd-vel", {"vx": "fast"}, "INVALID_REQUEST"),
         ("POST", "/api/teleop/stop", {"request_id": "has space"}, "INVALID_REQUEST"),
-        ("POST", "/api/motions/wave_hand/request", {"mode": "execute"}, "COMMAND_DISABLED"),
+        ("POST", "/api/motions/wave_hand/request", {"mode": "physical"}, "COMMAND_DISABLED"),
         ("POST", "/api/motions/no_such_action/request", None, "NOT_FOUND"),
         ("GET", "/api/no/such/route", None, "NOT_FOUND"),
         ("DELETE", "/api/status", None, "METHOD_NOT_ALLOWED"),

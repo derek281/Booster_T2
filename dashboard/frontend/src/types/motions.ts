@@ -29,6 +29,10 @@ export interface MotionAction {
   hazard?: string | null;
   /** Request parameter the action needs ("closure"), null when none. */
   param?: string | null;
+  /** Modes this action may be requested in now (Stage 18); "physical" never while it is disabled. */
+  modes?: MotionMode[];
+  /** Why a mode is not offered (protected, not approved, ...), null = no restriction. */
+  mode_detail?: string | null;
   /** Robot-specific facts (e.g. Booster: t2_support, sdk_call, section); optional, display only. */
   extensions?: Record<string, unknown>;
 }
@@ -46,6 +50,10 @@ export interface MotionExecution {
   dry_run: boolean;
   /** A software path hands actions to the robot's own action authority. */
   software_execution: boolean;
+  /** That authority runs actions in simulation (mode "simulate"): nothing reaches the robot. */
+  simulation?: boolean;
+  /** A hardware adapter to the robot's own command service is installed. */
+  real_adapter?: boolean;
   /** Physical execution is enabled by policy. */
   physical_execution: boolean;
   /** An active action can be cancelled through that authority. */
@@ -61,9 +69,29 @@ export interface MotionCatalog {
   execution: MotionExecution;
 }
 
-export type MotionMode = "dry_run" | "execute";
-/** Lifecycle of one request: only the states a robot path reports (a dry run ends VALIDATED or REJECTED). */
-export type MotionState = "VALIDATED" | "REJECTED";
+/** dry_run: validate only; simulate: run in simulation, nothing reaches the robot; physical: refused while disabled. */
+export type MotionMode = "dry_run" | "simulate" | "physical";
+/** Lifecycle of one request, as the robot path reports it (Stage 18). */
+export type MotionState =
+  | "VALIDATED"
+  | "REJECTED"
+  | "ACCEPTED"
+  | "RUNNING"
+  | "COMPLETED"
+  | "ACKNOWLEDGED"
+  | "FAILED"
+  | "TIMED_OUT"
+  | "UNCONFIRMED";
+
+/** Non-terminal states: the request is still in progress. */
+export const ACTIVE_STATES: readonly MotionState[] = ["ACCEPTED", "RUNNING"];
+
+export interface MotionEvent {
+  state: MotionState;
+  /** Unix epoch milliseconds. */
+  at: number;
+  reason: string;
+}
 
 export interface MotionCheck {
   name: string;
@@ -78,6 +106,9 @@ export interface MotionRequestRecord extends CommandOutcome {
   seq: number;
   /** Unix epoch milliseconds. */
   requested_at: number;
+  /** When the robot's action authority took the request; null if it never did. */
+  started_at?: number | null;
+  updated_at?: number | null;
   /** When the request reached a terminal state; null while it has not. */
   finished_at: number | null;
   action_id: string;
@@ -88,6 +119,11 @@ export interface MotionRequestRecord extends CommandOutcome {
   checks: MotionCheck[];
   source: DataSource;
   closure?: number | null;
+  /** "validation" (dry run or refused by validation), "simulation" or "hardware". */
+  backend?: string;
+  /** Whether the request reached physical hardware (never while physical execution is disabled). */
+  physical?: boolean;
+  events?: MotionEvent[];
 }
 
 /** What the robot itself reports doing (read-only telemetry, not a dashboard request). */

@@ -71,17 +71,25 @@ export async function loadStatus({ client, isCurrent }: MotionsTarget, view: Mot
   }
 }
 
-/**
- * A dry-run request: the only mode the page requests. Execution is never
- * requested from here (Stage 16: no robot has a software execution path, and
- * physical execution is disabled).
- */
-export async function requestDryRun(target: MotionsTarget, view: MotionsView, actionId: string, closure?: number): Promise<void> {
+/** The modes the page requests (Stage 18). "physical" is never sent: physical execution is disabled. */
+export type PageMotionMode = "dry_run" | "simulate";
+
+/** A dry run: validate only, nothing dispatched. */
+export function requestDryRun(target: MotionsTarget, view: MotionsView, actionId: string, closure?: number): Promise<void> {
+  return requestMotion(target, view, actionId, "dry_run", closure);
+}
+
+/** A simulation through the robot's action authority: nothing reaches the robot. */
+export function requestSimulation(target: MotionsTarget, view: MotionsView, actionId: string): Promise<void> {
+  return requestMotion(target, view, actionId, "simulate");
+}
+
+async function requestMotion(target: MotionsTarget, view: MotionsView, actionId: string, mode: PageMotionMode, closure?: number): Promise<void> {
   const { client, isCurrent } = target;
   view.pending(actionId);
   view.requestError(null);
   try {
-    const record = await client.request(actionId, "dry_run", closure);
+    const record = await client.request(actionId, mode, closure);
     if (!isCurrent()) return;
     view.last(record);
     await Promise.all([loadLog(target, view), loadStatus(target, view)]);

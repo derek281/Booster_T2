@@ -39,7 +39,8 @@ def test_support_states_match_cpp_catalog():
 
 def test_catalog_endpoint(mock_client):
     body = mock_client.get("/api/motions/catalog").json()
-    assert body["execution"] == {"dry_run": True, "software_execution": False, "physical_execution": False, "cancel": False, "detail": body["execution"]["detail"]}
+    assert body["execution"] == {"dry_run": True, "software_execution": True, "simulation": True, "real_adapter": True,
+                                 "physical_execution": False, "cancel": False, "detail": body["execution"]["detail"]}
     assert [c["key"] for c in body["categories"]][0] == "posture"
     by_id = {a["id"]: a for a in body["actions"]}
     assert by_id["wave_hand"]["availability"] == "DRY_RUN"
@@ -73,11 +74,11 @@ def test_hazard_and_requirement_reported(mock_client):
     assert any(c["name"] == "Requirement" and "not verified" in c["detail"] for c in gripper["checks"])
 
 
-def test_execute_mode_is_refused(mock_client):
-    r = mock_client.post("/api/motions/wave_hand/request", json={"mode": "execute"})
+def test_physical_mode_is_refused(mock_client):
+    r = mock_client.post("/api/motions/wave_hand/request", json={"mode": "physical"})
     assert r.status_code == 409
     assert r.json()["detail"]["code"] == "COMMAND_DISABLED"
-    assert "dry-run only" in r.json()["detail"]["message"]
+    assert "Physical execution is disabled" in r.json()["detail"]["message"]
 
 
 def test_unknown_action_404(mock_client):

@@ -20,7 +20,7 @@ export const MOTIONS_WORDING: CapabilityWording = {
   key: "motions",
   name: "motions",
   requests: "motion requests",
-  accepted: () => "requests are validated only (dry run); nothing is executed",
+  accepted: () => "dry runs and simulations are accepted; physical execution is disabled",
 };
 
 /**
@@ -51,7 +51,7 @@ export function MotionsPage() {
       title="Motions"
       subtitle={
         robot
-          ? `High-level actions from the motion catalog of the active robot, ${robot.name}. Requests are validated only (dry run).`
+          ? `High-level actions from the motion catalog of the active robot, ${robot.name}.${availability.hasPath ? " Dry runs validate, simulations run without the robot; physical execution is disabled." : ""}`
           : "High-level actions from the active robot's motion catalog."
       }
       className="motions__header"

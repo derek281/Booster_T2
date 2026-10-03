@@ -42,6 +42,9 @@ class ErrorCode(str, Enum):
     COMMAND_REJECTED = "COMMAND_REJECTED"
     ROBOT_COMMAND_TARGET_MISMATCH = "ROBOT_COMMAND_TARGET_MISMATCH"
     RUNTIME_UNAVAILABLE = "RUNTIME_UNAVAILABLE"
+    # Motions (Stage 18)
+    MOTION_CONFLICT = "MOTION_CONFLICT"
+    REQUEST_ID_CONFLICT = "REQUEST_ID_CONFLICT"
 
 
 # One HTTP status per code. HTTP_ERROR is the fallback for other statuses.
@@ -60,6 +63,8 @@ ERROR_STATUS: dict[ErrorCode, int] = {
     ErrorCode.COMMAND_REJECTED: 422,
     ErrorCode.ROBOT_COMMAND_TARGET_MISMATCH: 409,
     ErrorCode.RUNTIME_UNAVAILABLE: 503,
+    ErrorCode.MOTION_CONFLICT: 409,
+    ErrorCode.REQUEST_ID_CONFLICT: 409,
 }
 
 # Codes where the same request may succeed later without any change.

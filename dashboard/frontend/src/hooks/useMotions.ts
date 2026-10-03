@@ -1,11 +1,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useActiveRobotId } from "@/hooks/useRobotIdentity";
 import { api } from "@/services/apiClient";
-import { loadCatalog, loadLog, loadStatus, motionsRobot, requestDryRun, type MotionsTarget, type MotionsView } from "@/services/robotMotions";
+import {
+  loadCatalog,
+  loadLog,
+  loadStatus,
+  motionsRobot,
+  requestDryRun,
+  requestSimulation,
+  type MotionsTarget,
+  type MotionsView,
+} from "@/services/robotMotions";
 import type { MotionCatalog, MotionRequestRecord, MotionStatus } from "@/types/motions";
 import { scopedToActiveRobot, validateRobotIdentity } from "@/utils/robotIdentity";
 
 const LOG_POLL_MS = 5000;
+// While a motion is active its status is read every second (same requests, shorter interval).
+const ACTIVE_POLL_MS = 1000;
 
 export interface MotionsOptions {
   /** The active robot has a motions path; false = no request at all (default true). */
@@ -67,6 +78,13 @@ export function useMotions({ enabled = true }: MotionsOptions = {}) {
     if (t) await Promise.all([loadLog(t, view), loadStatus(t, view)]);
   }, [target, view]);
 
+  const hasActive = !!rawStatus?.active;
+  useEffect(() => {
+    if (!robotId || !hasActive) return;
+    const id = setInterval(() => void refreshLog(), ACTIVE_POLL_MS);
+    return () => clearInterval(id);
+  }, [robotId, hasActive, refreshLog]);
+
   useEffect(() => {
     // New robot (or motions disabled): forget the previous robot's catalog, log and result.
     setCatalog(null);
@@ -92,6 +110,14 @@ export function useMotions({ enabled = true }: MotionsOptions = {}) {
     [target, view],
   );
 
+  const simulate = useCallback(
+    async (actionId: string) => {
+      const t = target();
+      if (t) await requestSimulation(t, view, actionId);
+    },
+    [target, view],
+  );
+
   const identity = validateRobotIdentity(activeId, rawCatalog ? rawCatalog.robot_id : undefined);
   const catalog = scopedToActiveRobot(activeId, rawCatalog);
   const log = rawLog.filter((r) => validateRobotIdentity(activeId, r.robot_id).state === "MATCH");
@@ -99,7 +125,7 @@ export function useMotions({ enabled = true }: MotionsOptions = {}) {
   const status = scopedToActiveRobot(activeId, rawStatus);
   const shownCatalogError = catalogError ?? (rawCatalog && identity.reason ? identity.reason : null);
 
-  return { catalog, catalogError: shownCatalogError, loading, refreshCatalog, log, last, status, pending, requestError, dryRun };
+  return { catalog, catalogError: shownCatalogError, loading, refreshCatalog, log, last, status, pending, requestError, dryRun, simulate };
 }
 
 export type Motions = ReturnType<typeof useMotions>;

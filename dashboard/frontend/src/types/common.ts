@@ -21,7 +21,9 @@ export type ErrorCode =
   | "COMMAND_DISABLED"
   | "COMMAND_REJECTED"
   | "ROBOT_COMMAND_TARGET_MISMATCH"
-  | "RUNTIME_UNAVAILABLE";
+  | "RUNTIME_UNAVAILABLE"
+  | "MOTION_CONFLICT"
+  | "REQUEST_ID_CONFLICT";
 
 export interface ApiErrorBody {
   code: ErrorCode;

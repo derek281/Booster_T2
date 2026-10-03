@@ -135,7 +135,7 @@ def test_config_reports_network_topics_and_execution_facts(mock_client):
     assert cfg["network"]["host"] == "127.0.0.1" and cfg["network"]["local_only"] is True
     assert cfg["robot_topics"]["ai_subtitle"] == "/ai_subtitle"
     assert cfg["execution"]["physical_execution_enabled"] is False
-    assert cfg["execution"]["motion_execution_path"] is False
+    assert cfg["execution"]["motion_execution_path"] is True  # simulation through the Booster action interface
     assert cfg["stale_thresholds_ms"]["robot_state"] == 1000
 
 

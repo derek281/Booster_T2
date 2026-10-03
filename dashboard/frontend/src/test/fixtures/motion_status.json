@@ -1,12 +1,14 @@
 {
   "robot_id": "booster_t2",
-  "server_time": 1791048514961.7747,
+  "server_time": 1791051635448.3328,
   "execution": {
     "dry_run": true,
-    "software_execution": false,
+    "software_execution": true,
+    "simulation": true,
+    "real_adapter": true,
     "physical_execution": false,
     "cancel": false,
-    "detail": "No action execution interface to the robot yet (the ROS bridge exposes none) and physical execution is disabled. Requests are dry-run only."
+    "detail": "Requests go to the Booster action interface. Simulation runs the action lifecycle without the robot. Hardware adapter: no Booster RPC service is configured for this process; physical execution is disabled by policy. Physical execution is disabled by policy. No cancel: the Booster SDK has none."
   },
   "active": null,
   "last": {
@@ -14,11 +16,13 @@
     "command": "motion_request",
     "accepted": false,
     "execution_mode": "MOCK",
-    "request_id": "booster_t2-577afe489bc1",
+    "request_id": "op-dance-1",
     "message": "Rejected: Not supported on T2 (SDK 1.7.3).",
     "seq": 2,
-    "requested_at": 1791048514958.0938,
-    "finished_at": 1791048514958.0938,
+    "requested_at": 1791051635444.2192,
+    "started_at": null,
+    "updated_at": 1791051635444.2192,
+    "finished_at": 1791051635444.2192,
     "action_id": "dance",
     "label": "Dance (gesture set)",
     "category": "builtin",
@@ -46,12 +50,21 @@
       {
         "name": "Execution path",
         "ok": null,
-        "detail": "No action execution interface to the robot yet (the ROS bridge exposes none) and physical execution is disabled. Requests are dry-run only.",
+        "detail": "Dry run: validated only. Physical execution is disabled by policy: no request reaches the robot.",
         "blocking": false
       }
     ],
     "source": "MOCK",
-    "closure": null
+    "closure": null,
+    "backend": "validation",
+    "physical": false,
+    "events": [
+      {
+        "state": "REJECTED",
+        "at": 1791051635444.2192,
+        "reason": "Rejected: Not supported on T2 (SDK 1.7.3)."
+      }
+    ]
   },
   "robot_reported": {
     "actions": [],

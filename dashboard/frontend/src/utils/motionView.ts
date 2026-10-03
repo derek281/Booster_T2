@@ -3,13 +3,28 @@
  * (`action.extensions`) are shown generically when a robot reports them; no
  * common UI needs them.
  */
-import type { MotionAction, MotionState } from "@/types/motions";
+import { ACTIVE_STATES, type MotionAction, type MotionState } from "@/types/motions";
 import type { Tone } from "./status";
 
 const STATES: Record<MotionState, { label: string; tone: Tone; text: string }> = {
   VALIDATED: { label: "VALIDATED", tone: "dryrun", text: "Validated (dry run)" },
   REJECTED: { label: "REJECTED", tone: "error", text: "Rejected" },
+  ACCEPTED: { label: "ACCEPTED", tone: "info", text: "Accepted" },
+  RUNNING: { label: "RUNNING", tone: "info", text: "Running" },
+  COMPLETED: { label: "COMPLETED", tone: "ok", text: "Completed" },
+  ACKNOWLEDGED: { label: "ACKNOWLEDGED", tone: "info", text: "Acknowledged (completion not reported)" },
+  FAILED: { label: "FAILED", tone: "error", text: "Failed" },
+  TIMED_OUT: { label: "TIMED OUT", tone: "warn", text: "Timed out" },
+  UNCONFIRMED: { label: "UNCONFIRMED", tone: "warn", text: "Outcome unknown" },
 };
+
+/** The request is still in progress (ACCEPTED / RUNNING). */
+export const isActiveState = (state: MotionState) => (ACTIVE_STATES as readonly string[]).includes(state);
+
+/** How the request was handled: what decided its state. */
+export function backendText(backend: string | undefined): string {
+  return backend === "simulation" ? "Simulation" : backend === "hardware" ? "Robot" : "Validation";
+}
 
 /** Badge label, tone and plain text of a request's lifecycle state. */
 export function motionStateView(state: MotionState): { label: string; tone: Tone; text: string } {

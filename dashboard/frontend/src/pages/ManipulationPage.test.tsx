@@ -27,6 +27,7 @@ function motions(overrides: Partial<Motions> = {}): Motions {
     pending: null,
     requestError: null,
     dryRun: async () => undefined,
+    simulate: async () => undefined,
     ...overrides,
   };
 }

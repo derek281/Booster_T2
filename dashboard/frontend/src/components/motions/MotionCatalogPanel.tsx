@@ -19,7 +19,8 @@ interface MotionCatalogPanelProps {
  * actions and availability are what the robot's catalog reports.
  */
 export function MotionCatalogPanel({ motions, tab, onTab, onlyAvailable, commandBlock = null }: MotionCatalogPanelProps) {
-  const { catalog, catalogError, last, pending, dryRun } = motions;
+  const { catalog, catalogError, last, pending, dryRun, simulate, status } = motions;
+  const busyWith = status?.active ? status.active.label : null;
   if (!catalog) {
     return (
       <section className="panel ma-catalog">
@@ -94,7 +95,9 @@ export function MotionCatalogPanel({ motions, tab, onTab, onlyAvailable, command
                     selected={last?.action_id === a.id}
                     pending={pending === a.id}
                     commandBlock={commandBlock}
+                    busyWith={busyWith}
                     onDryRun={() => void dryRun(a.id)}
+                    onSimulate={() => void simulate(a.id)}
                   />
                 ))}
               </div>

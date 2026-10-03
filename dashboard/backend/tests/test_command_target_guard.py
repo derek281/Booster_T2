@@ -69,7 +69,7 @@ def test_teleop_mismatch_is_rejected_without_side_effects(mismatch_client, misma
 
 def test_motion_mismatch_is_rejected_without_side_effects(mismatch_client):
     action = _first_action(mismatch_client)
-    for mode in ("dry_run", "execute"):
+    for mode in ("dry_run", "simulate", "physical"):
         response = mismatch_client.post(f"/api/motions/{action}/request", json={"mode": mode})
         assert response.status_code == 409
         assert response.json()["detail"]["code"] == MISMATCH_CODE

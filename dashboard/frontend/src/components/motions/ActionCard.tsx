@@ -13,7 +13,10 @@ interface ActionCardProps {
   pending: boolean;
   /** Why the backend does not accept motion requests now (Stage 10/11 health), or null. */
   commandBlock: string | null;
+  /** The motion currently active on this robot, if any (one at a time). */
+  busyWith?: string | null;
   onDryRun: () => void;
+  onSimulate?: () => void;
 }
 
 const AVAILABILITY: Partial<Record<CapabilityState, { label: string; tone: Tone }>> = {
@@ -34,13 +37,24 @@ export function actionBlockReason(action: MotionAction, commandBlock: string | n
   return commandBlock;
 }
 
+/** Why "Simulate" is not offered now, or null when it is (Stage 18). */
+export function simulateBlockReason(action: MotionAction, commandBlock: string | null, busyWith: string | null | undefined): string | null {
+  if (!action.modes?.includes("simulate")) return action.mode_detail ?? "Simulation is not offered for this action";
+  if (commandBlock) return commandBlock;
+  if (busyWith) return `${busyWith} is running: one motion at a time`;
+  return null;
+}
+
 /**
- * One action from the robot's own motion catalog. Only actions the catalog
- * marks available can be requested, and only as a dry run: the request is
- * validated, nothing is sent to the robot. A disabled button says why.
+ * One action from the robot's own motion catalog. "Dry run" validates only;
+ * "Simulate" (where the catalog offers it) runs the action through the
+ * robot's action authority in simulation: nothing reaches the robot. There
+ * is no physical button. A disabled button says why.
  */
-export function ActionCard({ action, robotId, selected, pending, commandBlock, onDryRun }: ActionCardProps) {
+export function ActionCard({ action, robotId, selected, pending, commandBlock, busyWith = null, onDryRun, onSimulate }: ActionCardProps) {
   const blocked = actionBlockReason(action, commandBlock);
+  const offersSimulate = !!action.modes?.includes("simulate");
+  const simBlocked = simulateBlockReason(action, commandBlock, busyWith);
   const supported = action.availability === "DRY_RUN" && !action.param;
   const avail = availability(action);
   const pose = poseFor(action, robotId);
@@ -61,17 +75,33 @@ export function ActionCard({ action, robotId, selected, pending, commandBlock, o
         )}
       </h4>
       <p className="acard__desc">{action.description}</p>
-      <button
-        type="button"
-        className={`btn acard__btn ${blocked ? "" : "acard__btn--on"}`}
-        disabled={blocked !== null || pending}
-        onClick={onDryRun}
-        aria-label={`Dry run ${action.label}`}
-        title={blocked ?? "Validates the request only; nothing is sent to the robot"}
-      >
-        {pending ? "Validating…" : "Dry run"}
-      </button>
-      {blocked && <p className="acard__why">{blocked}</p>}
+      <div className="acard__btns">
+        <button
+          type="button"
+          className={`btn acard__btn ${blocked ? "" : "acard__btn--on"}`}
+          disabled={blocked !== null || pending}
+          onClick={onDryRun}
+          aria-label={`Dry run ${action.label}`}
+          title={blocked ?? "Validates the request only; nothing is sent to the robot"}
+        >
+          {pending ? "Validating…" : "Dry run"}
+        </button>
+        {offersSimulate && (
+          <button
+            type="button"
+            className={`btn acard__btn acard__btn--sim ${simBlocked ? "" : "acard__btn--on"}`}
+            disabled={simBlocked !== null || pending || !onSimulate}
+            onClick={onSimulate}
+            aria-label={`Simulate ${action.label}`}
+            title={simBlocked ?? "Runs the action in simulation; nothing reaches the robot"}
+          >
+            Simulate
+          </button>
+        )}
+      </div>
+      {(blocked ?? (offersSimulate ? simBlocked : action.mode_detail)) && (
+        <p className="acard__why">{blocked ?? (offersSimulate ? simBlocked : action.mode_detail)}</p>
+      )}
     </article>
   );
 }

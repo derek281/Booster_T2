@@ -6,13 +6,23 @@
                                            lifecycle), validation, its modes
 
 This service adds what is common to every robot: a request id on every
-request (the client's, or a robot-scoped one), and the normalized motion
-status built from the path's own facts. It implements no motion, validation
-or guard of its own and knows no robot.
+request (the client's, or a robot-scoped one), request identity (Stage 18:
+the same robot and client request id never dispatches twice), and the
+normalized motion status built from the path's own facts. It implements no
+motion, validation or guard of its own and knows no robot.
+
+Request identity: within one robot, a client ``request_id`` names one
+request. Sending it again with the same action, mode and parameters returns
+that request (current state) and dispatches nothing; with anything else it
+is 409 ``REQUEST_ID_CONFLICT``. Ids are not shared across robots. Requests
+refused before they were recorded (guard, policy) leave no trace, so a retry
+is a new attempt. Identity lives in process memory (bounded by each path's
+history): it does not survive a backend restart.
 """
 
 from __future__ import annotations
 
+import threading
 import time
 import uuid
 from typing import Optional
@@ -24,6 +34,8 @@ from app.models.motions import (
     MotionRequestRecord,
     MotionStatusResponse,
 )
+from app.models.common import ErrorCode
+from app.services.errors import ApiProblem
 from app.services.robot_scope import RobotScope
 
 
@@ -35,6 +47,13 @@ def new_request_id(robot_id: str) -> str:
 class MotionRequests:
     def __init__(self, robots: RobotScope) -> None:
         self._robots = robots
+        # One lock per robot: identity check and dispatch are one step.
+        self._locks: dict[str, threading.Lock] = {}
+        self._locks_guard = threading.Lock()
+
+    def _lock(self, robot_id: str) -> threading.Lock:
+        with self._locks_guard:
+            return self._locks.setdefault(robot_id, threading.Lock())
 
     # ---- reads (``active`` allowed, Stage 06) ----------------------------
 
@@ -61,5 +80,18 @@ class MotionRequests:
     def request(self, robot_id: str, action_id: str, body: Optional[MotionRequestBody] = None) -> MotionRequestRecord:
         body = body or MotionRequestBody()
         path = self._robots.motions(robot_id)
-        request_id = body.request_id or new_request_id(path.robot_id)
-        return path.request(action_id, body.mode, closure=body.closure, request_id=request_id)
+        if body.request_id is None:
+            return path.request(action_id, body.mode, closure=body.closure, request_id=new_request_id(path.robot_id))
+        with self._lock(path.robot_id):
+            existing = path.get(body.request_id)
+            if existing is not None:
+                same = (existing.action_id, existing.mode, existing.closure) == (action_id, body.mode, body.closure)
+                if not same:
+                    raise ApiProblem(
+                        ErrorCode.REQUEST_ID_CONFLICT,
+                        f"request id {body.request_id} already names another request on {path.robot_id}",
+                        robot_id=path.robot_id,
+                        details={"request_id": body.request_id, "action_id": existing.action_id, "mode": existing.mode.value},
+                    )
+                return existing  # the same request: nothing is dispatched again
+            return path.request(action_id, body.mode, closure=body.closure, request_id=body.request_id)
