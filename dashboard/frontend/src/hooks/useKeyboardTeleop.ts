@@ -17,13 +17,22 @@
  *   now) blocks motion, deadman and execute requests; STOP is still sent;
  * - while blocked, a deadman press or execute toggle is not published
  *   (a deadman *release* still is).
+ *
+ * Stage 14 (routing only): every request names the active robot explicitly
+ * (`/api/robots/{robot_id}/teleop/...`, robot from the shared robot store).
+ * Keyboard state belongs to the robot it was built for: when the active
+ * robot changes it is dropped locally (nothing is sent to either robot), and
+ * nothing is sent until it belongs to the new robot. A request already made
+ * keeps its robot; its late response does not update the new robot's view.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { api, ApiError } from "@/services/apiClient";
+import { api, ApiError, type TeleopClient } from "@/services/apiClient";
+import { useRobotStore } from "@/stores/robotStore";
 import { useTelemetryStore } from "@/stores/telemetryStore";
 import type { Velocity } from "@/types/api";
 import {
   buildPresets,
+  commandTarget,
   computeCommand,
   effectsToSend,
   HANDLED_CODES,
@@ -62,6 +71,9 @@ export interface KeyboardTeleopOptions {
 export function useKeyboardTeleop({ enabled, commandBlock }: KeyboardTeleopOptions) {
   const { snapshot, frozen, identity } = useLiveView();
   const socket = useTelemetryStore((s) => s.connection.socket);
+  // The command target: the active robot from the one shared robot store.
+  const robotId = useRobotStore((s) => s.active?.id ?? null);
+  const client = useMemo(() => (robotId ? api.teleop(robotId) : null), [robotId]);
   // Teleop defaults and limits belong to the feed robot: only for the active robot.
   const config = useRobotConfig();
 
@@ -76,6 +88,8 @@ export function useKeyboardTeleop({ enabled, commandBlock }: KeyboardTeleopOptio
   const inflight = useRef(false);
   const wasActive = useRef(false);
   const lastDeadmanRefresh = useRef(0);
+  // Robot the keyboard state was built for (see commandTarget).
+  const owner = useRef(robotId);
 
   const presets = useMemo(() => buildPresets(config?.teleop_defaults ?? DEFAULT_NORMAL), [config]);
   const limits = snapshot?.limits ?? config?.limits ?? DEFAULT_LIMITS;
@@ -101,25 +115,39 @@ export function useKeyboardTeleop({ enabled, commandBlock }: KeyboardTeleopOptio
     sendBlockReason({ socket, frozen, commandBlock, teleopState: snapshot?.teleop.state ?? "UNAVAILABLE", stopLatched: false, focused: true });
 
   // Latest values for the timer loop and key handlers without re-creating them.
-  const live = useRef({ blockReason, externalBlock, command, enabled });
-  live.current = { blockReason, externalBlock, command, enabled };
+  const live = useRef({ blockReason, externalBlock, command, enabled, client });
+  live.current = { blockReason, externalBlock, command, enabled, client };
 
-  const runEffects = useCallback((effects: TeleopEffect[], next: KeyboardTeleopState) => {
-    const { externalBlock: blocked, enabled: on } = live.current;
-    for (const effect of effectsToSend(effects, next, { enabled: on, blocked: blocked !== null })) {
-      const request =
-        effect === "publishDeadman"
-          ? api.teleop.deadman(next.deadman)
-          : effect === "publishExecute"
-            ? api.teleop.executeRequest(next.executeRequested)
-            : api.teleop.stop();
-      if (effect === "publishDeadman" && next.deadman) lastDeadmanRefresh.current = performance.now();
-      request.then(
-        () => setLastError(null),
-        (err) => setLastError(`${effect === "stop" ? "STOP" : effect === "publishDeadman" ? "Deadman" : "Execute request"}: ${describeError(err)}`),
-      );
-    }
+  /** The client of the robot commands may go to now, or null (send nothing). */
+  const target = useCallback((): TeleopClient | null => {
+    const { client: c, enabled: on } = live.current;
+    return c && commandTarget(owner.current, c.robotId, on) ? c : null;
   }, []);
+  /** A response is shown only while it concerns the robot the keyboard serves. */
+  const current = useCallback((c: TeleopClient) => owner.current === c.robotId, []);
+
+  const runEffects = useCallback(
+    (effects: TeleopEffect[], next: KeyboardTeleopState) => {
+      const c = target();
+      if (!c) return;
+      const { externalBlock: blocked, enabled: on } = live.current;
+      for (const effect of effectsToSend(effects, next, { enabled: on, blocked: blocked !== null })) {
+        const request =
+          effect === "publishDeadman"
+            ? c.deadman(next.deadman)
+            : effect === "publishExecute"
+              ? c.executeRequest(next.executeRequested)
+              : c.stop();
+        if (effect === "publishDeadman" && next.deadman) lastDeadmanRefresh.current = performance.now();
+        const label = effect === "stop" ? "STOP" : effect === "publishDeadman" ? "Deadman" : "Execute request";
+        request.then(
+          () => current(c) && setLastError(null),
+          (err) => current(c) && setLastError(`${label}: ${describeError(err)}`),
+        );
+      }
+    },
+    [target, current],
+  );
 
   const dispatch = useCallback(
     (event: TeleopEvent) => {
@@ -161,11 +189,22 @@ export function useKeyboardTeleop({ enabled, commandBlock }: KeyboardTeleopOptio
       document.removeEventListener("visibilitychange", onVisibility);
       // Leaving the page while operating: request a high-level STOP.
       const s = stateRef.current;
-      if (live.current.enabled && (s.deadman || Object.values(s.motion).some(Boolean))) {
-        void api.teleop.stop().catch(() => undefined);
+      const c = target();
+      if (c && (s.deadman || Object.values(s.motion).some(Boolean))) {
+        void c.stop().catch(() => undefined);
       }
     };
-  }, [dispatch]);
+  }, [dispatch, target]);
+
+  // Another robot became active: drop what was held for the previous one.
+  useEffect(() => {
+    if (owner.current === robotId) return;
+    owner.current = robotId;
+    wasActive.current = false;
+    setLastSentAt(null);
+    setLastError(null);
+    dispatch({ type: "retarget" });
+  }, [robotId, dispatch]);
 
   // Drop deadman/keys as soon as sending becomes blocked for a non-focus reason.
   useEffect(() => {
@@ -177,14 +216,15 @@ export function useKeyboardTeleop({ enabled, commandBlock }: KeyboardTeleopOptio
     const timer = setInterval(() => {
       const s = stateRef.current;
       const { blockReason: blocked, command: cmd } = live.current;
-      if (blocked) {
+      const c = target();
+      if (blocked || !c) {
         wasActive.current = false;
         return;
       }
       const now = performance.now();
       if (s.deadman && now - lastDeadmanRefresh.current >= DEADMAN_REFRESH_MS) {
         lastDeadmanRefresh.current = now;
-        void api.teleop.deadman(true).catch((err) => setLastError(`Deadman: ${describeError(err)}`));
+        void c.deadman(true).catch((err) => current(c) && setLastError(`Deadman: ${describeError(err)}`));
       }
       const active = s.deadman || cmd.moving;
       // Keep streaming while active; send exactly one zero command after release.
@@ -193,21 +233,21 @@ export function useKeyboardTeleop({ enabled, commandBlock }: KeyboardTeleopOptio
       wasActive.current = active;
       if (inflight.current) return;
       inflight.current = true;
-      api.teleop
-        .cmdVel(toSend.vx, toSend.vy, toSend.vyaw)
+      c.cmdVel(toSend.vx, toSend.vy, toSend.vyaw)
         .then(
           () => {
+            if (!current(c)) return;
             setLastSentAt(Date.now());
             setLastError(null);
           },
-          (err) => setLastError(`cmd_vel: ${describeError(err)}`),
+          (err) => current(c) && setLastError(`cmd_vel: ${describeError(err)}`),
         )
         .finally(() => {
           inflight.current = false;
         });
     }, SEND_PERIOD_MS);
     return () => clearInterval(timer);
-  }, []);
+  }, [target, current]);
 
   return {
     state,

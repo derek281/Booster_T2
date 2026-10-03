@@ -47,6 +47,20 @@ describe("frontend architecture (Stage 05)", () => {
     expect(using(/\(s\)\s*=>\s*s\.config\b/)).toEqual(["hooks/useRobotIdentity.ts", "layouts/Sidebar.tsx", "pages/SettingsPage.tsx"]);
   });
 
+  it("sends teleop commands only through the robot-scoped client (Stage 14)", () => {
+    // The deprecated /api/teleop/* aliases are for external callers only.
+    expect(using(/\/api\/teleop\b/)).toEqual([]);
+    expect(using(/\/teleop\/(cmd-vel|deadman|execute-request|stop)\b/)).toEqual([]);
+    // Every teleop client is built for the active robot of the one robot store.
+    const callers = using(/\bapi\.teleop\b/);
+    expect(callers).toEqual(["components/navigation/NavPanels.tsx", "hooks/useKeyboardTeleop.ts"]);
+    for (const f of callers) {
+      expect(code(f), f).toMatch(/useRobotStore\(\(s\) => s\.active\?\.id/);
+      expect(code(f), f).toMatch(/\bapi\.teleop\(robotId\)/);
+      expect(code(f), f).not.toMatch(/api\.teleop\(\s*["'`]/); // never a literal robot id
+    }
+  });
+
   it("validates identity wherever robot-specific REST data is fetched", () => {
     for (const f of using(/api\.(motions|ai|status)\b/)) {
       expect(code(f), f).toMatch(/robotIdentity|useRobotIdentity/);

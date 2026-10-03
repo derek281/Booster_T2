@@ -96,20 +96,60 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 const post = <T>(path: string, body?: unknown) =>
   request<T>(path, { method: "POST", body: body === undefined ? undefined : JSON.stringify(body) });
 
+export type TeleopCommand = "deadman" | "execute-request" | "cmd-vel" | "stop";
+
+/** Teleop commands bound to one robot (`api.teleop(robotId)`). */
+export interface TeleopClient {
+  readonly robotId: RobotId;
+  deadman: (held: boolean) => Promise<CommandResult>;
+  executeRequest: (requested: boolean) => Promise<CommandResult>;
+  cmdVel: (vx: number, vy: number, vyaw: number) => Promise<CommandResult>;
+  stop: () => Promise<CommandResult>;
+}
+
+/** Commands name their robot; `active` is accepted for reads only (Stage 06). */
+const NOT_A_COMMAND_TARGET = new Set(["", "active"]);
+
+/** The canonical robot-scoped route of a teleop command (Stage 14). */
+export function teleopCommandUrl(robotId: RobotId, command: TeleopCommand): string {
+  return `/api/robots/${encodeURIComponent(robotId)}/teleop/${command}`;
+}
+
+function teleopCommand(robotId: RobotId, command: TeleopCommand, body?: unknown): Promise<CommandResult> {
+  if (NOT_A_COMMAND_TARGET.has(robotId)) {
+    // Refused here too, so no request ever relies on the server's active robot.
+    const message = "Commands must name their target robot; 'active' is accepted for reads only";
+    return Promise.reject(
+      new ApiError(message, null, {
+        code: "EXPLICIT_ROBOT_REQUIRED",
+        message,
+        robot_id: null,
+        retryable: false,
+        details: { robot_id: robotId },
+      }),
+    );
+  }
+  return post<CommandResult>(teleopCommandUrl(robotId, command), body);
+}
+
 export const api = {
   ai: { state: () => request<AiState>("/api/ai/state") },
   health: () => request<HealthResponse>("/api/health"),
   status: () => request<DashboardSnapshot>("/api/status"),
   config: () => request<DashboardConfig>("/api/config"),
   logs: (afterSeq = 0) => request<LogEntry[]>(`/api/logs?after_seq=${afterSeq}`),
-  teleop: {
-    deadman: (held: boolean) => post<CommandResult>("/api/teleop/deadman", { held }),
-    executeRequest: (requested: boolean) =>
-      post<CommandResult>("/api/teleop/execute-request", { requested }),
-    cmdVel: (vx: number, vy: number, vyaw: number) =>
-      post<CommandResult>("/api/teleop/cmd-vel", { vx, vy, vyaw }),
-    stop: () => post<CommandResult>("/api/teleop/stop"),
-  },
+  /**
+   * Teleop commands for one explicitly named robot (Stage 14): every request
+   * goes to `/api/robots/{robotId}/teleop/...`. The id is fixed when the
+   * client is created, so a request built for one robot is never retargeted.
+   */
+  teleop: (robotId: RobotId): TeleopClient => ({
+    robotId,
+    deadman: (held: boolean) => teleopCommand(robotId, "deadman", { held }),
+    executeRequest: (requested: boolean) => teleopCommand(robotId, "execute-request", { requested }),
+    cmdVel: (vx: number, vy: number, vyaw: number) => teleopCommand(robotId, "cmd-vel", { vx, vy, vyaw }),
+    stop: () => teleopCommand(robotId, "stop"),
+  }),
   motions: {
     catalog: () => request<MotionCatalog>("/api/motions/catalog"),
     request: (id: string, mode: MotionMode = "dry_run", closure?: number) =>

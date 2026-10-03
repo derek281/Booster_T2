@@ -2,9 +2,11 @@
 
 The robot is named in the path. ``services.robots`` (``RobotScope``) resolves
 it, checks its capability and integration state, and returns the backend
-path that serves that robot, or raises a common error. The handlers then
-call the same services as the legacy routes; there is no second command
-path.
+path that serves that robot, or raises a common error.
+
+The teleop handlers here are the one implementation of each teleop command
+(Stage 14): the dashboard frontend calls them, and the deprecated
+``/api/teleop/*`` aliases (``app.api.teleop``) delegate to them.
 
 * Reads accept ``robot_id = "active"`` (the selected robot). The response
   names the robot it is about.

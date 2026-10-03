@@ -45,7 +45,7 @@ describe("apiClient errors", () => {
 
   it("keeps retryable runtime errors retryable", async () => {
     reply(503, { detail: { code: "RUNTIME_UNAVAILABLE", message: "ROS 2 not running", robot_id: "booster_t2", retryable: true, details: null } });
-    const err = await failure(() => api.teleop.stop());
+    const err = await failure(() => api.teleop("booster_t2").stop());
     expect(err.code).toBe("RUNTIME_UNAVAILABLE");
     expect(err.retryable).toBe(true);
   });

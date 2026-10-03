@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildPresets,
+  commandTarget,
   computeCommand,
   effectsToSend,
   HANDLED_CODES,
@@ -192,5 +193,34 @@ describe("Stage 13 legend and UI gating", () => {
     expect(sendBlockReason({ ...ok, commandBlock: "only STOP is accepted" })).toBe("only STOP is accepted");
     expect(sendBlockReason({ ...ok, socket: "RECONNECTING", commandBlock: "x" })).toBe("Backend link not live");
     expect(sendBlockReason({ ...ok, commandBlock: null })).toBeNull();
+  });
+});
+
+describe("Stage 14 robot switch", () => {
+  it("retarget drops everything held for the previous robot and sends nothing", () => {
+    const held = run([down("KeyZ"), down("KeyW"), down("KeyX"), down("ShiftLeft"), down("F3")]).state;
+    expect(held.deadman && held.motion.forward && held.executeRequested && held.fast).toBe(true);
+    const { state, effects } = teleopReducer({ ...held, helpVisible: false }, { type: "retarget" });
+    expect(effects).toEqual([]);
+    expect(state).toEqual({ ...initialTeleopState, helpVisible: false });
+    // A STOP latch from the previous robot does not carry over either.
+    expect(teleopReducer(run([down("Space")]).state, { type: "retarget" }).state.stopLatched).toBe(false);
+  });
+
+  it("commands go only to the robot the keyboard state was built for", () => {
+    expect(commandTarget("booster_t2", "booster_t2", true)).toBe("booster_t2");
+    // Selection moved on, state not yet re-owned: nothing to either robot.
+    expect(commandTarget("booster_t2", "unitree_r1", true)).toBeNull();
+    expect(commandTarget("unitree_r1", "booster_t2", true)).toBeNull();
+    // No teleop path (Unitree today) or no active robot: nothing.
+    expect(commandTarget("unitree_r1", "unitree_r1", false)).toBeNull();
+    expect(commandTarget(null, null, true)).toBeNull();
+  });
+
+  it("keyboard behaviour is unchanged: same transitions and effects as Stage 13", () => {
+    const { state, effects } = run([down("KeyZ"), down("KeyW"), up("KeyW"), down("Space"), down("KeyZ"), up("KeyZ")]);
+    expect(effects).toEqual(["publishDeadman", "stop", "publishDeadman", "publishDeadman"]);
+    expect(state.deadman).toBe(false);
+    expect(state.stopLatched).toBe(false);
   });
 });

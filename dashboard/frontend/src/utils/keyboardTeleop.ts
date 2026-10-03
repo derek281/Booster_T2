@@ -137,6 +137,8 @@ export type TeleopEvent =
   | { type: "focus" }
   /** Sending became blocked (link lost, teleop stale...): drop deadman and keys. */
   | { type: "release" }
+  /** The active robot changed (Stage 14): drop what was held for the previous one; sends nothing. */
+  | { type: "retarget" }
   | { type: "stop" }
   | { type: "preset"; id: PresetId }
   | { type: "toggleHelp" };
@@ -200,6 +202,10 @@ export function teleopReducer(state: KeyboardTeleopState, event: TeleopEvent): T
       return { state: { ...state, focused: true }, effects: [] };
     case "release":
       return releaseAll(state);
+    case "retarget":
+      // Local cleanup only: nothing goes to the previous robot (its commands are
+      // refused once it is not active) or to the new one.
+      return { state: { ...initialTeleopState, helpVisible: state.helpVisible, focused: state.focused }, effects: [] };
     case "stop":
       return applyStop(state);
     case "toggleHelp":
@@ -324,4 +330,15 @@ export function sendBlockReason(args: {
   if (args.teleopState === "STALE") return "Teleop status stale";
   if (args.teleopState === "ERROR") return "Teleop status error";
   return null;
+}
+
+/**
+ * The robot a keyboard command may go to (Stage 14): the active robot, only
+ * while it has a teleop path (`enabled`) and the keyboard state was built for
+ * it (`owner`). Otherwise null, and nothing is sent: a command is never
+ * redirected to a newly selected robot and never relies on the server's
+ * notion of the active robot.
+ */
+export function commandTarget<Id extends string>(owner: Id | null, active: Id | null, enabled: boolean): Id | null {
+  return enabled && active !== null && owner === active ? active : null;
 }

@@ -6,6 +6,7 @@ import { StatusDot } from "@/components/StatusDot";
 import type { TopicHealth } from "@/hooks/useSensorView";
 import { ApiError, api } from "@/services/apiClient";
 import { odomSpeed, trailLength } from "@/stores/odometryTrail";
+import { useRobotStore } from "@/stores/robotStore";
 import { useTelemetryStore } from "@/stores/telemetryStore";
 import type { DashboardSnapshot } from "@/types/api";
 import { EMPTY, fixed } from "@/utils/format";
@@ -113,14 +114,18 @@ const CONTROLS: { label: string; icon: IconName }[] = [
  * Goal and map controls need a navigation stack, so they are disabled.
  * Stop is real: it is the teleop STOP (zero velocity, deadman and execute
  * released through the ROS teleop core), which only ever restricts motion.
+ * It goes to the active robot by its explicit id (Stage 14); a robot without
+ * a teleop path refuses it with the backend's reason.
  */
 export function NavControlsPanel() {
+  const robotId = useRobotStore((s) => s.active?.id ?? null);
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const stop = async () => {
+    if (!robotId) return;
     setBusy(true);
     try {
-      await api.teleop.stop();
+      await api.teleop(robotId).stop();
       setResult({ ok: true, text: "STOP sent to the teleop core" });
     } catch (err) {
       setResult({ ok: false, text: err instanceof ApiError ? err.message : "STOP request failed" });
@@ -141,7 +146,7 @@ export function NavControlsPanel() {
           type="button"
           className="navctl__btn navctl__btn--stop"
           onClick={() => void stop()}
-          disabled={busy}
+          disabled={busy || !robotId}
           title="Teleop STOP: zero velocity, deadman and execute released"
         >
           <Icon name="stop_square" size={20} />
