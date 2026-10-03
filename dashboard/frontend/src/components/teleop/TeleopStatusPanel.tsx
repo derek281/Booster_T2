@@ -6,7 +6,7 @@ import type { DashboardSnapshot } from "@/types/api";
 import { formatAge, formatTimestamp } from "@/utils/format";
 import { teleopTone } from "@/utils/status";
 
-/** The ROS teleop core's decision (authoritative), as reported over ROS 2. */
+/** The robot's teleop path decision (authoritative), from its telemetry (Booster: the ROS teleop core). */
 export function TeleopStatusPanel({
   snap,
   view,
@@ -23,7 +23,7 @@ export function TeleopStatusPanel({
   const sent = lastSentAt === null ? null : new Date(lastSentAt);
   return (
     <Panel
-      title="Teleop Status (From ROS 2)"
+      title="Teleop path status"
       frozen={view.frozen}
       meta={<StatusBadge state={state} tone={teleopTone(state)} variant="solid" size="sm" />}
       className="tstat ta-status"

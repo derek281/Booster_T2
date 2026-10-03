@@ -114,7 +114,7 @@ R1 settings only describe how its runtime would be built. A backend process owns
 
 ```bash
 cd backend && python3 -m pytest      # 295 tests: translation, robot topics and joints, AI subtitles, motion catalog, mock core, API, WebSocket, ROS mode, local-only guard, robot registry and selection, Unitree R1 adapter, architecture rules, robot identity and command target guards, common API contract (robot-scoped routes, errors, capability checks), adapter framework (capability and path ownership), Booster adapter integration (ownership, isolation, ROS laziness), Unitree R1 runtime contract (real R1Robot signature, lazy factory, command chain), runtime manager (lifecycle, one-runtime policy, switching, command isolation, R1 state-reader boundary and no-shutdown), robot-neutral health (stale/degraded/offline/error, shell rule)
-cd frontend && npm test              # 174 tests: utils, keyboard teleop rules, telemetry history, chart gaps, page rendering, design tokens, shell, robot selector, robot identity and cache isolation, architecture, API error model, health store and global status, robot-neutral Overview
+cd frontend && npm test              # 203 tests: utils, keyboard teleop rules, telemetry history, chart gaps, page rendering, design tokens, shell, robot selector, robot identity and cache isolation, architecture, API error model, health store and global status, robot-neutral Overview, Teleop availability and keyboard gating
 cd frontend && npm run typecheck
 ```
 

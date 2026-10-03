@@ -93,9 +93,12 @@ describe("robot-scoped pages", () => {
     expect(render(OverviewPage, boosterSnapshot(), booster)).toContain("max 45 °C");
   });
 
-  it("Teleop refuses to send and says whose data it is", () => {
+  it("Teleop offers no controls for another robot and shows none of Booster's data", () => {
     const html = render(TeleopPage, boosterSnapshot(), unitree);
-    expect(html).toContain("Data belongs to Booster T2, not the active robot Unitree R1");
+    expect(html).toContain("Teleop is not available for Unitree R1");
+    expect(html).toContain("Keyboard control unavailable");
+    expect(html).not.toContain("kb__pad");
+    expect(html).not.toContain("Teleop path status");
   });
 
   it("Overview names the active robot from the registry, never the feed's robot", () => {

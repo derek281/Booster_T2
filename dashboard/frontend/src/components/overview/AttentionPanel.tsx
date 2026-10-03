@@ -6,7 +6,7 @@ import { toneFor } from "@/utils/status";
 
 const ATTENTION = new Set(["ERROR", "CRITICAL", "WARN"]);
 
-function IssueList({ issues }: { issues: RobotIssue[] }) {
+export function IssueList({ issues }: { issues: RobotIssue[] }) {
   return (
     <ul className="issue-list">
       {issues.map((issue) => (

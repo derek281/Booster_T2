@@ -1,13 +1,37 @@
+/**
+ * Stage 13 Teleop page: robot-neutral operator UI from the shared Stage 10/11
+ * health store plus the identity-gated snapshot. Health bodies derive from the
+ * backend's real /api/health (health_mock.json); snapshots are real captures.
+ */
 import { renderToString } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it } from "vitest";
+import { useHealthStore } from "@/stores/healthStore";
+import { useRobotStore } from "@/stores/robotStore";
 import { useTelemetryStore } from "@/stores/telemetryStore";
-import type { DashboardSnapshot, SocketState } from "@/types/api";
+import { boosterRos, HEALTH, healthWith } from "@/test/healthFixtures";
 import mockSnapshot from "@/test/fixtures/snapshot_mock.json";
+import registered from "@/test/fixtures/robots.json";
 import rosNoData from "@/test/fixtures/snapshot_ros_no_data.json";
+import type { DashboardSnapshot, HealthResponse, SocketState } from "@/types/api";
+import type { RobotDescriptor } from "@/types/robots";
 import { TeleopPage } from "./TeleopPage";
 
-function load(snapshot: DashboardSnapshot | null, socket: SocketState = "CONNECTED") {
+const ROBOTS = registered as RobotDescriptor[];
+const booster = ROBOTS[0]!;
+const unitree = ROBOTS[1]!;
+
+interface Setup {
+  active?: RobotDescriptor | null;
+  health?: HealthResponse | null;
+  healthError?: string | null;
+  snapshot?: DashboardSnapshot | null;
+  socket?: SocketState;
+}
+
+function load({ active = booster, health = HEALTH, healthError = null, snapshot = mockSnapshot as DashboardSnapshot, socket = "CONNECTED" }: Setup = {}) {
+  useRobotStore.setState({ robots: ROBOTS, active, status: active ? "ready" : "loading", error: null, pending: null, selectError: null });
+  useHealthStore.setState({ health, receivedAt: health ? performance.now() : null, error: healthError });
   useTelemetryStore.setState({
     snapshot,
     snapshotReceivedAt: snapshot ? performance.now() : null,
@@ -20,44 +44,159 @@ function load(snapshot: DashboardSnapshot | null, socket: SocketState = "CONNECT
   );
 }
 
-describe("TeleopPage", () => {
-  beforeEach(() => useTelemetryStore.setState({ snapshot: null, snapshotReceivedAt: null }));
+/** The availability summary's headline badge text. */
+const headline = (html: string) => /class="tavail__title">Teleop<\/span><span class="badge[^"]*"[^>]*>([^<]*)</.exec(html)?.[1];
+/** Badge text of one availability item ("Connection", "Commands", "Deadman", ...). */
+const item = (html: string, label: string) =>
+  new RegExp(`tavail__label">${label}</span><span class="badge[^"]*"[^>]*>([^<]*)<`).exec(html)?.[1];
 
-  it("renders every section of the keyboard teleop layout", () => {
-    const html = load(mockSnapshot as DashboardSnapshot);
-    for (const text of [
-      "Teleoperation (Keyboard Only)",
-      "KEYBOARD MODE",
-      "Current Command (Software)",
-      "Teleop Status (From ROS 2)",
-      "Velocity Presets (Keyboard)",
-      "Motion Limits (Development)",
-      "Help (Keyboard Shortcuts)",
-      "Keyboard Controls",
-      "STOP (All Motion)",
-    ]) {
-      expect(html).toContain(text);
+const ros = (runtime = {}, patch = {}) => healthWith("booster_t2", { booster_t2: boosterRos(runtime, patch) });
+const CONNECTING_BLOCK = "command refused: booster_t2 is CONNECTING; only STOP is accepted";
+
+describe("Teleop page (Stage 13)", () => {
+  beforeEach(() => useHealthStore.setState({ health: null, receivedAt: null, error: null }));
+
+  it("is a robot-neutral Teleop page that names the active robot", () => {
+    const html = load();
+    expect(html).toContain('<h1 class="page-header__title">Teleop</h1>');
+    expect(html).toContain("Keyboard teleoperation of the active robot, Booster T2.");
+    expect(html).not.toContain("Booster T2 Teleop");
+    expect(html).not.toContain("ROS teleop core");
+  });
+
+  it("shows Booster teleop as available with its controls", () => {
+    const html = load();
+    expect(headline(html)).toBe("AVAILABLE");
+    expect(item(html, "Commands")).toBe("ACCEPTED");
+    expect(html).toContain("Keyboard control active");
+    for (const title of ["Current command", "Keyboard controls", "Teleop path status", "Speed limits", "Help (keyboard shortcuts)"]) {
+      expect(html).toContain(title);
     }
-    expect(html).toContain("MOCK");
-    expect(html).not.toContain("failed to render");
+  });
+
+  it("makes mock and dry-run execution obvious and never live", () => {
+    const mock = load();
+    expect(mock).toMatch(/source-badge tone-mock"[^>]*>MOCK</);
+    expect(mock).toContain(">PHYSICAL DISABLED<");
+    const dry = load({ health: ros(), snapshot: mockSnapshot as DashboardSnapshot });
+    expect(dry).toMatch(/source-badge tone-dryrun"[^>]*>DRY RUN</);
+    expect(dry).toContain(">PHYSICAL DISABLED<");
+    expect(dry).not.toMatch(/source-badge tone-mock/);
+  });
+
+  it("shows commands disabled with the backend's reason and blocks the pad", () => {
+    const html = load({ health: ros({ commands_enabled: false, command_block_reason: "Booster T2 is not the active robot; its commands are refused" }) });
+    expect(headline(html)).toBe("COMMANDS DISABLED");
+    expect(item(html, "Commands")).toBe("NOT ACCEPTED");
+    expect(html).toContain("Booster T2 is not the active robot; its commands are refused");
+    expect(html).toContain("Keyboard control blocked");
+    expect(html).toMatch(/keycap--disabled"><kbd class="keycap__key">W</);
+  });
+
+  it("represents the Stage 10 connecting rule: STOP only, not worked around", () => {
+    const html = load({ health: ros({ connection_state: "CONNECTING", commands_enabled: false, command_block_reason: CONNECTING_BLOCK }) });
+    expect(headline(html)).toBe("CONNECTING");
+    expect(item(html, "Commands")).toBe("STOP ONLY");
+    expect(html).toContain(CONNECTING_BLOCK);
+    expect(html).toMatch(/keycap--disabled"><kbd class="keycap__key">W</);
+    expect(html).not.toMatch(/keycap--stop[^"]*keycap--disabled/); // STOP stays available
+  });
+
+  it("shows stale and offline as their own states, offline not as error", () => {
+    const stale = load({ health: ros({ connection_state: "STALE" }, { status: "STALE", level: "DEGRADED" }) });
+    expect(headline(stale)).toBe("STALE");
+    const offline = load({ health: ros({ connection_state: "OFFLINE" }, { status: "OFFLINE", level: "UNKNOWN" }) });
+    expect(headline(offline)).toBe("OFFLINE");
+    expect(offline).toMatch(/class="tavail tone-neutral"/);
+    expect(offline).not.toMatch(/class="tavail tone-error"/);
+  });
+
+  it("renders Unitree honestly: integration pending, no drive controls", () => {
+    const html = load({ active: unitree, health: healthWith("unitree_r1"), snapshot: null });
+    expect(headline(html)).toBe("INTEGRATION PENDING");
+    expect(html).toContain("Teleop is not available for Unitree R1");
+    expect(html).toContain("No drive controls are shown and keyboard input sends nothing.");
+    expect(html).toContain("Keyboard control unavailable");
+    expect(item(html, "Deadman")).toBe("UNAVAILABLE");
+    expect(html).toContain(">PHYSICAL DISABLED<");
+  });
+
+  it("never enables controls for Unitree, even with Booster data in the store", () => {
+    const html = load({ active: unitree, health: healthWith("unitree_r1"), snapshot: mockSnapshot as DashboardSnapshot });
+    expect(html).not.toContain("kb__pad");
+    expect(html).not.toContain("Keyboard controls");
+    expect(html).not.toContain("Current command");
+    expect(html).not.toContain("SENDING");
+    expect(html).not.toMatch(/<button/);
+  });
+
+  it("labels the control pad from the keyboard mapping", () => {
+    const html = load();
+    const pad = html.slice(html.indexOf('aria-label="Movement keys"'), html.indexOf('aria-label="Modifier keys"'));
+    for (const [key, caption] of [["W", "Forward"], ["S", "Backward"], ["A", "Left"], ["D", "Right"], ["Q", "Rotate left"], ["E", "Rotate right"]]) {
+      expect(pad).toContain(`<kbd class="keycap__key">${key}</kbd><span class="keycap__caption">${caption}</span>`);
+    }
+    expect(pad).toContain("STOP (all motion)");
+  });
+
+  it("marks an axis the robot's limits do not support", () => {
+    const noLateral = { ...(mockSnapshot as DashboardSnapshot), limits: { vx_max: 1.5, vy_max: 0, vyaw_max: 1.0 } };
+    const html = load({ snapshot: noLateral });
+    expect(html).toContain("Linear Y (lateral)</dt><dd class=\"mono\">Not supported");
+    expect(html).toMatch(/keycap--disabled"><kbd class="keycap__key">A<\/kbd><span class="keycap__caption">Left<\/span><span class="keycap__sub">not supported/);
+  });
+
+  it("shows the deadman state", () => {
+    expect(item(load(), "Deadman")).toBe("INACTIVE");
+    expect(load()).toContain("Hold Z to enable motion");
+    expect(item(load({ health: ros({ commands_enabled: false, command_block_reason: "blocked" }) }), "Deadman")).toBe("DISABLED");
+  });
+
+  it("calls STOP a stop, never an emergency stop", () => {
+    const html = load();
+    expect(html).not.toMatch(/E-STOP|Emergency/i);
+    expect(html).toContain("STOP (all motion)");
+  });
+
+  it("shows the keyboard request and the reported command separately", () => {
+    const html = load();
+    expect(html).toContain("Requested by keyboard");
+    expect(html.match(/0\.00(<!-- -->)? <small>/g)?.length).toBe(3);
+    expect(html).toContain("vx 0.00 · vy 0.00 · vyaw 0.00"); // mock teleop path reported a command
+    expect(html).toContain("Preset Normal · Mock · last sent never");
+  });
+
+  it("shows an explicit empty state when no command data exists", () => {
+    const html = load({ health: ros(), snapshot: rosNoData as DashboardSnapshot });
+    expect(html).toContain("No command data from the robot&#x27;s teleop path");
+    expect(html).not.toContain("vx 0.00 · vy");
+  });
+
+  it("shows the speed limits from the backend configuration", () => {
+    const html = load();
+    expect(html).toContain("±1.50 m/s");
+    expect(html).toContain("±0.50 m/s");
+    expect(html).toContain("±1.00 rad/s");
   });
 
   it("never shows a fake camera feed", () => {
-    const html = load(mockSnapshot as DashboardSnapshot);
-    expect(html).toContain("NO SIGNAL");
-    expect(html).not.toContain("LIVE");
+    const html = load();
+    expect(html).toContain("Head stereo camera (color)");
+    expect(html).toContain("NO SOURCE");
+    expect(html).toContain("No camera stream in the dashboard yet");
+    expect(html).not.toMatch(/cam__badge[^>]*>[^<]*<span[^>]*><\/span> LIVE/);
   });
 
-  it("idle keyboard requests zero velocity within limits", () => {
-    const html = load(mockSnapshot as DashboardSnapshot);
-    expect(html.match(/0\.00(<!-- -->)? <small>/g)?.length).toBe(3);
-    expect(html).toContain("±1.50");
-    expect(html).toContain("±0.50");
-    expect(html).toContain("±1.00");
+  it("shows loading and error states instead of a blank page", () => {
+    expect(load({ active: null, health: null })).toContain("Loading robots…");
+    expect(load({ health: null })).toContain("Loading teleop status…");
+    const failed = load({ health: null, healthError: "Backend unreachable" });
+    expect(failed).toContain("Teleop status unavailable");
+    expect(failed).toContain("Backend unreachable");
+    expect(failed).not.toContain("kb__pad");
   });
 
-  it("explains why keyboard control is blocked", () => {
-    expect(load(mockSnapshot as DashboardSnapshot, "RECONNECTING")).toContain("Backend link not live");
-    expect(load(rosNoData as DashboardSnapshot)).toContain("Teleop node not running");
+  it("explains a blocked keyboard when the backend link is down", () => {
+    expect(load({ socket: "RECONNECTING" })).toContain("Backend link not live");
   });
 });

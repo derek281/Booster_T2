@@ -11,3 +11,12 @@ const IMAGES: Record<string, { src: string; alt: string }> = {
 export function robotImage(robotId: string): { src: string; alt: string } | null {
   return IMAGES[robotId] ?? null;
 }
+
+/** Camera slots per robot id (names only; no stream is integrated yet). */
+const CAMERAS: Record<string, string[]> = {
+  booster_t2: ["Head stereo camera (color)", "Abdominal / waist stereo camera (color)"],
+};
+
+export function robotCameras(robotId: string): string[] {
+  return CAMERAS[robotId] ?? [];
+}

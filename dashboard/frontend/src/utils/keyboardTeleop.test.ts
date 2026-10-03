@@ -2,7 +2,14 @@ import { describe, expect, it } from "vitest";
 import {
   buildPresets,
   computeCommand,
+  effectsToSend,
+  HANDLED_CODES,
   initialTeleopState,
+  KEY_LEGEND,
+  keyLabel,
+  MOTION_KEY_CODES,
+  MOTION_KEYS,
+  PRESET_KEYS,
   sendBlockReason,
   teleopReducer,
   type KeyboardTeleopState,
@@ -144,5 +151,46 @@ describe("release", () => {
     expect(state).toMatchObject({ deadman: false, focused: true });
     expect(state.motion.forward).toBe(false);
     expect(effects).toEqual(["publishDeadman", "publishDeadman"]);
+  });
+});
+
+describe("Stage 13 legend and UI gating", () => {
+  it("the legend shows exactly the keys the reducer handles", () => {
+    const legendKeys = new Set(KEY_LEGEND.flatMap((k) => (k.keys === "F1–F3" ? ["F1", "F2", "F3"] : [k.keys])));
+    const shown = new Set([...Object.values(MOTION_KEY_CODES).map(keyLabel), ...legendKeys, "ShiftLeft", "ShiftRight", "F4"]);
+    for (const code of HANDLED_CODES) {
+      const label = code.startsWith("Shift") ? "Shift" : keyLabel(code);
+      expect(shown.has(label) || shown.has(code), code).toBe(true);
+    }
+    expect(Object.keys(MOTION_KEYS).map(keyLabel).sort()).toEqual(["A", "D", "E", "Q", "S", "W"]);
+    expect(PRESET_KEYS.F4).toBe("custom"); // F4 exists but is not configurable: not advertised
+  });
+
+  it("STOP is a motion stop in the legend, never an emergency stop", () => {
+    const text = KEY_LEGEND.map((k) => `${k.action} ${k.note ?? ""}`).join(" ");
+    expect(text).not.toMatch(/E-STOP|Emergency/i);
+    expect(KEY_LEGEND.find((k) => k.keys === "Esc")?.action).toBe("STOP");
+  });
+
+  it("a disabled keyboard sends nothing, STOP included", () => {
+    const { state } = run([down("KeyZ")]);
+    expect(effectsToSend(["stop", "publishDeadman", "publishExecute"], state, { enabled: false, blocked: false })).toEqual([]);
+  });
+
+  it("while blocked, no enabling request goes out; STOP and a release do", () => {
+    const pressed = run([down("KeyZ")]).state;
+    expect(effectsToSend(["publishDeadman"], pressed, { enabled: true, blocked: true })).toEqual([]);
+    expect(effectsToSend(["publishExecute"], pressed, { enabled: true, blocked: true })).toEqual([]);
+    const released = run([down("KeyZ"), up("KeyZ")]).state;
+    expect(effectsToSend(["publishDeadman"], released, { enabled: true, blocked: true })).toEqual(["publishDeadman"]);
+    expect(effectsToSend(["stop"], pressed, { enabled: true, blocked: true })).toEqual(["stop"]);
+    expect(effectsToSend(["publishDeadman", "publishExecute"], pressed, { enabled: true, blocked: false })).toEqual(["publishDeadman", "publishExecute"]);
+  });
+
+  it("the backend's command block stops sending after the link check", () => {
+    const ok = { socket: "CONNECTED", frozen: null, teleopState: "IDLE", stopLatched: false, focused: true };
+    expect(sendBlockReason({ ...ok, commandBlock: "only STOP is accepted" })).toBe("only STOP is accepted");
+    expect(sendBlockReason({ ...ok, socket: "RECONNECTING", commandBlock: "x" })).toBe("Backend link not live");
+    expect(sendBlockReason({ ...ok, commandBlock: null })).toBeNull();
   });
 });

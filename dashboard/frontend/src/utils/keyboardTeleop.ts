@@ -49,6 +49,52 @@ export const HANDLED_CODES = new Set([
 
 export const PRESET_KEYS: Record<string, PresetId> = { F1: "slow", F2: "normal", F3: "fast", F4: "custom" };
 
+/** Velocity axis a motion key drives (its limit decides whether the robot supports it). */
+export const MOTION_AXIS: Record<MotionKey, "vx" | "vy" | "vyaw"> = {
+  forward: "vx",
+  backward: "vx",
+  left: "vy",
+  right: "vy",
+  rotateLeft: "vyaw",
+  rotateRight: "vyaw",
+};
+
+export const MOTION_LABELS: Record<MotionKey, { caption: string; sub: string }> = {
+  forward: { caption: "Forward", sub: "+X" },
+  backward: { caption: "Backward", sub: "−X" },
+  left: { caption: "Left", sub: "+Y" },
+  right: { caption: "Right", sub: "−Y" },
+  rotateLeft: { caption: "Rotate left", sub: "Yaw +" },
+  rotateRight: { caption: "Rotate right", sub: "Yaw −" },
+};
+
+/** "KeyW" -> "W", "Space" -> "Space", "Escape" -> "Esc". */
+export function keyLabel(code: string): string {
+  if (code === "Escape") return "Esc";
+  return code.replace(/^Key/, "");
+}
+
+/** The motion key for each action, from MOTION_KEYS (the one mapping). */
+export const MOTION_KEY_CODES = Object.fromEntries(
+  Object.entries(MOTION_KEYS).map(([code, motion]) => [motion, code]),
+) as Record<MotionKey, string>;
+
+/**
+ * Every non-motion key the reducer handles, in display order. The help and
+ * legend render this list; a test checks it matches the reducer.
+ */
+export const KEY_LEGEND: { keys: string; action: string; note?: string }[] = [
+  { keys: "Space", action: "STOP (all motion)", note: "Latches until Z is pressed again" },
+  { keys: "Esc", action: "STOP", note: "Same as Space" },
+  { keys: "Z", action: "Deadman", note: "Hold to enable · release stops" },
+  { keys: "Shift", action: "Fast (×2)", note: "Hold while moving · clamped to limits" },
+  { keys: "C", action: "Slow (×0.5)", note: "Hold while moving · Ctrl is reserved by the browser" },
+  { keys: "X", action: "Toggle execute request", note: "Operator intent only (dry run)" },
+  { keys: "R", action: "Reset velocities", note: "Back to the Normal preset" },
+  { keys: "F1–F3", action: "Slow / Normal / Fast preset" },
+  { keys: "H", action: "Show / hide help" },
+];
+
 export interface Preset {
   id: PresetId;
   label: string;
@@ -199,6 +245,21 @@ export function teleopReducer(state: KeyboardTeleopState, event: TeleopEvent): T
   }
 }
 
+/**
+ * Which reducer effects may be sent (Stage 13 UI gating; only ever removes).
+ * Disabled (no teleop path): nothing. Blocked: no enabling request (deadman
+ * press, execute toggle); STOP and a deadman release still go out.
+ */
+export function effectsToSend(
+  effects: TeleopEffect[],
+  next: KeyboardTeleopState,
+  gate: { enabled: boolean; blocked: boolean },
+): TeleopEffect[] {
+  if (!gate.enabled) return [];
+  if (!gate.blocked) return effects;
+  return effects.filter((e) => e === "stop" || (e === "publishDeadman" && !next.deadman));
+}
+
 export interface CommandResult {
   command: Velocity;
   /** True when any axis was reduced to its limit. */
@@ -249,11 +310,14 @@ export function computeCommand(
 export function sendBlockReason(args: {
   socket: string;
   frozen: string | null;
+  /** Why the backend does not accept motion commands now (Stage 10/11), or null. */
+  commandBlock?: string | null;
   teleopState: string | null;
   stopLatched: boolean;
   focused: boolean;
 }): string | null {
   if (args.socket !== "CONNECTED" || args.frozen) return "Backend link not live";
+  if (args.commandBlock) return args.commandBlock;
   if (!args.focused) return "Keyboard inactive: click the page to focus";
   if (args.stopLatched) return "STOP latched: release and press Z to resume";
   if (args.teleopState === "UNAVAILABLE") return "Teleop node not running";

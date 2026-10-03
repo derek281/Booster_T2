@@ -1,76 +1,81 @@
 import { Panel } from "@/components/Panel";
+import { StatusBadge } from "@/components/StatusBadge";
 import type { KeyboardTeleop } from "@/hooks/useKeyboardTeleop";
+import { KEY_LEGEND, keyLabel, MOTION_AXIS, MOTION_KEY_CODES, MOTION_LABELS, type MotionKey } from "@/utils/keyboardTeleop";
 import { KeyCap } from "./KeyCap";
 
+const PAD: { motion: MotionKey; area: string }[] = [
+  { motion: "forward", area: "kb__w" },
+  { motion: "left", area: "kb__a" },
+  { motion: "backward", area: "kb__s" },
+  { motion: "right", area: "kb__d" },
+  { motion: "rotateLeft", area: "kb__q" },
+  { motion: "rotateRight", area: "kb__e" },
+];
+
+/**
+ * Keyboard control pad and legend (Stage 13). Keys, captions and axes come
+ * from the keyboard mapping (utils/keyboardTeleop); an axis whose limit is
+ * zero is shown as not supported. Key caps are a legend, not buttons.
+ */
 export function KeyboardControlsPanel({ teleop }: { teleop: KeyboardTeleop }) {
-  const { state, blockReason } = teleop;
-  const m = state.motion;
-  const off = blockReason !== null && !state.stopLatched;
+  const { state, blockReason, limits, enabled } = teleop;
+  const off = !enabled || (blockReason !== null && !state.stopLatched);
+  const limitOf = { vx: limits.vx_max, vy: limits.vy_max, vyaw: limits.vyaw_max };
+  const modifiers = KEY_LEGEND.filter((k) => !["Space", "Esc", "F1–F3"].includes(k.keys));
+  const active: Record<string, boolean> = {
+    Z: state.deadman,
+    Shift: state.fast,
+    C: state.slow,
+    X: state.executeRequested,
+    H: state.helpVisible,
+  };
+
   return (
-    <Panel title="Keyboard Controls" className="kb ta-kb" bodyClassName="kb__body">
-      <div className="kb__pad">
-        <div className="kb__cell kb__w">
-          <KeyCap label="W" caption="Forward (+X)" active={m.forward} disabled={off} />
-        </div>
-        <div className="kb__cell kb__a">
-          <KeyCap label="A" caption="Left (+Y)" active={m.left} disabled={off} />
-        </div>
-        <div className="kb__cell kb__s">
-          <KeyCap label="S" caption="Backward (−X)" active={m.backward} disabled={off} />
-        </div>
-        <div className="kb__cell kb__d">
-          <KeyCap label="D" caption="Right (−Y)" active={m.right} disabled={off} />
-        </div>
-        <div className="kb__cell kb__q">
-          <KeyCap label="Q" caption="Rotate Left" sub="(Yaw +)" active={m.rotateLeft} disabled={off} />
-        </div>
+    <Panel
+      title="Keyboard controls"
+      className="kb ta-kb"
+      bodyClassName="kb__body"
+      meta={
+        <StatusBadge
+          state={off ? "UNAVAILABLE" : "AVAILABLE"}
+          label={!enabled ? "UNAVAILABLE" : off ? "BLOCKED" : "ACTIVE"}
+          size="sm"
+          title={blockReason ?? "Keys are read while this page has focus; not while typing in a field"}
+        />
+      }
+    >
+      <div className="kb__pad" role="group" aria-label="Movement keys">
+        {PAD.map(({ motion, area }) => {
+          const supported = limitOf[MOTION_AXIS[motion]] > 0;
+          const { caption, sub } = MOTION_LABELS[motion];
+          return (
+            <div key={motion} className={`kb__cell ${area}`}>
+              <KeyCap
+                label={keyLabel(MOTION_KEY_CODES[motion])}
+                caption={caption}
+                sub={supported ? sub : "not supported"}
+                active={state.motion[motion]}
+                disabled={off || !supported}
+              />
+            </div>
+          );
+        })}
         <div className="kb__cell kb__space">
-          <KeyCap label="Space" caption="STOP (All Motion)" variant="stop" active={state.stopLatched} />
-        </div>
-        <div className="kb__cell kb__e">
-          <KeyCap label="E" caption="Rotate Right" sub="(Yaw −)" active={m.rotateRight} disabled={off} />
+          <KeyCap label="Space" caption="STOP (all motion)" sub="Esc does the same" variant="stop" active={state.stopLatched} disabled={!enabled} />
         </div>
       </div>
 
-      <ul className="kb__mods">
-        <li>
-          <KeyCap label="Shift" variant="small" active={state.fast} />
-          <span>
-            Fast Mode (2× speed)<small>Hold while moving · clamped to limits</small>
-          </span>
-        </li>
-        <li>
-          <KeyCap label="C" variant="small" active={state.slow} />
-          <span>
-            Slow Mode (0.5× speed)<small>Hold while moving · Ctrl is reserved by the browser</small>
-          </span>
-        </li>
-        <li>
-          <KeyCap label="Z" variant="small" active={state.deadman} />
-          <span>
-            Deadman<small>Hold to enable · release stops</small>
-          </span>
-        </li>
-        <li>
-          <KeyCap label="X" variant="small" active={state.executeRequested} />
-          <span>
-            Toggle Execute Request<small>Software only (dry run)</small>
-          </span>
-        </li>
-        <li>
-          <KeyCap label="R" variant="small" />
-          <span>Reset Velocities<small>Back to Normal preset</small></span>
-        </li>
-        <li>
-          <KeyCap label="H" variant="small" active={state.helpVisible} />
-          <span>Show/Hide Help</span>
-        </li>
-        <li>
-          <KeyCap label="Esc" variant="small" />
-          <span>
-            Emergency Stop<small>Same as Space</small>
-          </span>
-        </li>
+      <ul className="kb__mods" aria-label="Modifier keys">
+        {modifiers.map((k) => (
+          <li key={k.keys}>
+            <KeyCap label={k.keys} variant="small" active={active[k.keys] ?? false} disabled={!enabled} />
+            <span>
+              {k.action}
+              {k.note && <small>{k.note}</small>}
+            </span>
+          </li>
+        ))}
       </ul>
     </Panel>
   );

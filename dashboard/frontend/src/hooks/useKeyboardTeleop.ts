@@ -9,6 +9,14 @@
  * - deadman refreshed every 300 ms while held (backend lease is 1 s)
  * - leaving the page while active sends STOP
  * Nothing is sent while sendBlockReason() reports a reason.
+ *
+ * Stage 13 (UI gating only; transport and command semantics unchanged):
+ * - `enabled` false (the active robot has no teleop path): keys are ignored
+ *   and nothing is sent at all, STOP included (there is nothing to stop);
+ * - `commandBlock` (the backend's reason it does not accept motion commands
+ *   now) blocks motion, deadman and execute requests; STOP is still sent;
+ * - while blocked, a deadman press or execute toggle is not published
+ *   (a deadman *release* still is).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, ApiError } from "@/services/apiClient";
@@ -17,6 +25,7 @@ import type { Velocity } from "@/types/api";
 import {
   buildPresets,
   computeCommand,
+  effectsToSend,
   HANDLED_CODES,
   initialTeleopState,
   sendBlockReason,
@@ -43,7 +52,14 @@ function describeError(err: unknown): string {
   return err instanceof ApiError ? err.message : "Request failed";
 }
 
-export function useKeyboardTeleop() {
+export interface KeyboardTeleopOptions {
+  /** The active robot has a dashboard teleop path; false = keyboard does nothing. */
+  enabled: boolean;
+  /** Why the backend does not accept motion commands now, or null. */
+  commandBlock: string | null;
+}
+
+export function useKeyboardTeleop({ enabled, commandBlock }: KeyboardTeleopOptions) {
   const { snapshot, frozen, identity } = useLiveView();
   const socket = useTelemetryStore((s) => s.connection.socket);
   // Teleop defaults and limits belong to the feed robot: only for the active robot.
@@ -69,20 +85,28 @@ export function useKeyboardTeleop() {
   // Another robot's (or unidentified) telemetry: send nothing. The backend
   // also refuses commands for a robot that is not active (Stage 05.05).
   const identityBlock = identity.state === "MATCH" ? null : identity.reason;
-  const blockReason = identityBlock ?? sendBlockReason({
+  const blockReason = (enabled ? null : "Teleop unavailable for the active robot") ?? identityBlock ?? sendBlockReason({
     socket,
     frozen,
+    commandBlock,
     teleopState: snapshot?.teleop.state ?? "UNAVAILABLE",
     stopLatched: state.stopLatched,
     focused: state.focused,
   });
 
-  // Latest values for the timer loop without re-creating it.
-  const live = useRef({ blockReason, command });
-  live.current = { blockReason, command };
+  // External blocks only (link, backend, identity, teleop state): the local
+  // STOP latch and focus are cleared by the very key press being handled.
+  const externalBlock =
+    identityBlock ??
+    sendBlockReason({ socket, frozen, commandBlock, teleopState: snapshot?.teleop.state ?? "UNAVAILABLE", stopLatched: false, focused: true });
+
+  // Latest values for the timer loop and key handlers without re-creating them.
+  const live = useRef({ blockReason, externalBlock, command, enabled });
+  live.current = { blockReason, externalBlock, command, enabled };
 
   const runEffects = useCallback((effects: TeleopEffect[], next: KeyboardTeleopState) => {
-    for (const effect of effects) {
+    const { externalBlock: blocked, enabled: on } = live.current;
+    for (const effect of effectsToSend(effects, next, { enabled: on, blocked: blocked !== null })) {
       const request =
         effect === "publishDeadman"
           ? api.teleop.deadman(next.deadman)
@@ -111,7 +135,7 @@ export function useKeyboardTeleop() {
   // Keyboard, focus and visibility listeners.
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (isTypingTarget(e.target) || !HANDLED_CODES.has(e.code)) return;
+      if (!live.current.enabled || isTypingTarget(e.target) || !HANDLED_CODES.has(e.code)) return;
       e.preventDefault(); // Space would scroll, F1/F3 open help/find
       dispatch({ type: "keydown", key: { code: e.code, repeat: e.repeat } });
     };
@@ -137,7 +161,9 @@ export function useKeyboardTeleop() {
       document.removeEventListener("visibilitychange", onVisibility);
       // Leaving the page while operating: request a high-level STOP.
       const s = stateRef.current;
-      if (s.deadman || Object.values(s.motion).some(Boolean)) void api.teleop.stop().catch(() => undefined);
+      if (live.current.enabled && (s.deadman || Object.values(s.motion).some(Boolean))) {
+        void api.teleop.stop().catch(() => undefined);
+      }
     };
   }, [dispatch]);
 
@@ -189,6 +215,7 @@ export function useKeyboardTeleop() {
     presets,
     limits,
     blockReason,
+    enabled,
     lastSentAt,
     lastError,
     stop: () => dispatch({ type: "stop" }),

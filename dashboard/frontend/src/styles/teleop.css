@@ -1,7 +1,8 @@
 /*
- * Teleop page (mockup proportions at 1920x1080):
- *   left   head camera / waist camera / keyboard controls
- *   right  current command / teleop status / presets / limits + help
+ * Teleop page (Stage 13):
+ *   availability summary (full width) · attention (when any)
+ *   cameras / keyboard pad + current command / path status, presets, limits, help
+ * A robot without a teleop path gets the unavailable panel instead of the grid.
  */
 .mode-badge {
   display: inline-flex;
@@ -45,6 +46,65 @@
   font-size: var(--fs-xs);
 }
 
+/* Availability summary */
+.tavail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--tone);
+  border-radius: var(--radius);
+}
+.tavail__head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.tavail__title {
+  color: var(--text-strong);
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-bold);
+}
+.tavail__reason {
+  margin: 0;
+  min-width: 0;
+  color: var(--text);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+.tavail__items {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+.tavail__item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+.tavail__label {
+  color: var(--text-muted);
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-medium);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.tavail__detail {
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  overflow-wrap: anywhere;
+}
+.teleop__issues,
+.teleop__unavailable {
+  margin-bottom: var(--space-3);
+}
+
 /*
  * 12-column grid:
  *   head camera (6)            | waist camera (6)
@@ -69,6 +129,8 @@
 .ta-presets { grid-area: presets; }
 .ta-limits { grid-area: limits; }
 .ta-help { grid-area: help; }
+/* One camera slot (or none named): span the camera row. */
+.ta-cam-wide { grid-row: 1; grid-column: 1 / -1; }
 
 /* Same header height everywhere so every panel body starts on one line. */
 .teleop__grid .panel__header {
@@ -337,6 +399,43 @@
   color: var(--tone-warn);
   font-weight: 600;
 }
+.cmd__subhead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 4px;
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.cmd__reported {
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+}
+.cmd__values {
+  margin: 0;
+  color: var(--text-strong);
+  font-size: var(--fs-md);
+}
+.cmd__values--stale {
+  color: var(--tone-stale);
+  text-decoration: line-through dotted;
+}
+.cmd__empty,
+.cmd__meta {
+  margin: 2px 0 0;
+  font-size: var(--fs-xs);
+}
+.cmd__meta {
+  color: var(--text-muted);
+}
+.limits__note {
+  margin: var(--space-2) 0 0;
+  font-size: var(--fs-2xs);
+}
 
 /* Teleop status */
 .tstat .flag {
@@ -446,6 +545,11 @@
   font-weight: 700;
 }
 
+@media (max-width: 1500px) {
+  .tavail__items {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
 /* Laptop: two aligned columns */
 @media (max-width: 1400px) {
   .teleop__grid {
@@ -460,6 +564,9 @@
 }
 /* Narrow: one column */
 @media (max-width: 860px) {
+  .tavail__items {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .teleop__grid {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "head" "waist" "kb" "cmd" "status" "presets" "limits" "help";
