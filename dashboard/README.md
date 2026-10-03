@@ -1,6 +1,9 @@
 # Booster T2 Dashboard
 
-Browser-based supervisory dashboard for the Booster T2 project.
+Browser-based supervisory dashboard for the Booster T2 project, being extended into one shared
+dashboard for the Booster T2 and the Unitree R1 (ASIMOV is excluded). Architecture, safety rules,
+per-subsystem status and known gaps are locked in
+[docs/stage01_dashboard_architecture.md](docs/stage01_dashboard_architecture.md).
 
 ```
 Booster SDK / robot → C++ core → ROS 2 (booster_t2_ros_bridge) → FastAPI backend → REST + WebSocket → React frontend
@@ -23,7 +26,9 @@ controller and **not** a safety system. Execution authority stays in the C++ cor
 | Local-only access (loopback bind + request guard) | implemented |
 | Teleop page: keyboard-only teleoperation (dry-run via the ROS teleop core) | implemented; camera panels are placeholders (no stream yet) |
 | Motions page: T2 built-in actions/postures from the project catalog, dry-run validation only | implemented; no action execution path to the robot yet |
-| Sensors, Sensors, Safety, Perception, Navigation, Manipulation, AI, Replay, Logs, Settings | placeholders (registered in `frontend/src/app/routes.tsx`) |
+| Sensors, Perception, Navigation, Manipulation, AI, Settings pages | implemented for Booster T2 (read-only or dry-run); see the Stage 01 status matrix |
+| Safety, Replay, Logs pages | placeholders (registered in `frontend/src/app/routes.tsx`) |
+| Multi-robot: `/api/robots`, registry, `UnitreeR1Adapter` boundary | foundation only; Unitree R1 is registered but not selectable, selector not mounted |
 
 ## Local-only by design
 
@@ -101,7 +106,7 @@ Settings are read-only from the browser. No setting can widen limits or enable e
 ## Tests
 
 ```bash
-cd backend && python3 -m pytest      # 83 tests: translation, robot topics and joints, AI subtitles, motion catalog, mock core, API, WebSocket, ROS mode, local-only guard
+cd backend && python3 -m pytest      # 98 tests: translation, robot topics and joints, AI subtitles, motion catalog, mock core, API, WebSocket, ROS mode, local-only guard, robot registry, Unitree R1 adapter, architecture rules
 cd frontend && npm test              # 80 tests: utils, keyboard teleop rules, telemetry history, chart gaps, page rendering
 cd frontend && npm run typecheck
 ```

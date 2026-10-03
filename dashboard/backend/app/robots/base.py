@@ -2,6 +2,9 @@
 
 The dashboard frontend and common services must depend on this layer,
 not directly on Booster SDK or Unitree SDK2.
+
+The locked architecture, command paths and safety rules for adapters are in
+docs/stage01_dashboard_architecture.md (sections 5-7).
 """
 
 from abc import ABC, abstractmethod

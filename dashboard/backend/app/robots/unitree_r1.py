@@ -155,6 +155,9 @@ class UnitreeR1Adapter(RobotAdapter):
                 self._load_runtime_factory()
             )
 
+            # Known gap G1 (Stage 01 doc, section 14): the real R1Robot also
+            # requires network_interface and initializes DDS by default, so
+            # this call only works with injected fakes until Stage 09.
             self._runtime = runtime_factory(
                 enable_commands=(
                     self._command_execution_enabled
