@@ -33,8 +33,10 @@ Rules:
 Stage 19: Unitree is selectable (``available``) for its motions path, which
 exists without a runtime (``bind``): catalog, status and dry runs; simulated
 commands run the real ``R1CommandManager`` chain with a simulated RPC
-(``motions.py``, ``simulation.py``). Physical commands stay disabled. Every
-other capability is still integration pending; ``attach()`` still refuses
+(``motions.py``, ``simulation.py``). Physical commands stay disabled.
+Stage 23: sensors are read from a loaded runtime's state reader
+(``sensors.py``), never by building or starting one. Telemetry and teleop
+are still integration pending; ``attach()`` still refuses
 (no telemetry path), so a Booster-owned process never runs the Unitree
 runtime and the Stage 10 guard refuses Unitree commands there.
 """
@@ -47,6 +49,7 @@ from typing import Any, Optional
 
 from app.models.robot_api import RobotRuntimeStatus
 from app.models.runtime import RuntimeEvidence
+from app.models.sensors import SensorSnapshot
 from app.models.robots import (
     RobotDescriptor,
 )
@@ -58,6 +61,7 @@ from app.models.motions import PhysicalPrerequisite
 from app.robots.unitree_r1.motions import UnitreeMotionPath
 from app.services.physical_policy import PhysicalFacts
 from app.robots.unitree_r1.runtime import UnitreeR1RuntimeFactory
+from app.robots.unitree_r1.sensors import unitree_sensor_snapshot
 from app.robots.unitree_r1.simulation import SimulatedR1Rpc, UnitreeSimulationConfig
 
 
@@ -67,7 +71,8 @@ UNITREE_R1_SUPPORT = MappingProxyType({
     "teleop": "integration_pending",
     # Implemented through R1CommandManager (simulation tested); hardware test later.
     "motions": "test_later",
-    "sensors": "integration_pending",
+    # Stage 23: mapped from a loaded runtime's state reader (contract tested); hardware test later.
+    "sensors": "test_later",
     "perception": "unsupported",
     "navigation": "unsupported",
     "manipulation": "unsupported",
@@ -264,6 +269,10 @@ class UnitreeR1Adapter(RobotAdapter):
             self._runtime_factory.config(),
             integration_pending=self.descriptor.integration_state == "integration_pending",
         )
+
+    def sensor_snapshot(self) -> SensorSnapshot:
+        """Sensors of an already loaded runtime with a started reader (Stage 23); never builds or starts one."""
+        return unitree_sensor_snapshot(self._runtime, self.capability_support("sensors"))
 
     def get_runtime_status(self) -> dict[str, Any]:
         """Return dashboard-facing Unitree adapter status (dict form).

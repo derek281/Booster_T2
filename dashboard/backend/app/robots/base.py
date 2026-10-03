@@ -10,8 +10,10 @@ for its robot's:
 * status          ``runtime_status()``, ``data_source``, ``execution_mode``
 * lifecycle       ``load_runtime()``, ``release_runtime()``, ``runtime_evidence()``
                   (Stage 10; driven only by ``RobotRuntimeManager``)
+* sensors         ``sensor_snapshot()`` (Stage 23): the robot's sensors in the
+                  common model
 
-Identity, capability, availability, status and evidence queries never create
+Identity, capability, availability, status, evidence and sensor queries never create
 a robot runtime, connect, or open a transport. Only ``attach()`` /
 ``load_runtime()`` may do that, and only the runtime manager calls them, for
 the one robot whose runtime this process owns.
@@ -34,8 +36,10 @@ from app.models.common import ErrorCode, ExecutionMode, execution_mode_for
 from app.models.robot_api import RobotCapabilityEntry, RobotPathStatus, RobotRuntimeStatus
 from app.models.robots import CAPABILITY_KEYS, CapabilitySupport, RobotDescriptor, RobotId
 from app.models.runtime import ConnectionState, RuntimeEvidence
+from app.models.sensors import SensorSnapshot
 from app.models.status import DataSource
 from app.robots.capabilities import capability_support, check_key, integration_block
+from app.robots.sensors import placeholder_snapshot
 from app.robots.paths import (
     NO_PATHS,
     AdapterAttachError,
@@ -187,3 +191,18 @@ class RobotAdapter(ABC):
     def runtime_evidence(self) -> RuntimeEvidence:
         """What this robot's runtime shows now; never creates or connects one."""
         return RuntimeEvidence(connection=ConnectionState.OFFLINE, detail="No runtime in this backend process")
+
+    # ---- sensors (Stage 23) --------------------------------------------------
+
+    def sensor_snapshot(self) -> SensorSnapshot:
+        """This robot's sensors in the common model; never creates, connects or starts a runtime.
+
+        Default: no sensor source; every group says why (unsupported, integration
+        pending or not reported). Adapters with sensor data override it.
+        """
+        support = self.capability_support("sensors")
+        detail = {
+            "unsupported": f"{self.descriptor.name} has no sensors capability in the dashboard",
+            "integration_pending": f"{self.descriptor.name}: sensor integration is pending",
+        }.get(support, f"{self.descriptor.name} reports no sensor data to the dashboard")
+        return placeholder_snapshot(self.robot_id, support, detail)

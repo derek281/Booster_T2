@@ -24,6 +24,7 @@ from app.services.log_service import LogService
 from app.services.motion_requests import MotionRequests
 from app.services.physical_policy import PRODUCTION_POLICY, PhysicalExecutionPolicy, PhysicalExecutionService
 from app.services.robot_scope import RobotScope
+from app.services.sensor_service import SensorService
 from app.services.runtime_manager import RobotRuntimeManager
 from app.services.telemetry_hub import TelemetryHub
 
@@ -40,6 +41,8 @@ class Services:
     motion_requests: MotionRequests
     # The physical execution policy gate (Stage 22).
     physical: PhysicalExecutionService
+    # Robot-neutral sensor snapshots (Stage 23), through `robots`.
+    sensors: SensorService
     # Robot whose runtime this backend attached (legacy routes serve it).
     feed_robot_id: RobotId
     # Owner of every runtime lifecycle and of selection switching (Stage 10);
@@ -93,6 +96,7 @@ def build_services(
         robots=scope,
         motion_requests=MotionRequests(scope, manager.physical),
         physical=manager.physical,
+        sensors=SensorService(scope),
         feed_robot_id=owner.robot_id,
         runtime_manager=manager,
         health=HealthService(registry, manager),

@@ -1,7 +1,7 @@
-import { Panel } from "@/components/Panel";
-import { StatusDot } from "@/components/StatusDot";
-import type { SensorView } from "@/hooks/useSensorView";
+import type { RobotSensorsView } from "@/hooks/useRobotSensors";
+import type { ImuValues, SensorGroup } from "@/types/sensors";
 import { fixed, formatDegrees } from "@/utils/format";
+import { SensorGroupPanel } from "./SensorGroupPanel";
 
 type Vec = [number, number, number];
 
@@ -75,48 +75,65 @@ function AttitudeView({ roll, pitch }: { roll: number; pitch: number }) {
 
 const num = (v: number | null | undefined, digits = 2) => fixed(v, digits);
 
-/** IMU from /low_state: attitude, angular velocity and linear acceleration. */
-export function ImuPanel({ sensors }: { sensors: SensorView }) {
-  const health = sensors.topic("low_state");
-  const imu = sensors.snap?.robot_state.imu ?? null;
-  const g = imu?.gyro ?? [];
-  const a = imu?.acc ?? [];
+function ImuValuesView({ values }: { values: ImuValues }) {
+  const o = values.orientation;
+  const w = values.angular_velocity;
+  const a = values.linear_acceleration;
+  const q = values.quaternion;
+  const tilt = o && o.roll !== null && o.pitch !== null ? { roll: o.roll, pitch: o.pitch } : null;
   return (
-    <Panel
-      title="IMU (Body)"
-      className="sa-imu"
-      bodyClassName="imu"
-      meta={<StatusDot state={null} tone={health.tone} label={health.label} title={health.detail} strong />}
-    >
-      <AttitudeView roll={imu?.roll ?? 0} pitch={imu?.pitch ?? 0} />
+    <>
+      {tilt ? (
+        <AttitudeView roll={tilt.roll} pitch={tilt.pitch} />
+      ) : (
+        <p className="imu__noview muted">Roll / pitch not reported: no attitude view</p>
+      )}
       <div className="imu__values">
         <dl className="kv3">
           <dt>Roll</dt>
-          <dd className="mono">{formatDegrees(imu?.roll, 1)}</dd>
+          <dd className="mono">{formatDegrees(o?.roll, 1)}</dd>
           <dt>Pitch</dt>
-          <dd className="mono">{formatDegrees(imu?.pitch, 1)}</dd>
+          <dd className="mono">{formatDegrees(o?.pitch, 1)}</dd>
           <dt>Yaw</dt>
-          <dd className="mono">{formatDegrees(imu?.yaw, 1)}</dd>
+          <dd className="mono">{formatDegrees(o?.yaw, 1)}</dd>
+          {q && (
+            <>
+              <dt>Quaternion</dt>
+              <dd className="mono" title="w, x, y, z">
+                {[q.w, q.x, q.y, q.z].map((v) => num(v, 3)).join(" ")}
+              </dd>
+            </>
+          )}
         </dl>
         <table className="imu__table">
           <thead>
             <tr>
-              <th colSpan={2}>Angular Vel (rad/s)</th>
-              <th colSpan={2}>Linear Acc (m/s²)</th>
+              <th colSpan={2}>Angular Vel ({w?.unit ?? "not reported"})</th>
+              <th colSpan={2}>Linear Acc ({a?.unit ?? "not reported"})</th>
             </tr>
           </thead>
           <tbody>
-            {(["x", "y", "z"] as const).map((axis, i) => (
+            {(["x", "y", "z"] as const).map((axis) => (
               <tr key={axis}>
                 <td>W{axis}</td>
-                <td className="mono">{num(g[i])}</td>
+                <td className="mono">{num(w?.[axis])}</td>
                 <td>A{axis}</td>
-                <td className="mono">{num(a[i])}</td>
+                <td className="mono">{num(a?.[axis])}</td>
               </tr>
             ))}
           </tbody>
         </table>
+        {values.frame && <span className="imu__frame muted">Frame: {values.frame}</span>}
       </div>
-    </Panel>
+    </>
+  );
+}
+
+/** IMU of the active robot: orientation, angular velocity and linear acceleration, with their units. */
+export function ImuPanel({ group, sensors }: { group: SensorGroup<ImuValues>; sensors: RobotSensorsView }) {
+  return (
+    <SensorGroupPanel group={group} sensors={sensors} title="IMU" className="sa-imu" bodyClassName="imu">
+      {(values) => <ImuValuesView values={values} />}
+    </SensorGroupPanel>
   );
 }

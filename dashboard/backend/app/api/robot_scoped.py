@@ -26,6 +26,7 @@ from app.models.motions import MotionCatalogResponse, MotionRequestBody, MotionR
 from app.models.robot_api import RobotCapabilitiesResponse, RobotStatusResponse
 from app.models.health import RobotHealthSnapshot
 from app.models.runtime import RobotRuntimeSnapshot
+from app.models.sensors import SensorSnapshot
 from app.models.status import DashboardSnapshot, TeleopStatusResponse
 from app.services.container import Services
 
@@ -62,6 +63,12 @@ def robot_capabilities(robot_id: str, services: Services = Depends(get_services)
 def robot_telemetry(robot_id: str, services: Services = Depends(get_services)) -> DashboardSnapshot:
     """The live snapshot of this robot (same model as the WebSocket ``snapshot``)."""
     return services.robots.telemetry(robot_id).snapshot()
+
+
+@router.get("/sensors", response_model=SensorSnapshot)
+def robot_sensors(robot_id: str, services: Services = Depends(get_services)) -> SensorSnapshot:
+    """This robot's sensors in the common model (Stage 23). Never loads, connects or starts a runtime."""
+    return services.sensors.snapshot(robot_id)
 
 
 @router.get("/teleop/status", response_model=TeleopStatusResponse)

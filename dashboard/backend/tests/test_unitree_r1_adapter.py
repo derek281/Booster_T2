@@ -186,7 +186,7 @@ def test_the_old_g1_call_would_fail_against_the_real_contract():
 
 
 def test_descriptor_is_selectable_for_motions():
-    """Stage 19: available (motions path); the other capabilities stay pending in the map."""
+    """Stage 19: available (motions path); Stage 23: sensors test later; telemetry and teleop pending."""
     adapter = UnitreeR1Adapter(runtime_factory=_factory(RecordingLoader()))
     descriptor = adapter.descriptor
     assert descriptor.id == "unitree_r1"
@@ -194,7 +194,8 @@ def test_descriptor_is_selectable_for_motions():
     assert descriptor.integration_state == "available"
     assert descriptor.selectable is True
     assert {k: adapter.capability_support(k) for k in ("telemetry", "teleop", "motions", "sensors")} == {
-        "telemetry": "integration_pending", "teleop": "integration_pending", "motions": "test_later", "sensors": "integration_pending",
+        # Stage 23: sensors mapped from a loaded runtime's state reader; hardware test later.
+        "telemetry": "integration_pending", "teleop": "integration_pending", "motions": "test_later", "sensors": "test_later",
     }
 
 

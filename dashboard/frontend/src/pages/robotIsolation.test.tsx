@@ -10,13 +10,16 @@ import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it } from "vitest";
 import { useHealthStore } from "@/stores/healthStore";
 import { useRobotStore } from "@/stores/robotStore";
+import { useSensorStore } from "@/stores/sensorStore";
 import { useTelemetryStore } from "@/stores/telemetryStore";
 import registered from "@/test/fixtures/robots.json";
 import rosRobot from "@/test/fixtures/snapshot_ros_robot.json";
+import boosterSensors from "@/test/fixtures/sensors_booster_mock.json";
 import { CONFIG } from "@/test/fixtures/config";
 import { boosterRos, healthWith } from "@/test/healthFixtures";
 import type { DashboardSnapshot, JointState } from "@/types/api";
 import type { RobotDescriptor } from "@/types/robots";
+import type { SensorSnapshot } from "@/types/sensors";
 import { NavigationPage } from "./NavigationPage";
 import { OverviewPage } from "./OverviewPage";
 import { SensorsPage } from "./SensorsPage";
@@ -38,6 +41,13 @@ function boosterSnapshot(): DashboardSnapshot {
 
 const config = CONFIG;
 
+/** The same robot's sensor snapshot (Stage 23 sensor route), with the telemetry snapshot's identity. */
+function sensorsFor(snapshot: DashboardSnapshot | null): SensorSnapshot | null {
+  if (!snapshot) return null;
+  const { robot_id: _drop, ...rest } = structuredClone(boosterSensors) as SensorSnapshot;
+  return ("robot_id" in snapshot ? { ...rest, robot_id: snapshot.robot_id } : rest) as SensorSnapshot;
+}
+
 function render(Page: ComponentType, snapshot: DashboardSnapshot | null, active: RobotDescriptor | null) {
   useRobotStore.setState({ robots: [booster, unitree], active, status: active ? "ready" : "loading" });
   // Stage 11 health of the active robot (Overview reads it; other pages ignore it).
@@ -46,6 +56,7 @@ function render(Page: ComponentType, snapshot: DashboardSnapshot | null, active:
     receivedAt: performance.now(),
     error: null,
   });
+  useSensorStore.setState({ snapshot: sensorsFor(snapshot), receivedAt: snapshot ? performance.now() : null, error: null });
   useTelemetryStore.setState({
     snapshot,
     snapshotReceivedAt: snapshot ? performance.now() : null,

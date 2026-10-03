@@ -1,0 +1,302 @@
+{
+  "robot_id": "booster_t2",
+  "server_time": 1791062045129.5664,
+  "capability": "supported",
+  "origin": "ROBOT",
+  "detail": "Booster T2 ROS 2 topics (no_data)",
+  "joints": {
+    "key": "joints",
+    "label": "Joints",
+    "supported": true,
+    "available": false,
+    "state": "NO_DATA",
+    "freshness": {
+      "received": false,
+      "last_update": null,
+      "age_ms": null,
+      "stale": true,
+      "stale_after_ms": 1000
+    },
+    "timestamp": null,
+    "source": "/low_state",
+    "origin": "ROBOT",
+    "reason": "No data on /low_state",
+    "devices": [],
+    "extensions": {},
+    "values": null
+  },
+  "imu": {
+    "key": "imu",
+    "label": "IMU",
+    "supported": true,
+    "available": false,
+    "state": "NO_DATA",
+    "freshness": {
+      "received": false,
+      "last_update": null,
+      "age_ms": null,
+      "stale": true,
+      "stale_after_ms": 1000
+    },
+    "timestamp": null,
+    "source": "/low_state",
+    "origin": "ROBOT",
+    "reason": "No data on /low_state",
+    "devices": [],
+    "extensions": {},
+    "values": null
+  },
+  "battery": {
+    "key": "battery",
+    "label": "Battery",
+    "supported": false,
+    "available": false,
+    "state": "NOT_REPORTED",
+    "freshness": null,
+    "timestamp": null,
+    "source": null,
+    "origin": "NONE",
+    "reason": "No battery topic in booster_interface (ROS 2); the SDK's DDS BatteryState is not bridged to the dashboard",
+    "devices": [],
+    "extensions": {},
+    "values": null
+  },
+  "temperatures": {
+    "key": "temperatures",
+    "label": "Temperatures",
+    "supported": true,
+    "available": false,
+    "state": "NO_DATA",
+    "freshness": {
+      "received": false,
+      "last_update": null,
+      "age_ms": null,
+      "stale": true,
+      "stale_after_ms": 1000
+    },
+    "timestamp": null,
+    "source": "/low_state",
+    "origin": "ROBOT",
+    "reason": "No data on /low_state",
+    "devices": [],
+    "extensions": {},
+    "values": null
+  },
+  "compute": {
+    "key": "compute",
+    "label": "Compute",
+    "supported": false,
+    "available": false,
+    "state": "NOT_REPORTED",
+    "freshness": null,
+    "timestamp": null,
+    "source": null,
+    "origin": "NONE",
+    "reason": "CPU / GPU load and temperatures are not published to the dashboard",
+    "devices": [],
+    "extensions": {},
+    "values": null
+  },
+  "network": {
+    "key": "network",
+    "label": "Network",
+    "supported": true,
+    "available": false,
+    "state": "NO_DATA",
+    "freshness": {
+      "received": false,
+      "last_update": null,
+      "age_ms": null,
+      "stale": true,
+      "stale_after_ms": 1000
+    },
+    "timestamp": null,
+    "source": "robot DDS traffic",
+    "origin": "ROBOT",
+    "reason": "No robot DDS traffic on this network",
+    "devices": [],
+    "extensions": {},
+    "values": null
+  },
+  "odometry": {
+    "key": "odometry",
+    "label": "Odometry",
+    "supported": true,
+    "available": false,
+    "state": "NO_DATA",
+    "freshness": {
+      "received": false,
+      "last_update": null,
+      "age_ms": null,
+      "stale": true,
+      "stale_after_ms": 1000
+    },
+    "timestamp": null,
+    "source": "/odometer_state",
+    "origin": "ROBOT",
+    "reason": "No data on /odometer_state",
+    "devices": [],
+    "extensions": {},
+    "values": null
+  },
+  "contact": {
+    "key": "contact",
+    "label": "Contact",
+    "supported": false,
+    "available": false,
+    "state": "NOT_REPORTED",
+    "freshness": null,
+    "timestamp": null,
+    "source": null,
+    "origin": "NONE",
+    "reason": "No foot-contact or force / torque topic in the Booster ROS 2 interface",
+    "devices": [],
+    "extensions": {},
+    "values": null
+  },
+  "cameras": {
+    "key": "cameras",
+    "label": "Cameras",
+    "supported": false,
+    "available": false,
+    "state": "NOT_REPORTED",
+    "freshness": null,
+    "timestamp": null,
+    "source": null,
+    "origin": "NONE",
+    "reason": "Camera streams are not integrated yet (Perception)",
+    "devices": [
+      "Head stereo camera",
+      "Waist stereo camera"
+    ],
+    "extensions": {},
+    "values": null
+  },
+  "depth": {
+    "key": "depth",
+    "label": "Depth",
+    "supported": false,
+    "available": false,
+    "state": "NOT_REPORTED",
+    "freshness": null,
+    "timestamp": null,
+    "source": null,
+    "origin": "NONE",
+    "reason": "No depth stream is integrated",
+    "devices": [],
+    "extensions": {},
+    "values": null
+  },
+  "lidar": {
+    "key": "lidar",
+    "label": "LiDAR",
+    "supported": false,
+    "available": false,
+    "state": "NOT_REPORTED",
+    "freshness": null,
+    "timestamp": null,
+    "source": null,
+    "origin": "NONE",
+    "reason": "No LiDAR configured (optional equipment)",
+    "devices": [],
+    "extensions": {},
+    "values": null
+  },
+  "audio": {
+    "key": "audio",
+    "label": "Microphones / audio",
+    "supported": false,
+    "available": false,
+    "state": "NOT_REPORTED",
+    "freshness": null,
+    "timestamp": null,
+    "source": null,
+    "origin": "NONE",
+    "reason": "No microphone stream; the robot's AI service uses its microphones on the robot",
+    "devices": [],
+    "extensions": {},
+    "values": null
+  },
+  "robot_specific": [
+    {
+      "key": "fall_detection",
+      "label": "Fall detection",
+      "state": "NO_DATA",
+      "value": null,
+      "detail": "No data on /fall_down",
+      "freshness": {
+        "received": false,
+        "last_update": null,
+        "age_ms": null,
+        "stale": true,
+        "stale_after_ms": 0
+      },
+      "source": "/fall_down",
+      "origin": "ROBOT"
+    }
+  ],
+  "sources": [
+    {
+      "key": "low_state",
+      "name": "/low_state",
+      "state": "NO_DATA",
+      "rate_hz": null,
+      "freshness": {
+        "received": false,
+        "last_update": null,
+        "age_ms": null,
+        "stale": true,
+        "stale_after_ms": 1000
+      },
+      "error": null
+    },
+    {
+      "key": "robot_states",
+      "name": "/robot_states",
+      "state": "NO_DATA",
+      "rate_hz": null,
+      "freshness": {
+        "received": false,
+        "last_update": null,
+        "age_ms": null,
+        "stale": true,
+        "stale_after_ms": 3000
+      },
+      "error": null
+    },
+    {
+      "key": "odometer",
+      "name": "/odometer_state",
+      "state": "NO_DATA",
+      "rate_hz": null,
+      "freshness": {
+        "received": false,
+        "last_update": null,
+        "age_ms": null,
+        "stale": true,
+        "stale_after_ms": 1000
+      },
+      "error": null
+    },
+    {
+      "key": "fall_down",
+      "name": "/fall_down",
+      "state": "NO_DATA",
+      "rate_hz": null,
+      "freshness": {
+        "received": false,
+        "last_update": null,
+        "age_ms": null,
+        "stale": true,
+        "stale_after_ms": 0
+      },
+      "error": null
+    }
+  ],
+  "extensions": {
+    "booster_t2": {
+      "joint_layout": null,
+      "motors": null
+    }
+  }
+}

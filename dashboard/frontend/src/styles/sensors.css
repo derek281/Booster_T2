@@ -1,9 +1,10 @@
 /*
- * Sensors page, 12-column grid like the mockup:
- *   head camera (6)  | waist camera (6)
- *   imu (3) | joints (3) | battery (3) | temperature (3)
- *   cameras (3) | lidar (3) | microphone (3) | other (3)
- * Details layout gives the joint table and robot topics more room.
+ * Sensors page (Stage 23, robot-neutral), 12-column grid:
+ *   availability (6)           | freshness (6)
+ *   joints (6)       | imu (3) | power (3)
+ *   joints (6)       | temp (3)| network & compute (3)
+ *   other (6)                  | cameras / depth / LiDAR / audio (6)
+ * Details layout gives the joint table the full width.
  */
 .sensors__tool-label {
   font-size: var(--fs-sm);
@@ -41,65 +42,114 @@
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   grid-template-areas:
-    "head head head head head head waist waist waist waist waist waist"
-    "imu  imu  imu  joints joints joints battery battery battery temp temp temp"
-    "cams cams cams lidar lidar lidar mic mic mic other other other";
+    "summary summary summary summary summary summary sources sources sources sources sources sources"
+    "joints  joints  joints  joints  joints  joints  imu     imu     imu     battery battery battery"
+    "joints  joints  joints  joints  joints  joints  temp    temp    temp    net     net     net"
+    "other   other   other   other   other   other   inv     inv     inv     inv     inv     inv";
   gap: var(--space-3);
   align-items: stretch;
 }
 .sensors--details .sensors__grid {
   grid-template-areas:
-    "head   head   head   head   head   head   waist  waist  waist  waist  waist  waist"
-    "joints joints joints joints joints joints joints joints imu    imu    imu    imu"
-    "joints joints joints joints joints joints joints joints temp   temp   temp   temp"
-    "topics topics topics topics topics topics topics topics other  other  other  other"
-    "cams   cams   cams   cams   battery battery battery battery lidar lidar mic mic";
+    "summary summary summary summary summary summary sources sources sources sources sources sources"
+    "joints  joints  joints  joints  joints  joints  joints  joints  joints  joints  joints  joints"
+    "imu     imu     imu     imu     temp    temp    temp    temp    battery battery net     net"
+    "other   other   other   other   other   other   inv     inv     inv     inv     inv     inv";
 }
-.sa-head { grid-area: head; }
-.sa-waist { grid-area: waist; }
+.sa-summary { grid-area: summary; }
+.sa-sources { grid-area: sources; }
 .sa-imu { grid-area: imu; }
 .sa-joints { grid-area: joints; }
 .sa-battery { grid-area: battery; }
 .sa-temp { grid-area: temp; }
-.sa-cams { grid-area: cams; }
-.sa-lidar { grid-area: lidar; }
-.sa-mic { grid-area: mic; }
+.sa-net { grid-area: net; }
 .sa-other { grid-area: other; }
-.sa-topics { grid-area: topics; }
+.sa-inventory { grid-area: inv; }
 
-/* Stereo camera */
-.scam .panel__body {
+/* A group without values: its state and the backend's reason */
+.snotice {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--space-2) 0;
+  font-size: var(--fs-sm);
+}
+.snotice__state {
+  font-weight: 600;
+}
+.snotice__state.tone-neutral {
+  color: var(--text-muted);
+}
+.snotice__reason {
+  color: var(--text);
+}
+.snotice__devices {
+  font-size: var(--fs-xs);
+}
+
+/* Availability summary */
+.ssum {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding-top: 2px;
 }
-.scam__frames {
+.ssum__detail {
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+.ssum__counts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+.ssum__counts strong {
+  color: var(--text-strong);
+}
+.ssum__groups {
+  list-style: none;
+  margin: 0;
+  padding: 0;
   display: grid;
-  gap: 2px;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 2px var(--space-4);
+  font-size: var(--fs-sm);
 }
-.scam__frames--2 {
-  grid-template-columns: 1fr 1fr;
+.ssum__groups li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
 }
-.scam__frames--1 {
-  grid-template-columns: minmax(0, 1fr);
-  justify-items: center;
+.ssum__name {
+  color: var(--text);
 }
-.scam__frame {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  overflow: hidden;
-  border-radius: var(--radius-sm);
-  background:
-    repeating-linear-gradient(-45deg, color-mix(in srgb, var(--border) 45%, transparent) 0 2px, transparent 2px 14px),
-    var(--bg-inset);
-  border: 1px solid var(--border);
+.sources__empty {
+  margin: 0;
+  font-size: var(--fs-sm);
 }
-/* A single eye keeps the height of the stereo pair (16:9 at half width). */
-.scam__frames--1 .scam__frame {
-  width: 50%;
+
+/* Network & compute */
+.netc {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
 }
+.netc__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: var(--fs-sm);
+}
+.netc__title {
+  color: var(--text-strong);
+  font-weight: 600;
+}
+
+/* "No signal" frame body, shared by the Navigation and AI camera slots */
 .scam__empty {
   position: absolute;
   inset: 0;
@@ -111,41 +161,6 @@
   color: var(--text-muted);
   font-size: var(--fs-xs);
   text-align: center;
-}
-.scam__eye {
-  position: absolute;
-  left: 8px;
-  bottom: 6px;
-  padding: 2px 6px;
-  border-radius: var(--radius-sm);
-  background: var(--scrim);
-  color: var(--on-scrim);
-  font-size: var(--fs-xs);
-  font-weight: 600;
-}
-.scam__bar {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-  font-size: var(--fs-sm);
-}
-.scam__bar .seg {
-  padding: 4px 14px;
-}
-.scam__label {
-  color: var(--text-muted);
-  margin-left: var(--space-3);
-}
-.scam__label:first-child {
-  margin-left: 0;
-}
-.scam__value {
-  min-width: 90px;
-  padding: 4px 10px;
-  background: var(--bg-inset);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
 }
 
 /* IMU */
@@ -265,47 +280,18 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.joints__empty {
+.joints__row--missing td {
+  color: var(--text-muted);
+}
+.imu__noview {
   margin: 0;
+  font-size: var(--fs-xs);
+}
+.imu__frame {
+  font-size: var(--fs-xs);
 }
 
 /* Battery */
-.battery {
-  display: grid;
-  grid-template-columns: 112px minmax(0, 1fr);
-  gap: var(--space-3);
-  align-items: center;
-}
-.battery__ring {
-  position: relative;
-  width: 112px;
-  height: 112px;
-}
-.battery__ring svg {
-  width: 100%;
-  height: 100%;
-}
-.battery__track {
-  fill: none;
-  stroke: var(--border-strong);
-  stroke-width: 9;
-}
-.battery__soc {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-}
-.battery__soc strong {
-  font-size: var(--fs-value);
-  color: var(--text-muted);
-}
-.battery__soc span {
-  font-size: var(--fs-xs);
-  color: var(--text-muted);
-}
 .battery__kv {
   margin: 0;
   display: flex;
@@ -322,11 +308,6 @@
 }
 .battery__kv dd {
   margin: 0;
-}
-.battery__note {
-  grid-column: 1 / -1;
-  margin: 0;
-  font-size: var(--fs-xs);
 }
 
 /* Temperature */
@@ -380,19 +361,6 @@
   margin: var(--space-2) 0 0;
   font-size: var(--fs-xs);
 }
-.optsensor {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  color: var(--text-muted);
-  font-size: var(--fs-sm);
-}
-.optsensor .btn {
-  margin-top: var(--space-2);
-  padding: 7px 26px;
-}
 .others__list {
   list-style: none;
   margin: 0;
@@ -430,18 +398,17 @@
   .sensors--details .sensors__grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-areas:
-      "head    waist"
-      "imu     joints"
-      "battery temp"
-      "cams    other"
-      "lidar   mic"
-      "topics  topics";
+      "summary sources"
+      "joints  joints"
+      "imu     battery"
+      "temp    net"
+      "other   inv";
   }
 }
 @media (max-width: 900px) {
   .sensors__grid,
   .sensors--details .sensors__grid {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "head" "waist" "imu" "joints" "temp" "battery" "other" "cams" "lidar" "mic" "topics";
+    grid-template-areas: "summary" "sources" "joints" "imu" "battery" "temp" "net" "other" "inv";
   }
 }

@@ -63,7 +63,8 @@ def _issue(code: str, severity: Severity, message: str, subsystem: str, now: flo
     return RobotIssue(code=code, severity=severity, message=message, subsystem=subsystem, retryable=retryable, timestamp=now)
 
 
-def _freshness(stream: dict[str, Any]) -> Freshness:
+def stream_freshness(stream: dict[str, Any]) -> Freshness:
+    """Stage 11 freshness of one R1 stream from the runtime's own health (status, age, timeout)."""
     age = stream.get("age_sec")
     timeout_ms = int(round(float(stream.get("timeout_sec") or 0.0) * 1000))
     return Freshness(
@@ -155,7 +156,7 @@ def unitree_evidence(runtime: Optional[Any], config: UnitreeR1RuntimeConfig, int
         connection=worst_connection([runtime_hop.state, dds_state]),
         detail=f"R1 streams: {summary}",
         hops=[runtime_hop, ConnectionHop(key="dds", label="DDS", state=dds_state, detail="rt/lowstate, rt/secondary_imu")],
-        telemetry=_freshness(streams.get("lowstate") or {}),
+        telemetry=stream_freshness(streams.get("lowstate") or {}),
         transport_initialized=transport,
         state_reception_started=True,
         issues=issues,

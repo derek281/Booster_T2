@@ -24,6 +24,7 @@ from typing import Any, Callable, Optional
 
 from app.models.robot_api import RobotRuntimeStatus
 from app.models.runtime import RuntimeEvidence
+from app.models.sensors import SensorSnapshot
 from app.models.robots import (
     RobotDescriptor,
 )
@@ -152,3 +153,10 @@ class BoosterT2Adapter(RobotAdapter):
         from app.robots.booster_t2.evidence import booster_evidence
 
         return booster_evidence(telemetry.snapshot())
+
+    def sensor_snapshot(self) -> SensorSnapshot:
+        """The attached feed's sensor data in the common model (Stage 23); reads only."""
+        from app.robots.booster_t2.sensors import booster_sensor_snapshot
+
+        telemetry = self._paths.telemetry
+        return booster_sensor_snapshot(telemetry.snapshot() if telemetry is not None else None, self.capability_support("sensors"))

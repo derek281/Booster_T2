@@ -13,6 +13,7 @@ import type {
 } from "@/types/api";
 import type { ApiErrorBody, ErrorCode } from "@/types/common";
 import type { MotionCatalog, MotionMode, MotionRequestRecord, MotionStatus } from "@/types/motions";
+import type { SensorSnapshot } from "@/types/sensors";
 import type { ActiveRobotResponse, RobotDescriptor, RobotId } from "@/types/robots";
 
 const BASE = (import.meta.env.VITE_BACKEND_URL as string | undefined)?.replace(/\/$/, "") ?? "";
@@ -159,6 +160,9 @@ export const motionUrls = {
   request: (robotId: RobotId, actionId: string) => robotUrl(robotId, `motions/${encodeURIComponent(actionId)}/request`),
 };
 
+/** The canonical robot-scoped sensor route (Stage 23). */
+export const sensorsUrl = (robotId: RobotId) => robotUrl(robotId, "sensors");
+
 export const api = {
   ai: { state: () => request<AiState>("/api/ai/state") },
   health: () => request<HealthResponse>("/api/health"),
@@ -196,6 +200,11 @@ export const api = {
         }),
       ),
   }),
+  /**
+   * Sensors of one explicitly named robot in the common model (Stage 23). Never
+   * read through `active`, so the response is about the robot that was asked.
+   */
+  sensors: (robotId: RobotId) => forRobot(robotId, () => request<SensorSnapshot>(sensorsUrl(robotId))),
   /** Multi-robot registry (metadata only: never starts a robot runtime). */
   robots: {
     list: () => request<RobotDescriptor[]>("/api/robots"),

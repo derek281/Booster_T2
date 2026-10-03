@@ -1,36 +1,53 @@
 import { Icon, type IconName } from "@/components/Icon";
 import { Panel } from "@/components/Panel";
 import { StatusDot } from "@/components/StatusDot";
-import type { SensorView, TopicHealth } from "@/hooks/useSensorView";
-import { formatDegrees, formatNumber } from "@/utils/format";
-import { stateLabel } from "@/utils/status";
+import type { RobotSensorsView } from "@/hooks/useRobotSensors";
+import type { SensorSnapshot } from "@/types/sensors";
+import { fixed, formatDegrees } from "@/utils/format";
+import type { SensorHealth } from "@/utils/sensorView";
 
-const NA: TopicHealth = { tone: "neutral", label: "N/A", live: false, detail: "No topic for this sensor" };
+interface Row {
+  key: string;
+  icon: IconName;
+  label: string;
+  health: SensorHealth;
+  value?: string;
+}
 
-/** Remaining robot data sources: real topics where they exist, N/A otherwise. */
-export function OtherSensorsPanel({ sensors }: { sensors: SensorView }) {
-  const rs = sensors.snap?.robot_state;
-  const odo = sensors.topic("odometer");
-  const fall = sensors.topic("fall_down");
-  const o = rs?.odometry;
-  const rows: { icon: IconName; label: string; health: TopicHealth; value?: string }[] = [
+/** Odometry, contact and the robot's own extra sensors (e.g. a fall detector); values only while live. */
+export function OtherSensorsPanel({ snapshot, sensors }: { snapshot: SensorSnapshot; sensors: RobotSensorsView }) {
+  const odo = snapshot.odometry.values;
+  const contact = snapshot.contact.values;
+  const rows: Row[] = [
     {
+      key: "odometry",
       icon: "locomotion",
       label: "Odometry",
-      health: odo,
-      value: o ? `x ${formatNumber(o.x, 2)} · y ${formatNumber(o.y, 2)} · θ ${formatDegrees(o.theta, 0)}` : undefined,
+      health: sensors.health(snapshot.odometry),
+      value: odo
+        ? `x ${fixed(odo.x)} ${odo.units.position ?? ""} · y ${fixed(odo.y)} · yaw ${formatDegrees(odo.yaw, 0)}${odo.frame ? ` (${odo.frame})` : ""}`
+        : undefined,
     },
-    { icon: "safety", label: "Fall Detection", health: fall, value: rs?.fall_state ? stateLabel(rs.fall_state) : undefined },
-    { icon: "posture", label: "Foot Contact", health: NA },
-    { icon: "force", label: "Force / Torque", health: NA },
-    { icon: "gps", label: "GPS", health: NA },
-    { icon: "uwb", label: "UWB", health: NA },
+    {
+      key: "contact",
+      icon: "posture",
+      label: "Contact",
+      health: sensors.health(snapshot.contact),
+      value: contact
+        ? Object.entries(contact.contacts)
+            .map(([k, v]) => `${k} ${v === null ? "?" : v ? "on" : "off"}`)
+            .join(" · ")
+        : undefined,
+    },
+    ...snapshot.robot_specific.map(
+      (s): Row => ({ key: s.key, icon: "safety", label: s.label, health: sensors.health(s), value: s.value ?? undefined }),
+    ),
   ];
   return (
     <Panel title="Other Sensors" className="sa-other" bodyClassName="others">
       <ul className="others__list">
         {rows.map((r) => (
-          <li key={r.label} title={r.health.detail}>
+          <li key={r.key} title={r.health.detail}>
             <Icon name={r.icon} size={16} />
             <span className="others__label">{r.label}</span>
             {r.value && r.health.live && <span className="others__value mono">{r.value}</span>}

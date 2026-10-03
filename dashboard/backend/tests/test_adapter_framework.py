@@ -48,6 +48,8 @@ CONTRACT = {
     "load_runtime", "release_runtime", "runtime_evidence",
     # command guard before any runtime (Stage 19, called once by RobotRuntimeManager)
     "bind",
+    # sensors in the common model (Stage 23); never creates a runtime
+    "sensor_snapshot",
 }
 
 

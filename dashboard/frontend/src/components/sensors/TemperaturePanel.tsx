@@ -1,76 +1,72 @@
-import { Panel } from "@/components/Panel";
-import { StatusDot } from "@/components/StatusDot";
-import type { SensorView } from "@/hooks/useSensorView";
-import type { JointState } from "@/types/api";
+import type { RobotSensorsView } from "@/hooks/useRobotSensors";
+import type { SensorGroup, TemperatureReading, TemperatureValues } from "@/types/sensors";
 import { EMPTY } from "@/utils/format";
-import { jointName } from "./JointStatesPanel";
+import { SensorGroupPanel } from "./SensorGroupPanel";
 
-// Index ranges in the SDK T2 layout (JointIndexWith7DofArm).
-const GROUPS: { label: string; from: number; to: number }[] = [
-  { label: "Head", from: 0, to: 1 },
-  { label: "Left Arm", from: 2, to: 8 },
-  { label: "Right Arm", from: 9, to: 15 },
-  { label: "Waist", from: 16, to: 16 },
-  { label: "Left Leg", from: 17, to: 22 },
-  { label: "Right Leg", from: 23, to: 28 },
-];
-// Bar scale only: no temperature limits are defined for the T2 here, so the
-// panel reports values and does not judge them.
+// Bar scale only: no temperature limits are defined here, so the panel
+// reports values and does not judge them.
 const BAR_MIN = 20;
 const BAR_MAX = 80;
 
 interface Row {
   label: string;
-  max: number | null;
-  hottest: JointState | null;
-  mean: number | null;
+  max: number;
+  hottest: TemperatureReading;
+  mean: number;
 }
 
-function summarise(label: string, joints: JointState[]): Row {
-  const valid = joints.filter((j) => j.temp_c !== null && Number.isFinite(j.temp_c));
-  if (valid.length === 0) return { label, max: null, hottest: null, mean: null };
-  const hottest = valid.reduce((a, b) => (b.temp_c! > a.temp_c! ? b : a));
-  return { label, max: hottest.temp_c, hottest, mean: valid.reduce((s, j) => s + j.temp_c!, 0) / valid.length };
+function summarise(label: string, readings: TemperatureReading[]): Row {
+  const hottest = readings.reduce((a, b) => (b.celsius > a.celsius ? b : a));
+  return { label, max: hottest.celsius, hottest, mean: readings.reduce((s, r) => s + r.celsius, 0) / readings.length };
 }
 
-/** Motor temperatures from /low_state, grouped by body part (max per group). */
-export function TemperaturePanel({ sensors }: { sensors: SensorView }) {
-  const health = sensors.topic("low_state");
-  const rs = sensors.snap?.robot_state;
-  const joints = rs?.joints ?? [];
-  const named = !!rs?.joint_layout;
-  const rows: Row[] = named
-    ? GROUPS.map((g) => summarise(g.label, joints.filter((j) => j.index >= g.from && j.index <= g.to)))
-    : [summarise("All Motors", joints)];
+/** Rows by the robot's own grouping (body part), else one row per kind ("All motor"). */
+function rows(readings: TemperatureReading[]): Row[] {
+  const grouped = readings.some((r) => r.group !== null);
+  const order: string[] = [];
+  const buckets = new Map<string, TemperatureReading[]>();
+  for (const r of readings) {
+    const key = grouped && r.group ? r.group : `All ${r.kind}s`;
+    if (!buckets.has(key)) {
+      buckets.set(key, []);
+      order.push(key);
+    }
+    buckets.get(key)!.push(r);
+  }
+  return order.map((key) => summarise(key, buckets.get(key)!));
+}
 
+function TemperatureList({ values }: { values: TemperatureValues }) {
   return (
-    <Panel
-      title="Temperature"
-      className="sa-temp"
-      bodyClassName="temps"
-      meta={<StatusDot state={null} tone={health.tone} label={health.label} title={health.detail} strong />}
-    >
+    <>
       <ul className="temps__list">
-        {rows.map((r) => {
-          const pct = r.max === null ? 0 : Math.max(0, Math.min(1, (r.max - BAR_MIN) / (BAR_MAX - BAR_MIN)));
+        {rows(values.readings).map((r) => {
+          const pct = Math.max(0, Math.min(1, (r.max - BAR_MIN) / (BAR_MAX - BAR_MIN)));
           return (
-            <li
-              key={r.label}
-              title={r.hottest ? `Hottest: ${jointName(r.hottest)} ${r.max} °C · mean ${r.mean!.toFixed(1)} °C` : "No data"}
-            >
+            <li key={r.label} title={`Hottest: ${r.hottest.name} ${r.max} °C · mean ${r.mean.toFixed(1)} °C`}>
               <span className="temps__label">{r.label}</span>
               <span className="bar" aria-hidden>
                 <span className="bar__fill" style={{ width: `${pct * 100}%` }} />
               </span>
-              <span className="temps__value mono">{r.max === null ? EMPTY : `${r.max.toFixed(0)} °C`}</span>
+              <span className="temps__value mono">{`${r.max.toFixed(0)} °C`}</span>
             </li>
           );
         })}
       </ul>
       <p className="temps__note muted">
-        Motor max per group{rs?.motors?.mean_temp_c != null ? ` · mean ${rs.motors.mean_temp_c} °C` : ""}. CPU, GPU and battery
-        temperatures are not published.
+        Max per group · {values.readings.length} sensors{values.mean_c !== null ? ` · mean ${values.mean_c} °C` : ""}
+        {values.hottest ? ` · hottest ${values.hottest}` : ""}
+        {values.max_c === null ? EMPTY : ""}
       </p>
-    </Panel>
+    </>
+  );
+}
+
+/** Temperatures the robot reports (e.g. motors), grouped as the robot groups them. */
+export function TemperaturePanel({ group, sensors }: { group: SensorGroup<TemperatureValues>; sensors: RobotSensorsView }) {
+  return (
+    <SensorGroupPanel group={group} sensors={sensors} title="Temperatures" className="sa-temp" bodyClassName="temps">
+      {(values) => <TemperatureList values={values} />}
+    </SensorGroupPanel>
   );
 }

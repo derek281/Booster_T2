@@ -1,0 +1,920 @@
+{
+  "robot_id": "unitree_r1",
+  "server_time": 1791062055243.6038,
+  "capability": "test_later",
+  "origin": "ROBOT",
+  "detail": "R1 state reader (rt/lowstate, rt/secondary_imu)",
+  "joints": {
+    "key": "joints",
+    "label": "Joints",
+    "supported": true,
+    "available": true,
+    "state": "LIVE",
+    "freshness": {
+      "received": true,
+      "last_update": null,
+      "age_ms": 200,
+      "stale": false,
+      "stale_after_ms": 1000
+    },
+    "timestamp": null,
+    "source": "rt/lowstate",
+    "origin": "ROBOT",
+    "reason": "",
+    "devices": [],
+    "extensions": {},
+    "values": {
+      "joints": [
+        {
+          "name": "LeftHipPitch",
+          "index": 0,
+          "group": null,
+          "reported": true,
+          "position": 0.0,
+          "velocity": 0.0,
+          "effort": 0.25,
+          "temperature_c": 34.0,
+          "extensions": {
+            "idl_index": 0,
+            "mode": 1,
+            "temperature_raw": [
+              30,
+              34
+            ]
+          }
+        },
+        {
+          "name": "LeftHipRoll",
+          "index": 1,
+          "group": null,
+          "reported": true,
+          "position": 0.1,
+          "velocity": 0.0,
+          "effort": 0.25,
+          "temperature_c": 34.0,
+          "extensions": {
+            "idl_index": 1,
+            "mode": 1,
+            "temperature_raw": [
+              30,
+              34
+            ]
+          }
+        },
+        {
+          "name": "LeftHipYaw",
+          "index": 2,
+          "group": null,
+          "reported": true,
+          "position": 0.2,
+          "velocity": 0.0,
+          "effort": 0.25,
+          "temperature_c": 34.0,
+          "extensions": {
+            "idl_index": 2,
+            "mode": 1,
+            "temperature_raw": [
+              30,
+              34
+            ]
+          }
+        },
+        {
+          "name": "LeftKnee",
+          "index": 3,
+          "group": null,
+          "reported": true,
+          "position": 0.30000000000000004,
+          "velocity": 0.0,
+          "effort": 0.25,
+          "temperature_c": 34.0,
+          "extensions": {
+            "idl_index": 3,
+            "mode": 1,
+            "temperature_raw": [
+              30,
+              34
+            ]
+          }
+        },
+        {
+          "name": "LeftAnklePitch",
+          "index": 4,
+          "group": null,
+          "reported": true,
+          "position": 0.4,
+          "velocity": 0.0,
+          "effort": 0.25,
+          "temperature_c": 34.0,
+          "extensions": {
+            "idl_index": 4,
+            "mode": 1,
+            "temperature_raw": [
+              30,
+              34
+            ]
+          }
+        },
+        {
+          "name": "LeftAnkleRoll",
+          "index": 5,
+          "group": null,
+          "reported": true,
+          "position": 0.5,
+          "velocity": 0.0,
+          "effort": 0.25,
+          "temperature_c": 34.0,
+          "extensions": {
+            "idl_index": 5,
+            "mode": 1,
+            "temperature_raw": [
+              30,
+              34
+            ]
+          }
+        },
+        {
+          "name": "RightHipPitch",
+          "index": 6,
+          "group": null,
+          "reported": true,
+          "position": 0.6000000000000001,
+          "velocity": 0.0,
+          "effort": 0.25,
+          "temperature_c": 34.0,
+          "extensions": {
+            "idl_index": 6,
+            "mode": 1,
+            "temperature_raw": [
+              30,
+              34
+            ]
+          }
+        },
+        {
+          "name": "RightHipRoll",
+          "index": 7,
+          "group": null,
+          "reported": true,
+          "position": 0.7000000000000001,
+          "velocity": 0.0,
+          "effort": 0.25,
+          "temperature_c": 34.0,
+          "extensions": {
+            "idl_index": 7,
+            "mode": 1,
+            "temperature_raw": [
+              30,
+              34
+            ]
+          }
+        },
+        {
+          "name": "RightHipYaw",
+          "index": 8,
+          "group": null,
+          "reported": true,
+          "position": 0.8,
+          "velocity": 0.0,
+          "effort": 0.25,
+          "temperature_c": 34.0,
+          "extensions": {
+            "idl_index": 8,
+            "mode": 1,
+            "temperature_raw": [
+              30,
+              34
+            ]
+          }
+        },
+        {
+          "name": "RightKnee",
+          "index": 9,
+          "group": null,
+          "reported": true,
+          "position": 0.9,
+          "velocity": 0.0,
+          "effort": 0.25,
+          "temperature_c": 34.0,
+          "extensions": {
+            "idl_index": 9,
+            "mode": 1,
+            "temperature_raw": [
+              30,
+              34
+            ]
+          }
+        },
+        {
+          "name": "RightAnklePitch",
+          "index": 10,
+          "group": null,
+          "reported": true,
+          "position": 1.0,
+          "velocity": 0.0,
+          "effort": 0.25,
+          "temperature_c": 34.0,
+          "extensions": {
+            "idl_index": 10,
+            "mode": 1,
+            "temperature_raw": [
+              30,
+              34
+            ]
+          }
+        },
+        {
+          "name": "RightAnkleRoll",
+          "index": 11,
+          "group": null,
+          "reported": true,
+          "position": 1.1,
+          "velocity": 0.0,
+          "effort": 0.25,
+          "temperature_c": 34.0,
+          "extensions": {
+            "idl_index": 11,
+            "mode": 1,
+            "temperature_raw": [
+              30,
+              34
+            ]
+          }
+        },
+        {
+          "name": "WaistRoll",
+          "index": 12,
+          "group": null,
+          "reported": true,
+          "position": 1.2000000000000002,
+          "velocity": 0.0,
+          "effort": 0.25,
+          "temperature_c": 34.0,
+          "extensions": {
+            "idl_index": 12,
+            "mode": 1,
+            "temperature_raw": [
+              30,
+              34
+            ]
+          }
+        },
+        {
+          "name": "WaistYaw",
+          "index": 13,
+          "group": null,
+          "reported": true,
+          "position": 1.3,
+          "velocity": 0.0,
+          "effort": 0.25,
+          "temperature_c": 34.0,
+          "extensions": {
+            "idl_index": 13,
+            "mode": 1,
+            "temperature_raw": [
+              30,
+              34
+            ]
+          }
+        },
+        {
+          "name": "LeftShoulderPitch",
+          "index": 14,
+          "group": null,
+          "reported": true,
+          "position": 1.4000000000000001,
+          "velocity": 0.0,
+          "effort": 0.25,
+          "temperature_c": 34.0,
+          "extensions": {
+            "idl_index": 14,
+            "mode": 1,
+            "temperature_raw": [
+              30,
+              34
+            ]
+          }
+        },
+        {
+          "name": "LeftShoulderRoll",
+          "index": 15,
+          "group": null,
+          "reported": true,
+          "position": 1.5,
+          "velocity": 0.0,
+          "effort": 0.25,
+          "temperature_c": 34.0,
+          "extensions": {
+            "idl_index": 15,
+            "mode": 1,
+            "temperature_raw": [
+              30,
+              34
+            ]
+          }
+        },
+        {
+          "name": "LeftShoulderYaw",
+          "index": 16,
+          "group": null,
+          "reported": true,
+          "position": 1.6,
+          "velocity": 0.0,
+          "effort": 0.25,
+          "temperature_c": 34.0,
+          "extensions": {
+            "idl_index": 16,
+            "mode": 1,
+            "temperature_raw": [
+              30,
+              34
+            ]
+          }
+        },
+        {
+          "name": "LeftElbow",
+          "index": 17,
+          "group": null,
+          "reported": true,
+          "position": 1.7000000000000002,
+          "velocity": 0.0,
+          "effort": 0.25,
+          "temperature_c": 34.0,
+          "extensions": {
+            "idl_index": 17,
+            "mode": 1,
+            "temperature_raw": [
+              30,
+              34
+            ]
+          }
+        },
+        {
+          "name": "LeftWristRoll",
+          "index": 18,
+          "group": null,
+          "reported": true,
+          "position": 1.8,
+          "velocity": 0.0,
+          "effort": 0.25,
+          "temperature_c": 34.0,
+          "extensions": {
+            "idl_index": 18,
+            "mode": 1,
+            "temperature_raw": [
+              30,
+              34
+            ]
+          }
+        },
+        {
+          "name": "RightShoulderPitch",
+          "index": 19,
+          "group": null,
+          "reported": true,
+          "position": 1.9000000000000001,
+          "velocity": 0.0,
+          "effort": 0.25,
+          "temperature_c": 34.0,
+          "extensions": {
+            "idl_index": 19,
+            "mode": 1,
+            "temperature_raw": [
+              30,
+              34
+            ]
+          }
+        },
+        {
+          "name": "RightShoulderRoll",
+          "index": 20,
+          "group": null,
+          "reported": true,
+          "position": 2.0,
+          "velocity": 0.0,
+          "effort": 0.25,
+          "temperature_c": 34.0,
+          "extensions": {
+            "idl_index": 20,
+            "mode": 1,
+            "temperature_raw": [
+              30,
+              34
+            ]
+          }
+        },
+        {
+          "name": "RightShoulderYaw",
+          "index": 21,
+          "group": null,
+          "reported": true,
+          "position": 2.1,
+          "velocity": 0.0,
+          "effort": 0.25,
+          "temperature_c": 34.0,
+          "extensions": {
+            "idl_index": 21,
+            "mode": 1,
+            "temperature_raw": [
+              30,
+              34
+            ]
+          }
+        },
+        {
+          "name": "RightElbow",
+          "index": 22,
+          "group": null,
+          "reported": true,
+          "position": 2.2,
+          "velocity": 0.0,
+          "effort": 0.25,
+          "temperature_c": 34.0,
+          "extensions": {
+            "idl_index": 22,
+            "mode": 1,
+            "temperature_raw": [
+              30,
+              34
+            ]
+          }
+        },
+        {
+          "name": "RightWristRoll",
+          "index": 23,
+          "group": null,
+          "reported": true,
+          "position": 2.3000000000000003,
+          "velocity": 0.0,
+          "effort": 0.25,
+          "temperature_c": 34.0,
+          "extensions": {
+            "idl_index": 23,
+            "mode": 1,
+            "temperature_raw": [
+              30,
+              34
+            ]
+          }
+        },
+        {
+          "name": "HEAD_PITCH",
+          "index": 24,
+          "group": null,
+          "reported": true,
+          "position": 2.4000000000000004,
+          "velocity": 0.0,
+          "effort": 0.25,
+          "temperature_c": 34.0,
+          "extensions": {
+            "idl_index": 24,
+            "mode": 1,
+            "temperature_raw": [
+              30,
+              34
+            ]
+          }
+        },
+        {
+          "name": "HEAD_YAW",
+          "index": 25,
+          "group": null,
+          "reported": true,
+          "position": 2.5,
+          "velocity": 0.0,
+          "effort": 0.25,
+          "temperature_c": 34.0,
+          "extensions": {
+            "idl_index": 25,
+            "mode": 1,
+            "temperature_raw": [
+              30,
+              34
+            ]
+          }
+        }
+      ],
+      "layout": "R1 (config/r1_joint_mapping.json)",
+      "expected_count": 26,
+      "units": {
+        "position": "rad",
+        "velocity": "rad/s",
+        "effort": "N\u00b7m",
+        "temperature": "\u00b0C"
+      }
+    }
+  },
+  "imu": {
+    "key": "imu",
+    "label": "IMU",
+    "supported": true,
+    "available": true,
+    "state": "STALE",
+    "freshness": {
+      "received": true,
+      "last_update": null,
+      "age_ms": 3000,
+      "stale": true,
+      "stale_after_ms": 1000
+    },
+    "timestamp": null,
+    "source": "rt/secondary_imu",
+    "origin": "ROBOT",
+    "reason": "rt/secondary_imu: last update 3000 ms ago (stale after 1000 ms)",
+    "devices": [],
+    "extensions": {},
+    "values": {
+      "orientation": {
+        "roll": 0.1,
+        "pitch": -0.05,
+        "yaw": 1.5,
+        "unit": "rad"
+      },
+      "quaternion": {
+        "w": 1.0,
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "angular_velocity": {
+        "x": 0.01,
+        "y": 0.02,
+        "z": 0.03,
+        "unit": "rad/s"
+      },
+      "linear_acceleration": {
+        "x": 0.0,
+        "y": 0.1,
+        "z": 9.81,
+        "unit": "m/s\u00b2"
+      },
+      "frame": "secondary IMU"
+    }
+  },
+  "battery": {
+    "key": "battery",
+    "label": "Battery",
+    "supported": false,
+    "available": false,
+    "state": "NOT_REPORTED",
+    "freshness": null,
+    "timestamp": null,
+    "source": null,
+    "origin": "NONE",
+    "reason": "The R1 runtime reads no battery state (only rt/lowstate and rt/secondary_imu)",
+    "devices": [],
+    "extensions": {},
+    "values": null
+  },
+  "temperatures": {
+    "key": "temperatures",
+    "label": "Temperatures",
+    "supported": true,
+    "available": true,
+    "state": "LIVE",
+    "freshness": {
+      "received": true,
+      "last_update": null,
+      "age_ms": 200,
+      "stale": false,
+      "stale_after_ms": 1000
+    },
+    "timestamp": null,
+    "source": "rt/lowstate",
+    "origin": "ROBOT",
+    "reason": "",
+    "devices": [],
+    "extensions": {},
+    "values": {
+      "readings": [
+        {
+          "name": "LeftHipPitch",
+          "celsius": 34.0,
+          "kind": "motor",
+          "group": null
+        },
+        {
+          "name": "LeftHipRoll",
+          "celsius": 34.0,
+          "kind": "motor",
+          "group": null
+        },
+        {
+          "name": "LeftHipYaw",
+          "celsius": 34.0,
+          "kind": "motor",
+          "group": null
+        },
+        {
+          "name": "LeftKnee",
+          "celsius": 34.0,
+          "kind": "motor",
+          "group": null
+        },
+        {
+          "name": "LeftAnklePitch",
+          "celsius": 34.0,
+          "kind": "motor",
+          "group": null
+        },
+        {
+          "name": "LeftAnkleRoll",
+          "celsius": 34.0,
+          "kind": "motor",
+          "group": null
+        },
+        {
+          "name": "RightHipPitch",
+          "celsius": 34.0,
+          "kind": "motor",
+          "group": null
+        },
+        {
+          "name": "RightHipRoll",
+          "celsius": 34.0,
+          "kind": "motor",
+          "group": null
+        },
+        {
+          "name": "RightHipYaw",
+          "celsius": 34.0,
+          "kind": "motor",
+          "group": null
+        },
+        {
+          "name": "RightKnee",
+          "celsius": 34.0,
+          "kind": "motor",
+          "group": null
+        },
+        {
+          "name": "RightAnklePitch",
+          "celsius": 34.0,
+          "kind": "motor",
+          "group": null
+        },
+        {
+          "name": "RightAnkleRoll",
+          "celsius": 34.0,
+          "kind": "motor",
+          "group": null
+        },
+        {
+          "name": "WaistRoll",
+          "celsius": 34.0,
+          "kind": "motor",
+          "group": null
+        },
+        {
+          "name": "WaistYaw",
+          "celsius": 34.0,
+          "kind": "motor",
+          "group": null
+        },
+        {
+          "name": "LeftShoulderPitch",
+          "celsius": 34.0,
+          "kind": "motor",
+          "group": null
+        },
+        {
+          "name": "LeftShoulderRoll",
+          "celsius": 34.0,
+          "kind": "motor",
+          "group": null
+        },
+        {
+          "name": "LeftShoulderYaw",
+          "celsius": 34.0,
+          "kind": "motor",
+          "group": null
+        },
+        {
+          "name": "LeftElbow",
+          "celsius": 34.0,
+          "kind": "motor",
+          "group": null
+        },
+        {
+          "name": "LeftWristRoll",
+          "celsius": 34.0,
+          "kind": "motor",
+          "group": null
+        },
+        {
+          "name": "RightShoulderPitch",
+          "celsius": 34.0,
+          "kind": "motor",
+          "group": null
+        },
+        {
+          "name": "RightShoulderRoll",
+          "celsius": 34.0,
+          "kind": "motor",
+          "group": null
+        },
+        {
+          "name": "RightShoulderYaw",
+          "celsius": 34.0,
+          "kind": "motor",
+          "group": null
+        },
+        {
+          "name": "RightElbow",
+          "celsius": 34.0,
+          "kind": "motor",
+          "group": null
+        },
+        {
+          "name": "RightWristRoll",
+          "celsius": 34.0,
+          "kind": "motor",
+          "group": null
+        },
+        {
+          "name": "HEAD_PITCH",
+          "celsius": 34.0,
+          "kind": "motor",
+          "group": null
+        },
+        {
+          "name": "HEAD_YAW",
+          "celsius": 34.0,
+          "kind": "motor",
+          "group": null
+        }
+      ],
+      "max_c": 34.0,
+      "mean_c": 34.0,
+      "hottest": "LeftHipPitch"
+    }
+  },
+  "compute": {
+    "key": "compute",
+    "label": "Compute",
+    "supported": false,
+    "available": false,
+    "state": "NOT_REPORTED",
+    "freshness": null,
+    "timestamp": null,
+    "source": null,
+    "origin": "NONE",
+    "reason": "The R1 runtime reads no compute state",
+    "devices": [],
+    "extensions": {},
+    "values": null
+  },
+  "network": {
+    "key": "network",
+    "label": "Network",
+    "supported": true,
+    "available": true,
+    "state": "LIVE",
+    "freshness": {
+      "received": true,
+      "last_update": null,
+      "age_ms": 200,
+      "stale": false,
+      "stale_after_ms": 1000
+    },
+    "timestamp": null,
+    "source": "R1 DDS streams",
+    "origin": "ROBOT",
+    "reason": "",
+    "devices": [],
+    "extensions": {},
+    "values": {
+      "transport": "DDS",
+      "link": "CONNECTED",
+      "detail": "rt/lowstate, rt/secondary_imu"
+    }
+  },
+  "odometry": {
+    "key": "odometry",
+    "label": "Odometry",
+    "supported": false,
+    "available": false,
+    "state": "NOT_REPORTED",
+    "freshness": null,
+    "timestamp": null,
+    "source": null,
+    "origin": "NONE",
+    "reason": "The R1 runtime reads no odometry",
+    "devices": [],
+    "extensions": {},
+    "values": null
+  },
+  "contact": {
+    "key": "contact",
+    "label": "Contact",
+    "supported": false,
+    "available": false,
+    "state": "NOT_REPORTED",
+    "freshness": null,
+    "timestamp": null,
+    "source": null,
+    "origin": "NONE",
+    "reason": "The R1 runtime reads no contact or pressure sensors",
+    "devices": [],
+    "extensions": {},
+    "values": null
+  },
+  "cameras": {
+    "key": "cameras",
+    "label": "Cameras",
+    "supported": false,
+    "available": false,
+    "state": "NOT_REPORTED",
+    "freshness": null,
+    "timestamp": null,
+    "source": null,
+    "origin": "NONE",
+    "reason": "The R1 runtime has no camera source",
+    "devices": [],
+    "extensions": {},
+    "values": null
+  },
+  "depth": {
+    "key": "depth",
+    "label": "Depth",
+    "supported": false,
+    "available": false,
+    "state": "NOT_REPORTED",
+    "freshness": null,
+    "timestamp": null,
+    "source": null,
+    "origin": "NONE",
+    "reason": "The R1 runtime has no depth source",
+    "devices": [],
+    "extensions": {},
+    "values": null
+  },
+  "lidar": {
+    "key": "lidar",
+    "label": "LiDAR",
+    "supported": false,
+    "available": false,
+    "state": "NOT_REPORTED",
+    "freshness": null,
+    "timestamp": null,
+    "source": null,
+    "origin": "NONE",
+    "reason": "The R1 runtime has no LiDAR source",
+    "devices": [],
+    "extensions": {},
+    "values": null
+  },
+  "audio": {
+    "key": "audio",
+    "label": "Microphones / audio",
+    "supported": false,
+    "available": false,
+    "state": "NOT_REPORTED",
+    "freshness": null,
+    "timestamp": null,
+    "source": null,
+    "origin": "NONE",
+    "reason": "The R1 runtime has no audio source",
+    "devices": [],
+    "extensions": {},
+    "values": null
+  },
+  "robot_specific": [],
+  "sources": [
+    {
+      "key": "lowstate",
+      "name": "rt/lowstate",
+      "state": "LIVE",
+      "rate_hz": 0.0,
+      "freshness": {
+        "received": true,
+        "last_update": null,
+        "age_ms": 200,
+        "stale": false,
+        "stale_after_ms": 1000
+      },
+      "error": null
+    },
+    {
+      "key": "secondary_imu",
+      "name": "rt/secondary_imu",
+      "state": "STALE",
+      "rate_hz": null,
+      "freshness": {
+        "received": true,
+        "last_update": null,
+        "age_ms": 3000,
+        "stale": true,
+        "stale_after_ms": 1000
+      },
+      "error": null
+    }
+  ],
+  "extensions": {
+    "unitree_r1": {
+      "hardware_tested": false,
+      "state_reception": "test_later",
+      "available_joint_count": 26
+    }
+  }
+}

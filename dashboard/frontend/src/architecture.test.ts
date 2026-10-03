@@ -39,7 +39,8 @@ describe("frontend architecture (Stage 05)", () => {
   });
 
   it("reads the raw snapshot only in the identity-gated places", () => {
-    expect(using(/\(s\)\s*=>\s*\(?s\.snapshot\b/)).toEqual(["hooks/useLiveView.ts", "layouts/DashboardLayout.tsx"]);
+    // useRobotSensors (Stage 23) gates the sensor store's snapshot on its robot_id.
+    expect(using(/\(s\)\s*=>\s*\(?s\.snapshot\b/)).toEqual(["hooks/useLiveView.ts", "hooks/useRobotSensors.ts", "layouts/DashboardLayout.tsx"]);
   });
 
   it("reads robot-specific config only through the identity gate", () => {
@@ -87,5 +88,27 @@ describe("frontend architecture (Stage 05)", () => {
     for (const f of using(/api\.(motions|ai|status)\b/)) {
       expect(code(f), f).toMatch(/robotIdentity|useRobotIdentity/);
     }
+  });
+});
+
+describe("Sensors page (Stage 23, robot-neutral)", () => {
+  const sensorFiles = files.filter((f) => f.startsWith("components/sensors/") || f === "pages/SensorsPage.tsx");
+
+  it("reads only the common sensor model, never the Booster-shaped telemetry snapshot", () => {
+    expect(sensorFiles.length).toBeGreaterThan(5);
+    for (const f of sensorFiles) {
+      expect(code(f), f).not.toMatch(/useSensorView|useLiveView|DashboardSnapshot|RobotLiveState|robot_state\b|JointState\b/);
+    }
+  });
+
+  it("knows no robot: no robot names, topics, layouts or joint counts", () => {
+    for (const f of sensorFiles) {
+      expect(code(f), f).not.toMatch(/booster|unitree|\bT2\b|\bR1\b|low_state|lowstate|JointIndexWith7DofArm|stereo|\b(29|26)\b/i);
+    }
+  });
+
+  it("sensor data reaches the page only through the robot-scoped sensor route", () => {
+    expect(using(/\bapi\.sensors\b/)).toEqual(["hooks/useRobotSensors.ts"]);
+    expect(using(/useSensorStore\(/)).toEqual(["hooks/useRobotSensors.ts"]);
   });
 });

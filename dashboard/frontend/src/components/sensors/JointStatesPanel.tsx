@@ -1,15 +1,12 @@
-import { Panel } from "@/components/Panel";
-import { StatusDot } from "@/components/StatusDot";
-import type { SensorView } from "@/hooks/useSensorView";
-import type { JointState } from "@/types/api";
+import type { RobotSensorsView } from "@/hooks/useRobotSensors";
+import type { JointReading, JointValues, SensorGroup } from "@/types/sensors";
 import { EMPTY, fixed } from "@/utils/format";
+import { SensorGroupPanel } from "./SensorGroupPanel";
 
-const num = fixed;
+type Quantity = "position" | "velocity" | "effort";
 
-export const jointName = (j: JointState) => j.name ?? `joint ${j.index}`;
-
-function peak(joints: JointState[], key: "q" | "dq" | "tau") {
-  let best: JointState | null = null;
+function peak(joints: JointReading[], key: Quantity) {
+  let best: JointReading | null = null;
   for (const j of joints) {
     const v = j[key];
     if (v !== null && Number.isFinite(v) && (best === null || Math.abs(v) > Math.abs(best[key]!))) best = j;
@@ -17,70 +14,90 @@ function peak(joints: JointState[], key: "q" | "dq" | "tau") {
   return best;
 }
 
-/** Per-joint position, velocity and estimated torque from /low_state (read-only). */
-export function JointStatesPanel({ sensors, expanded = false }: { sensors: SensorView; expanded?: boolean }) {
-  const health = sensors.topic("low_state");
-  const rs = sensors.snap?.robot_state;
-  const joints = rs?.joints ?? [];
-  const stats = [
-    { label: "Max |Position|", key: "q" as const, unit: "rad" },
-    { label: "Max |Velocity|", key: "dq" as const, unit: "rad/s" },
-    { label: "Max |Effort|", key: "tau" as const, unit: "Nm" },
-  ].map((s) => ({ ...s, joint: peak(joints, s.key) }));
+/** Robot-specific per-joint detail (e.g. lost packets, motor mode), shown as key=value. */
+function extras(j: JointReading): string {
+  const parts = Object.entries(j.extensions)
+    .filter(([, v]) => v !== null && v !== undefined)
+    .map(([k, v]) => `${k}=${Array.isArray(v) ? v.join("/") : String(v)}`);
+  return parts.length ? parts.join(" · ") : EMPTY;
+}
 
+function JointTable({ values, expanded }: { values: JointValues; expanded: boolean }) {
+  const { joints, units, expected_count: expected, layout } = values;
+  const reported = joints.filter((j) => j.reported);
+  const stats = (["position", "velocity", "effort"] as const).map((key) => ({ key, joint: peak(reported, key) }));
+  const label = { position: "Max |Position|", velocity: "Max |Velocity|", effort: "Max |Effort|" };
   return (
-    <Panel
-      title="Joint States"
-      className="sa-joints"
-      bodyClassName="joints"
-      meta={<StatusDot state={null} tone={health.tone} label={health.label} title={health.detail} strong />}
-    >
+    <>
       <dl className="joints__stats">
         <div className="joints__stat">
-          <dt>Total Joints</dt>
-          <dd className="mono" title={rs?.joint_layout ? `Layout: ${rs.joint_layout}` : "Joint layout not recognised: shown by index"}>
-            {joints.length || EMPTY}
+          <dt>Joints reported</dt>
+          <dd className="mono" title={layout ? `Layout: ${layout}` : "Joint layout not recognised: names from indices"}>
+            {expected !== null && expected !== reported.length ? `${reported.length} of ${expected}` : reported.length}
           </dd>
         </div>
         {stats.map((s) => (
           <div key={s.key} className="joints__stat">
-            <dt>{s.label}</dt>
-            <dd className="mono" title={s.joint ? jointName(s.joint) : undefined}>
-              {s.joint ? `${num(Math.abs(s.joint[s.key]!))} ${s.unit}` : EMPTY}
+            <dt>{label[s.key]}</dt>
+            <dd className="mono" title={s.joint?.name}>
+              {s.joint ? `${fixed(Math.abs(s.joint[s.key]!))} ${units[s.key] ?? ""}` : EMPTY}
             </dd>
           </div>
         ))}
       </dl>
-      {joints.length === 0 ? (
-        <p className="muted joints__empty">No joint data from /low_state.</p>
-      ) : (
-        <div className={`table-wrap joints__table ${expanded ? "joints__table--full" : ""}`}>
-          <table className="data-table data-table--dense">
-            <thead>
-              <tr>
-                <th>Joint</th>
-                <th>Pos (rad)</th>
-                <th>Vel (rad/s)</th>
-                <th>Effort (Nm)</th>
-                <th>Temp (°C)</th>
-                {expanded && <th>Lost</th>}
+      <div className={`table-wrap joints__table ${expanded ? "joints__table--full" : ""}`}>
+        <table className="data-table data-table--dense">
+          <thead>
+            <tr>
+              <th>Joint</th>
+              {expanded && <th>Group</th>}
+              <th>Pos ({units.position ?? "?"})</th>
+              <th>Vel ({units.velocity ?? "?"})</th>
+              <th>Effort ({units.effort ?? "?"})</th>
+              <th>Temp ({units.temperature ?? "?"})</th>
+              {expanded && <th>Detail</th>}
+            </tr>
+          </thead>
+          <tbody>
+            {joints.map((j, i) => (
+              <tr key={`${j.index ?? i}-${j.name}`} className={j.reported ? "" : "joints__row--missing"}>
+                <td className="joints__name">{j.name}</td>
+                {expanded && <td>{j.group ?? EMPTY}</td>}
+                {j.reported ? (
+                  <>
+                    <td className="mono">{fixed(j.position)}</td>
+                    <td className="mono">{fixed(j.velocity)}</td>
+                    <td className="mono">{fixed(j.effort)}</td>
+                    <td className="mono">{fixed(j.temperature_c, 0)}</td>
+                  </>
+                ) : (
+                  <td colSpan={4} className="muted">
+                    Not reported
+                  </td>
+                )}
+                {expanded && <td className="muted mono">{extras(j)}</td>}
               </tr>
-            </thead>
-            <tbody>
-              {joints.map((j) => (
-                <tr key={j.index}>
-                  <td className="joints__name">{jointName(j)}</td>
-                  <td className="mono">{num(j.q)}</td>
-                  <td className="mono">{num(j.dq)}</td>
-                  <td className="mono">{num(j.tau)}</td>
-                  <td className="mono">{num(j.temp_c, 0)}</td>
-                  {expanded && <td className="mono">{j.lost ?? EMPTY}</td>}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </Panel>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}
+
+/** Per-joint state as the robot reports it (any joint count, any names). Read-only. */
+export function JointStatesPanel({
+  group,
+  sensors,
+  expanded = false,
+}: {
+  group: SensorGroup<JointValues>;
+  sensors: RobotSensorsView;
+  expanded?: boolean;
+}) {
+  return (
+    <SensorGroupPanel group={group} sensors={sensors} title="Joint States" className="sa-joints" bodyClassName="joints">
+      {(values) => <JointTable values={values} expanded={expanded} />}
+    </SensorGroupPanel>
   );
 }
