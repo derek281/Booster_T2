@@ -103,7 +103,7 @@
 .navmap__robot circle,
 .navmap__robot path {
   fill: var(--accent-strong);
-  stroke: #fff;
+  stroke: var(--on-accent);
   stroke-width: 1.5;
   vector-effect: non-scaling-stroke;
 }
@@ -130,9 +130,9 @@
   flex-direction: column;
   gap: 5px;
   border-radius: var(--radius-sm);
-  background: rgba(8, 12, 20, 0.72);
+  background: var(--scrim);
   font-size: var(--fs-xs);
-  color: var(--text);
+  color: var(--on-scrim);
 }
 .navmap__legend li {
   display: flex;
@@ -244,7 +244,7 @@
 .navstatus__poses {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-6, 28px);
+  gap: var(--space-6);
 }
 .navstatus__poses > div + div {
   padding-left: var(--space-4);
@@ -283,7 +283,7 @@
   cursor: pointer;
 }
 .navctl__btn:disabled {
-  opacity: 0.5;
+  opacity: var(--opacity-disabled);
   cursor: not-allowed;
 }
 .navctl__btn--stop {
@@ -325,7 +325,7 @@
   text-overflow: ellipsis;
 }
 .navform__switch:disabled {
-  opacity: 0.5;
+  opacity: var(--opacity-disabled);
   cursor: not-allowed;
 }
 

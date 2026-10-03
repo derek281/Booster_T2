@@ -83,7 +83,7 @@ export function RobotSelector() {
       </div>
 
       <select
-        className="robot-selector__select"
+        className="select select--sm robot-selector__select"
         value={active?.id ?? "booster_t2"}
         onChange={(event) => {
           void change(

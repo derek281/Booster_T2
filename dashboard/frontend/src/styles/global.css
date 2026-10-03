@@ -16,7 +16,7 @@ body {
   color: var(--text);
   font-family: var(--font-ui);
   font-size: var(--fs-md);
-  line-height: 1.4;
+  line-height: var(--lh);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -30,7 +30,7 @@ a {
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: var(--focus-ring-width) solid var(--focus-ring);
   outline-offset: 2px;
 }
 
@@ -59,7 +59,7 @@ a {
 ::-webkit-scrollbar-thumb {
   background: var(--border-strong);
   border: 2px solid var(--bg-app);
-  border-radius: 6px;
+  border-radius: var(--radius-md);
 }
 ::-webkit-scrollbar-track {
   background: transparent;

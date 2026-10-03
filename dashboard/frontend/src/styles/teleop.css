@@ -132,7 +132,8 @@
   top: 10px;
   padding: 4px 9px;
   border-radius: var(--radius-sm);
-  background: rgba(8, 12, 20, 0.75);
+  background: var(--scrim);
+  color: var(--on-scrim);
   font-size: var(--fs-xs);
   font-weight: 700;
 }
@@ -212,7 +213,7 @@
   padding: 0 10px;
   border: 1px solid var(--accent);
   border-bottom-width: 3px;
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   background: var(--bg-inset);
   color: var(--text-strong);
   font: 700 15px var(--font-ui);
@@ -248,7 +249,7 @@
   background: transparent;
   color: var(--tone-error);
   height: auto;
-  font-size: 16px;
+  font-size: var(--fs-lg);
 }
 .keycap--stop .keycap__caption {
   color: var(--tone-error);
@@ -259,7 +260,7 @@
 }
 .keycap--stop.keycap--active .keycap__key,
 .keycap--stop.keycap--active .keycap__caption {
-  color: #fff;
+  color: var(--pill-text-light);
 }
 .keycap--small .keycap__key {
   min-width: 52px;
@@ -290,7 +291,7 @@
 }
 .kb__mods small {
   color: var(--text-muted);
-  font-size: 10.5px;
+  font-size: var(--fs-2xs);
 }
 
 /* Current command */

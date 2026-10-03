@@ -151,7 +151,7 @@
 .pstream__sub .sdot {
   padding: 2px 10px;
   border: 1px solid var(--border-strong);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: var(--fs-xs);
 }
 .pstream__frame {
@@ -194,7 +194,8 @@
   padding: 8px 10px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
-  background: rgba(8, 12, 20, 0.8);
+  background: var(--scrim);
+  color: var(--on-scrim);
   font-size: var(--fs-xs);
 }
 .pdepth__item {
@@ -227,7 +228,7 @@
 .pcard__badge .sdot {
   padding: 2px 10px;
   border: 1px solid var(--border-strong);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: var(--fs-xs);
 }
 .pcard__body {
@@ -286,7 +287,7 @@
   font-size: var(--fs-sm);
 }
 .pdet__count {
-  font-size: 22px;
+  font-size: var(--fs-value);
   color: var(--text-strong);
 }
 .pdet__empty {

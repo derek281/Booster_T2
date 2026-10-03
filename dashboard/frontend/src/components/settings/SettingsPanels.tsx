@@ -190,7 +190,7 @@ function ModelBlock({ label, threshold = true }: { label: string; threshold?: bo
       </Row>
       {threshold && (
         <Row label="Confidence Threshold">
-          <input type="range" className="srange" min={0} max={1} step={0.05} defaultValue={0} disabled aria-label={`${label} confidence threshold`} title={NO_PIPELINE} />
+          <input type="range" className="range" min={0} max={1} step={0.05} defaultValue={0} disabled aria-label={`${label} confidence threshold`} title={NO_PIPELINE} />
         </Row>
       )}
     </>
@@ -361,7 +361,7 @@ export function SystemCard({ cfg, theme, onTheme }: { cfg: Cfg; theme: Theme; on
         <Sel value="English" title="Only English is available" />
       </Row>
       <Row label="UI Theme">
-        <select className="sselect" value={theme} onChange={(e) => onTheme(e.target.value as Theme)} aria-label="UI theme" title="Saved in this browser">
+        <select className="select" value={theme} onChange={(e) => onTheme(e.target.value as Theme)} aria-label="UI theme" title="Saved in this browser">
           <option value="dark">Dark (Default)</option>
           <option value="light">Light</option>
         </select>

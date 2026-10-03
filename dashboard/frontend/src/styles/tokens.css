@@ -1,7 +1,9 @@
 /*
- * Design tokens. Dark navy control-station theme is the default;
- * [data-theme="light"] on <html> swaps the palette. Status colours are shared
- * by every component via .tone-* classes.
+ * Design tokens: the only place raw colours, shadows and scale values live.
+ * Dark navy control-station theme is the default; [data-theme="light"] on
+ * <html> swaps the palette. Status colours are shared by every component via
+ * .tone-* classes (mapped from state strings in utils/status.ts).
+ * Reference and usage rules: docs/stage02_design_system.md.
  */
 :root,
 [data-theme="dark"] {
@@ -35,6 +37,7 @@
   --tone-dryrun: #f5c518;
   --tone-active: #ff7b2e;
   --tone-neutral: #7c879a;
+  --tone-pending: #8b93ff;
 
   /* Solid pill fills (top bar / state pills) and their text colour. */
   --pill-ok: #16a34a;
@@ -46,6 +49,7 @@
   --pill-dryrun: #f5c518;
   --pill-active: #ff7b2e;
   --pill-neutral: #2a3549;
+  --pill-pending: #5b5fd6;
   --pill-text-dark: #10151f;
   --pill-text-light: #f4f7fc;
 
@@ -57,6 +61,7 @@
   --chart-axis: #5f6d85;
 
   --shadow-panel: 0 1px 0 rgba(255, 255, 255, 0.02) inset, 0 6px 18px rgba(0, 0, 0, 0.18);
+  --shadow-popover: 0 6px 16px rgba(0, 0, 0, 0.3);
 }
 
 [data-theme="light"] {
@@ -90,6 +95,7 @@
   --tone-dryrun: #a16207;
   --tone-active: #c2410c;
   --tone-neutral: #6e7781;
+  --tone-pending: #4f46e5;
 
   --pill-ok: #16a34a;
   --pill-info: #1f6fe5;
@@ -100,6 +106,7 @@
   --pill-dryrun: #f5c518;
   --pill-active: #ea580c;
   --pill-neutral: #e3e8f0;
+  --pill-pending: #4f46e5;
   --pill-text-dark: #10151f;
   --pill-text-light: #ffffff;
 
@@ -111,6 +118,7 @@
   --chart-axis: #8a95a5;
 
   --shadow-panel: 0 1px 2px rgba(15, 23, 34, 0.06);
+  --shadow-popover: 0 6px 16px rgba(15, 23, 34, 0.14);
 }
 
 :root {
@@ -126,15 +134,66 @@
   --space-3: 12px;
   --space-4: 16px;
   --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
 
   --radius-sm: 4px;
+  --radius-md: 6px;
   --radius: 8px;
+  --radius-lg: 10px;
+  --radius-pill: 999px;
 
+  --fs-2xs: 10.5px;
   --fs-xs: 11px;
   --fs-sm: 12.5px;
   --fs-md: 13.5px;
   --fs-lg: 16px;
+  --fs-value: 22px; /* large numeric readouts */
   --fs-xl: 26px;
+
+  --fw-regular: 400;
+  --fw-medium: 600;
+  --fw-bold: 700;
+  --lh-tight: 1.1;
+  --lh: 1.4;
+
+  /* Interaction */
+  --accent-hover: var(--accent-strong);
+  --focus-ring: var(--accent);
+  --focus-ring-width: 2px;
+  --opacity-disabled: 0.5;
+  --text-disabled: var(--text-faint);
+
+  /* Overlays on camera / image / map areas (dark in both themes). */
+  --scrim: rgba(8, 12, 20, 0.75);
+  --scrim-strong: rgba(4, 8, 16, 0.85);
+  --on-scrim: #e6ecf5;
+
+  /* Semantic feedback colours (aliases of the tone palette). */
+  --success: var(--tone-ok);
+  --warning: var(--tone-warn);
+  --error: var(--tone-error);
+  --info: var(--tone-info);
+
+  /*
+   * Robot / system state colours (Stage 01 sections 9 and 11). Components
+   * get these through toneFor(); utils/status.test.ts checks they agree.
+   * A link that is down is a fault for a supervised robot, so OFFLINE shares
+   * the error hue; the text label always tells them apart.
+   */
+  --state-connected: var(--tone-ok);
+  --state-connecting: var(--tone-info);
+  --state-reconnecting: var(--tone-warn);
+  --state-degraded: var(--tone-warn);
+  --state-stale: var(--tone-stale);
+  --state-offline: var(--tone-error);
+  --state-error: var(--tone-error);
+  --state-available: var(--tone-ok);
+  --state-dry-run: var(--tone-dryrun);
+  --state-unavailable: var(--tone-neutral);
+  --state-unsupported: var(--tone-neutral);
+  --state-integration-pending: var(--tone-pending);
+  --state-test-later: var(--tone-info);
 }
 
 /* Tone helpers: set --tone (text/dot colour) and --pill (solid fill). */
@@ -147,3 +206,4 @@
 .tone-dryrun { --tone: var(--tone-dryrun); --pill: var(--pill-dryrun); --pill-text: var(--pill-text-dark); }
 .tone-active { --tone: var(--tone-active); --pill: var(--pill-active); --pill-text: var(--pill-text-dark); }
 .tone-neutral { --tone: var(--tone-neutral); --pill: var(--pill-neutral); --pill-text: var(--text); }
+.tone-pending { --tone: var(--tone-pending); --pill: var(--pill-pending); --pill-text: var(--pill-text-light); }

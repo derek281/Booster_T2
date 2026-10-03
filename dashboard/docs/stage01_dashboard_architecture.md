@@ -106,10 +106,10 @@ locked architecture and must change before it can be extended.
 | # | Subsystem | Status | Evidence |
 |---|---|---|---|
 | 1 | Application shell | PARTIAL | Layout, collapsible sidebar, top bar, error boundary and link banners work. Brand is hard-coded "Booster T2"; there is no active-robot identity |
-| 2 | Frontend design system | PARTIAL | `tokens.css` (dark + light) and `.tone-*` classes; page CSS is on tokens (0–1 hex colours per file). Missing: a shared capability-state component and component usage docs. `robot-selector.css` uses undefined tokens (`--bg-card`, `--text-primary`) and 7 hard-coded colours |
+| 2 | Frontend design system | DONE (Stage 02) | Tokens incl. `--state-*` and `pending` tone, shared buttons/inputs/chip/layout primitives, `CapabilityStateBadge`, guard test; see [stage02_design_system.md](stage02_design_system.md). Page-local control families remain (G20) |
 | 3 | Sidebar / navigation | DONE | Generated from `PAGES`; collapse persisted. No capability badges yet (later stage) |
 | 4 | Top bar / header | NEEDS REFACTOR | Hard-codes "Booster T2". Indicators are Booster/ROS-specific (ROS 2 link, App State, `/robot_states` mode). Selector not mounted |
-| 5 | Robot selector | PARTIAL | Component, service and API exist. Not mounted; `robots.ts` bypasses `apiClient`; switching does `window.location.reload()`; no tests |
+| 5 | Robot selector | PARTIAL | Component, service and API exist; styling on shared tokens since Stage 02. Not mounted; `robots.ts` bypasses `apiClient`; switching does `window.location.reload()`; no tests |
 | 6 | Robot registry | NEEDS REFACTOR | Lists, gets and selects with an integration-state gate. It is a module-level singleton outside the `Services` container, and the active robot does not affect any data or command path |
 | 7 | Common Robot model | PARTIAL | `RobotDescriptor`, `RobotCapabilitySummary`, `RobotId` mirrored in backend and frontend. Capabilities are bools only (see §9) |
 | 8 | `RobotAdapter` abstraction | PARTIAL | ABC has only `descriptor` and `selectable`. No status, telemetry, command, connection or lifecycle contract |
@@ -464,7 +464,7 @@ AI (planner / LLM / perception, Stage 31+)
 | G7 | Descriptor capabilities are bools (§9) | 05 / 06 |
 | G8 | Selector not mounted; top bar and 13 non-test TSX strings hard-code "Booster T2"; HTML title "Humanoid Robot Control Center" vs API title "Booster T2 Dashboard API" | 03 / 04 |
 | G9 | `robots.ts` uses raw `fetch` (no timeout, no `ApiError`, ignores `VITE_BACKEND_URL`); switching reloads the page | 04 |
-| G10 | `robot-selector.css` uses undefined tokens and hard-coded colours (wrong in light theme) | 02 |
+| G10 | `robot-selector.css` uses undefined tokens and hard-coded colours (wrong in light theme) | fixed in Stage 02 |
 | G11 | No tests for `RobotSelector` / `robots.ts` | 04 |
 | G12 | Absolute `/home/member1/...` paths in both adapters, although `unitree_r1` made its own paths portable (phase 06J) | 07 / 09 |
 | G13 | Booster: the bridge node and the teleop node each own a `BoosterT2Wrapper`; no physical backend is bound; teleop forces `execute = false`. Exactly one process may own physical backends | 08 / 14 |
@@ -474,6 +474,7 @@ AI (planner / LLM / perception, Stage 31+)
 | G17 | `R1CommandManager.execute()` exposes `zero_torque`, `damp`, `stand_to_lie`; these need protection before any UI exposure | 43 |
 | G18 | One backend process with both runtimes would host rclpy (Booster) and `unitree_sdk2py` DDS (R1). `R1Robot` has no stop or close for its state reader or DDS, so robot switching needs a load/unload policy | 10 / 48 |
 | G19 | README status table was stale | fixed in Stage 01 |
+| G20 | Page-local control families (`.mbtn`, `.navctl__btn`, `.acard__btn`, …), `.imu__table`, varied breakpoints (Stage 02 doc §5) | 44 |
 
 ## 15. Stage 02 entry criteria
 

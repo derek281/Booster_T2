@@ -112,10 +112,6 @@
   font-size: var(--fs-sm);
   color: var(--text-strong);
 }
-.btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
 
 /* 3D view */
 .mview {
@@ -266,7 +262,7 @@
   background: var(--bg-hover);
 }
 .mbtn:disabled {
-  opacity: 0.45;
+  opacity: var(--opacity-disabled);
   cursor: not-allowed;
 }
 .mbtn--accent {

@@ -145,21 +145,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.sselect {
-  width: 100%;
-  padding: 5px 8px;
-  background: var(--bg-inset);
-  border: 1px solid var(--accent);
-  border-radius: var(--radius-sm);
-  color: var(--text-strong);
-  font: inherit;
-  font-size: var(--fs-sm);
-  cursor: pointer;
-}
-.srange {
-  width: 100%;
-  accent-color: var(--accent);
-}
 .stoggle {
   display: inline-flex;
   align-items: center;

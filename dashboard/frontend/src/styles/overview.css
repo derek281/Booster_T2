@@ -193,7 +193,7 @@
   color: var(--text-strong);
 }
 .tchart__value {
-  font-size: 22px;
+  font-size: var(--fs-value);
   font-weight: 700;
   color: var(--series);
 }
@@ -263,7 +263,7 @@
   background: var(--bg-panel-raised);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-popover);
   font-size: var(--fs-xs);
   pointer-events: none;
 }

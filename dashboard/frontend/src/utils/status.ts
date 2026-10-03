@@ -13,7 +13,8 @@ export type Tone =
   | "mock" // simulated data
   | "dryrun" // evaluated but not executed
   | "active" // physical execution, deliberately loud
-  | "neutral"; // unknown / not configured / idle
+  | "neutral" // unknown / not configured / idle / unsupported
+  | "pending"; // integration pending: the robot has it, the dashboard not yet
 
 const TONES: Record<string, Tone> = {
   // generic
@@ -39,6 +40,8 @@ const TONES: Record<string, Tone> = {
   UNAVAILABLE: "neutral",
   NOT_CONFIGURED: "neutral",
   TEST_LATER: "info",
+  UNSUPPORTED: "neutral",
+  INTEGRATION_PENDING: "pending",
   NO_DATA: "neutral",
   MOCK: "mock",
   // execution / teleop

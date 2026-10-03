@@ -63,7 +63,7 @@
   position: relative;
   width: 36px;
   height: 20px;
-  border-radius: 10px;
+  border-radius: var(--radius-pill);
   background: var(--border-strong);
   transition: background 0.15s;
 }
@@ -74,7 +74,7 @@
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--on-accent);
   transition: left 0.15s;
 }
 .switch--on .switch__track {
@@ -82,15 +82,6 @@
 }
 .switch--on .switch__thumb {
   left: 19px;
-}
-.btn--accent {
-  border-color: var(--accent);
-  color: var(--accent-strong);
-  background: color-mix(in srgb, var(--accent) 10%, transparent);
-}
-.btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
 }
 
 .motions__grid {
@@ -179,7 +170,7 @@
   z-index: 50;
   display: grid;
   place-items: center;
-  background: rgba(4, 8, 16, 0.85);
+  background: var(--scrim-strong);
   cursor: zoom-out;
 }
 .model__zoom img {
