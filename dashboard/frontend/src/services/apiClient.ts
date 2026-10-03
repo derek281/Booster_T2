@@ -13,6 +13,7 @@ import type {
 } from "@/types/api";
 import type { ApiErrorBody, ErrorCode } from "@/types/common";
 import type { MotionCatalog, MotionMode, MotionRequestRecord, MotionStatus } from "@/types/motions";
+import type { NavigationGoalRecord, NavigationSnapshot, Pose } from "@/types/navigation";
 import type { PerceptionSnapshot } from "@/types/perception";
 import type { SafetySnapshot } from "@/types/safety";
 import type { SensorSnapshot } from "@/types/sensors";
@@ -168,6 +169,21 @@ export const sensorsUrl = (robotId: RobotId) => robotUrl(robotId, "sensors");
 export const safetyUrl = (robotId: RobotId) => robotUrl(robotId, "safety");
 /** The canonical robot-scoped perception route (Stage 25, read-only). */
 export const perceptionUrl = (robotId: RobotId) => robotUrl(robotId, "perception");
+/** The canonical robot-scoped navigation routes (Stage 26). */
+export const navigationUrls = {
+  state: (robotId: RobotId) => robotUrl(robotId, "navigation"),
+  goal: (robotId: RobotId) => robotUrl(robotId, "navigation/goal"),
+  cancel: (robotId: RobotId) => robotUrl(robotId, "navigation/cancel"),
+};
+
+/** Navigation of one robot (`api.navigation(robotId)`, Stage 26): the id is fixed, never `active`. */
+export interface NavigationClient {
+  readonly robotId: RobotId;
+  state: () => Promise<NavigationSnapshot>;
+  goal: (pose: Pose, mode: MotionMode, requestId?: string) => Promise<NavigationGoalRecord>;
+  /** Navigation stop: cancel the robot's navigation goal. Never the teleop STOP. */
+  cancel: (goalId?: string, requestId?: string) => Promise<NavigationGoalRecord>;
+}
 
 export const api = {
   ai: { state: () => request<AiState>("/api/ai/state") },
@@ -215,6 +231,20 @@ export const api = {
   safety: (robotId: RobotId) => forRobot(robotId, () => request<SafetySnapshot>(safetyUrl(robotId))),
   /** Perception outputs of one explicitly named robot (Stage 25): display only. */
   perception: (robotId: RobotId) => forRobot(robotId, () => request<PerceptionSnapshot>(perceptionUrl(robotId))),
+  /** Navigation state and commands of one explicitly named robot (Stage 26). */
+  navigation: (robotId: RobotId): NavigationClient => ({
+    robotId,
+    state: () => forRobot(robotId, () => request<NavigationSnapshot>(navigationUrls.state(robotId))),
+    goal: (pose: Pose, mode: MotionMode, requestId?: string) =>
+      forRobot(robotId, () => post<NavigationGoalRecord>(navigationUrls.goal(robotId), { pose, mode, ...(requestId ? { request_id: requestId } : {}) })),
+    cancel: (goalId?: string, requestId?: string) =>
+      forRobot(robotId, () =>
+        post<NavigationGoalRecord>(navigationUrls.cancel(robotId), {
+          ...(goalId ? { goal_id: goalId } : {}),
+          ...(requestId ? { request_id: requestId } : {}),
+        }),
+      ),
+  }),
   /** Multi-robot registry (metadata only: never starts a robot runtime). */
   robots: {
     list: () => request<RobotDescriptor[]>("/api/robots"),

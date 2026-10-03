@@ -1,60 +1,45 @@
-import {
-  NavCameraPanel,
-  NavControlsPanel,
-  NavMetricsPanel,
-  NavStatusPanel,
-  NO_NAV,
-  ObstacleSettingsPanel,
-  PathPlanningPanel,
-  PointCloudPanel,
-} from "@/components/navigation/NavPanels";
-import { OdometryMapPanel } from "@/components/navigation/OdometryMapPanel";
+import { EmptyState } from "@/components/EmptyState";
+import { MapPanel } from "@/components/navigation/MapPanel";
+import { GoalPanel, NavigationAvailabilityPanel, NavigationWarningsPanel, PosePanel, StatePathPanel } from "@/components/navigation/NavPanels";
 import { PageHeader } from "@/components/PageHeader";
-import { useSensorView } from "@/hooks/useSensorView";
-
-const MODES = ["Manual Goal", "Auto Explore", "Follow Me", "Waypoint"];
+import { useRobotNavigation } from "@/hooks/useRobotNavigation";
+import { useRobotStore } from "@/stores/robotStore";
 
 /**
- * Localization, mapping and autonomous navigation. No navigation stack is
- * integrated yet: the robot pose and trail come from /odometer_state, the
- * rest shows N/A, and only STOP (the teleop STOP) can be sent.
+ * Navigation of the active robot in the common model (Stage 26,
+ * `/api/robots/{robot_id}/navigation`). The robot's own navigation plans and
+ * drives; the dashboard shows its state and, only when offered, sends
+ * robot-scoped goals and navigation stops through the backend's guards.
  */
 export function NavigationPage() {
-  const sensors = useSensorView(true);
-  const odom = sensors.topic("odometer");
-  const snap = sensors.snap;
-
+  const robot = useRobotStore((s) => s.active);
+  const view = useRobotNavigation();
+  const snap = view.snapshot;
   return (
     <div className="page navigation">
-      <PageHeader
-        title="Navigation"
-        subtitle="Localization, mapping and autonomous navigation"
-        className="navigation__header"
-        actions={
-          <div className="navigation__modes" role="group" aria-label="Navigation mode">
-            <span className="sensors__tool-label">Navigation Mode</span>
-            <div className="segs">
-              {MODES.map((m, i) => (
-                <button key={m} type="button" className={`seg ${i === 0 ? "seg--on" : ""}`} aria-pressed={i === 0} disabled title={NO_NAV}>
-                  {m}
-                </button>
-              ))}
-            </div>
-          </div>
-        }
-      />
-
-      <div className="navigation__grid">
-        <NavCameraPanel title="Head Camera (Navigation View)" className="na-head" />
-        <NavCameraPanel title="Waist Camera (Depth + Obstacle Detection)" className="na-waist" />
-        <OdometryMapPanel health={odom} />
-        <PointCloudPanel />
-        <NavStatusPanel snap={snap} odom={odom} />
-        <NavControlsPanel />
-        <PathPlanningPanel snap={snap} />
-        <ObstacleSettingsPanel />
-        <NavMetricsPanel odom={odom} />
-      </div>
+      <PageHeader title="Navigation" subtitle={`Navigation state of ${robot?.name ?? "the active robot"}: map, pose, goal and path`} />
+      {view.frozen && (
+        <div className="sensors__paused" role="status">
+          {view.frozen}
+        </div>
+      )}
+      {!snap ? (
+        <EmptyState title={robot ? `No navigation data for ${robot.name}` : "No active robot"} description={view.missing ?? "Reading navigation state…"} />
+      ) : (
+        <div className="navigation__grid">
+          <NavigationAvailabilityPanel snapshot={snap} />
+          <MapPanel
+            health={view.health(snap.pose)}
+            frame={snap.pose.values?.frame ?? null}
+            goal={snap.goal?.pose ?? null}
+            mapAvailable={snap.map.available}
+          />
+          <PosePanel snapshot={snap} view={view} />
+          <GoalPanel key={snap.robot_id} snapshot={snap} />
+          <StatePathPanel snapshot={snap} view={view} />
+          <NavigationWarningsPanel snapshot={snap} view={view} />
+        </div>
+      )}
     </div>
   );
 }

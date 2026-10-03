@@ -12,7 +12,7 @@ import {
   TargetGraspPanel,
   type EndEffector,
 } from "@/components/manipulation/ManipPanels";
-import { NavCameraPanel } from "@/components/navigation/NavPanels";
+import { CameraSlotPanel } from "@/components/CameraSlotPanel";
 import { PageHeader } from "@/components/PageHeader";
 import { useMotions } from "@/hooks/useMotions";
 import { useSensorView } from "@/hooks/useSensorView";
@@ -58,7 +58,7 @@ export function ManipulationPage() {
       />
 
       <div className="manipulation__grid">
-        <NavCameraPanel title="Head Camera (Manipulation View)" className="mp-cam" />
+        <CameraSlotPanel title="Head Camera (Manipulation View)" className="mp-cam" />
         <div className="manipulation__stack mp-detcol">
           <DetectionsPanel />
           <SelectedTargetPanel />

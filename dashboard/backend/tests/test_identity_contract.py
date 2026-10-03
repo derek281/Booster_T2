@@ -41,6 +41,12 @@ COMMAND_BODIES = {
     **{f"/api/{suffix}": body for suffix, body in _TELEOP_BODIES.items()},  # legacy aliases
     **{f"/api/robots/{{robot_id}}/{suffix}": body for suffix, body in _TELEOP_BODIES.items()},  # canonical
 }
+# Stage 26: no robot has a navigation path, so these stop at the capability check (501) before the
+# guard; with a navigation path they reach the same guard (tests/test_navigation.py).
+NAVIGATION_BODIES = {
+    "/api/robots/{robot_id}/navigation/goal": {"pose": {"frame": "map", "x": 1.0, "y": 0.0}, "mode": "dry_run"},
+    "/api/robots/{robot_id}/navigation/cancel": None,
+}
 
 
 def _api_routes():
@@ -81,8 +87,12 @@ def test_every_api_route_has_a_declared_robot_scope():
 def test_every_robot_command_route_is_guarded(mismatch_client):
     action = mismatch_client.get("/api/motions/catalog").json()["actions"][0]["id"]
     posts = [p for m, p, _ in _api_routes() if m == "POST" and (m, p) not in GLOBAL_ROUTES]
-    assert set(posts) == set(COMMAND_BODIES), "new POST route: classify it and add it here"
-    for path in posts:
+    assert set(posts) == set(COMMAND_BODIES) | set(NAVIGATION_BODIES), "new POST route: classify it and add it here"
+    for path, body in NAVIGATION_BODIES.items():
+        url = path.replace("{robot_id}", "booster_t2")
+        response = mismatch_client.post(url, json=body) if body is not None else mismatch_client.post(url)
+        assert response.status_code == 501 and response.json()["detail"]["code"] == "CAPABILITY_UNSUPPORTED", path
+    for path in COMMAND_BODIES:
         body = COMMAND_BODIES[path]
         url = path.replace("{action_id}", action).replace("{robot_id}", "booster_t2")
         response = mismatch_client.post(url, json=body) if body is not None else mismatch_client.post(url)

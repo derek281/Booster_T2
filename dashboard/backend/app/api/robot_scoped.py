@@ -26,6 +26,7 @@ from app.models.motions import MotionCatalogResponse, MotionRequestBody, MotionR
 from app.models.robot_api import RobotCapabilitiesResponse, RobotStatusResponse
 from app.models.health import RobotHealthSnapshot
 from app.models.runtime import RobotRuntimeSnapshot
+from app.models.navigation import NavigationCancelRequest, NavigationGoalRecord, NavigationGoalRequest, NavigationSnapshot
 from app.models.perception import PerceptionSnapshot
 from app.models.safety import SafetySnapshot
 from app.models.sensors import SensorSnapshot
@@ -85,6 +86,12 @@ def robot_perception(robot_id: str, services: Services = Depends(get_services)) 
     return services.perception.snapshot(robot_id)
 
 
+@router.get("/navigation", response_model=NavigationSnapshot)
+def robot_navigation(robot_id: str, services: Services = Depends(get_services)) -> NavigationSnapshot:
+    """Navigation state of this robot (Stage 26): map, localization, pose, path, goal, offered commands."""
+    return services.navigation.snapshot(robot_id)
+
+
 @router.get("/teleop/status", response_model=TeleopStatusResponse)
 def robot_teleop_status(robot_id: str, services: Services = Depends(get_services)) -> TeleopStatusResponse:
     services.robots.teleop(robot_id, allow_active=True)
@@ -135,6 +142,22 @@ def robot_stop(
     robot_id: str, body: StopRequest | None = None, services: Services = Depends(get_services)
 ) -> CommandResult:
     return services.robots.teleop(robot_id).stop(body.request_id if body else None)
+
+
+@router.post("/navigation/goal", response_model=NavigationGoalRecord)
+def robot_navigation_goal(
+    robot_id: str, body: NavigationGoalRequest, services: Services = Depends(get_services)
+) -> NavigationGoalRecord:
+    """A goal for this robot's own navigation (Stage 26); guard and physical policy first."""
+    return services.navigation.goal(robot_id, body)
+
+
+@router.post("/navigation/cancel", response_model=NavigationGoalRecord)
+def robot_navigation_cancel(
+    robot_id: str, body: NavigationCancelRequest | None = None, services: Services = Depends(get_services)
+) -> NavigationGoalRecord:
+    """Navigation stop: cancel this robot's navigation goal. Never the teleop STOP (Stage 26)."""
+    return services.navigation.cancel(robot_id, body)
 
 
 @router.post("/motions/{action_id}/request", response_model=MotionRequestRecord)

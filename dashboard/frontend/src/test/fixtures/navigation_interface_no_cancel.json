@@ -1,0 +1,115 @@
+{
+  "robot_id": "booster_t2",
+  "server_time": 1791064923508.2163,
+  "capability": "test_later",
+  "supported": true,
+  "available": true,
+  "state": "IDLE",
+  "origin": "MOCK",
+  "reason": "",
+  "map": {
+    "key": "map",
+    "label": "Map",
+    "supported": true,
+    "available": false,
+    "state": "UNAVAILABLE",
+    "freshness": {
+      "received": true,
+      "last_update": 1791064923508.2239,
+      "age_ms": 0,
+      "stale": false,
+      "stale_after_ms": 1000
+    },
+    "timestamp": 1791064923508.2239,
+    "source": "fake:/map",
+    "origin": "MOCK",
+    "reason": "no map published",
+    "devices": [],
+    "extensions": {},
+    "values": null
+  },
+  "localization": {
+    "key": "localization",
+    "label": "Localization",
+    "supported": true,
+    "available": true,
+    "state": "LIVE",
+    "freshness": {
+      "received": true,
+      "last_update": 1791064923508.2488,
+      "age_ms": 0,
+      "stale": false,
+      "stale_after_ms": 1000
+    },
+    "timestamp": 1791064923508.2488,
+    "source": "fake:/localization",
+    "origin": "MOCK",
+    "reason": "",
+    "devices": [],
+    "extensions": {},
+    "values": {
+      "frame": "map",
+      "quality": "good"
+    }
+  },
+  "pose": {
+    "key": "pose",
+    "label": "Pose",
+    "supported": true,
+    "available": true,
+    "state": "LIVE",
+    "freshness": {
+      "received": true,
+      "last_update": 1791064923508.2078,
+      "age_ms": 0,
+      "stale": false,
+      "stale_after_ms": 1000
+    },
+    "timestamp": 1791064923508.2078,
+    "source": "fake:/pose",
+    "origin": "MOCK",
+    "reason": "",
+    "devices": [],
+    "extensions": {},
+    "values": {
+      "frame": "map",
+      "x": 1.5,
+      "y": -0.5,
+      "z": null,
+      "yaw": 0.3
+    }
+  },
+  "path": {
+    "key": "path",
+    "label": "Path",
+    "supported": true,
+    "available": false,
+    "state": "NO_DATA",
+    "freshness": null,
+    "timestamp": null,
+    "source": "fake:/plan",
+    "origin": "MOCK",
+    "reason": "no active goal",
+    "devices": [],
+    "extensions": {},
+    "values": null
+  },
+  "goal": null,
+  "commands": {
+    "goal": {
+      "supported": true,
+      "modes": [
+        "dry_run",
+        "simulate"
+      ],
+      "detail": "fake navigation interface (software only)"
+    },
+    "cancel": {
+      "supported": false,
+      "modes": [],
+      "detail": "no cancel interface"
+    }
+  },
+  "sources": [],
+  "extensions": {}
+}

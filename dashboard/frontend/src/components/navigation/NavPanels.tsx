@@ -1,50 +1,20 @@
-import { useState, type ReactNode } from "react";
-import { Icon, type IconName } from "@/components/Icon";
+import { useRef, useState, type ReactNode } from "react";
 import { Panel } from "@/components/Panel";
 import { StatusBadge } from "@/components/StatusBadge";
 import { StatusDot } from "@/components/StatusDot";
-import type { TopicHealth } from "@/hooks/useSensorView";
-import { ApiError, api } from "@/services/apiClient";
+import type { RobotNavigationView } from "@/hooks/useRobotNavigation";
+import { api } from "@/services/apiClient";
+import { newRequestId } from "@/services/robotMotions";
+import { sendGoal, sendNavigationStop, type NavigationTarget } from "@/services/robotNavigation";
+import { useNavigationTrailStore } from "@/stores/navigationStore";
 import { odomSpeed, trailLength } from "@/stores/odometryTrail";
 import { useRobotStore } from "@/stores/robotStore";
-import { useTelemetryStore } from "@/stores/telemetryStore";
-import type { DashboardSnapshot } from "@/types/api";
+import type { MotionMode } from "@/types/motions";
+import type { NavigationGoalRecord, NavigationSection, NavigationSnapshot } from "@/types/navigation";
 import { EMPTY, fixed } from "@/utils/format";
 
-export const NO_NAV = "Navigation stack not integrated yet (no SLAM, planner or controller)";
-const NO_STREAM = "Camera stream not integrated yet";
-
-/** Camera slot sized for the navigation row. Never shows a fake feed. */
-export function NavCameraPanel({ title, className }: { title: string; className?: string }) {
-  return (
-    <Panel title={title} className={`navcam ${className ?? ""}`} meta={<StatusBadge state="NOT_CONFIGURED" label="NOT INTEGRATED" size="sm" />}>
-      <div className="navcam__frame" role="img" aria-label={`${title}: no signal`}>
-        <span className="cam__badge cam__badge--off">
-          <span className="cam__dot" aria-hidden /> NO SIGNAL
-        </span>
-        <span className="cam__meta mono">
-          {EMPTY} × {EMPTY} · {EMPTY} FPS
-        </span>
-        <div className="scam__empty">
-          <Icon name="camera_off" size={32} strokeWidth={1.4} />
-          <span>{NO_STREAM}</span>
-        </div>
-      </div>
-    </Panel>
-  );
-}
-
-export function PointCloudPanel() {
-  return (
-    <Panel title="3D Map (Point Cloud)" className="na-cloud" meta={<StatusDot state={null} tone="neutral" label="N/A" title="No point cloud source" strong />}>
-      <div className="navcloud">
-        <Icon name="lidar" size={34} strokeWidth={1.3} />
-        <strong>No point cloud source</strong>
-        <span>Needs a depth stream or LiDAR plus a mapping node.</span>
-      </div>
-    </Panel>
-  );
-}
+/** A planar pose, with its frame and units. */
+const yawText = (yaw: number | null | undefined) => (yaw === null || yaw === undefined ? EMPTY : `${fixed(yaw)} rad (${fixed((yaw * 180) / Math.PI, 0)}°)`);
 
 function Rows({ rows }: { rows: [string, ReactNode][] }) {
   return (
@@ -59,163 +29,205 @@ function Rows({ rows }: { rows: [string, ReactNode][] }) {
   );
 }
 
-const na = (title = NO_NAV) => <StatusDot state={null} tone="neutral" label="N/A" title={title} />;
-const deg = (rad: number | null | undefined) => (rad === null || rad === undefined ? "" : ` (${fixed((rad * 180) / Math.PI, 0)}°)`);
+function SectionDot({ view, section }: { view: RobotNavigationView; section: NavigationSection<unknown> }) {
+  const h = view.health(section);
+  return <StatusDot state={null} tone={h.tone} label={h.label} title={h.detail} />;
+}
 
-/** Navigation stack status (none yet) and the real odometry pose. */
-export function NavStatusPanel({ snap, odom }: { snap: DashboardSnapshot | null; odom: TopicHealth }) {
-  const o = odom.live ? snap?.robot_state.odometry : null;
+const STATE_TONE = { UNSUPPORTED: "neutral", UNAVAILABLE: "neutral", IDLE: "neutral", ACTIVE: "info", SUCCEEDED: "ok", CANCELED: "neutral", FAILED: "error", UNKNOWN: "neutral" } as const;
+
+/** Whether the robot has a navigation interface, and which navigation commands it offers. */
+export function NavigationAvailabilityPanel({ snapshot }: { snapshot: NavigationSnapshot }) {
+  const { goal, cancel } = snapshot.commands;
   return (
-    <Panel title="Navigation Status" className="na-status" bodyClassName="navstatus" meta={<StatusBadge state="NOT_CONFIGURED" label="NOT INTEGRATED" size="sm" title={NO_NAV} />}>
+    <Panel
+      title="Navigation Availability"
+      className="na-avail"
+      meta={
+        <>
+          <StatusBadge state={snapshot.state} tone={STATE_TONE[snapshot.state]} label={snapshot.state} size="sm" />
+          {snapshot.origin === "MOCK" && <StatusBadge state="MOCK" label="MOCK DATA" size="sm" />}
+        </>
+      }
+    >
+      <p className="muted navavail__reason">{snapshot.supported ? "The robot's own navigation interface" : snapshot.reason}</p>
       <Rows
         rows={[
-          ["Odometry", <StatusDot key="o" state={null} tone={odom.tone} label={odom.label} title={odom.detail} />],
-          ["Localization", na()],
-          ["Map", na()],
-          ["Planner", na()],
-          ["Controller", na()],
+          ["Goals", goal.supported ? `offered: ${goal.modes.join(", ")}` : "not supported"],
+          ["Navigation stop", cancel.supported ? "offered (cancel the robot's goal)" : "not supported"],
         ]}
       />
-      <div className="navstatus__poses">
-        <div>
-          <h3 title="From /odometer_state (odometry frame)">Current Pose</h3>
-          <Rows
-            rows={[
-              ["x", <span key="x" className="mono">{o ? `${fixed(o.x)} m` : EMPTY}</span>],
-              ["y", <span key="y" className="mono">{o ? `${fixed(o.y)} m` : EMPTY}</span>],
-              ["yaw", <span key="t" className="mono">{o ? `${fixed(o.theta)} rad${deg(o.theta)}` : EMPTY}</span>],
-            ]}
-          />
-        </div>
-        <div>
-          <h3 title={NO_NAV}>Goal Pose</h3>
-          <Rows
-            rows={[
-              ["x", EMPTY],
-              ["y", EMPTY],
-              ["yaw", EMPTY],
-            ]}
-          />
-        </div>
-      </div>
+      {!cancel.supported && <p className="muted navavail__note">{cancel.detail}</p>}
     </Panel>
   );
 }
 
-const CONTROLS: { label: string; icon: IconName }[] = [
-  { label: "Set Goal", icon: "map_pin" },
-  { label: "Cancel Goal", icon: "error" },
-  { label: "Clear Map", icon: "refresh" },
-  { label: "Pause", icon: "uptime" },
-  { label: "Resume", icon: "replay" },
-];
+/** Pose and localization as the robot reports them; trail-derived speed and distance. */
+export function PosePanel({ snapshot, view }: { snapshot: NavigationSnapshot; view: RobotNavigationView }) {
+  const trail = useNavigationTrailStore((s) => s.trail);
+  const pose = snapshot.pose;
+  const health = view.health(pose);
+  const p = pose.available ? pose.values : null;
+  const speed = health.live ? odomSpeed(trail) : null;
+  return (
+    <Panel title="Localization & Pose" className="na-pose" meta={<StatusDot state={null} tone={health.tone} label={health.label} title={health.detail} strong />}>
+      <Rows
+        rows={[
+          ["Localization", <SectionDot key="l" view={view} section={snapshot.localization} />],
+          ["Pose source", <span key="s" className="muted">{pose.source ?? EMPTY}</span>],
+          ["Frame", <span key="f" className="mono">{p?.frame ?? EMPTY}</span>],
+          ["x", <span key="x" className="mono">{p ? `${fixed(p.x)} m` : EMPTY}</span>],
+          ["y", <span key="y" className="mono">{p ? `${fixed(p.y)} m` : EMPTY}</span>],
+          ["yaw", <span key="t" className="mono">{p ? yawText(p.yaw) : EMPTY}</span>],
+          ["Speed", <span key="v" className="mono" title="From the pose trail over the last second">{speed !== null ? `${fixed(speed)} m/s` : EMPTY}</span>],
+          ["Distance moved", <span key="d" className="mono" title="Along the pose trail since the page was opened">{trail.points.length ? `${fixed(trailLength(trail.points))} m` : EMPTY}</span>],
+        ]}
+      />
+      {/* What this pose is (e.g. odometry, not localization) while live; otherwise why it is not live. */}
+      <p className="muted navpose__note">{health.live && pose.reason ? pose.reason : health.detail}</p>
+    </Panel>
+  );
+}
+
+function GoalRecord({ goal }: { goal: NavigationGoalRecord }) {
+  return (
+    <Rows
+      rows={[
+        ["State", <StatusBadge key="s" state={goal.state} label={goal.state} size="sm" />],
+        ["Target", <span key="t" className="mono">{`${fixed(goal.pose.x)}, ${fixed(goal.pose.y)} m · ${yawText(goal.pose.yaw)} (${goal.pose.frame})`}</span>],
+        ["Mode", <span key="m" className="mono">{goal.mode}</span>],
+        ["Handled by", goal.backend],
+        ["Goal id", <span key="g" className="mono">{goal.goal_id}</span>],
+      ]}
+    />
+  );
+}
 
 /**
- * Goal and map controls need a navigation stack, so they are disabled.
- * Stop is real: it is the teleop STOP (zero velocity, deadman and execute
- * released through the ROS teleop core), which only ever restricts motion.
- * It goes to the active robot by its explicit id (Stage 14); a robot without
- * a teleop path refuses it with the backend's reason.
+ * The robot's current goal and, only when its navigation offers them, goal and
+ * navigation-stop controls. Commands name the robot explicitly; a result for a
+ * robot that is no longer shown is dropped. No teleop fallback exists here.
  */
-export function NavControlsPanel() {
+export function GoalPanel({ snapshot }: { snapshot: NavigationSnapshot }) {
   const robotId = useRobotStore((s) => s.active?.id ?? null);
-  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
-  const [busy, setBusy] = useState(false);
-  const stop = async () => {
-    if (!robotId) return;
-    setBusy(true);
-    try {
-      await api.teleop(robotId).stop();
-      setResult({ ok: true, text: "STOP sent to the teleop core" });
-    } catch (err) {
-      setResult({ ok: false, text: err instanceof ApiError ? err.message : "STOP request failed" });
-    } finally {
-      setBusy(false);
-    }
+  const current = useRef(robotId);
+  current.current = robotId;
+  const { goal: offered, cancel } = snapshot.commands;
+  const frame = snapshot.map.values?.frame ?? snapshot.pose.values?.frame ?? "map";
+  const [form, setForm] = useState({ x: "0", y: "0", yaw: "0" });
+  const [mode, setMode] = useState<MotionMode>(offered.modes[0] ?? "dry_run");
+  const [last, setLast] = useState<NavigationGoalRecord | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  const commandRobot = snapshot.robot_id;
+
+  const target = (): NavigationTarget | null => {
+    if (!robotId || robotId !== commandRobot) return null;
+    return { client: api.navigation(commandRobot), isCurrent: () => current.current === commandRobot };
   };
+  const view = { result: setLast, error: setError, pending: setPending };
+  const submit = () => {
+    const t = target();
+    const [x, y, yaw] = [Number(form.x), Number(form.y), Number(form.yaw)];
+    if (!t || ![x, y, yaw].every(Number.isFinite)) return setError("Enter finite numbers for x, y and yaw");
+    void sendGoal(t, view, { frame, x, y, yaw }, mode, newRequestId());
+  };
+  const stop = () => {
+    const t = target();
+    if (t) void sendNavigationStop(t, view, snapshot.goal?.goal_id);
+  };
+  const shown = last && last.robot_id === commandRobot ? last : null;
+
   return (
-    <Panel title="Navigation Controls" className="na-controls" bodyClassName="navctl">
-      <div className="navctl__grid">
-        {CONTROLS.map((c) => (
-          <button key={c.label} type="button" className="navctl__btn" disabled title={NO_NAV}>
-            <Icon name={c.icon} size={20} />
-            {c.label}
-          </button>
-        ))}
-        <button
-          type="button"
-          className="navctl__btn navctl__btn--stop"
-          onClick={() => void stop()}
-          disabled={busy || !robotId}
-          title="Teleop STOP: zero velocity, deadman and execute released"
+    <Panel title="Goal" className="na-goal" bodyClassName="navgoal">
+      {snapshot.goal ? <GoalRecord goal={snapshot.goal} /> : <p className="muted">No navigation goal for this robot.</p>}
+      {offered.supported ? (
+        <form
+          className="navgoal__form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            submit();
+          }}
         >
-          <Icon name="stop_square" size={20} />
-          Stop
+          {(["x", "y", "yaw"] as const).map((k) => (
+            <label key={k}>
+              {k} {k === "yaw" ? "(rad)" : "(m)"}
+              <input type="number" step="any" value={form[k]} onChange={(e) => setForm((f) => ({ ...f, [k]: e.target.value }))} />
+            </label>
+          ))}
+          <label>
+            Mode
+            <select value={mode} onChange={(e) => setMode(e.target.value as MotionMode)}>
+              {offered.modes.map((m) => (
+                <option key={m} value={m}>
+                  {m}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button type="submit" className="btn" disabled={pending}>
+            Send goal ({frame})
+          </button>
+        </form>
+      ) : (
+        <p className="muted">Goals: not supported. {offered.detail}</p>
+      )}
+      {cancel.supported ? (
+        <button type="button" className="btn navgoal__stop" onClick={stop} disabled={pending} title="Cancel this robot's navigation goal (its navigation stop)">
+          Navigation stop
         </button>
-      </div>
-      {result && (
-        <p className={`navctl__result ${result.ok ? "tone-ok" : "tone-error"}`} role="status">
-          {result.text}
+      ) : (
+        <p className="muted navgoal__nostop">Navigation stop: not supported for this robot. The teleop STOP (Teleop page) is not a navigation stop and is not sent from here.</p>
+      )}
+      {shown && <p className="navgoal__result">Last result: {shown.state} ({shown.goal_id})</p>}
+      {error && (
+        <p className="navgoal__error tone-error" role="status">
+          {error}
         </p>
       )}
     </Panel>
   );
 }
 
-function Field({ label, value, title }: { label: string; value: string; title?: string }) {
+/** Navigation state and the published path summary. */
+export function StatePathPanel({ snapshot, view }: { snapshot: NavigationSnapshot; view: RobotNavigationView }) {
+  const path = snapshot.path.available ? snapshot.path.values : null;
   return (
-    <div className="navfield" title={title}>
-      <span>{label}</span>
-      <span className="navfield__box mono">{value}</span>
-    </div>
-  );
-}
-
-/** Planner settings: none exist yet; Max Speed shows the real teleop limit. */
-export function PathPlanningPanel({ snap }: { snap: DashboardSnapshot | null }) {
-  const vx = snap?.limits.vx_max;
-  return (
-    <Panel title="Path Planning" className="na-plan" bodyClassName="navform">
-      <Field label="Planner" value="Not configured" title={NO_NAV} />
-      <Field label="Goal Tolerance" value={EMPTY} title={NO_NAV} />
-      <Field label="Replan Timeout" value={EMPTY} title={NO_NAV} />
-      <Field label="Max Speed" value={vx != null ? `${vx.toFixed(2)} m/s` : EMPTY} title="Forward speed limit of the teleop core (vx_max); no planner limit yet" />
-    </Panel>
-  );
-}
-
-export function ObstacleSettingsPanel() {
-  return (
-    <Panel title="Obstacle Detection (Waist Depth)" className="na-obst" bodyClassName="navform">
-      <Field label="Min Distance" value={EMPTY} title={NO_STREAM} />
-      <Field label="Inflation Radius" value={EMPTY} title={NO_NAV} />
-      <Field label="Obstacle Filter" value="Not configured" title={NO_NAV} />
-      <button type="button" role="switch" aria-checked="false" className="switch navform__switch" disabled title={NO_STREAM}>
-        <span className="switch__track" aria-hidden>
-          <span className="switch__thumb" />
-        </span>
-        Show Obstacles in Camera
-      </button>
-    </Panel>
-  );
-}
-
-/** Metrics: odometry-derived values are real; planner metrics are N/A. */
-export function NavMetricsPanel({ odom }: { odom: TopicHealth }) {
-  const trail = useTelemetryStore((s) => s.odomTrail);
-  const speed = odom.live ? odomSpeed(trail) : null;
-  return (
-    <Panel title="Navigation Metrics" className="na-metrics">
+    <Panel title="Navigation State & Path" className="na-state">
       <Rows
         rows={[
-          ["Path Length", EMPTY],
-          ["Estimated Time", EMPTY],
-          ["Current Speed", <span key="s" className="mono" title="From odometry over the last second">{speed !== null ? `${fixed(speed)} m/s` : EMPTY}</span>],
-          ["Distance Travelled", <span key="d" className="mono" title="Along the odometry trail since the page was opened">{trail.points.length ? `${fixed(trailLength(trail.points))} m` : EMPTY}</span>],
-          ["Local Cost", EMPTY],
-          ["Global Cost", EMPTY],
+          ["Navigation", <StatusBadge key="n" state={snapshot.state} tone={STATE_TONE[snapshot.state]} label={snapshot.state} size="sm" />],
+          ["Map", <SectionDot key="m" view={view} section={snapshot.map} />],
+          ["Path", <SectionDot key="p" view={view} section={snapshot.path} />],
+          ["Waypoints", <span key="w" className="mono">{path ? path.waypoints : EMPTY}</span>],
+          ["Path length", <span key="l" className="mono">{path?.length_m != null ? `${fixed(path.length_m)} m` : EMPTY}</span>],
         ]}
       />
+    </Panel>
+  );
+}
+
+/** Sections that are stale, failing or not available, with the backend's reasons. */
+export function NavigationWarningsPanel({ snapshot, view }: { snapshot: NavigationSnapshot; view: RobotNavigationView }) {
+  const items = (["pose", "localization", "map", "path"] as const)
+    .map((k) => ({ s: snapshot[k], h: view.health(snapshot[k]) }))
+    .filter(({ h }) => h.state !== "LIVE");
+  return (
+    <Panel title="Warnings" className="na-warn">
+      <ul className="safety__issues">
+        {items.map(({ s, h }) => (
+          <li key={s.key}>
+            <StatusDot state={null} tone={h.tone} label={h.label} />
+            <span>
+              {s.label}: {h.detail}
+            </span>
+          </li>
+        ))}
+        <li>
+          <StatusDot state={null} tone="neutral" label="Note" />
+          <span>Navigation stop is the robot's navigation cancel; it is never replaced by the teleop STOP.</span>
+        </li>
+      </ul>
     </Panel>
   );
 }

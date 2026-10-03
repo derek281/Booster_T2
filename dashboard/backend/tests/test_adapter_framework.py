@@ -54,6 +54,8 @@ CONTRACT = {
     "safety_facts",
     # perception outputs of the robot's own system (Stage 25); display only
     "perception_snapshot",
+    # navigation state (Stage 26); commands go through paths.navigation
+    "navigation_snapshot",
 }
 
 
@@ -130,7 +132,8 @@ def test_unattached_booster_has_no_paths():
     assert adapter.paths is NO_PATHS
     for key in PATH_KEYS:
         status = adapter.availability(key)
-        assert status.available is False and status.error_code == "CAPABILITY_UNAVAILABLE"
+        expected = "CAPABILITY_UNSUPPORTED" if adapter.capability_support(key) == "unsupported" else "CAPABILITY_UNAVAILABLE"
+        assert status.available is False and status.error_code == expected
     runtime = adapter.runtime_status()
     assert runtime.loaded is False and runtime.attached is False
 
@@ -145,6 +148,9 @@ def test_attached_booster_owns_the_paths_the_backend_serves(ros_client):
     assert services.runtime_manager.owner_robot_id == "booster_t2"
     assert booster.paths.runtime is not None
     for key in PATH_KEYS:
+        if booster.capability_support(key) == "unsupported":  # navigation (Stage 26): no path
+            assert booster.paths.get(key) is None and not booster.availability(key).available
+            continue
         assert booster.availability(key).available is True
         assert booster.paths.get(key).robot_id == "booster_t2"
     assert booster.runtime_status().attached is True

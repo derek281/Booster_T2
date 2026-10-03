@@ -112,6 +112,7 @@ def test_unitree_metadata_routes_work_without_a_runtime(ros_client):
         "telemetry": "ROBOT_INTEGRATION_PENDING",
         "teleop": "ROBOT_INTEGRATION_PENDING",
         "motions": None,
+        "navigation": "CAPABILITY_UNSUPPORTED",  # Stage 26: no navigation interface
     }
     caps = ros_client.get("/api/robots/unitree_r1/capabilities").json()
     assert caps["robot_id"] == "unitree_r1" and caps["runtime"] is None
@@ -194,7 +195,10 @@ def test_integrated_robot_without_a_backend_path_is_never_served_by_another_robo
             _error(_post(client, f"/api/robots/unitree_r1/{suffix}", body), "CAPABILITY_UNAVAILABLE")
         status = client.get("/api/robots/unitree_r1/status").json()
         assert status["selected"] is True and status["source"] is None
-        assert all(p["error_code"] == "CAPABILITY_UNAVAILABLE" for p in status["paths"])
+        assert {p["key"]: p["error_code"] for p in status["paths"]} == {
+            "telemetry": "CAPABILITY_UNAVAILABLE", "teleop": "CAPABILITY_UNAVAILABLE", "motions": "CAPABILITY_UNAVAILABLE",
+            "navigation": "CAPABILITY_UNSUPPORTED",
+        }
         # The active alias reads the selected robot: refused, not Booster data.
         _error(client.get("/api/robots/active/telemetry"), "CAPABILITY_UNAVAILABLE")
     assert feed.published == []
@@ -215,7 +219,9 @@ def test_booster_status_and_capabilities(ros_client):
     status = ros_client.get("/api/robots/booster_t2/status").json()
     assert status["robot_id"] == "booster_t2" and status["selected"] is True
     assert status["source"] == "ROS" and status["execution_mode"] == "DRY_RUN"
-    assert all(p["available"] and p["error_code"] is None for p in status["paths"])
+    paths = {p["key"]: p for p in status["paths"]}
+    assert all(p["available"] and p["error_code"] is None for k, p in paths.items() if k != "navigation")
+    assert paths["navigation"]["error_code"] == "CAPABILITY_UNSUPPORTED"  # Stage 26: no navigation interface
     caps = ros_client.get("/api/robots/booster_t2/capabilities").json()
     support = {c["key"]: c["support"] for c in caps["capabilities"]}
     assert support == {

@@ -117,6 +117,9 @@ def test_booster_paths_are_booster_services_that_name_booster(ros_client):
     assert ros_client.app.state.services.runtime_manager.owner_robot_id == "booster_t2"
     assert paths.runtime is not None
     for key in PATH_KEYS:
+        if key == "navigation":  # Stage 26: Booster has no navigation interface
+            assert paths.get(key) is None
+            continue
         assert paths.get(key).robot_id == "booster_t2"
     # The typed members the Stage 06 API uses.
     for name in ("snapshot", "ai_state", "source"):
@@ -239,7 +242,8 @@ def test_booster_paths_cannot_be_reused_by_unitree(monkeypatch):
         unitree._paths = booster_paths
         spy = Spy(monkeypatch, booster_paths.telemetry, "snapshot")
         for key in PATH_KEYS:
-            assert unitree.availability(key).error_code == "CAPABILITY_UNAVAILABLE"
+            unsupported = unitree.capability_support(key) == "unsupported"
+            assert unitree.availability(key).error_code == ("CAPABILITY_UNSUPPORTED" if unsupported else "CAPABILITY_UNAVAILABLE")
         assert client.get("/api/robots/unitree_r1/telemetry").json()["detail"]["code"] == "CAPABILITY_UNAVAILABLE"
         assert client.post("/api/robots/unitree_r1/teleop/stop").json()["detail"]["code"] == "CAPABILITY_UNAVAILABLE"
         assert spy.calls == 0

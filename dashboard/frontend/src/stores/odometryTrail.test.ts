@@ -1,23 +1,18 @@
 import { describe, expect, it } from "vitest";
-import mockSnapshot from "@/test/fixtures/snapshot_mock.json";
-import type { DashboardSnapshot } from "@/types/api";
-import { appendOdom, emptyTrail, MIN_STEP_M, odomPointFromSnapshot, odomSpeed, trailLength, type OdomPoint } from "./odometryTrail";
+import live from "@/test/fixtures/navigation_booster_odometry.json";
+import stale from "@/test/fixtures/navigation_booster_stale.json";
+import unsupported from "@/test/fixtures/navigation_unitree_unsupported.json";
+import type { NavigationSnapshot } from "@/types/navigation";
+import { poseSample } from "./navigationStore";
+import { appendOdom, emptyTrail, MIN_STEP_M, odomSpeed, trailLength, type OdomPoint } from "./odometryTrail";
 
 const p = (t: number, x: number, y = 0, theta = 0): OdomPoint => ({ t, x, y, theta });
 
-function snapWith(stale: boolean, x: number | null): DashboardSnapshot {
-  const s = structuredClone(mockSnapshot) as DashboardSnapshot;
-  s.robot_state.odometry = { x, y: 0, theta: 0 };
-  const topic = s.robot_state.topics.find((t) => t.key === "odometer")!;
-  topic.freshness = { ...topic.freshness, received: true, stale };
-  return s;
-}
-
 describe("odometry trail", () => {
-  it("records only fresh, complete odometry", () => {
-    expect(odomPointFromSnapshot(snapWith(false, 1.5), 10)).toEqual(p(10, 1.5));
-    expect(odomPointFromSnapshot(snapWith(true, 1.5), 10)).toBeNull();
-    expect(odomPointFromSnapshot(snapWith(false, null), 10)).toBeNull();
+  it("records only live poses (Stage 26 navigation snapshot)", () => {
+    expect(poseSample(live as NavigationSnapshot, 10)).toEqual(p(10, 1, 2, 0.5));
+    expect(poseSample(stale as NavigationSnapshot, 10)).toBeNull();
+    expect(poseSample(unsupported as NavigationSnapshot, 10)).toBeNull();
   });
 
   it("thins points closer than the minimum step but keeps the latest heading", () => {

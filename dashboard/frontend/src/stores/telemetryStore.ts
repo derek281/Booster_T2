@@ -12,7 +12,6 @@ import type {
   LogEntry,
 } from "@/types/api";
 import { validateRobotIdentity } from "@/utils/robotIdentity";
-import { appendOdom, emptyTrail, odomPointFromSnapshot, type OdometryTrail } from "./odometryTrail";
 import { useRobotStore } from "./robotStore";
 import { appendSample, sampleFromSnapshot, type TelemetrySample } from "./telemetryHistory";
 
@@ -27,8 +26,6 @@ interface TelemetryState {
   logs: LogEntry[];
   /** Last ~12 s of accepted teleop command, for the Live Telemetry charts (active robot only). */
   history: TelemetrySample[];
-  /** Fresh odometry of the active robot, for the Navigation map. */
-  odomTrail: OdometryTrail;
   config: DashboardConfig | null;
   configError: string | null;
 
@@ -37,8 +34,7 @@ interface TelemetryState {
   setProtocolError: (message: string | null) => void;
   appendLogs: (entries: LogEntry[]) => void;
   setConfig: (config: DashboardConfig | null, error: string | null) => void;
-  clearOdomTrail: () => void;
-  /** Drop robot-scoped history (history, trail): on a successful robot switch. */
+  /** Drop robot-scoped history: on a successful robot switch. (The map trail lives in navigationStore, Stage 26.) */
   resetRobotData: () => void;
 }
 
@@ -49,7 +45,6 @@ export const useTelemetryStore = create<TelemetryState>()((set) => ({
   protocolError: null,
   logs: [],
   history: [],
-  odomTrail: emptyTrail,
   config: null,
   configError: null,
 
@@ -66,7 +61,6 @@ export const useTelemetryStore = create<TelemetryState>()((set) => ({
         snapshot,
         snapshotReceivedAt: now,
         history: appendSample(s.history, sampleFromSnapshot(snapshot, now)),
-        odomTrail: appendOdom(s.odomTrail, odomPointFromSnapshot(snapshot, now)),
       };
     }),
   setConnection: (patch) => set((s) => ({ connection: { ...s.connection, ...patch } })),
@@ -79,8 +73,7 @@ export const useTelemetryStore = create<TelemetryState>()((set) => ({
       return { logs: [...s.logs, ...fresh].slice(-MAX_LOG_ENTRIES) };
     }),
   setConfig: (config, configError) => set({ config, configError }),
-  clearOdomTrail: () => set({ odomTrail: emptyTrail }),
-  resetRobotData: () => set({ history: [], odomTrail: emptyTrail }),
+  resetRobotData: () => set({ history: [] }),
 }));
 
 // A successful robot switch invalidates the previous robot's history. A failed

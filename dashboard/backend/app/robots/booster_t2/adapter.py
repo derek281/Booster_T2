@@ -24,6 +24,7 @@ from typing import Any, Callable, Optional
 
 from app.models.robot_api import RobotRuntimeStatus
 from app.models.runtime import RuntimeEvidence
+from app.models.navigation import NavigationSnapshot
 from app.models.perception import PerceptionSnapshot
 from app.models.safety import SafetyFact
 from app.models.sensors import SensorSnapshot
@@ -178,3 +179,12 @@ class BoosterT2Adapter(RobotAdapter):
         from app.robots.booster_t2.perception import booster_perception_snapshot
 
         return booster_perception_snapshot(self._perception_source, self.capability_support("perception"))
+
+    def navigation_snapshot(self) -> NavigationSnapshot:
+        """No Booster navigation interface (Stage 26): commands refused; the odometry pose is shown."""
+        if self.availability("navigation").available:
+            return super().navigation_snapshot()
+        from app.robots.booster_t2.navigation import booster_navigation_snapshot
+
+        telemetry = self._paths.telemetry
+        return booster_navigation_snapshot(telemetry.snapshot() if telemetry is not None else None, self.capability_support("navigation"))

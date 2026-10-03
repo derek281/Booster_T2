@@ -27,7 +27,7 @@ from app.models.robot_api import RobotCapabilitiesResponse, RobotStatusResponse
 from app.models.robots import RobotDescriptor
 from app.robots.base import RobotAdapter
 from app.robots.capabilities import integration_block
-from app.robots.paths import PATH_KEYS, MotionPath, PathKey, TelemetryPath, TeleopPath
+from app.robots.paths import PATH_KEYS, MotionPath, NavigationPath, PathKey, TelemetryPath, TeleopPath
 from app.robots.registry import RobotRegistry
 from app.services.errors import ApiProblem
 
@@ -97,6 +97,12 @@ class RobotScope:
 
     def motions(self, robot_id: str, *, allow_active: bool = False) -> MotionPath:
         path = self._available(robot_id, "motions", allow_active).paths.motions
+        assert path is not None
+        return path
+
+    def navigation(self, robot_id: str) -> NavigationPath:
+        """The robot's navigation path, for commands: an explicit robot only (Stage 26)."""
+        path = self._available(robot_id, "navigation", allow_active=False).paths.navigation
         assert path is not None
         return path
 

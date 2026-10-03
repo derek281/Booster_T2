@@ -1,11 +1,10 @@
 /**
- * Odometry trail for the Navigation map (pure functions, no I/O).
+ * Pose trail for the Navigation map (pure functions, no I/O).
  *
- * Only fresh /odometer_state values are recorded, so a stale or missing
- * topic never extends the trail. Trail points are thinned by distance;
- * a short window of raw samples gives the current speed.
+ * Only live poses are recorded (navigationStore.poseSample, Stage 26), so a
+ * stale or missing pose never extends the trail. Trail points are thinned by
+ * distance; a short window of raw samples gives the current speed.
  */
-import type { DashboardSnapshot } from "@/types/api";
 
 export interface OdomPoint {
   /** performance.now() when the snapshot arrived. */
@@ -28,15 +27,6 @@ export const SPEED_WINDOW_MS = 1000;
 export const RESET_JUMP_M = 2.0;
 
 export const emptyTrail: OdometryTrail = { points: [], recent: [] };
-
-export function odomPointFromSnapshot(snapshot: DashboardSnapshot, now: number): OdomPoint | null {
-  const rs = snapshot.robot_state;
-  const topic = rs.topics.find((t) => t.key === "odometer");
-  const o = rs.odometry;
-  if (!topic || !topic.freshness.received || topic.freshness.stale || !o) return null;
-  if (o.x === null || o.y === null || o.theta === null) return null;
-  return { t: now, x: o.x, y: o.y, theta: o.theta };
-}
 
 const dist = (a: OdomPoint, b: OdomPoint) => Math.hypot(a.x - b.x, a.y - b.y);
 

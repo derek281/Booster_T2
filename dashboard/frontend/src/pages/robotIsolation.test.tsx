@@ -10,15 +10,18 @@ import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it } from "vitest";
 import { useHealthStore } from "@/stores/healthStore";
 import { useRobotStore } from "@/stores/robotStore";
+import { useNavigationStore } from "@/stores/navigationStore";
 import { useSensorStore } from "@/stores/sensorStore";
 import { useTelemetryStore } from "@/stores/telemetryStore";
 import registered from "@/test/fixtures/robots.json";
 import rosRobot from "@/test/fixtures/snapshot_ros_robot.json";
+import boosterNavigation from "@/test/fixtures/navigation_booster_odometry.json";
 import boosterSensors from "@/test/fixtures/sensors_booster_mock.json";
 import { CONFIG } from "@/test/fixtures/config";
 import { boosterRos, healthWith } from "@/test/healthFixtures";
 import type { DashboardSnapshot, JointState } from "@/types/api";
 import type { RobotDescriptor } from "@/types/robots";
+import type { NavigationSnapshot } from "@/types/navigation";
 import type { SensorSnapshot } from "@/types/sensors";
 import { NavigationPage } from "./NavigationPage";
 import { OverviewPage } from "./OverviewPage";
@@ -41,11 +44,11 @@ function boosterSnapshot(): DashboardSnapshot {
 
 const config = CONFIG;
 
-/** The same robot's sensor snapshot (Stage 23 sensor route), with the telemetry snapshot's identity. */
-function sensorsFor(snapshot: DashboardSnapshot | null): SensorSnapshot | null {
+/** The same robot's robot-scoped REST snapshot (Stages 23, 26), with the telemetry snapshot's identity. */
+function sameIdentity<T extends { robot_id: string }>(snapshot: DashboardSnapshot | null, fixture: unknown): T | null {
   if (!snapshot) return null;
-  const { robot_id: _drop, ...rest } = structuredClone(boosterSensors) as SensorSnapshot;
-  return ("robot_id" in snapshot ? { ...rest, robot_id: snapshot.robot_id } : rest) as SensorSnapshot;
+  const { robot_id: _drop, ...rest } = structuredClone(fixture) as T;
+  return ("robot_id" in snapshot ? { ...rest, robot_id: snapshot.robot_id } : rest) as T;
 }
 
 function render(Page: ComponentType, snapshot: DashboardSnapshot | null, active: RobotDescriptor | null) {
@@ -56,7 +59,8 @@ function render(Page: ComponentType, snapshot: DashboardSnapshot | null, active:
     receivedAt: performance.now(),
     error: null,
   });
-  useSensorStore.setState({ snapshot: sensorsFor(snapshot), receivedAt: snapshot ? performance.now() : null, error: null });
+  useSensorStore.setState({ snapshot: sameIdentity<SensorSnapshot>(snapshot, boosterSensors), receivedAt: snapshot ? performance.now() : null, error: null });
+  useNavigationStore.setState({ snapshot: sameIdentity<NavigationSnapshot>(snapshot, boosterNavigation), receivedAt: snapshot ? performance.now() : null, error: null });
   useTelemetryStore.setState({
     snapshot,
     snapshotReceivedAt: snapshot ? performance.now() : null,
@@ -74,7 +78,7 @@ function render(Page: ComponentType, snapshot: DashboardSnapshot | null, active:
 const PAGES: [string, ComponentType, string][] = [
   ["Overview", OverviewPage, "max 45 °C"],
   ["Sensors", SensorsPage, "head_yaw"],
-  ["Navigation", NavigationPage, "0.50 m"],
+  ["Navigation", NavigationPage, "2.00 m"],
 ];
 
 describe("robot-scoped pages", () => {

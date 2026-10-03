@@ -53,8 +53,9 @@ describe("frontend architecture (Stage 05)", () => {
     expect(using(/\/api\/teleop\b/)).toEqual([]);
     expect(using(/\/teleop\/(cmd-vel|deadman|execute-request|stop)\b/)).toEqual([]);
     // Every teleop client is built for the active robot of the one robot store.
+    // Stage 26: Navigation no longer sends the teleop STOP (G14); only the keyboard teleop does.
     const callers = using(/\bapi\.teleop\b/);
-    expect(callers).toEqual(["components/navigation/NavPanels.tsx", "hooks/useKeyboardTeleop.ts"]);
+    expect(callers).toEqual(["hooks/useKeyboardTeleop.ts"]);
     for (const f of callers) {
       expect(code(f), f).toMatch(/useRobotStore\(\(s\) => s\.active\?\.id/);
       expect(code(f), f).toMatch(/\bapi\.teleop\(robotId\)/);
@@ -151,5 +152,27 @@ describe("Perception page (Stage 25, display only)", () => {
 
   it("reads perception only through the robot-scoped GET client", () => {
     expect(using(/\bapi\.perception\b/)).toEqual(["hooks/useRobotPerception.ts"]);
+  });
+});
+
+describe("Navigation page (Stage 26)", () => {
+  const navFiles = files.filter((f) => f.startsWith("components/navigation/") || f === "pages/NavigationPage.tsx" || f === "services/robotNavigation.ts" || f === "hooks/useRobotNavigation.ts");
+
+  it("never reaches the teleop path: navigation stop is the robot's navigation cancel", () => {
+    expect(navFiles.length).toBeGreaterThanOrEqual(5);
+    for (const f of navFiles) expect(code(f), f).not.toMatch(/api\.teleop|teleopCommandUrl|\/teleop\/|useKeyboardTeleop|cmdVel/);
+  });
+
+  it("sends navigation commands only for an explicit robot through the robot-scoped client", () => {
+    expect(using(/\bapi\.navigation\(/).sort()).toEqual(["components/navigation/NavPanels.tsx", "hooks/useRobotNavigation.ts"]);
+    expect(code("components/navigation/NavPanels.tsx")).toMatch(/api\.navigation\(commandRobot\)/);
+    expect(code("components/navigation/NavPanels.tsx")).not.toMatch(/api\.navigation\(\s*["'`]/);
+    expect(using(/navigation\/goal|navigation\/cancel/)).toEqual(["services/apiClient.ts"]);
+  });
+
+  it("reads no Booster-shaped telemetry and knows no robot or ROS names", () => {
+    for (const f of navFiles) {
+      expect(code(f), f).not.toMatch(/useSensorView|useLiveView|DashboardSnapshot|robot_state|odometer|booster|unitree|\bnav2\b|move_base/i);
+    }
   });
 });

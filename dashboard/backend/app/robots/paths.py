@@ -6,6 +6,7 @@ the dashboard serves today:
     telemetry  live snapshot, robot AI conversation  (Booster: StatusService)
     teleop     teleop commands                       (Booster: TeleopService)
     motions    catalog, dry runs, log                (Booster: MotionService)
+    navigation navigation state, goals, cancel       (Stage 26; no robot has one yet)
 
 plus the ``RuntimeHandle`` the runtime manager (``RobotRuntimeManager``, Stage
 10) starts and stops.
@@ -24,6 +25,7 @@ from typing import TYPE_CHECKING, Any, Literal, Optional, Protocol, get_args
 from app.models.ai import AiState
 from app.models.api import CmdVelRequest, CommandResult
 from app.models.motions import MotionCatalogResponse, MotionMode, MotionPrerequisite, MotionRequestRecord, ReportedActions
+from app.models.navigation import NavigationGoalRecord, NavigationSnapshot, Pose
 from app.models.status import DashboardSnapshot, DataSource
 
 if TYPE_CHECKING:
@@ -31,8 +33,8 @@ if TYPE_CHECKING:
     from app.services.command_guard import ActiveRobotSource
     from app.services.log_service import LogService
 
-# Capabilities with a backend path today (a subset of the nine capability areas).
-PathKey = Literal["telemetry", "teleop", "motions"]
+# Capabilities with a backend path (a subset of the nine capability areas).
+PathKey = Literal["telemetry", "teleop", "motions", "navigation"]
 PATH_KEYS: tuple[str, ...] = get_args(PathKey)
 
 
@@ -102,6 +104,29 @@ class MotionPath(Protocol):
         ...
 
 
+class NavigationPath(Protocol):
+    """A robot's own navigation interface (Stage 26): its state, goals and cancel.
+
+    The common ``NavigationService`` runs the command guard (and, for physical
+    goals, the physical execution policy) before calling ``goal`` / ``cancel``;
+    a path only offers what the robot's navigation really does
+    (``snapshot().commands``) and never moves the robot by itself: no planner,
+    path follower or velocity controller lives in the dashboard.
+    """
+
+    robot_id: str
+
+    def snapshot(self) -> NavigationSnapshot: ...
+
+    def goal(self, pose: Pose, mode: MotionMode, request_id: Optional[str] = None) -> NavigationGoalRecord: ...
+
+    def cancel(self, goal_id: Optional[str] = None, request_id: Optional[str] = None) -> NavigationGoalRecord: ...
+
+    def physical_facts(self) -> Any:
+        """The navigation side of the physical policy (``PhysicalFacts``, Stage 22)."""
+        ...
+
+
 class RuntimeHandle(Protocol):
     """A loaded runtime's lifecycle, driven by ``RobotRuntimeManager`` (Stage 10).
 
@@ -125,6 +150,7 @@ class RobotPaths:
     telemetry: Optional[TelemetryPath] = None
     teleop: Optional[TeleopPath] = None
     motions: Optional[MotionPath] = None
+    navigation: Optional[NavigationPath] = None
     # Started and stopped by the runtime manager; None = nothing to run.
     runtime: Optional[RuntimeHandle] = None
 

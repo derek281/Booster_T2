@@ -1,46 +1,72 @@
 /*
- * Navigation page, 12-column grid like the mockup:
- *   head camera (6)          | waist camera (6)
- *   2D map (5) | 3D map (3)  | status (4)
- *   controls (3) | planning (3) | obstacles (3) | metrics (3)
+ * Navigation page (Stage 26, robot-neutral), 12-column grid:
+ *   availability (4)  | map (8)
+ *   pose (4)          | map (8)
+ *   goal (4) | state & path (4) | warnings (4)
  */
-.navigation__modes {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-.navigation__modes .seg {
-  padding: 8px 18px;
-}
-.navigation__modes .seg:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-.navigation__modes .seg--on:disabled {
-  opacity: 0.85;
-}
-
 .navigation__grid {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   grid-template-areas:
-    "head head head head head head waist waist waist waist waist waist"
-    "map  map  map  map  map  cloud cloud cloud status status status status"
-    "controls controls controls plan plan plan obst obst obst metrics metrics metrics";
+    "avail avail avail avail map   map   map   map   map   map   map   map"
+    "pose  pose  pose  pose  map   map   map   map   map   map   map   map"
+    "goal  goal  goal  goal  state state state state warn  warn  warn  warn";
   gap: var(--space-3);
   align-items: stretch;
 }
-.na-head { grid-area: head; }
-.na-waist { grid-area: waist; }
+.na-avail { grid-area: avail; }
 .na-map { grid-area: map; }
-.na-cloud { grid-area: cloud; }
-.na-status { grid-area: status; }
-.na-controls { grid-area: controls; }
-.na-plan { grid-area: plan; }
-.na-obst { grid-area: obst; }
-.na-metrics { grid-area: metrics; }
+.na-pose { grid-area: pose; }
+.na-goal { grid-area: goal; }
+.na-state { grid-area: state; }
+.na-warn { grid-area: warn; }
 
-/* Cameras: placeholder frames fill the panel width at a fixed height. */
+.navavail__reason,
+.navavail__note,
+.navpose__note {
+  margin: 0 0 var(--space-2);
+  font-size: var(--fs-sm);
+}
+.navavail__note,
+.navpose__note {
+  margin: var(--space-2) 0 0;
+  font-size: var(--fs-xs);
+}
+.navgoal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: var(--fs-sm);
+}
+.navgoal p {
+  margin: 0;
+}
+.navgoal__form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+.navgoal__form label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+.navgoal__form input {
+  width: 84px;
+}
+.navgoal__stop {
+  align-self: flex-start;
+}
+.navmap__goal circle {
+  fill: none;
+  stroke: var(--tone-info);
+  stroke-width: 0.05;
+}
+
+/* Camera slot (CameraSlotPanel, Manipulation): a placeholder frame at a fixed height */
 .navcam .panel__body {
   padding-top: 2px;
 }
@@ -55,7 +81,7 @@
     var(--bg-inset);
 }
 
-/* 2D odometry map */
+/* 2D pose map */
 .navmap {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 40px;
@@ -179,29 +205,7 @@
   color: var(--accent-strong);
 }
 
-/* 3D map placeholder */
-.navcloud {
-  height: 100%;
-  min-height: 200px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background: var(--bg-inset);
-  color: var(--text-muted);
-  font-size: var(--fs-xs);
-  text-align: center;
-  padding: var(--space-3);
-}
-.navcloud strong {
-  color: var(--text);
-  font-size: var(--fs-sm);
-}
-
-/* Status */
+/* Key / value rows */
 .navrows {
   margin: 0;
   display: flex;
@@ -223,114 +227,21 @@
   color: var(--text-strong);
   text-align: right;
 }
-.navstatus {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-.navstatus__poses {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-6);
-}
-.navstatus__poses > div + div {
-  padding-left: var(--space-4);
-  border-left: 1px solid var(--border);
-}
-.navstatus__poses h3 {
-  margin: 0 0 2px;
-  font-size: var(--fs-sm);
-  color: var(--text-strong);
-}
-
-/* Controls */
-.navctl {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-.navctl__grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-2);
-}
-.navctl__btn {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  min-height: 58px;
-  padding: 6px;
-  background: var(--bg-inset);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
-  color: var(--text);
-  font-size: var(--fs-sm);
-  cursor: pointer;
-}
-.navctl__btn:disabled {
-  opacity: var(--opacity-disabled);
-  cursor: not-allowed;
-}
-.navctl__btn--stop {
-  color: var(--tone-error);
-  border-color: color-mix(in srgb, var(--tone-error) 55%, transparent);
-  background: color-mix(in srgb, var(--tone-error) 10%, var(--bg-inset));
-}
-.navctl__btn--stop:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--tone-error) 22%, var(--bg-inset));
-}
-.navctl__result {
-  margin: 0;
-  color: var(--tone);
-  font-size: var(--fs-xs);
-}
-
-/* Settings forms */
-.navform {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-.navfield {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--fs-sm);
-}
-.navfield__box {
-  padding: 5px 10px;
-  background: var(--bg-inset);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  color: var(--text-muted);
-  font-size: var(--fs-xs);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.navform__switch:disabled {
-  opacity: var(--opacity-disabled);
-  cursor: not-allowed;
-}
 
 /* Responsive */
 @media (max-width: 1400px) {
   .navigation__grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-areas:
-      "head     waist"
-      "map      status"
-      "cloud    controls"
-      "plan     obst"
-      "metrics  metrics";
+      "avail pose"
+      "map   map"
+      "goal  state"
+      "warn  warn";
   }
 }
 @media (max-width: 900px) {
   .navigation__grid {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "head" "waist" "map" "status" "controls" "cloud" "plan" "obst" "metrics";
+    grid-template-areas: "avail" "map" "pose" "goal" "state" "warn";
   }
 }
