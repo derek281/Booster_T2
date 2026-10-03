@@ -54,7 +54,9 @@ from app.robots.base import RobotAdapter
 from app.robots.capabilities import summary_from_support
 from app.robots.paths import NO_PATHS, AdapterAttachError, AdapterContext, RobotPaths, RuntimeNotReleasable
 from app.robots.unitree_r1.lifecycle import NO_SHUTDOWN_DETAIL, UnitreeStateReception, unitree_evidence
+from app.models.motions import PhysicalPrerequisite
 from app.robots.unitree_r1.motions import UnitreeMotionPath
+from app.services.physical_policy import PhysicalFacts
 from app.robots.unitree_r1.runtime import UnitreeR1RuntimeFactory
 from app.robots.unitree_r1.simulation import SimulatedR1Rpc, UnitreeSimulationConfig
 
@@ -136,10 +138,43 @@ class UnitreeR1Adapter(RobotAdapter):
             guard=context.active,
             source_dir=lambda: str(self._runtime_factory.config().source_dir),
             logs=context.logs,
+            physical=context.physical,
+            physical_facts=self.physical_facts,
+            physical_dispatch=self.execute_command,
             simulation=self._simulation,
             rpc=self._simulated_rpc,
         )
         self._paths = RobotPaths(motions=self._motions, runtime=self._paths.runtime)
+
+    def physical_facts(self) -> PhysicalFacts:
+        """The R1 physical side from configuration and an already-loaded runtime only (never builds one)."""
+        config = self._runtime_factory.config()
+        configured = config.unavailable_reason() is None and config.initialize_dds
+        status: dict[str, Any] = {}
+        if self._runtime is not None:
+            try:
+                status = dict(self._runtime.get_command_status())
+            except Exception:  # noqa: BLE001 - unknown, never assumed met
+                status = {}
+
+        def known(key: str) -> Optional[bool]:
+            return bool(status[key]) if key in status else None
+
+        return PhysicalFacts(
+            supports_physical=True,
+            backend_configured=configured,
+            backend_detail=config.unavailable_reason() or ("DDS owned by this process" if config.initialize_dds else "DDS not owned by this process"),
+            robot_prerequisites=(
+                PhysicalPrerequisite(key="commands_enabled", name="R1 commands enabled", ok=self.command_execution_enabled,
+                                     detail="adapter command_execution_enabled (off in the registry)"),
+                PhysicalPrerequisite(key="runtime_loaded", name="R1Robot runtime loaded", ok=self.runtime_loaded),
+                PhysicalPrerequisite(key="initialized", name="R1 command client initialized", ok=known("initialized"),
+                                     detail="from the loaded runtime" if status else "unknown: runtime not loaded"),
+                PhysicalPrerequisite(key="armed", name="R1 command session armed", ok=known("armed"),
+                                     detail="from the loaded runtime" if status else "unknown: runtime not loaded"),
+                PhysicalPrerequisite(key="dds_owned", name="DDS owned by this process", ok=config.initialize_dds),
+            ),
+        )
 
     @property
     def motions(self) -> Optional[UnitreeMotionPath]:

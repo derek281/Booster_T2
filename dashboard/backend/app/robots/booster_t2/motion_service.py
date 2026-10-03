@@ -45,6 +45,8 @@ from app.services.command_guard import ActiveRobotSource, ensure_command_target
 from app.services.command_policy import command_kind
 from app.services.errors import ApiProblem
 from app.services.log_service import LogService
+from app.services.physical_policy import PhysicalFacts, deny_all
+from app.models.motions import PhysicalPrerequisite
 from app.robots.booster_t2.status_service import StatusService
 
 NO_PORT_DETAIL = "The Booster action interface is not loaded in this backend; requests are validated only."
@@ -128,6 +130,7 @@ class MotionService:
         logs: LogService,
         registry: ActiveRobotSource,
         actions: Any = None,
+        physical: Any = None,
         history: int = 200,
     ) -> None:
         # The catalog belongs to one robot and is checked against that robot's
@@ -142,6 +145,8 @@ class MotionService:
         self._registry = registry
         # The Booster action port (Stage 17), None = not loaded (validation only).
         self._actions = actions
+        # The physical execution policy gate (Stage 22); None = deny all.
+        self._physical = physical if physical is not None else deny_all()
         self._lock = threading.Lock()
         self._history = history
         self._records: "OrderedDict[str, MotionRequestRecord]" = OrderedDict()
@@ -170,7 +175,8 @@ class MotionService:
             software_execution=facts.action_interface,
             simulation=facts.simulation,
             real_adapter=facts.real_adapter,
-            physical_execution=False,  # disabled by policy in this backend, whatever the port says
+            # Both gates: the physical execution policy (Stage 22) and the port's own physical switch.
+            physical_execution=facts.physical_enabled and self._physical.evaluate(self.robot_id, self.physical_facts()).physical_execution_allowed,
             cancel=facts.cancel,
             detail=" ".join(parts),
         )
@@ -208,13 +214,11 @@ class MotionService:
         if action is None:
             raise UnknownMotion(action_id, self.robot_id)
         if mode == MotionMode.PHYSICAL:
-            self._logs.add(Severity.WARN, "motions", f"Physical request refused for {action.label}: physical execution disabled")
-            raise MotionRefused(
-                ErrorCode.COMMAND_DISABLED,
-                PHYSICAL_DETAIL,
-                robot_id=self.robot_id,
-                details={"reason": "physical_execution_disabled", "physical_execution": False},
-            )
+            try:
+                self._physical.require(self.robot_id, self.physical_facts())
+            except ApiProblem as exc:
+                self._logs.add(Severity.WARN, "motions", f"Physical request refused for {action.label}: {exc.message}")
+                raise
 
         snap = self._status.snapshot()
         model = to_model(action, None)
@@ -299,7 +303,7 @@ class MotionService:
             source=snap.source,
             closure=closure if param_ok else None,
         )
-        if mode == MotionMode.DRY_RUN or not valid:
+        if mode == MotionMode.DRY_RUN or not valid:  # physical was refused above unless the policy allowed it
             # Validation is synchronous: the request is terminal when recorded.
             record = self._record(dict(
                 base, accepted=valid, state=state, message=message, updated_at=now, finished_at=now,
@@ -307,15 +311,33 @@ class MotionService:
             ))
             self._audit(record)
             return record
-        return self._simulate(action, base, request_id)
+        return self._simulate(action, base, request_id, "physical" if mode == MotionMode.PHYSICAL else "simulate")
 
-    def _simulate(self, action: MotionAction, base: dict[str, Any], request_id: Optional[str]) -> MotionRequestRecord:
+    def physical_facts(self) -> PhysicalFacts:
+        """Booster's physical side: the action port's hardware adapter and its own physical switch."""
+        if self._actions is None:
+            return PhysicalFacts(False, False, NO_PORT_DETAIL, (
+                PhysicalPrerequisite(key="action_interface", name="Booster action interface loaded", ok=False, detail=NO_PORT_DETAIL),
+            ))
+        facts = self._actions.facts()
+        return PhysicalFacts(
+            supports_physical=facts.real_adapter,
+            backend_configured=facts.hardware_reason is None,
+            backend_detail=facts.hardware_reason or "Booster RPC service configured",
+            robot_prerequisites=(
+                PhysicalPrerequisite(key="action_interface", name="Booster action interface loaded", ok=True),
+                PhysicalPrerequisite(key="port_physical_gate", name="Booster action port physical switch", ok=facts.physical_enabled,
+                                     detail="The port is built with physical execution off"),
+            ),
+        )
+
+    def _simulate(self, action: MotionAction, base: dict[str, Any], request_id: Optional[str], port_mode: str = "simulate") -> MotionRequestRecord:
         if self._actions is None:
             raise MotionRefused(ErrorCode.COMMAND_DISABLED, NO_PORT_DETAIL, robot_id=self.robot_id, details={"reason": "no_action_interface"})
         if request_id is None:
             raise ValueError("simulate needs a request id")  # MotionRequests always gives one
         try:
-            port_record = self._actions.submit(request_id, action.id, "simulate")
+            port_record = self._actions.submit(request_id, action.id, port_mode)
         except Exception as exc:
             mapped = _PORT_ERRORS.get(type(exc).__name__)
             if mapped is None:
@@ -329,7 +351,9 @@ class MotionService:
                 details["active_request_id"] = exc.active_request_id
             self._logs.add(Severity.WARN, "motions", f"Simulation of {action.label} refused: {exc}")
             raise MotionRefused(code, str(exc), robot_id=self.robot_id, details=details) from exc
-        record = self._record(self._merge(dict(base, accepted=True, message="", state=MotionState.ACCEPTED, backend="simulation"), port_record))
+        backend = "hardware" if port_mode == "physical" else "simulation"
+        record = self._record(self._merge(dict(base, accepted=True, message="", state=MotionState.ACCEPTED, backend=backend,
+                                               physical=port_mode == "physical"), port_record))
         self._audit(record)
         return record
 

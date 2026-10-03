@@ -6,10 +6,10 @@
   "request_id": "op-damping-1",
   "message": "Validated only. Nothing was sent to the robot.",
   "seq": 1,
-  "requested_at": 1791051635439.788,
+  "requested_at": 1791059514393.0679,
   "started_at": null,
-  "updated_at": 1791051635439.788,
-  "finished_at": 1791051635439.788,
+  "updated_at": 1791059514393.0679,
+  "finished_at": 1791059514393.0679,
   "action_id": "mode_damping",
   "label": "Damping",
   "category": "posture",
@@ -54,7 +54,7 @@
   "events": [
     {
       "state": "VALIDATED",
-      "at": 1791051635439.788,
+      "at": 1791059514393.0679,
       "reason": "Validated only. Nothing was sent to the robot."
     }
   ]

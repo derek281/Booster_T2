@@ -78,7 +78,7 @@ def test_physical_mode_is_refused(mock_client):
     r = mock_client.post("/api/motions/wave_hand/request", json={"mode": "physical"})
     assert r.status_code == 409
     assert r.json()["detail"]["code"] == "COMMAND_DISABLED"
-    assert "Physical execution is disabled" in r.json()["detail"]["message"]
+    assert r.json()["detail"]["message"].startswith("Physical execution disabled:")
 
 
 def test_unknown_action_404(mock_client):

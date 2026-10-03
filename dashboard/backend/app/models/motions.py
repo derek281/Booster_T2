@@ -228,6 +228,33 @@ class MotionPrerequisite(BaseModel):
     detail: str
 
 
+class PhysicalPrerequisite(BaseModel):
+    """One prerequisite of physical execution (Stage 22): met (True), not met (False) or unknown (None)."""
+
+    key: str
+    name: str
+    ok: Optional[bool]
+    detail: str = ""
+
+
+class PhysicalExecutionStatus(BaseModel):
+    """Why physical execution is (not) allowed for one robot now (Stage 22). Separate facts, never one flag."""
+
+    robot_id: RobotId
+    # Software execution (dry run / simulate) is possible for this robot's motions.
+    software_execution_ready: bool
+    # A hardware backend to the robot's own action authority is configured.
+    physical_backend_configured: bool
+    # NOT_ACCEPTED until a hardware-acceptance stage (never toggled from the dashboard).
+    hardware_acceptance: str
+    physical_policy_enabled: bool
+    physical_execution_allowed: bool
+    prerequisites: list[PhysicalPrerequisite]
+    # Unmet prerequisite keys, in policy order.
+    reasons: list[str]
+    detail: str
+
+
 class MotionStatusResponse(BaseModel):
     """GET /api/robots/{robot_id}/motions/status: motion lifecycle of one robot."""
 
@@ -242,3 +269,5 @@ class MotionStatusResponse(BaseModel):
     robot_reported: Optional[ReportedActions] = None
     # What the robot's action authority requires before it executes (empty: nothing reported).
     prerequisites: list[MotionPrerequisite] = Field(default_factory=list)
+    # The physical execution policy for this robot now (Stage 22).
+    physical: Optional[PhysicalExecutionStatus] = None

@@ -4,7 +4,7 @@ import { StatusBadge } from "@/components/StatusBadge";
 import type { Motions } from "@/hooks/useMotions";
 import type { MotionExecution } from "@/types/motions";
 import { formatAge, formatTimestamp } from "@/utils/format";
-import { backendText, motionStateView } from "@/utils/motionView";
+import { backendText, motionStateView, PHYSICAL_REASON_TEXT } from "@/utils/motionView";
 
 /** Why physical execution is not offered, from the path's separate execution facts. */
 export function executeBlockReason(execution: MotionExecution | null): string {
@@ -85,6 +85,33 @@ export function ExecutionControlPanel({ motions }: { motions: Motions }) {
             </div>
           </div>
         </div>
+        {status?.physical && (
+          <div className="exec__physical" aria-label="Physical execution policy">
+            <span className="exec__label">Physical Execution</span>
+            <p className="exec__physical-head">
+              <StatusBadge
+                state={status.physical.physical_execution_allowed ? "AVAILABLE" : "DISABLED"}
+                label={status.physical.physical_execution_allowed ? "ALLOWED" : "DISABLED"}
+                size="sm"
+              />{" "}
+              <StatusBadge state="TEST_LATER" tone="info" label={`ACCEPTANCE ${status.physical.hardware_acceptance.replace("_", " ")}`} size="sm" />
+            </p>
+            <ul className="exec__reasons">
+              {status.physical.reasons.map((r) => (
+                <li key={r}>{r === "hardware_accepted" ? `${PHYSICAL_REASON_TEXT[r]} (${status.physical!.hardware_acceptance})` : (PHYSICAL_REASON_TEXT[r] ?? r)}</li>
+              ))}
+            </ul>
+            {status.physical.prerequisites.some((p) => !(p.key in PHYSICAL_REASON_TEXT)) && (
+              <dl className="exec__kv" aria-label="Robot physical prerequisites">
+                {status.physical.prerequisites
+                  .filter((p) => !(p.key in PHYSICAL_REASON_TEXT))
+                  .map((p) => (
+                    <Fact key={p.key} label={p.name} ok={p.ok} yes="Met" no="Not met" title={p.detail || undefined} />
+                  ))}
+              </dl>
+            )}
+          </div>
+        )}
         <dl className="exec__kv exec__facts" aria-label="Execution facts">
           <Fact label="Dry run" ok={execution?.dry_run ?? null} yes="Available" no="Not available" />
           <Fact label="Action interface" ok={execution?.software_execution ?? null} yes="Present" no="No path" />

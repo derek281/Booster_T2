@@ -18,6 +18,21 @@ const STATES: Record<MotionState, { label: string; tone: Tone; text: string }> =
   UNCONFIRMED: { label: "UNCONFIRMED", tone: "warn", text: "Outcome unknown" },
 };
 
+/** Operator wording of an unmet physical-execution prerequisite (Stage 22). */
+export const PHYSICAL_REASON_TEXT: Record<string, string> = {
+  supports_physical: "No hardware adapter for this robot",
+  backend_configured: "Hardware backend not configured",
+  policy_enabled: "Physical execution disabled by project policy",
+  target_active: "Robot is not the active robot",
+  not_switching: "A robot switch is in progress",
+  runtime_ready: "Robot runtime not running",
+  link_connected: "Command path not connected",
+  telemetry_fresh: "Robot telemetry stale",
+  capability_available: "Motions capability unavailable",
+  robot_prerequisites_met: "Robot-specific prerequisites not met",
+  hardware_accepted: "Hardware acceptance pending",
+};
+
 /** The request is still in progress (ACCEPTED / RUNNING). */
 export const isActiveState = (state: MotionState) => (ACTIVE_STATES as readonly string[]).includes(state);
 

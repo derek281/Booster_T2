@@ -99,7 +99,9 @@ def test_simulate_runs_the_lifecycle_through_the_action_port(sim):
 
 def test_physical_is_refused_and_nothing_is_dispatched(sim):
     detail = _error(sim.post(mode="physical"), "COMMAND_DISABLED")
-    assert detail["details"] == {"reason": "physical_execution_disabled", "physical_execution": False}
+    assert detail["details"]["reason"] == "physical_execution_disabled"
+    assert detail["details"]["hardware_acceptance"] == "NOT_ACCEPTED" and detail["details"]["physical_backend_configured"] is False
+    assert {"backend_configured", "policy_enabled", "hardware_accepted"} <= set(detail["details"]["missing"])
     assert sim.backend.starts == [] and sim.client.get("/api/robots/booster_t2/motions/log").json() == []
 
 

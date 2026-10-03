@@ -46,6 +46,7 @@ from app.models.motions import (
 )
 from app.models.status import CapabilityState, DataSource, Severity
 from app.services.log_service import LogService
+from app.services.physical_policy import PhysicalFacts, deny_all
 from app.services.command_guard import ActiveRobotSource, ensure_command_target
 from app.services.command_policy import command_kind
 from app.services.errors import ApiProblem
@@ -139,6 +140,9 @@ class UnitreeMotionPath:
         guard: ActiveRobotSource,
         source_dir: Callable[[], str],
         logs: Optional[LogService] = None,
+        physical: Any = None,
+        physical_facts: Optional[Callable[[], PhysicalFacts]] = None,
+        physical_dispatch: Optional[Callable[..., Any]] = None,
         simulation: Optional[UnitreeSimulationConfig] = None,
         rpc: Optional[SimulatedR1Rpc] = None,
         clock: Callable[[], float] = time.time,
@@ -147,6 +151,11 @@ class UnitreeMotionPath:
         self._guard = guard
         self._source_dir = source_dir
         self._logs = logs
+        # Stage 22: the physical execution policy gate (None = deny all), the adapter's physical
+        # facts (never builds a runtime) and its physical dispatch (R1Robot.command, adapter-gated).
+        self._physical = physical if physical is not None else deny_all()
+        self._physical_facts = physical_facts
+        self._physical_dispatch = physical_dispatch
         self._sim_config = simulation if simulation is not None else UnitreeSimulationConfig.from_env()
         self.rpc = rpc if rpc is not None else SimulatedR1Rpc(self._sim_config.scenario)
         self._clock = clock
@@ -169,12 +178,13 @@ class UnitreeMotionPath:
         return self._manager
 
     def execution(self) -> MotionExecution:
+        physical = self._physical.evaluate(self.robot_id, self.physical_facts()).physical_execution_allowed
         return MotionExecution(
             dry_run=True,
             software_execution=True,
             simulation=self._sim_error is None,
             real_adapter=True,
-            physical_execution=False,
+            physical_execution=physical,
             cancel=False,
             detail=(
                 "Requests go to the Unitree R1CommandManager. Simulation runs the real R1 command chain "
@@ -233,8 +243,10 @@ class UnitreeMotionPath:
         if action is None:
             raise UnknownR1Motion(action_id)
         if mode == MotionMode.PHYSICAL:
-            raise R1MotionRefused(ErrorCode.COMMAND_DISABLED, PHYSICAL_DETAIL, robot_id=self.robot_id,
-                                  details={"reason": "physical_execution_disabled", "physical_execution": False})
+            self._physical.require(self.robot_id, self.physical_facts())
+            if action.protected:
+                raise R1MotionRefused(ErrorCode.COMMAND_DISABLED, PROTECTED_DETAIL, robot_id=self.robot_id, details={"reason": "protected"})
+            return self._dispatch_physical(action, request_id)
         if mode == MotionMode.SIMULATE and action.protected:
             raise R1MotionRefused(ErrorCode.COMMAND_DISABLED, PROTECTED_DETAIL, robot_id=self.robot_id, details={"reason": "protected"})
 
@@ -275,6 +287,27 @@ class UnitreeMotionPath:
                 message=outcome.reason, started_at=started, updated_at=done, finished_at=done,
                 events=[MotionEvent(state=outcome.state, at=done, reason=outcome.reason)],
             ))
+
+    def physical_facts(self) -> PhysicalFacts:
+        if self._physical_facts is None:
+            return PhysicalFacts(False, False, "No Unitree hardware adapter bound")
+        return self._physical_facts()
+
+    def _dispatch_physical(self, action: R1Action, request_id: Optional[str]) -> MotionRequestRecord:
+        """Reached only when the policy allows it (never in production): the adapter's own gate decides next."""
+        if self._physical_dispatch is None:
+            raise R1MotionRefused(ErrorCode.COMMAND_DISABLED, PHYSICAL_DETAIL, robot_id=self.robot_id,
+                                  details={"reason": "physical_execution_disabled"})
+        try:
+            self._physical_dispatch(action.command, **dict(action.kwargs))
+        except PermissionError as exc:
+            raise R1MotionRefused(ErrorCode.COMMAND_DISABLED, str(exc), robot_id=self.robot_id,
+                                  details={"reason": "commands_disabled"}) from exc
+        except Exception as exc:  # noqa: BLE001 - e.g. no interface configured: nothing was sent
+            raise R1MotionRefused(ErrorCode.RUNTIME_UNAVAILABLE, f"Unitree R1 runtime unavailable ({type(exc).__name__})",
+                                  robot_id=self.robot_id, details={"reason": "runtime_unavailable"}) from exc
+        raise R1MotionRefused(ErrorCode.COMMAND_DISABLED, "Unexpected physical dispatch result", robot_id=self.robot_id,
+                              details={"reason": "physical_execution_disabled"})
 
     def _store(self, fields: dict[str, Any]) -> MotionRequestRecord:
         self._seq += 1

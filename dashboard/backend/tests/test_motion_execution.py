@@ -101,7 +101,9 @@ def test_physical_is_dispatched_to_the_robot_path_and_refused_there(live_ros_cli
     monkeypatch.setattr(MotionService, "request", lambda self, a, mode, **k: modes.append(mode.value) or original(self, a, mode, **k))
     detail = _error(request(live_ros_client, "booster_t2", body=EXECUTE), "COMMAND_DISABLED")
     assert modes == ["physical"]  # the common service dispatched; the Booster path decided
-    assert detail["details"] == {"reason": "physical_execution_disabled", "physical_execution": False}
+    assert detail["details"]["reason"] == "physical_execution_disabled"
+    assert detail["details"]["hardware_acceptance"] == "NOT_ACCEPTED" and detail["details"]["physical_backend_configured"] is False
+    assert {"backend_configured", "policy_enabled", "hardware_accepted"} <= set(detail["details"]["missing"])
     assert live_ros_client.get(url("booster_t2", "log")).json() == []  # nothing recorded
     assert ros_feed.published == []  # nothing sent
 

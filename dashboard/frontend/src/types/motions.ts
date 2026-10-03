@@ -142,6 +142,29 @@ export interface MotionPrerequisite {
   detail: string;
 }
 
+/** One prerequisite of physical execution (Stage 22): met, not met, or unknown (null). */
+export interface PhysicalPrerequisite {
+  key: string;
+  name: string;
+  ok: boolean | null;
+  detail: string;
+}
+
+/** The physical execution policy for one robot now (Stage 22); read-only, never toggled from the UI. */
+export interface PhysicalExecutionStatus {
+  robot_id: RobotId;
+  software_execution_ready: boolean;
+  physical_backend_configured: boolean;
+  /** "NOT_ACCEPTED" until a hardware-acceptance stage. */
+  hardware_acceptance: string;
+  physical_policy_enabled: boolean;
+  physical_execution_allowed: boolean;
+  prerequisites: PhysicalPrerequisite[];
+  /** Unmet prerequisite keys, in policy order. */
+  reasons: string[];
+  detail: string;
+}
+
 /** GET /api/robots/{robot_id}/motions/status. */
 export interface MotionStatus {
   robot_id: RobotId;
@@ -153,4 +176,6 @@ export interface MotionStatus {
   robot_reported: ReportedActions | null;
   /** What the robot's action authority requires before it executes; empty when it reports none. */
   prerequisites?: MotionPrerequisite[];
+  /** The physical execution policy (Stage 22). */
+  physical?: PhysicalExecutionStatus | null;
 }

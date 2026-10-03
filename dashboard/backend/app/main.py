@@ -52,9 +52,11 @@ def create_app(
     feed: Optional[Any] = None,
     run_background: bool = True,
     registry: Optional[RobotRegistry] = None,
+    physical_policy: Optional[Any] = None,
 ) -> FastAPI:
+    """``physical_policy`` is a test-only injection point (Stage 22); production uses the hard-deny policy."""
     settings = settings or get_settings()
-    services = build_services(settings, feed, registry)
+    services = build_services(settings, feed, registry, physical_policy)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:

@@ -551,3 +551,18 @@
   font-size: var(--fs-xs);
   overflow-wrap: anywhere;
 }
+.exec__physical {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: var(--space-3);
+}
+.exec__physical-head {
+  margin: 0;
+}
+.exec__reasons {
+  margin: 0;
+  padding-left: var(--space-4);
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+}

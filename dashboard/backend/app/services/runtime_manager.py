@@ -50,6 +50,7 @@ from app.robots.paths import (
 from app.robots.registry import RobotRegistry
 from app.services.command_policy import CommandConditions, CommandKind, CommandReason, command_path_connection, command_refusal
 from app.services.errors import ApiProblem
+from app.services.physical_policy import PRODUCTION_POLICY, PhysicalExecutionPolicy, PhysicalExecutionService
 from app.services.log_service import LogService
 from app.services.robot_scope import RobotScope
 
@@ -76,7 +77,13 @@ class _Record:
 
 
 class RobotRuntimeManager:
-    def __init__(self, registry: RobotRegistry, settings: Settings, logs: LogService) -> None:
+    def __init__(
+        self,
+        registry: RobotRegistry,
+        settings: Settings,
+        logs: LogService,
+        physical_policy: PhysicalExecutionPolicy = PRODUCTION_POLICY,
+    ) -> None:
         self._registry = registry
         self._scope = RobotScope(registry)
         self._settings = settings
@@ -88,9 +95,11 @@ class RobotRuntimeManager:
         self._owner: Optional[str] = None
         # (from robot, to robot) while the active robot changes.
         self._switching: Optional[tuple[str, str]] = None
+        # Stage 22: the physical execution gate, judged with this manager's command guard.
+        self.physical = PhysicalExecutionService(registry, self, physical_policy)
         # Stage 19: every adapter gets the command guard (this manager) once, runtime or not.
         for adapter in registry.adapters():
-            adapter.bind(AdapterContext(settings=settings, logs=logs, active=self))
+            adapter.bind(AdapterContext(settings=settings, logs=logs, active=self, physical=self.physical))
 
     # ---- ownership -------------------------------------------------------
 
@@ -147,7 +156,7 @@ class RobotRuntimeManager:
                     raise RuntimeOwnershipConflict(message)
                 self._owner = robot_id
             self._transition(robot_id, RuntimeState.LOADING)
-            context = AdapterContext(settings=self._settings, logs=self._logs, active=self, feed=feed)
+            context = AdapterContext(settings=self._settings, logs=self._logs, active=self, feed=feed, physical=self.physical)
             try:
                 paths = adapter.load_runtime(context)
             except (RuntimeUnavailable, AdapterAttachError) as exc:

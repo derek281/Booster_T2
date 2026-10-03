@@ -1,6 +1,6 @@
 {
   "robot_id": "unitree_r1",
-  "server_time": 1791053057700.1091,
+  "server_time": 1791059514428.4998,
   "execution": {
     "dry_run": true,
     "software_execution": true,
@@ -34,5 +34,120 @@
       "ok": null,
       "detail": "UNKNOWN (requested, not physically confirmed)"
     }
-  ]
+  ],
+  "physical": {
+    "robot_id": "unitree_r1",
+    "software_execution_ready": true,
+    "physical_backend_configured": false,
+    "hardware_acceptance": "NOT_ACCEPTED",
+    "physical_policy_enabled": false,
+    "physical_execution_allowed": false,
+    "prerequisites": [
+      {
+        "key": "supports_physical",
+        "name": "Robot has a hardware adapter",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "key": "backend_configured",
+        "name": "Hardware backend configured",
+        "ok": false,
+        "detail": "no network interface configured (DASHBOARD_UNITREE_R1_INTERFACE)"
+      },
+      {
+        "key": "policy_enabled",
+        "name": "Physical execution policy enabled",
+        "ok": false,
+        "detail": ""
+      },
+      {
+        "key": "target_active",
+        "name": "Robot is the active robot",
+        "ok": false,
+        "detail": ""
+      },
+      {
+        "key": "not_switching",
+        "name": "No robot switch in progress",
+        "ok": true,
+        "detail": "physical motion refused: the unitree_r1 runtime is UNLOADED"
+      },
+      {
+        "key": "runtime_ready",
+        "name": "Runtime running",
+        "ok": false,
+        "detail": "physical motion refused: the unitree_r1 runtime is UNLOADED"
+      },
+      {
+        "key": "link_connected",
+        "name": "Command path connected",
+        "ok": true,
+        "detail": "physical motion refused: the unitree_r1 runtime is UNLOADED"
+      },
+      {
+        "key": "telemetry_fresh",
+        "name": "Telemetry fresh",
+        "ok": true,
+        "detail": "physical motion refused: the unitree_r1 runtime is UNLOADED"
+      },
+      {
+        "key": "capability_available",
+        "name": "Motions capability available",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "key": "robot_prerequisites_met",
+        "name": "Robot-specific prerequisites met",
+        "ok": false,
+        "detail": ""
+      },
+      {
+        "key": "hardware_accepted",
+        "name": "Hardware acceptance complete",
+        "ok": false,
+        "detail": "hardware acceptance NOT_ACCEPTED"
+      },
+      {
+        "key": "commands_enabled",
+        "name": "R1 commands enabled",
+        "ok": false,
+        "detail": "adapter command_execution_enabled (off in the registry)"
+      },
+      {
+        "key": "runtime_loaded",
+        "name": "R1Robot runtime loaded",
+        "ok": false,
+        "detail": ""
+      },
+      {
+        "key": "initialized",
+        "name": "R1 command client initialized",
+        "ok": null,
+        "detail": "unknown: runtime not loaded"
+      },
+      {
+        "key": "armed",
+        "name": "R1 command session armed",
+        "ok": null,
+        "detail": "unknown: runtime not loaded"
+      },
+      {
+        "key": "dds_owned",
+        "name": "DDS owned by this process",
+        "ok": false,
+        "detail": ""
+      }
+    ],
+    "reasons": [
+      "backend_configured",
+      "policy_enabled",
+      "target_active",
+      "runtime_ready",
+      "robot_prerequisites_met",
+      "hardware_accepted"
+    ],
+    "detail": "Physical execution disabled: hardware backend configured, physical execution policy enabled, robot is the active robot, runtime running, robot-specific prerequisites met, hardware acceptance complete"
+  }
 }

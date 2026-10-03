@@ -25,7 +25,7 @@ from __future__ import annotations
 import threading
 import time
 import uuid
-from typing import Optional
+from typing import Any, Optional
 
 from app.models.motions import (
     TERMINAL_STATES,
@@ -45,8 +45,10 @@ def new_request_id(robot_id: str) -> str:
 
 
 class MotionRequests:
-    def __init__(self, robots: RobotScope) -> None:
+    def __init__(self, robots: RobotScope, physical: Optional[Any] = None) -> None:
         self._robots = robots
+        # Physical execution policy gate (Stage 22); None = not reported.
+        self._physical = physical
         # One lock per robot: identity check and dispatch are one step.
         self._locks: dict[str, threading.Lock] = {}
         self._locks_guard = threading.Lock()
@@ -74,6 +76,7 @@ class MotionRequests:
             last=records[0] if records else None,
             robot_reported=path.reported_actions(),
             prerequisites=path.prerequisites(),
+            physical=self._physical.evaluate(path.robot_id, path.physical_facts()) if self._physical is not None else None,
         )
 
     # ---- requests (explicit robot id only) -------------------------------

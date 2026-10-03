@@ -22,6 +22,7 @@ from app.robots.registry import RobotRegistry
 from app.services.health_service import HealthService
 from app.services.log_service import LogService
 from app.services.motion_requests import MotionRequests
+from app.services.physical_policy import PRODUCTION_POLICY, PhysicalExecutionPolicy, PhysicalExecutionService
 from app.services.robot_scope import RobotScope
 from app.services.runtime_manager import RobotRuntimeManager
 from app.services.telemetry_hub import TelemetryHub
@@ -37,6 +38,8 @@ class Services:
     robots: RobotScope
     # Every motion read and request (Stage 16): robot-scoped, through `robots`.
     motion_requests: MotionRequests
+    # The physical execution policy gate (Stage 22).
+    physical: PhysicalExecutionService
     # Robot whose runtime this backend attached (legacy routes serve it).
     feed_robot_id: RobotId
     # Owner of every runtime lifecycle and of selection switching (Stage 10);
@@ -61,6 +64,7 @@ def build_services(
     settings: Settings,
     feed: Any = None,
     registry: RobotRegistry | None = None,
+    physical_policy: Optional[PhysicalExecutionPolicy] = None,
 ) -> Services:
     """Build one app's services and attach exactly one robot.
 
@@ -74,7 +78,8 @@ def build_services(
     owner = registry.adapter(attached_id)
     if owner is None:
         raise RobotIdentityError(f"no adapter registered for {attached_id}")
-    manager = RobotRuntimeManager(registry, settings, logs)
+    # Production: the hard-deny policy. Only tests inject another (create_app(physical_policy=...)).
+    manager = RobotRuntimeManager(registry, settings, logs, physical_policy or PRODUCTION_POLICY)
     # The manager hands itself to the adapter as the command guard's
     # active-robot source, so commands also pass its lifecycle check.
     paths = manager.load(owner.robot_id, feed=feed)
@@ -86,7 +91,8 @@ def build_services(
         logs=logs,
         registry=registry,
         robots=scope,
-        motion_requests=MotionRequests(scope),
+        motion_requests=MotionRequests(scope, manager.physical),
+        physical=manager.physical,
         feed_robot_id=owner.robot_id,
         runtime_manager=manager,
         health=HealthService(registry, manager),

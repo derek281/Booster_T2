@@ -436,3 +436,45 @@ describe("lifecycle states in the panel (Stage 20)", () => {
     expect(renderToString(<ExecutionControlPanel motions={motions({ status: statusRunning as MotionStatus })} />)).not.toContain("not current");
   });
 });
+
+describe("physical execution policy (Stage 22)", () => {
+  const booster = statusFixture as MotionStatus;
+  const unitreeStatus = unitreeStatusFixture as MotionStatus;
+  const panel = (status: MotionStatus) => renderToString(<ExecutionControlPanel motions={motions({ status })} />);
+
+  it("shows physical execution disabled with the backend's reasons and acceptance state", () => {
+    const html = panel(booster);
+    expect(html).toContain("Physical Execution");
+    expect(html).toMatch(/aria-label="Physical execution policy"[\s\S]*>DISABLED</);
+    expect(html).toContain(">ACCEPTANCE NOT ACCEPTED<");
+    for (const reason of ["Hardware backend not configured", "Physical execution disabled by project policy", "Hardware acceptance pending (NOT_ACCEPTED)"]) {
+      expect(html).toContain(reason);
+    }
+    expect(html).toMatch(/Booster action port physical switch<\/dt><dd[^>]*><span class="badge[^"]*"[^>]*>NOT MET</);
+  });
+
+  it("shows the R1 physical prerequisites, unknown ones as unknown", () => {
+    const html = panel(unitreeStatus);
+    expect(html).toContain("Robot is not the active robot");
+    expect(html).toMatch(/R1 commands enabled<\/dt><dd[^>]*><span class="badge[^"]*"[^>]*>NOT MET</);
+    expect(html).toMatch(/R1 command session armed<\/dt><dd[^>]*><span class="badge[^"]*"[^>]*>UNKNOWN</);
+  });
+
+  it("offers no control that could enable physical execution", () => {
+    const html = page() + panel(booster) + renderCatalog(null, false, motions({ status: booster }));
+    expect(html).not.toMatch(/type="checkbox"/);
+    expect(html).not.toMatch(/<button[^>]*>[^<]*(Enable|Physical|Execute)/i);
+    expect(html).not.toMatch(/<(button|input|select)[^>]*aria-label="(Enable|Physical|Execute)/i);
+    expect(html).toMatch(/exec__mode exec__mode--off" aria-disabled="true" role="button"[^>]*>[\s\S]*?<strong>Physical<\/strong>/);
+  });
+
+  it("keeps simulation usable while physical execution is disabled", () => {
+    const html = renderCatalog("builtin", false, motions({ status: booster }));
+    expect(simButtons(html).some((b) => !b.includes("disabled"))).toBe(true);
+  });
+
+  it("shows a physical refusal from the backend as such", () => {
+    const html = renderToString(<ExecutionControlPanel motions={motions({ status: booster, requestError: "Physical execution disabled: hardware backend configured, hardware acceptance complete" })} />);
+    expect(html).toContain('role="alert">Request refused: Physical execution disabled: hardware backend configured, hardware acceptance complete<');
+  });
+});

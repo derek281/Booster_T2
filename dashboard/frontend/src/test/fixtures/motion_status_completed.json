@@ -1,6 +1,6 @@
 {
   "robot_id": "booster_t2",
-  "server_time": 1791051635465.1501,
+  "server_time": 1791059514418.5593,
   "execution": {
     "dry_run": true,
     "software_execution": true,
@@ -21,8 +21,8 @@
     "seq": 3,
     "requested_at": 1790000000000.0,
     "started_at": 1790000000000.0,
-    "updated_at": 1790000006500.0,
-    "finished_at": 1790000006500.0,
+    "updated_at": 1790000004000.0,
+    "finished_at": 1790000004000.0,
     "action_id": "wave_hand",
     "label": "Wave Hand",
     "category": "builtin",
@@ -66,7 +66,7 @@
       },
       {
         "state": "COMPLETED",
-        "at": 1790000006500.0,
+        "at": 1790000004000.0,
         "reason": "simulated Wave Hand completed"
       }
     ]
@@ -76,5 +76,101 @@
     "received": true,
     "stale": false,
     "detail": "/robot_states: actions the robot reports running (not requested by the dashboard)"
+  },
+  "prerequisites": [],
+  "physical": {
+    "robot_id": "booster_t2",
+    "software_execution_ready": true,
+    "physical_backend_configured": false,
+    "hardware_acceptance": "NOT_ACCEPTED",
+    "physical_policy_enabled": false,
+    "physical_execution_allowed": false,
+    "prerequisites": [
+      {
+        "key": "supports_physical",
+        "name": "Robot has a hardware adapter",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "key": "backend_configured",
+        "name": "Hardware backend configured",
+        "ok": false,
+        "detail": "no Booster RPC service is configured for this process; physical execution is disabled by policy"
+      },
+      {
+        "key": "policy_enabled",
+        "name": "Physical execution policy enabled",
+        "ok": false,
+        "detail": ""
+      },
+      {
+        "key": "target_active",
+        "name": "Robot is the active robot",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "key": "not_switching",
+        "name": "No robot switch in progress",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "key": "runtime_ready",
+        "name": "Runtime running",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "key": "link_connected",
+        "name": "Command path connected",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "key": "telemetry_fresh",
+        "name": "Telemetry fresh",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "key": "capability_available",
+        "name": "Motions capability available",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "key": "robot_prerequisites_met",
+        "name": "Robot-specific prerequisites met",
+        "ok": false,
+        "detail": ""
+      },
+      {
+        "key": "hardware_accepted",
+        "name": "Hardware acceptance complete",
+        "ok": false,
+        "detail": "hardware acceptance NOT_ACCEPTED"
+      },
+      {
+        "key": "action_interface",
+        "name": "Booster action interface loaded",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "key": "port_physical_gate",
+        "name": "Booster action port physical switch",
+        "ok": false,
+        "detail": "The port is built with physical execution off"
+      }
+    ],
+    "reasons": [
+      "backend_configured",
+      "policy_enabled",
+      "robot_prerequisites_met",
+      "hardware_accepted"
+    ],
+    "detail": "Physical execution disabled: hardware backend configured, physical execution policy enabled, robot-specific prerequisites met, hardware acceptance complete"
   }
 }

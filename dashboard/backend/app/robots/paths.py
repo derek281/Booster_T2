@@ -97,6 +97,10 @@ class MotionPath(Protocol):
         """What the robot's action authority requires before it executes; [] = nothing."""
         ...
 
+    def physical_facts(self) -> Any:
+        """The robot's physical side (``PhysicalFacts``, Stage 22); never builds a runtime."""
+        ...
+
 
 class RuntimeHandle(Protocol):
     """A loaded runtime's lifecycle, driven by ``RobotRuntimeManager`` (Stage 10).
@@ -144,6 +148,8 @@ class AdapterContext:
     # Injected data source (tests). Its type is the adapter's business; it must
     # declare the robot it serves (``robot_id``). None = the adapter creates its own.
     feed: Optional[Any] = None
+    # The physical execution policy gate (Stage 22, app.services.physical_policy). None = deny all.
+    physical: Optional[Any] = None
 
 
 class AdapterAttachError(RuntimeError):

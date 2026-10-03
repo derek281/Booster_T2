@@ -6,10 +6,10 @@
   "request_id": "op-dance-1",
   "message": "Rejected: Not supported on T2 (SDK 1.7.3).",
   "seq": 2,
-  "requested_at": 1791051635444.2192,
+  "requested_at": 1791059514397.9631,
   "started_at": null,
-  "updated_at": 1791051635444.2192,
-  "finished_at": 1791051635444.2192,
+  "updated_at": 1791059514397.9631,
+  "finished_at": 1791059514397.9631,
   "action_id": "dance",
   "label": "Dance (gesture set)",
   "category": "builtin",
@@ -48,7 +48,7 @@
   "events": [
     {
       "state": "REJECTED",
-      "at": 1791051635444.2192,
+      "at": 1791059514397.9631,
       "reason": "Rejected: Not supported on T2 (SDK 1.7.3)."
     }
   ]

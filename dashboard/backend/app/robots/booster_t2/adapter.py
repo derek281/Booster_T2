@@ -121,7 +121,7 @@ class BoosterT2Adapter(RobotAdapter):
         self._paths = RobotPaths(
             telemetry=status,
             teleop=TeleopService(context.settings, feed, context.logs, context.active),
-            motions=MotionService(status, context.logs, context.active, actions=self._action_port_factory()),
+            motions=MotionService(status, context.logs, context.active, actions=self._action_port_factory(), physical=context.physical),
             runtime=feed,
         )
         return self._paths
