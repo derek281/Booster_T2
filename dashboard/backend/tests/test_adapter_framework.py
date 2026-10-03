@@ -44,6 +44,8 @@ CONTRACT = {
     "paths", "attach", "availability",
     # status
     "runtime_status", "data_source", "execution_mode",
+    # lifecycle (Stage 10, driven only by RobotRuntimeManager)
+    "load_runtime", "release_runtime", "runtime_evidence",
 }
 
 
@@ -128,7 +130,8 @@ def test_attached_booster_owns_the_paths_the_backend_serves(ros_client):
     assert services.status is booster.paths.telemetry
     assert services.teleop is booster.paths.teleop
     assert services.motions is booster.paths.motions
-    assert services.runtime is booster.paths.runtime
+    assert services.runtime_manager.owner_robot_id == "booster_t2"
+    assert booster.paths.runtime is not None
     for key in PATH_KEYS:
         assert booster.availability(key).available is True
         assert booster.paths.get(key).robot_id == "booster_t2"

@@ -114,7 +114,8 @@ def test_booster_paths_are_booster_services_that_name_booster(ros_client):
     assert isinstance(paths.telemetry, status_service_module.StatusService)
     assert isinstance(paths.teleop, teleop_service_module.TeleopService)
     assert isinstance(paths.motions, motion_service_module.MotionService)
-    assert paths.runtime is ros_client.app.state.services.runtime
+    assert ros_client.app.state.services.runtime_manager.owner_robot_id == "booster_t2"
+    assert paths.runtime is not None
     for key in PATH_KEYS:
         assert paths.get(key).robot_id == "booster_t2"
     # The typed members the Stage 06 API uses.

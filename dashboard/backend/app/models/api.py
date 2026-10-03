@@ -8,16 +8,35 @@ from typing import Optional
 from pydantic import BaseModel, Field, field_validator
 
 from app.models.common import CommandOutcome, CommandRequestBase
+from app.models.health import BackendHealth, HealthLevel, RobotHealthSnapshot
 from app.models.robots import RobotId
 from app.models.status import DataSource, LinkState, LocomotionLimitsModel, Severity
 
 
 class HealthResponse(BaseModel):
+    """GET /api/health: backend health plus every registered robot's health (Stage 11).
+
+    Global payload: no whole-object ``robot_id``. The shell's rule: show the
+    backend and the active robot (``active_robot_id``); other robots are
+    listed for the selector, never merged into the global state.
+    """
+
+    # Backend process liveness ("ok" while it answers).
     status: str
     version: str
+    # Legacy (pre-Stage 11): data source and ROS link of the runtime owner's feed.
     mode: DataSource
     uptime_s: float
     ros_link: LinkState
+    # Stage 11
+    server_time: float = Field(description="Unix epoch milliseconds")
+    backend: BackendHealth
+    active_robot_id: RobotId
+    # Robot whose runtime this backend process owns (one per process, Stage 10).
+    runtime_owner_robot_id: Optional[RobotId]
+    # The active robot's health level (the global top-bar level).
+    level: HealthLevel
+    robots: list[RobotHealthSnapshot]
 
 
 class LogEntry(BaseModel):

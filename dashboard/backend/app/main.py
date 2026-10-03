@@ -66,7 +66,10 @@ def create_app(
             f"Backend {__version__} started in {settings.mode} mode"
             + (f" (scenario: {settings.mock_scenario})" if settings.mock_mode else ""),
         )
-        await services.runtime.start()
+        # Stage 10: the runtime manager starts the process's one runtime
+        # (Booster feed) and records the outcome; a failed start is reported
+        # by /api/health instead of preventing the dashboard from serving.
+        await services.runtime_manager.start()
         if run_background:
             await services.hub.start()
         else:
@@ -75,7 +78,7 @@ def create_app(
             yield
         finally:
             await services.hub.stop()
-            await services.runtime.stop()
+            await services.runtime_manager.stop()
             logging.getLogger("app").removeHandler(handler)
 
     app = FastAPI(title="Robot Dashboard API", version=__version__, lifespan=lifespan)

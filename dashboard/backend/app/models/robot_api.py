@@ -29,7 +29,8 @@ class RobotRuntimeStatus(BaseModel):
     """Lightweight runtime summary from the robot's adapter (Stage 07).
 
     Answering it never creates a runtime, connects or opens a transport.
-    Connection and health states are Stages 10 and 11.
+    Lifecycle and connection: ``RobotRuntimeSnapshot`` (Stage 10); health:
+    ``RobotHealthSnapshot`` (Stage 11).
     """
 
     # A runtime or data source for this robot exists in this backend process.
@@ -40,6 +41,12 @@ class RobotRuntimeStatus(BaseModel):
     # every robot until Stage 43.
     physical_commands_enabled: bool
     detail: str
+    # Stage 10 lifecycle facts. Can this process give the runtime up (stop
+    # and unload) without exiting, and if not, why.
+    releasable: bool = True
+    release_detail: Optional[str] = None
+    # Why the runtime cannot be loaded here (e.g. missing configuration), or None.
+    unavailable_reason: Optional[str] = None
 
 
 class RobotStatusResponse(BaseModel):

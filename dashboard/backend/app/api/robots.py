@@ -46,22 +46,14 @@ def select_robot(
     robot_id: str,
     services: Services = Depends(get_services),
 ) -> ActiveRobotResponse:
-    """Change the active robot (selection metadata only).
+    """Change the active robot through the runtime manager (Stage 10 switching policy).
 
     404 ROBOT_NOT_FOUND, or 409 ROBOT_INTEGRATION_PENDING / 503
     ROBOT_UNAVAILABLE for a robot that cannot be selected. The previous
-    active robot stays on any error.
+    active robot stays on any error. Commands are refused while switching;
+    no runtime is loaded, started or stopped and nothing is sent to a robot.
     """
-    problem = services.robots.integration_problem(services.robots.descriptor(robot_id))
-    if problem is not None:
-        raise problem
-    selected = services.registry.select(
-        robot_id
-    )
-
-    return ActiveRobotResponse(
-        robot=selected
-    )
+    return ActiveRobotResponse(robot=services.runtime_manager.select(robot_id))
 
 
 @router.get(

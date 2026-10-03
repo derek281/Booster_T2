@@ -1,9 +1,10 @@
 """Wires settings, the robot registry and the attached robot's paths for one app.
 
-Robot-neutral (Stages 07–08): the container builds the registry, asks one
-adapter to attach its runtime, and wires the common services (logs, hub,
-robot lookup) to the paths that adapter returns. It imports no robot package
-and constructs no robot object; which classes implement the paths is the
+Robot-neutral (Stages 07–10): the container builds the registry and the
+runtime manager, has the manager load one robot's runtime (the process
+runtime owner, Stage 10 policy), and wires the common services (logs, hub,
+robot lookup) to the paths it returns. It imports no robot package and
+constructs no robot object; which classes implement the paths is the
 adapter's business.
 """
 
@@ -16,10 +17,12 @@ from typing import Any, Optional
 from app.config.settings import Settings
 from app.models.robots import RobotId
 from app.robots.identity import RobotIdentityError, source_robot_id
-from app.robots.paths import AdapterContext, MotionPath, RuntimeHandle, TelemetryPath, TeleopPath
+from app.robots.paths import MotionPath, TelemetryPath, TeleopPath
 from app.robots.registry import RobotRegistry
+from app.services.health_service import HealthService
 from app.services.log_service import LogService
 from app.services.robot_scope import RobotScope
+from app.services.runtime_manager import RobotRuntimeManager
 from app.services.telemetry_hub import TelemetryHub
 
 
@@ -33,9 +36,12 @@ class Services:
     robots: RobotScope
     # Robot whose runtime this backend attached (legacy routes serve it).
     feed_robot_id: RobotId
-    # The attached runtime's lifecycle (app lifespan) and the paths the hub
-    # streams. Routes reach robot paths only through `robots`.
-    runtime: RuntimeHandle
+    # Owner of every runtime lifecycle and of selection switching (Stage 10);
+    # the app lifespan starts and stops the owned runtime through it.
+    runtime_manager: RobotRuntimeManager
+    # Robot-neutral health built on the manager (Stage 11).
+    health: HealthService
+    # Paths the hub streams. Routes reach robot paths only through `robots`.
     status: TelemetryPath
     teleop: Optional[TeleopPath]
     motions: Optional[MotionPath]
@@ -65,7 +71,10 @@ def build_services(
     owner = registry.adapter(attached_id)
     if owner is None:
         raise RobotIdentityError(f"no adapter registered for {attached_id}")
-    paths = owner.attach(AdapterContext(settings=settings, logs=logs, active=registry, feed=feed))
+    manager = RobotRuntimeManager(registry, settings, logs)
+    # The manager hands itself to the adapter as the command guard's
+    # active-robot source, so commands also pass its lifecycle check.
+    paths = manager.load(owner.robot_id, feed=feed)
     if paths.telemetry is None or paths.runtime is None:
         raise RobotIdentityError(f"{owner.descriptor.name} attached without a telemetry path and runtime")
     return Services(
@@ -74,7 +83,8 @@ def build_services(
         registry=registry,
         robots=RobotScope(registry),
         feed_robot_id=owner.robot_id,
-        runtime=paths.runtime,
+        runtime_manager=manager,
+        health=HealthService(registry, manager),
         status=paths.telemetry,
         teleop=paths.teleop,
         motions=paths.motions,

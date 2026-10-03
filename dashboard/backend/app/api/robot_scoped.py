@@ -20,6 +20,8 @@ from app.api.deps import get_services
 from app.models.api import CmdVelRequest, CommandResult, DeadmanRequest, ExecuteRequest, StopRequest
 from app.models.motions import MotionCatalogResponse, MotionRequestBody, MotionRequestRecord
 from app.models.robot_api import RobotCapabilitiesResponse, RobotStatusResponse
+from app.models.health import RobotHealthSnapshot
+from app.models.runtime import RobotRuntimeSnapshot
 from app.models.status import DashboardSnapshot, TeleopStatusResponse
 from app.services.container import Services
 
@@ -33,6 +35,18 @@ router = APIRouter(prefix="/robots/{robot_id}", tags=["robot-scoped"])
 def robot_status(robot_id: str, services: Services = Depends(get_services)) -> RobotStatusResponse:
     """What the dashboard can do with this robot now. Metadata only."""
     return services.robots.status(robot_id)
+
+
+@router.get("/runtime", response_model=RobotRuntimeSnapshot)
+def robot_runtime(robot_id: str, services: Services = Depends(get_services)) -> RobotRuntimeSnapshot:
+    """Lifecycle and connection of this robot (Stage 10). Never loads or connects a runtime."""
+    return services.runtime_manager.snapshot(robot_id)
+
+
+@router.get("/health", response_model=RobotHealthSnapshot)
+def robot_health(robot_id: str, services: Services = Depends(get_services)) -> RobotHealthSnapshot:
+    """Robot-neutral health of this robot (Stage 11). Never loads or connects a runtime."""
+    return services.health.robot(robot_id)
 
 
 @router.get("/capabilities", response_model=RobotCapabilitiesResponse)

@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { useTelemetryConnection } from "@/hooks/useTelemetryConnection";
 import { DashboardLayout } from "@/layouts/DashboardLayout";
 import { PlaceholderPage } from "@/pages/PlaceholderPage";
+import { startHealthPolling } from "@/stores/healthStore";
 import { useRobotStore } from "@/stores/robotStore";
 import { PAGES } from "./routes";
 
@@ -13,6 +14,8 @@ export function App() {
     const { status, load } = useRobotStore.getState();
     if (status === "idle") void load();
   }, []);
+  // Global health/status (Stage 11): one poller for the whole app.
+  useEffect(() => startHealthPolling(), []);
   return (
     <BrowserRouter>
       <Routes>

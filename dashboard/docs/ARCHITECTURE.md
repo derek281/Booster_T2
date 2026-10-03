@@ -3,14 +3,17 @@
 ## Layers
 
 ```
-frontend (React)          pages → panels → components; Zustand store; one WebSocket
+frontend (React)          pages → panels → components; Zustand stores; one WebSocket;
+                          one health poller (GET /api/health, Stage 11)
    │  REST /api/*  +  WebSocket /ws/telemetry
 backend (FastAPI)
    api/          thin route handlers; robots reached only through services.robots
    websocket/    /ws/telemetry, pushes snapshot + new log entries
-   services/     robot-neutral: container (registry + attach), RobotScope (robot
-                 lookup), TelemetryHub (one loop for all clients), LogService,
-                 command guard, common errors
+   services/     robot-neutral: container (registry + runtime manager), RobotScope
+                 (robot lookup), RobotRuntimeManager (lifecycle, switching, the
+                 one-runtime-per-process policy; Stage 10), HealthService
+                 (robot-neutral health; Stage 11), TelemetryHub (one loop for all
+                 clients), LogService, command guard, common errors
    robots/       RobotAdapter contract (base, paths, capabilities), RobotRegistry
      booster_t2/ BoosterT2Adapter + everything Booster (Stage 08): StatusService
                  (snapshot), translator (ROS JSON → models), TeleopService (forward
@@ -18,7 +21,8 @@ backend (FastAPI)
        ros/      RosManager (rclpy node + executor thread), StatusBridge (subs),
                  TeleopBridge (pubs), TopicCache (latest raw msg + timestamps)
      unitree_r1/ UnitreeR1Adapter + runtime factory for the existing R1Robot
-                 (Stage 09; integration pending, nothing built at startup)
+                 (Stage 09) + lifecycle boundary (state reception only, no
+                 shutdown; Stage 10); integration pending, nothing built at startup
    models/       Pydantic models = the stable public contract (SCHEMA_VERSION)
    │  ROS 2 topics
 booster_t2_ros_bridge (Section 34/35) → C++ core → Booster SDK

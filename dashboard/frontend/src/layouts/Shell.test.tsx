@@ -5,11 +5,13 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it } from "vitest";
+import { useHealthStore } from "@/stores/healthStore";
 import { useRobotStore } from "@/stores/robotStore";
 import { useTelemetryStore } from "@/stores/telemetryStore";
+import healthJson from "@/test/fixtures/health_mock.json";
 import registered from "@/test/fixtures/robots.json";
 import mockSnapshotJson from "@/test/fixtures/snapshot_mock.json";
-import type { DashboardConfig, DashboardSnapshot } from "@/types/api";
+import type { DashboardConfig, DashboardSnapshot, HealthResponse } from "@/types/api";
 import type { RobotDescriptor } from "@/types/robots";
 import { DashboardLayout } from "./DashboardLayout";
 import { TopStatusBar } from "./TopStatusBar";
@@ -44,6 +46,7 @@ describe("application shell", () => {
   beforeEach(() => {
     useTelemetryStore.setState({ config: null, snapshot: null, snapshotReceivedAt: null });
     useRobotStore.setState({ robots: [], active: null, status: "idle", error: null, pending: null, selectError: null });
+    useHealthStore.setState({ health: null, receivedAt: null, error: null });
   });
 
   it("renders the frame: skip link, top bar, sidebar and one content viewport", () => {
@@ -139,5 +142,83 @@ describe("application shell", () => {
     const { robot_id: _drop, ...anonymous } = mockSnapshot;
     useTelemetryStore.setState({ snapshot: anonymous as unknown as DashboardSnapshot, snapshotReceivedAt: 0 });
     expect(shell("/overview")).toContain("Backend telemetry has no robot identity. Robot data is hidden.");
+  });
+});
+
+/* ---- Stage 11: global status from the shared health store ---- */
+
+const HEALTH = healthJson as HealthResponse;
+const unitree = ROBOTS[1]!;
+const freshHealth = (health: HealthResponse = HEALTH) =>
+  useHealthStore.setState({ health, receivedAt: performance.now(), error: null });
+const status = (html: string) => /<section class="topbar__items" aria-label="Global status">[\s\S]*?<\/section>/.exec(html)?.[0] ?? "";
+const indicator = (html: string, label: string) =>
+  new RegExp(`<div class="conn tone-(\\w+)" title="${label}[^"]*">[\\s\\S]*?conn__label">${label}<[\\s\\S]*?<\\/span>([^<]*)<\\/span>`).exec(html);
+
+describe("global status (Stage 11)", () => {
+  beforeEach(() => {
+    useTelemetryStore.setState({ config: null, snapshot: null, snapshotReceivedAt: null });
+    useHealthStore.setState({ health: null, receivedAt: null, error: null });
+  });
+
+  it("shows the active Booster's status, its adapter hops and the mock badge", () => {
+    ready();
+    freshHealth();
+    const html = status(topbar());
+    expect(indicator(html, "Robot")?.slice(1)).toEqual(["ok", "Connected"]);
+    expect(indicator(html, "Mock feed")?.slice(1)).toEqual(["ok", "Connected"]);
+    expect(html).toContain(">MOCK<");
+    expect(html).not.toContain("R1 runtime");
+  });
+
+  it("follows the active robot only: Unitree shows integration pending and its own hops", () => {
+    ready({ ...unitree });
+    freshHealth({ ...HEALTH, active_robot_id: "unitree_r1" });
+    const html = status(topbar());
+    expect(indicator(html, "Robot")?.slice(1)).toEqual(["pending", "Integration pending"]);
+    expect(indicator(html, "R1 runtime")?.slice(1)).toEqual(["neutral", "Offline"]);
+    expect(indicator(html, "DDS")?.slice(1)).toEqual(["neutral", "Offline"]);
+    expect(html).not.toContain(">MOCK<");
+    expect(html).not.toContain("Mock feed");
+  });
+
+  it("counts warnings and errors from the active robot's issues", () => {
+    ready();
+    const booster = HEALTH.robots[0]!;
+    freshHealth({
+      ...HEALTH,
+      robots: [{ ...booster, issues: [
+        { code: "TELEMETRY_STALE", severity: "WARN", message: "Robot telemetry stale", subsystem: "telemetry", retryable: true, timestamp: 0 },
+        { code: "RUNTIME_FAILED", severity: "ERROR", message: "Runtime failed", subsystem: "runtime", retryable: false, timestamp: 0 },
+      ] }, HEALTH.robots[1]!],
+    });
+    const html = status(topbar());
+    expect(html).toMatch(/tone-warn"[^>]*>.*?<span class="mono">1<\/span> Warnings/);
+    expect(html).toMatch(/tone-error"[^>]*>.*?<span class="mono">1<\/span> Errors/);
+  });
+
+  it("shows old health as stale, never as current", () => {
+    ready();
+    useHealthStore.setState({ health: HEALTH, receivedAt: performance.now() - 60_000, error: "Backend unreachable" });
+    const html = status(topbar());
+    expect(indicator(html, "Robot")?.slice(1)).toEqual(["stale", "Stale"]);
+    expect(html).toContain("Status delayed: Backend unreachable");
+  });
+
+  it("shows unknown before any health arrives", () => {
+    ready();
+    expect(indicator(status(topbar()), "Robot")?.slice(1)).toEqual(["neutral", "Unknown"]);
+  });
+
+  it("selector options carry each robot's status from the same store", () => {
+    ready();
+    freshHealth();
+    const html = topbar();
+    const booster = /<option value="booster_t2"[^>]*>[^<]*<\/option>/.exec(html)?.[0] ?? "";
+    expect(booster).toContain('title="Booster T2: Connected. Mock feed: simulated robot data"');
+    expect(booster).toContain(">Booster T2 · Connected<");
+    const option = /<option value="unitree_r1"[^>]*>[^<]*<\/option>/.exec(html)?.[0] ?? "";
+    expect(option).toContain('disabled=""');
+    expect(option).toContain(">Unitree R1 (integration pending)<");
   });
 });
