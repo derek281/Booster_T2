@@ -138,19 +138,21 @@ describe("Overview (Stage 12)", () => {
     expect(caps).toMatch(/>Telemetry<\/span><span class="badge[^>]*>AVAILABLE</);
   });
 
-  it("renders Unitree honestly: integration pending, runtime unavailable, issues", () => {
+  it("renders Unitree honestly: offline, runtime unavailable, pending capabilities, issues", () => {
     const html = render({ active: unitree, health: healthWith("unitree_r1"), snapshot: null });
-    expect(html).toContain("Integration pending");
+    expect(html).toMatch(/title="Robot status">Offline</);
     expect(badgeText(card(html, "Runtime"))).toBe("UNAVAILABLE");
     expect(badgeText(card(html, "Connection"))).toBe("OFFLINE");
     expect(badgeText(card(html, "Telemetry"))).toBe("UNAVAILABLE");
-    expect(badgeText(card(html, "Commands"))).toBe("INTEGRATION PENDING");
+    expect(badgeText(card(html, "Commands"))).toBe("UNAVAILABLE");
     expect(badgeText(card(html, "Health"))).toBe("UNKNOWN");
     expect(html).toContain("R1 runtime unavailable: no network interface configured (DASHBOARD_UNITREE_R1_INTERFACE)");
+    expect(html).toContain("Not integrated in the dashboard yet: telemetry, teleop, sensors");
     expect(html).toContain("telemetry integration is pending");
     expect(html).not.toContain("MOCK DATA");
     const caps = html.slice(html.indexOf('aria-label="Capability areas"'));
     expect(caps).toMatch(/>Teleop<\/span><span class="badge[^>]*>INTEGRATION PENDING</);
+    expect(caps).toMatch(/>Motions<\/span><span class="badge[^>]*>TEST LATER</);
   });
 
   it("never shows Booster telemetry as Unitree's", () => {

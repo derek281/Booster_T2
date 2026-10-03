@@ -78,7 +78,7 @@ export function StatusCards({
             ? "Commands can move the robot"
             : r.execution_mode
               ? `Commands run as ${r.execution_mode === "MOCK" ? "mock" : "dry run"}; no physical motion`
-              : "No command path; no physical motion"
+              : "No physical motion from this backend"
         }
         meta="Physical execution stays disabled until Stage 43"
         stale={stale}

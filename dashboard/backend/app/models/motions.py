@@ -190,6 +190,15 @@ class ReportedActions(BaseModel):
     detail: str
 
 
+class MotionPrerequisite(BaseModel):
+    """One condition a robot's action authority requires before it executes (e.g. an armed session)."""
+
+    name: str
+    # True met, False not met, None information only.
+    ok: Optional[bool]
+    detail: str
+
+
 class MotionStatusResponse(BaseModel):
     """GET /api/robots/{robot_id}/motions/status: motion lifecycle of one robot."""
 
@@ -202,3 +211,5 @@ class MotionStatusResponse(BaseModel):
     last: Optional[MotionRequestRecord] = None
     # The robot's own activity report, None = the robot reports none.
     robot_reported: Optional[ReportedActions] = None
+    # What the robot's action authority requires before it executes (empty: nothing reported).
+    prerequisites: list[MotionPrerequisite] = Field(default_factory=list)

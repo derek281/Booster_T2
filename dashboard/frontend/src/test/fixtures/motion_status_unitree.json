@@ -1,0 +1,38 @@
+{
+  "robot_id": "unitree_r1",
+  "server_time": 1791053057700.1091,
+  "execution": {
+    "dry_run": true,
+    "software_execution": true,
+    "simulation": true,
+    "real_adapter": true,
+    "physical_execution": false,
+    "cancel": false,
+    "detail": "Requests go to the Unitree R1CommandManager. Simulation runs the real R1 command chain (execution gate, posture and task policies) with a simulated RPC; the R1 controller acknowledges commands and reports no completion. Hardware: R1Robot.command, physical execution disabled by policy. No cancel: the R1 runtime has none."
+  },
+  "active": null,
+  "last": null,
+  "robot_reported": null,
+  "prerequisites": [
+    {
+      "name": "Commands enabled",
+      "ok": false,
+      "detail": "enable_commands, simulated session (configured, not built yet)"
+    },
+    {
+      "name": "Initialized",
+      "ok": false,
+      "detail": "command client initialized, simulated session (configured, not built yet)"
+    },
+    {
+      "name": "Armed",
+      "ok": false,
+      "detail": "command session armed, simulated session (configured, not built yet)"
+    },
+    {
+      "name": "Accepted posture",
+      "ok": null,
+      "detail": "UNKNOWN (requested, not physically confirmed)"
+    }
+  ]
+}

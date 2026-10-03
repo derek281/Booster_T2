@@ -540,3 +540,8 @@
   flex: 1 1 0;
   min-width: 0;
 }
+.exec__info {
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  overflow-wrap: anywhere;
+}

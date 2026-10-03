@@ -38,18 +38,19 @@ def test_booster_is_default_active_robot(
     )
 
 
-def test_unitree_registered_but_not_selectable_yet(
+def test_unitree_is_selectable_for_its_motions_path(
     mock_client,
 ):
+    # Stage 19: selection is metadata only; it builds no Unitree runtime.
     response = mock_client.post(
         "/api/robots/active/unitree_r1"
     )
 
-    assert response.status_code == 409
+    assert response.status_code == 200
 
     assert (
-        "integration_pending"
-        in response.json()["detail"]["message"]
+        "unitree_r1"
+        == response.json()["robot"]["id"]
     )
 
 

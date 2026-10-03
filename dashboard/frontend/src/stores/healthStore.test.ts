@@ -99,7 +99,7 @@ describe("health store", () => {
   });
 
   it("finds a robot's health without mixing robots", () => {
-    expect(robotHealth(HEALTH, "unitree_r1")?.status).toBe("INTEGRATION_PENDING");
+    expect(robotHealth(HEALTH, "unitree_r1")?.status).toBe("OFFLINE"); // Stage 19: available, runtime not loaded here
     expect(robotHealth(HEALTH, "booster_t2")?.status).toBe("CONNECTED");
     expect(robotHealth(HEALTH, undefined)).toBeNull();
     expect(robotHealth(null, "booster_t2")).toBeNull();

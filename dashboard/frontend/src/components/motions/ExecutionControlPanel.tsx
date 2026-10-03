@@ -22,12 +22,16 @@ function simulationText(execution: MotionExecution | null): string {
   return execution.simulation ? "Use Simulate on an action" : "Not available";
 }
 
-function Fact({ label, ok, yes, no }: { label: string; ok: boolean | null; yes: string; no: string }) {
+function Fact({ label, ok, yes, no, info, title }: { label: string; ok: boolean | null; yes: string; no: string; info?: string; title?: string }) {
   return (
     <>
-      <dt>{label}</dt>
-      <dd>
-        <StatusBadge state={ok === null ? "UNKNOWN" : ok ? "AVAILABLE" : "UNAVAILABLE"} label={(ok === null ? "Unknown" : ok ? yes : no).toUpperCase()} size="sm" />
+      <dt title={title}>{label}</dt>
+      <dd title={title}>
+        {info !== undefined ? (
+          <span className="exec__info">{info}</span>
+        ) : (
+          <StatusBadge state={ok === null ? "UNKNOWN" : ok ? "AVAILABLE" : "UNAVAILABLE"} label={(ok === null ? "Unknown" : ok ? yes : no).toUpperCase()} size="sm" />
+        )}
       </dd>
     </>
   );
@@ -113,6 +117,16 @@ export function ExecutionControlPanel({ motions }: { motions: Motions }) {
               : "Robot reports: no activity data yet"
             : "Robot reports: not available"}
         </p>
+        {!!status?.prerequisites?.length && (
+          <>
+            <span className="exec__label">Prerequisites</span>
+            <dl className="exec__kv exec__prereq" aria-label="Execution prerequisites">
+              {status.prerequisites.map((p) => (
+                <Fact key={p.name} label={p.name} ok={p.ok} yes="Met" no="Not met" info={p.ok === null ? p.detail : undefined} title={p.detail} />
+              ))}
+            </dl>
+          </>
+        )}
         {requestError && (
           <p className="inline-error tone-error" role="alert">
             {`Request refused: ${requestError}`}

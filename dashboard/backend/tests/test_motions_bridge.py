@@ -94,15 +94,17 @@ def test_unknown_motion_and_execute_keep_their_errors_on_both_routes(ros_client)
 # ---- capability and integration ------------------------------------------------------------------
 
 
-def test_unitree_motions_are_integration_pending_without_building_a_runtime():
+def test_unitree_motions_are_its_own_without_building_a_runtime():
+    """Stage 19: the Unitree catalog comes from its own path; nothing of Booster's, no runtime."""
     loader = RecordingLoader()  # fails the test if R1Robot is loaded
     adapter = unitree(loader)
     feed = FakeRosFeed()
     with _client(feed, RobotRegistry([BoosterT2Adapter(), adapter])) as client:
-        for response in (client.get(url("unitree_r1", "catalog")), client.get(url("unitree_r1", "log")), request(client, "unitree_r1")):
-            detail = _error(response, "ROBOT_INTEGRATION_PENDING")
-            assert detail["robot_id"] == "unitree_r1"
-            assert detail["details"] == {"capability": "motions", "integration_state": "integration_pending"}
+        catalog = client.get(url("unitree_r1", "catalog")).json()
+        assert catalog["robot_id"] == "unitree_r1" and "wave_hand" not in {a["id"] for a in catalog["actions"]}
+        assert client.get(url("unitree_r1", "log")).json() == []
+        detail = _error(request(client, "unitree_r1", "stance"), "ROBOT_COMMAND_TARGET_MISMATCH")
+        assert detail["robot_id"] == "unitree_r1"
         _no_unitree_runtime(client)
         assert client.get(url("booster_t2", "log")).json() == []  # never served by the Booster path
     assert loader.calls == [] and adapter.runtime_loaded is False

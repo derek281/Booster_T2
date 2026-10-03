@@ -85,7 +85,10 @@ export function capabilityAvailability(
   if (cap.support === "integration_pending") {
     return make("INTEGRATION_PENDING", `${name}: ${wording.name} integration is pending. The dashboard has no command path for this robot yet.`, false, false);
   }
-  if (cap.support === "test_later") return make("TEST_LATER", `${name}: ${wording.name} is implemented but not hardware-tested`, false, false);
+  // Implemented, not hardware-tested: usable in software when its path exists (Stage 19); the TEST LATER badge says so.
+  if (cap.support === "test_later" && cap.available !== true) {
+    return make("TEST_LATER", `${name}: ${wording.name} is implemented but not hardware-tested`, false, false);
+  }
 
   const r = health.runtime;
   const running = r.runtime_state === "RUNNING";

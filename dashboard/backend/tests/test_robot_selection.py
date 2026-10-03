@@ -6,6 +6,14 @@ runtime or a vendor SDK (Stage 01 gap G1 stays open until Stage 09).
 
 import sys
 
+from fastapi.testclient import TestClient
+
+from app.config.settings import Settings
+from app.main import create_app
+from app.robots.booster_t2 import BoosterT2Adapter
+from app.robots.registry import RobotRegistry
+from tests.conftest import LOCAL, robot_variant
+
 
 def _by_id(client):
     return {robot["id"]: robot for robot in client.get("/api/robots").json()}
@@ -16,8 +24,8 @@ def test_list_exposes_selectability_from_the_registry_rule(mock_client):
 
     assert robots["booster_t2"]["selectable"] is True
     assert robots["booster_t2"]["integration_state"] == "active"
-    assert robots["unitree_r1"]["selectable"] is False
-    assert robots["unitree_r1"]["integration_state"] == "integration_pending"
+    assert robots["unitree_r1"]["selectable"] is True  # Stage 19: selectable for its motions path
+    assert robots["unitree_r1"]["integration_state"] == "available"
     for robot in robots.values():
         assert {"name", "manufacturer", "model", "capabilities"} <= robot.keys()
 
@@ -30,15 +38,17 @@ def test_selecting_booster_persists_across_requests(mock_client):
     assert mock_client.get("/api/robots/active").json()["robot"]["id"] == "booster_t2"
 
 
-def test_rejected_selection_keeps_the_previous_active_robot(mock_client):
-    before = mock_client.get("/api/robots/active").json()["robot"]["id"]
-
-    response = mock_client.post("/api/robots/active/unitree_r1")
-
-    assert response.status_code == 409
-    assert response.json()["detail"]["code"] == "ROBOT_INTEGRATION_PENDING"
-    assert "integration_pending" in response.json()["detail"]["message"]
-    assert mock_client.get("/api/robots/active").json()["robot"]["id"] == before
+def test_rejected_selection_keeps_the_previous_active_robot():
+    """An integration-pending robot (test-only variant) cannot become active."""
+    registry = RobotRegistry([BoosterT2Adapter(), robot_variant("unitree_r1", integration_state="integration_pending")])
+    app = create_app(Settings(mock_mode=True, mock_scenario="idle"), run_background=False, registry=registry)
+    with TestClient(app, **LOCAL) as client:
+        before = client.get("/api/robots/active").json()["robot"]["id"]
+        response = client.post("/api/robots/active/unitree_r1")
+        assert response.status_code == 409
+        assert response.json()["detail"]["code"] == "ROBOT_INTEGRATION_PENDING"
+        assert "integration_pending" in response.json()["detail"]["message"]
+        assert client.get("/api/robots/active").json()["robot"]["id"] == before
 
 
 def test_selector_api_never_loads_a_robot_runtime_or_sdk(mock_client):

@@ -92,7 +92,7 @@ def test_unitree_teleop_is_integration_pending_without_building_a_runtime():
         for command, body in TELEOP:
             detail = _error(_post(client, url("unitree_r1", command), body), "ROBOT_INTEGRATION_PENDING")
             assert detail["robot_id"] == "unitree_r1"
-            assert detail["details"] == {"capability": "teleop", "integration_state": "integration_pending"}
+            assert detail["details"] == {"capability": "teleop", "integration_state": "available"}  # capability pending
         _error(client.get("/api/robots/unitree_r1/teleop/status"), "ROBOT_INTEGRATION_PENDING")
         _no_unitree_runtime(client)
     assert loader.calls == [] and adapter.runtime_loaded is False

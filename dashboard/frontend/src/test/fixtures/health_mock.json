@@ -2,13 +2,13 @@
   "status": "ok",
   "version": "0.1.0",
   "mode": "MOCK",
-  "uptime_s": 0.0,
+  "uptime_s": 0.1,
   "ros_link": "MOCK",
-  "server_time": 1791040623254.1099,
+  "server_time": 1791053057641.973,
   "backend": {
     "level": "HEALTHY",
     "version": "0.1.0",
-    "uptime_s": 0.0,
+    "uptime_s": 0.1,
     "detail": "Serving API"
   },
   "active_robot_id": "booster_t2",
@@ -17,7 +17,7 @@
   "robots": [
     {
       "robot_id": "booster_t2",
-      "server_time": 1791040623253.8147,
+      "server_time": 1791053057641.5068,
       "name": "Booster T2",
       "integration_state": "active",
       "selectable": true,
@@ -27,7 +27,7 @@
       "detail": "Mock feed: simulated robot data",
       "runtime": {
         "robot_id": "booster_t2",
-        "server_time": 1791040623253.7686,
+        "server_time": 1791053057641.4692,
         "selected": true,
         "runtime_owner": true,
         "adapter_attached": true,
@@ -46,8 +46,8 @@
         ],
         "telemetry": {
           "received": true,
-          "last_update": 1791040623240.6853,
-          "age_ms": 12,
+          "last_update": 1791053057563.5964,
+          "age_ms": 76,
           "stale": false,
           "stale_after_ms": 1000
         },
@@ -60,7 +60,7 @@
         "releasable": false,
         "release_detail": "The Booster feed can be stopped, but this backend's services are bound to its paths; restart the backend to host another robot's runtime",
         "detail": "Mock feed: simulated robot data",
-        "last_transition": 1791040623239.2834,
+        "last_transition": 1791053057562.1226,
         "error": null
       },
       "capabilities": [
@@ -126,7 +126,7 @@
           "message": "Mock mode: all robot data is simulated",
           "subsystem": "dashboard",
           "retryable": false,
-          "timestamp": 1791040623253.551
+          "timestamp": 1791053057641.2244
         }
       ],
       "extensions": {
@@ -186,17 +186,17 @@
     },
     {
       "robot_id": "unitree_r1",
-      "server_time": 1791040623254.0269,
+      "server_time": 1791053057641.8433,
       "name": "Unitree R1",
-      "integration_state": "integration_pending",
-      "selectable": false,
+      "integration_state": "available",
+      "selectable": true,
       "selected": false,
-      "status": "INTEGRATION_PENDING",
+      "status": "OFFLINE",
       "level": "UNKNOWN",
       "detail": "no network interface configured (DASHBOARD_UNITREE_R1_INTERFACE)",
       "runtime": {
         "robot_id": "unitree_r1",
-        "server_time": 1791040623254.001,
+        "server_time": 1791053057641.8164,
         "selected": false,
         "runtime_owner": false,
         "adapter_attached": false,
@@ -221,8 +221,8 @@
         ],
         "telemetry": null,
         "commands_enabled": false,
-        "command_block_code": "ROBOT_INTEGRATION_PENDING",
-        "command_block_reason": "Unitree R1 is integration_pending: registered, but the dashboard cannot use this robot yet",
+        "command_block_code": "ROBOT_COMMAND_TARGET_MISMATCH",
+        "command_block_reason": "Unitree R1 is not the active robot; its commands are refused",
         "physical_commands_enabled": false,
         "data_source": null,
         "execution_mode": null,
@@ -237,19 +237,19 @@
           "key": "telemetry",
           "support": "integration_pending",
           "available": false,
-          "detail": "Unitree R1 is integration_pending: registered, but the dashboard cannot use this robot yet"
+          "detail": "Unitree R1: telemetry integration is pending"
         },
         {
           "key": "teleop",
           "support": "integration_pending",
           "available": false,
-          "detail": "Unitree R1 is integration_pending: registered, but the dashboard cannot use this robot yet"
+          "detail": "Unitree R1: teleop integration is pending"
         },
         {
           "key": "motions",
-          "support": "integration_pending",
-          "available": false,
-          "detail": "Unitree R1 is integration_pending: registered, but the dashboard cannot use this robot yet"
+          "support": "test_later",
+          "available": true,
+          "detail": "motions path"
         },
         {
           "key": "sensors",
@@ -290,20 +290,12 @@
       ],
       "issues": [
         {
-          "code": "INTEGRATION_PENDING",
-          "severity": "INFO",
-          "message": "Unitree R1 has no dashboard telemetry or command paths yet",
-          "subsystem": "dashboard",
-          "retryable": false,
-          "timestamp": 1791040623253.955
-        },
-        {
           "code": "INTERFACE_NOT_CONFIGURED",
           "severity": "INFO",
           "message": "R1 runtime unavailable: no network interface configured (DASHBOARD_UNITREE_R1_INTERFACE)",
           "subsystem": "runtime",
           "retryable": false,
-          "timestamp": 1791040623253.955
+          "timestamp": 1791053057641.6875
         },
         {
           "code": "RUNTIME_NOT_LOADED",
@@ -311,7 +303,23 @@
           "message": "R1Robot runtime not loaded in this backend process",
           "subsystem": "runtime",
           "retryable": false,
-          "timestamp": 1791040623253.955
+          "timestamp": 1791053057641.6875
+        },
+        {
+          "code": "CAPABILITY_INTEGRATION_PENDING",
+          "severity": "INFO",
+          "message": "Not integrated in the dashboard yet: telemetry, teleop, sensors",
+          "subsystem": "capabilities",
+          "retryable": false,
+          "timestamp": 1791053057641.8433
+        },
+        {
+          "code": "CAPABILITY_TEST_LATER",
+          "severity": "INFO",
+          "message": "Implemented, hardware test later: motions",
+          "subsystem": "capabilities",
+          "retryable": false,
+          "timestamp": 1791053057641.8433
         }
       ],
       "extensions": {

@@ -77,7 +77,7 @@ def test_lookup_resolves_registered_adapters_without_a_runtime(ros_client):
     assert isinstance(scope.resolve("unitree_r1"), UnitreeR1Adapter)
     assert scope.resolve("active", allow_active=True).descriptor.id == "booster_t2"
     assert ros_client.get("/api/robots/booster_t2").json()["id"] == "booster_t2"
-    assert ros_client.get("/api/robots/unitree_r1").json()["integration_state"] == "integration_pending"
+    assert ros_client.get("/api/robots/unitree_r1").json()["integration_state"] == "available"  # Stage 19
     _no_unitree_runtime(ros_client)
 
 
@@ -104,13 +104,14 @@ def test_selecting_an_unknown_robot_is_a_common_404(ros_client):
 def test_unitree_metadata_routes_work_without_a_runtime(ros_client):
     status = ros_client.get("/api/robots/unitree_r1/status").json()
     assert status["robot_id"] == "unitree_r1"
-    assert status["integration_state"] == "integration_pending"
-    assert status["selectable"] is False and status["selected"] is False
-    assert status["source"] is None and status["execution_mode"] is None
+    # Stage 19: selectable for its motions path; telemetry and teleop are still pending.
+    assert status["integration_state"] == "available"
+    assert status["selectable"] is True and status["selected"] is False
+    assert status["source"] is None
     assert {p["key"]: p["error_code"] for p in status["paths"]} == {
         "telemetry": "ROBOT_INTEGRATION_PENDING",
         "teleop": "ROBOT_INTEGRATION_PENDING",
-        "motions": "ROBOT_INTEGRATION_PENDING",
+        "motions": None,
     }
     caps = ros_client.get("/api/robots/unitree_r1/capabilities").json()
     assert caps["robot_id"] == "unitree_r1" and caps["runtime"] is None
@@ -123,8 +124,13 @@ def test_unitree_metadata_routes_work_without_a_runtime(ros_client):
 @pytest.mark.parametrize("suffix", [s for s in READS if s not in ("status", "capabilities")])
 def test_unitree_data_reads_are_refused_not_served_from_booster(ros_client, suffix):
     response = ros_client.get(f"/api/robots/unitree_r1/{suffix}")
-    detail = _error(response, "ROBOT_INTEGRATION_PENDING")
-    assert detail["robot_id"] == "unitree_r1"
+    if suffix.startswith("motions/"):
+        # Stage 19: served by Unitree's own motions path, never Booster's.
+        assert response.status_code == 200 and '"mode_prepare"' not in response.text and "T2" not in response.text
+        assert suffix == "motions/log" or response.json()["robot_id"] == "unitree_r1"
+    else:
+        detail = _error(response, "ROBOT_INTEGRATION_PENDING")
+        assert detail["robot_id"] == "unitree_r1"
     assert "booster_t2" not in response.text
     _no_unitree_runtime(ros_client)
 
@@ -132,7 +138,9 @@ def test_unitree_data_reads_are_refused_not_served_from_booster(ros_client, suff
 @pytest.mark.parametrize("suffix,body", COMMANDS)
 def test_unitree_commands_never_reach_the_booster_path(ros_client, ros_feed, suffix, body):
     before = ros_client.get("/api/motions/log").json()
-    detail = _error(_post(ros_client, f"/api/robots/unitree_r1/{suffix}", body), "ROBOT_INTEGRATION_PENDING")
+    # Teleop is pending; motions reach Unitree's own path, whose guard refuses a robot that is not active.
+    code = "ROBOT_COMMAND_TARGET_MISMATCH" if suffix.startswith("motions/") else "ROBOT_INTEGRATION_PENDING"
+    detail = _error(_post(ros_client, f"/api/robots/unitree_r1/{suffix}", body), code)
     assert detail["robot_id"] == "unitree_r1"
     assert ros_feed.published == []
     assert ros_client.get("/api/motions/log").json() == before
@@ -149,11 +157,11 @@ def test_capability_keys_match_the_descriptor_model():
 def test_capability_support_follows_descriptor_and_integration_state():
     registry = RobotRegistry()
     booster = registry.get("booster_t2")
-    unitree = registry.get("unitree_r1")
+    pending = robot_variant("unitree_r1", integration_state="integration_pending").descriptor
     for key in CAPABILITY_KEYS:
         assert capability_support(booster, key) == ("supported" if getattr(booster.capabilities, key) else "unsupported")
-        expected = "integration_pending" if getattr(unitree.capabilities, key) else "unsupported"
-        assert capability_support(unitree, key) == expected
+        expected = "integration_pending" if getattr(pending.capabilities, key) else "unsupported"
+        assert capability_support(pending, key) == expected
     with pytest.raises(ValueError):
         capability_support(booster, "flying")
 
@@ -322,7 +330,7 @@ def test_active_alias_never_relabels_another_robots_data(mismatch_client):
     [
         ("GET", "/api/robots/nope", None, "ROBOT_NOT_FOUND"),
         ("GET", "/api/robots/unitree_r1/telemetry", None, "ROBOT_INTEGRATION_PENDING"),
-        ("POST", "/api/robots/active/unitree_r1", None, "ROBOT_INTEGRATION_PENDING"),
+        ("POST", "/api/robots/unitree_r1/teleop/stop", None, "ROBOT_INTEGRATION_PENDING"),
         ("POST", "/api/robots/active/teleop/stop", None, "EXPLICIT_ROBOT_REQUIRED"),
         ("POST", "/api/teleop/cmd-vel", {"vx": 9.0}, "COMMAND_REJECTED"),
         ("POST", "/api/teleop/cmd-vel", {"vx": "fast"}, "INVALID_REQUEST"),

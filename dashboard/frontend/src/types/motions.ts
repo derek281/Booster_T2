@@ -134,6 +134,14 @@ export interface ReportedActions {
   detail: string;
 }
 
+/** One condition the robot's action authority requires before it executes (e.g. an armed session). */
+export interface MotionPrerequisite {
+  name: string;
+  /** true met, false not met, null information only. */
+  ok: boolean | null;
+  detail: string;
+}
+
 /** GET /api/robots/{robot_id}/motions/status. */
 export interface MotionStatus {
   robot_id: RobotId;
@@ -143,4 +151,6 @@ export interface MotionStatus {
   active: MotionRequestRecord | null;
   last: MotionRequestRecord | null;
   robot_reported: ReportedActions | null;
+  /** What the robot's action authority requires before it executes; empty when it reports none. */
+  prerequisites?: MotionPrerequisite[];
 }

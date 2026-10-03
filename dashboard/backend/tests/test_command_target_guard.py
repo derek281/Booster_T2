@@ -90,11 +90,10 @@ def test_rejection_does_not_change_the_active_robot(mismatch_client):
     mismatch_client.post("/api/teleop/cmd-vel", json={"vx": 0.1})
     mismatch_client.post(f"/api/motions/{_first_action(mismatch_client)}/request", json={"mode": "dry_run"})
     assert registry.active().id == before == "unitree_r1"
-    # A real registry still refuses Unitree R1 (Stage 04 rule untouched).
+    # A real registry selects Unitree R1 since Stage 19 (motions path); selection is metadata only.
     real = RobotRegistry()
     assert real.select("booster_t2").id == "booster_t2"
-    with pytest.raises(RuntimeError):
-        real.select("unitree_r1")
+    assert real.select("unitree_r1").id == "unitree_r1"
 
 
 def test_guard_runs_in_the_service_before_publishing():

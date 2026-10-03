@@ -178,13 +178,17 @@ def test_cancel_is_not_offered_because_nothing_can_be_cancelled(ros_client):
 # ---- Unitree and isolation -----------------------------------------------------------------------
 
 
-def test_unitree_motions_stay_integration_pending_without_a_runtime():
+def test_unitree_motions_answer_without_a_runtime():
+    """Stage 19: Unitree has its own motions path; reads build nothing, requests meet its own guard."""
     loader = RecordingLoader()
     adapter = unitree(loader)
     with _client(FakeRosFeed(), RobotRegistry([BoosterT2Adapter(), adapter])) as client:
-        for response in (client.get(url("unitree_r1", "status")), request(client, "unitree_r1", body=EXECUTE),
-                         request(client, "unitree_r1")):
-            _error(response, "ROBOT_INTEGRATION_PENDING")
+        status = client.get(url("unitree_r1", "status")).json()
+        assert status["robot_id"] == "unitree_r1" and status["active"] is None and status["robot_reported"] is None
+        assert [p["name"] for p in status["prerequisites"]] == ["Commands enabled", "Initialized", "Armed", "Accepted posture"]
+        assert [p["ok"] for p in status["prerequisites"]] == [False, False, False, None]  # never faked as met
+        for response in (request(client, "unitree_r1", body=EXECUTE), request(client, "unitree_r1", "wave_hand_continuous")):
+            _error(response, "ROBOT_COMMAND_TARGET_MISMATCH")  # Booster is the active robot
         _no_unitree_runtime(client)
         assert client.get(url("booster_t2", "log")).json() == []
     assert loader.calls == [] and adapter.runtime_loaded is False

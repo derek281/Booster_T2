@@ -86,6 +86,14 @@ class RobotAdapter(ABC):
     def paths(self) -> RobotPaths:
         return self._paths
 
+    def bind(self, context: AdapterContext) -> None:
+        """Receive the command guard and services before any runtime exists (Stage 19).
+
+        Called once per adapter by the runtime manager. A robot whose paths need
+        no runtime of their own (e.g. a motions path that can be read and
+        simulated without one) builds them here. Default: nothing.
+        """
+
     def attach(self, context: AdapterContext) -> RobotPaths:
         """Bind this robot's runtime and paths in this backend process.
 

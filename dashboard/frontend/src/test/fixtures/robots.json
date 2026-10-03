@@ -27,7 +27,7 @@
     "model": "R1",
     "workspace": "/home/member1/robot_project/unitree_r1",
     "adapter": "UnitreeR1Adapter",
-    "integration_state": "integration_pending",
+    "integration_state": "available",
     "capabilities": {
       "telemetry": true,
       "teleop": true,
@@ -39,6 +39,6 @@
       "audio": false,
       "ai": false
     },
-    "selectable": false
+    "selectable": true
   }
 ]

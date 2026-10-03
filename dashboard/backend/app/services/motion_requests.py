@@ -73,6 +73,7 @@ class MotionRequests:
             active=next((r for r in records if r.state not in TERMINAL_STATES), None),
             last=records[0] if records else None,
             robot_reported=path.reported_actions(),
+            prerequisites=path.prerequisites(),
         )
 
     # ---- requests (explicit robot id only) -------------------------------

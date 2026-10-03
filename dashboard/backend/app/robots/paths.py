@@ -23,7 +23,7 @@ from typing import TYPE_CHECKING, Any, Literal, Optional, Protocol, get_args
 
 from app.models.ai import AiState
 from app.models.api import CmdVelRequest, CommandResult
-from app.models.motions import MotionCatalogResponse, MotionMode, MotionRequestRecord, ReportedActions
+from app.models.motions import MotionCatalogResponse, MotionMode, MotionPrerequisite, MotionRequestRecord, ReportedActions
 from app.models.status import DashboardSnapshot, DataSource
 
 if TYPE_CHECKING:
@@ -91,6 +91,10 @@ class MotionPath(Protocol):
 
     def get(self, request_id: str) -> Optional[MotionRequestRecord]:
         """One request of this robot by its id (current state), None = unknown here."""
+        ...
+
+    def prerequisites(self) -> list[MotionPrerequisite]:
+        """What the robot's action authority requires before it executes; [] = nothing."""
         ...
 
 

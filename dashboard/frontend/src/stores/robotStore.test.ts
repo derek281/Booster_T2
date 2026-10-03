@@ -12,6 +12,8 @@ const booster = ROBOTS.find((r) => r.id === "booster_t2")!;
 const unitree = ROBOTS.find((r) => r.id === "unitree_r1")!;
 // Test-only variant: a second robot the registry would accept.
 const unitreeAvailable: RobotDescriptor = { ...unitree, integration_state: "available", selectable: true };
+// A robot the registry would refuse (Unitree was integration pending before Stage 19).
+const unitreePending: RobotDescriptor = { ...unitree, integration_state: "integration_pending", selectable: false };
 
 interface Backend {
   robots: RobotDescriptor[];
@@ -78,7 +80,7 @@ describe("robot store", () => {
   });
 
   it("does not send a request for a robot the registry would reject", async () => {
-    serve({ robots: ROBOTS, activeId: "booster_t2" });
+    serve({ robots: [booster, unitreePending], activeId: "booster_t2" });
     await state().load();
     calls = [];
     await state().select("unitree_r1");
@@ -117,7 +119,8 @@ describe("robot store", () => {
 
   it("explains why a robot cannot be selected", () => {
     expect(selectionBlockReason(booster)).toBeNull();
-    expect(selectionBlockReason(unitree)).toMatch(/Unitree R1: integration pending/);
+    expect(selectionBlockReason(unitree)).toBeNull(); // Stage 19: selectable
+    expect(selectionBlockReason(unitreePending)).toMatch(/Unitree R1: integration pending/);
     expect(selectionBlockReason({ ...booster, integration_state: "unavailable", selectable: false })).toMatch(/unavailable/);
   });
 });

@@ -1,0 +1,249 @@
+{
+  "robot_id": "unitree_r1",
+  "categories": [
+    {
+      "key": "posture",
+      "label": "Posture",
+      "total": 6,
+      "available": 6
+    },
+    {
+      "key": "gesture",
+      "label": "Gestures",
+      "total": 4,
+      "available": 4
+    }
+  ],
+  "actions": [
+    {
+      "id": "zero_torque",
+      "label": "Zero Torque",
+      "category": "posture",
+      "group": "State transitions",
+      "description": "Motors produce no torque.",
+      "availability": "DRY_RUN",
+      "availability_detail": "Implemented in the R1 runtime; hardware test later",
+      "requirement": null,
+      "hazard": "No motor torque: the robot falls unless supported",
+      "param": null,
+      "modes": [
+        "dry_run"
+      ],
+      "mode_detail": "Protected: may drop the robot. Dry run only until operator protection exists.",
+      "extensions": {
+        "command": "zero_torque",
+        "fsm_id": 0,
+        "fsm_name": "ZeroTorque"
+      }
+    },
+    {
+      "id": "damp",
+      "label": "Damp",
+      "category": "posture",
+      "group": "State transitions",
+      "description": "Damped joints; not a normal stop (R1 stop policy).",
+      "availability": "DRY_RUN",
+      "availability_detail": "Implemented in the R1 runtime; hardware test later",
+      "requirement": null,
+      "hazard": "Damped joints: the robot may sag or fall",
+      "param": null,
+      "modes": [
+        "dry_run"
+      ],
+      "mode_detail": "Protected: may drop the robot. Dry run only until operator protection exists.",
+      "extensions": {
+        "command": "damp",
+        "fsm_id": 1,
+        "fsm_name": "Damp"
+      }
+    },
+    {
+      "id": "stance",
+      "label": "Stance",
+      "category": "posture",
+      "group": "State transitions",
+      "description": "Stand in place.",
+      "availability": "DRY_RUN",
+      "availability_detail": "Implemented in the R1 runtime; hardware test later",
+      "requirement": null,
+      "hazard": "Whole-body motion: clear space around the robot",
+      "param": null,
+      "modes": [
+        "dry_run",
+        "simulate"
+      ],
+      "mode_detail": null,
+      "extensions": {
+        "command": "stance",
+        "fsm_id": 4,
+        "fsm_name": "Stance"
+      }
+    },
+    {
+      "id": "start",
+      "label": "Start",
+      "category": "posture",
+      "group": "State transitions",
+      "description": "Locomotion-ready state (R1Robot.start() is this command).",
+      "availability": "DRY_RUN",
+      "availability_detail": "Implemented in the R1 runtime; hardware test later",
+      "requirement": null,
+      "hazard": "Whole-body motion: clear space around the robot",
+      "param": null,
+      "modes": [
+        "dry_run",
+        "simulate"
+      ],
+      "mode_detail": null,
+      "extensions": {
+        "command": "start",
+        "fsm_id": 811,
+        "fsm_name": "Start"
+      }
+    },
+    {
+      "id": "lie_to_stand",
+      "label": "Lie to Stand",
+      "category": "posture",
+      "group": "Posture transitions",
+      "description": "Stand up from lying.",
+      "availability": "DRY_RUN",
+      "availability_detail": "Implemented in the R1 runtime; hardware test later",
+      "requirement": null,
+      "hazard": "Whole-body motion: clear space around the robot",
+      "param": null,
+      "modes": [
+        "dry_run",
+        "simulate"
+      ],
+      "mode_detail": null,
+      "extensions": {
+        "command": "lie_to_stand",
+        "fsm_id": 701,
+        "fsm_name": "Lie2StandUp"
+      }
+    },
+    {
+      "id": "stand_to_lie",
+      "label": "Stand to Lie",
+      "category": "posture",
+      "group": "Posture transitions",
+      "description": "Lie down from standing.",
+      "availability": "DRY_RUN",
+      "availability_detail": "Implemented in the R1 runtime; hardware test later",
+      "requirement": null,
+      "hazard": "The robot lowers itself to the ground",
+      "param": null,
+      "modes": [
+        "dry_run"
+      ],
+      "mode_detail": "Protected: may drop the robot. Dry run only until operator protection exists.",
+      "extensions": {
+        "command": "stand_to_lie",
+        "fsm_id": 702,
+        "fsm_name": "StandUp2Lie"
+      }
+    },
+    {
+      "id": "wave_hand_continuous",
+      "label": "Wave Hand (continuous)",
+      "category": "gesture",
+      "group": "Wave",
+      "description": "Keep waving.",
+      "availability": "DRY_RUN",
+      "availability_detail": "Implemented in the R1 runtime; hardware test later",
+      "requirement": null,
+      "hazard": null,
+      "param": null,
+      "modes": [
+        "dry_run",
+        "simulate"
+      ],
+      "mode_detail": null,
+      "extensions": {
+        "command": "wave_hand",
+        "continuous": true,
+        "task_id": 1,
+        "task_name": "WaveHandContinuous"
+      }
+    },
+    {
+      "id": "wave_hand_stop",
+      "label": "Wave Hand Stop",
+      "category": "gesture",
+      "group": "Wave",
+      "description": "Task 0 (WaveHandStop); sent by wave_hand(continuous=False).",
+      "availability": "DRY_RUN",
+      "availability_detail": "Implemented in the R1 runtime; hardware test later",
+      "requirement": null,
+      "hazard": null,
+      "param": null,
+      "modes": [
+        "dry_run",
+        "simulate"
+      ],
+      "mode_detail": null,
+      "extensions": {
+        "command": "wave_hand",
+        "continuous": false,
+        "task_id": 0,
+        "task_name": "WaveHandStop"
+      }
+    },
+    {
+      "id": "shake_hand_stage_2",
+      "label": "Shake Hand (stage 2)",
+      "category": "gesture",
+      "group": "Shake hand",
+      "description": "Handshake stage 2.",
+      "availability": "DRY_RUN",
+      "availability_detail": "Implemented in the R1 runtime; hardware test later",
+      "requirement": null,
+      "hazard": null,
+      "param": null,
+      "modes": [
+        "dry_run",
+        "simulate"
+      ],
+      "mode_detail": null,
+      "extensions": {
+        "command": "shake_hand",
+        "stage": 2,
+        "task_id": 2,
+        "task_name": "ShakeHandStage2"
+      }
+    },
+    {
+      "id": "shake_hand_stage_3",
+      "label": "Shake Hand (stage 3)",
+      "category": "gesture",
+      "group": "Shake hand",
+      "description": "Handshake stage 3.",
+      "availability": "DRY_RUN",
+      "availability_detail": "Implemented in the R1 runtime; hardware test later",
+      "requirement": null,
+      "hazard": null,
+      "param": null,
+      "modes": [
+        "dry_run",
+        "simulate"
+      ],
+      "mode_detail": null,
+      "extensions": {
+        "command": "shake_hand",
+        "stage": 3,
+        "task_id": 3,
+        "task_name": "ShakeHandStage3"
+      }
+    }
+  ],
+  "execution": {
+    "dry_run": true,
+    "software_execution": true,
+    "simulation": true,
+    "real_adapter": true,
+    "physical_execution": false,
+    "cancel": false,
+    "detail": "Requests go to the Unitree R1CommandManager. Simulation runs the real R1 command chain (execution gate, posture and task policies) with a simulated RPC; the R1 controller acknowledges commands and reports no completion. Hardware: R1Robot.command, physical execution disabled by policy. No cancel: the R1 runtime has none."
+  }
+}

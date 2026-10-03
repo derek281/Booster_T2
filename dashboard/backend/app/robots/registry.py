@@ -55,6 +55,9 @@ class RobotRegistry:
             self._active_robot_id
         ].descriptor
 
+    def adapters(self) -> tuple[RobotAdapter, ...]:
+        return tuple(self._adapters.values())
+
     def adapter(self, robot_id: str) -> RobotAdapter | None:
         return self._adapters.get(robot_id)
 

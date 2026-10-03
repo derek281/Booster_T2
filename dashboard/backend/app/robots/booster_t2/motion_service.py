@@ -33,6 +33,7 @@ from app.models.motions import (
     MotionEvent,
     MotionExecution,
     MotionMode,
+    MotionPrerequisite,
     MotionRequestRecord,
     MotionState,
     ReportedActions,
@@ -392,6 +393,10 @@ class MotionService:
         return ReportedActions(
             actions=list(snap.robot_state.actions) if received else [], received=received, stale=stale, detail=detail
         )
+
+    def prerequisites(self) -> list[MotionPrerequisite]:
+        """The Booster action port reports no session prerequisites."""
+        return []
 
     def log(self, limit: int = 50) -> list[MotionRequestRecord]:
         with self._lock:

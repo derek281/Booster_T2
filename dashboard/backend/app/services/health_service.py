@@ -104,6 +104,10 @@ class HealthService:
         if missing and descriptor.integration_state not in _STATUS_BY_INTEGRATION:
             add("CAPABILITY_UNAVAILABLE", Severity.WARN, f"Supported but unavailable now: {', '.join(missing)}",
                 "capabilities", retryable=True)
+        pending = [c.key for c in capabilities if c.support == "integration_pending"]
+        if pending and descriptor.integration_state not in _STATUS_BY_INTEGRATION:
+            add("CAPABILITY_INTEGRATION_PENDING", Severity.INFO, f"Not integrated in the dashboard yet: {', '.join(pending)}",
+                "capabilities")
         later = [c.key for c in capabilities if c.support == "test_later"]
         if later:
             add("CAPABILITY_TEST_LATER", Severity.INFO, f"Implemented, hardware test later: {', '.join(later)}",

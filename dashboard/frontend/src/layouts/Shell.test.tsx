@@ -93,8 +93,12 @@ describe("application shell", () => {
     expect(html).toContain(">Booster Robotics · T2<");
   });
 
-  it("marks the integration-pending robot and blocks selecting it, with the reason", () => {
-    ready();
+  it("marks an integration-pending robot and blocks selecting it, with the reason", () => {
+    // Unitree R1 is selectable since Stage 19; the pending rule is checked on a pending variant.
+    useRobotStore.setState({
+      robots: [booster, { ...ROBOTS[1]!, integration_state: "integration_pending", selectable: false }],
+      active: booster, status: "ready", error: null, pending: null, selectError: null,
+    });
     const html = topbar();
     const option = /<option value="unitree_r1"[^>]*>[^<]*<\/option>/.exec(html)?.[0] ?? "";
     expect(option).toContain('disabled=""');
@@ -171,11 +175,11 @@ describe("global status (Stage 11)", () => {
     expect(html).not.toContain("R1 runtime");
   });
 
-  it("follows the active robot only: Unitree shows integration pending and its own hops", () => {
+  it("follows the active robot only: Unitree shows its own state and hops", () => {
     ready({ ...unitree });
     freshHealth({ ...HEALTH, active_robot_id: "unitree_r1" });
     const html = status(topbar());
-    expect(indicator(html, "Robot")?.slice(1)).toEqual(["pending", "Integration pending"]);
+    expect(indicator(html, "Robot")?.slice(1)).toEqual(["neutral", "Offline"]);
     expect(indicator(html, "R1 runtime")?.slice(1)).toEqual(["neutral", "Offline"]);
     expect(indicator(html, "DDS")?.slice(1)).toEqual(["neutral", "Offline"]);
     expect(html).not.toContain(">MOCK<");
@@ -218,7 +222,8 @@ describe("global status (Stage 11)", () => {
     expect(booster).toContain('title="Booster T2: Connected. Mock feed: simulated robot data"');
     expect(booster).toContain(">Booster T2 · Connected<");
     const option = /<option value="unitree_r1"[^>]*>[^<]*<\/option>/.exec(html)?.[0] ?? "";
-    expect(option).toContain('disabled=""');
-    expect(option).toContain(">Unitree R1 (integration pending)<");
+    expect(option).not.toContain('disabled=""'); // selectable since Stage 19
+    expect(option).toContain(">Unitree R1 · Offline<");
+    expect(option).toContain('title="Unitree R1: Offline. no network interface configured (DASHBOARD_UNITREE_R1_INTERFACE)"');
   });
 });

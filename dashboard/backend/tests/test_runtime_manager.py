@@ -174,7 +174,7 @@ def test_unitree_metadata_state_without_a_runtime():
     assert loader.calls == []
     assert snap["runtime_state"] == "UNLOADED" and snap["connection_state"] == "OFFLINE"
     assert snap["runtime_owner"] is False and snap["transport_initialized"] is False
-    assert snap["commands_enabled"] is False and snap["command_block_code"] == "ROBOT_INTEGRATION_PENDING"
+    assert snap["commands_enabled"] is False and snap["command_block_code"] == "ROBOT_COMMAND_TARGET_MISMATCH"  # not active
     assert snap["detail"].startswith("Metadata only: this backend process owns the booster_t2 runtime")
 
 

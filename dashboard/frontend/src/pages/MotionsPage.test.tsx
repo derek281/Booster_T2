@@ -14,13 +14,15 @@ import type { Motions } from "@/hooks/useMotions";
 import { useHealthStore } from "@/stores/healthStore";
 import { useRobotStore } from "@/stores/robotStore";
 import { useTelemetryStore } from "@/stores/telemetryStore";
-import { boosterRos, HEALTH, healthWith } from "@/test/healthFixtures";
+import { boosterRos, HEALTH, healthWith, robotEntry } from "@/test/healthFixtures";
 import catalogFixture from "@/test/fixtures/motion_catalog.json";
 import dampingRecord from "@/test/fixtures/motion_record_damping.json";
 import rejectedRecord from "@/test/fixtures/motion_record_rejected.json";
 import statusFixture from "@/test/fixtures/motion_status.json";
 import statusCompleted from "@/test/fixtures/motion_status_completed.json";
 import statusRunning from "@/test/fixtures/motion_status_running.json";
+import unitreeCatalogFixture from "@/test/fixtures/motion_catalog_unitree.json";
+import unitreeStatusFixture from "@/test/fixtures/motion_status_unitree.json";
 import registered from "@/test/fixtures/robots.json";
 import mockSnapshot from "@/test/fixtures/snapshot_mock.json";
 import type { DashboardSnapshot, HealthResponse } from "@/types/api";
@@ -119,8 +121,9 @@ describe("Motions page (Stage 15)", () => {
     expect(item(html, "Requests")).toBe("NOT ACCEPTED");
   });
 
-  it("renders Unitree honestly: integration pending, no catalog, no actions", () => {
-    const html = page({ active: unitree, health: healthWith("unitree_r1") });
+  it("renders a robot whose motions are integration pending honestly: no catalog, no actions", () => {
+    const pendingCaps = robotEntry("unitree_r1").capabilities.map((c) => (c.key === "motions" ? { ...c, support: "integration_pending" as const, available: false } : c));
+    const html = page({ active: unitree, health: healthWith("unitree_r1", { unitree_r1: { capabilities: pendingCaps } }) });
     expect(headline(html)).toBe("INTEGRATION PENDING");
     expect(html).toContain("Motions are not available for Unitree R1");
     expect(html).toContain("No motion catalog or actions are shown and no request is made.");
@@ -343,5 +346,52 @@ describe("simulation (Stage 18)", () => {
     const html = renderToString(<ActionLogPanel motions={motions({ log: [completed.last!, dampingRecord as MotionRequestRecord] })} />);
     expect(html).toContain(">COMPLETED<");
     expect(html).toContain(">VALIDATED<");
+  });
+});
+
+describe("Unitree R1 motions (Stage 19)", () => {
+  const unitreeCatalog = unitreeCatalogFixture as MotionCatalog;
+  const unitreeStatus = unitreeStatusFixture as MotionStatus;
+  const m = (overrides: Partial<Motions> = {}) => motions({ catalog: unitreeCatalog, status: unitreeStatus, ...overrides });
+
+  it("shows the Unitree page with its own catalog path, test later, and why requests are refused", () => {
+    const html = page({ active: unitree, health: healthWith("unitree_r1") });
+    expect(headline(html)).toBe("RUNTIME UNAVAILABLE");
+    expect(html).toContain(">TEST LATER<");
+    expect(html).toContain(">PHYSICAL DISABLED<");
+    expect(html).toContain("Loading motion catalog…"); // its catalog is read (SSR: not yet)
+    expect(html).not.toContain("Robot Model"); // no Booster renders for Unitree
+    expect(html).not.toContain("Using Booster T2");
+  });
+
+  it("renders the R1 catalog: its own categories and commands, nothing of Booster's", () => {
+    const html = renderCatalog(null, false, m());
+    for (const text of ["Posture", "Gestures", "Stance", "Start", "Lie to Stand", "Zero Torque", "Damp"]) expect(html).toContain(text);
+    for (const booster of ["Prepare (Stand)", "Built-in Actions", "Charleston", "mode_prepare"]) expect(html).not.toContain(booster);
+    expect(html).not.toMatch(/acard__thumb"[^>]*><img/); // no Booster pose renders
+    expect(html).toMatch(/title="[^"]*Command: stance[^"]*Fsm id: 4/); // vendor facts as generic extensions
+  });
+
+  it("protects hazardous R1 commands: no Simulate, a visible reason", () => {
+    const html = renderCatalog(null, false, m());
+    for (const label of ["Zero Torque", "Damp", "Stand to Lie"]) expect(html).not.toContain(`aria-label="Simulate ${label}"`);
+    expect(html).toContain('aria-label="Simulate Stance"');
+    expect(html.match(/acard__why">Protected: may drop the robot/g)?.length).toBe(3);
+  });
+
+  it("disables every request while the backend refuses Unitree commands, with its reason", () => {
+    const html = renderCatalog(null, false, m(), "The unitree_r1 runtime is unavailable");
+    expect(buttons(html).every((b) => b.includes("disabled"))).toBe(true);
+    expect(simButtons(html).every((b) => b.includes("disabled"))).toBe(true);
+  });
+
+  it("shows the R1 session prerequisites, never as met when they are not", () => {
+    const html = renderToString(<ExecutionControlPanel motions={m()} />);
+    expect(html).toContain("Prerequisites");
+    for (const name of ["Commands enabled", "Initialized", "Armed"]) {
+      expect(html).toMatch(new RegExp(`<dt title="[^"]*">${name}</dt><dd[^>]*><span class="badge[^"]*"[^>]*>NOT MET<`));
+    }
+    expect(html).toContain("UNKNOWN (requested, not physically confirmed)");
+    expect(html).toMatch(/<button[^>]*disabled[^>]*>.*Stop Action.*Not supported/); // the R1 runtime has no cancel
   });
 });

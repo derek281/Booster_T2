@@ -46,6 +46,8 @@ CONTRACT = {
     "runtime_status", "data_source", "execution_mode",
     # lifecycle (Stage 10, driven only by RobotRuntimeManager)
     "load_runtime", "release_runtime", "runtime_evidence",
+    # command guard before any runtime (Stage 19, called once by RobotRuntimeManager)
+    "bind",
 }
 
 
@@ -88,8 +90,12 @@ def test_descriptor_bools_are_derived_from_the_adapter_map(adapter_cls):
     for key in CAPABILITY_KEYS:
         own = adapter.capability_support(key)
         derived = capability_support(adapter.descriptor, key)
-        # The bool cannot say test_later; everything else must agree.
-        assert derived == ("supported" if own == "test_later" else own), key
+        # The bool cannot say test_later, nor a pending capability of an available robot
+        # (Stage 19): the adapter map is authoritative there; everything else must agree.
+        if own == "integration_pending" and adapter.descriptor.integration_state != "integration_pending":
+            assert derived == "supported", key
+        else:
+            assert derived == ("supported" if own == "test_later" else own), key
 
 
 def test_capability_map_must_name_all_nine_areas():
@@ -198,9 +204,14 @@ def test_unitree_answers_metadata_capability_path_and_status_without_a_runtime()
     adapter.capabilities()
     for key in CAPABILITY_KEYS:
         adapter.capability_support(key)
-    for key in PATH_KEYS:
+    for key in ("telemetry", "teleop"):
         status = adapter.availability(key)
         assert status.available is False and status.error_code == "ROBOT_INTEGRATION_PENDING"
+    # Motions (Stage 19): no path until the command guard is bound; then available, still no runtime.
+    assert adapter.availability("motions").error_code == "CAPABILITY_UNAVAILABLE"
+    adapter.bind(_context())
+    assert adapter.availability("motions").available is True
+    adapter.paths.motions.catalog(), adapter.paths.motions.prerequisites(), adapter.paths.motions.log()
     runtime = adapter.runtime_status()
     assert (runtime.loaded, runtime.attached, runtime.physical_commands_enabled) == (False, False, False)
     with pytest.raises(AdapterAttachError):

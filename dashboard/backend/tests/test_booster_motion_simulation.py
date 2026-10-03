@@ -200,5 +200,5 @@ def test_a_robot_switch_moves_no_motion_and_sends_nothing():
 
 def test_unitree_is_not_affected(sim):
     for mode in ("dry_run", "simulate", "physical"):
-        _error(sim.post(robot="unitree_r1", mode=mode), "ROBOT_INTEGRATION_PENDING")
-    assert sim.backend.starts == []
+        _error(sim.post("stance", robot="unitree_r1", mode=mode), "ROBOT_COMMAND_TARGET_MISMATCH")  # not active
+    assert sim.backend.starts == [] and sim.client.get("/api/robots/unitree_r1/motions/log").json() == []

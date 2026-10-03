@@ -30,9 +30,13 @@ Rules:
   when this process owns DDS. There is no shutdown: once DDS is initialized or
   the reader started, ``release_runtime()`` refuses (``RuntimeNotReleasable``).
 
-Unitree stays ``integration_pending``: ``attach()`` refuses, so no Unitree
-dashboard path exists and every Unitree data or command request is answered
-as integration pending.
+Stage 19: Unitree is selectable (``available``) for its motions path, which
+exists without a runtime (``bind``): catalog, status and dry runs; simulated
+commands run the real ``R1CommandManager`` chain with a simulated RPC
+(``motions.py``, ``simulation.py``). Physical commands stay disabled. Every
+other capability is still integration pending; ``attach()`` still refuses
+(no telemetry path), so a Booster-owned process never runs the Unitree
+runtime and the Stage 10 guard refuses Unitree commands there.
 """
 
 from __future__ import annotations
@@ -50,14 +54,17 @@ from app.robots.base import RobotAdapter
 from app.robots.capabilities import summary_from_support
 from app.robots.paths import NO_PATHS, AdapterAttachError, AdapterContext, RobotPaths, RuntimeNotReleasable
 from app.robots.unitree_r1.lifecycle import NO_SHUTDOWN_DETAIL, UnitreeStateReception, unitree_evidence
+from app.robots.unitree_r1.motions import UnitreeMotionPath
 from app.robots.unitree_r1.runtime import UnitreeR1RuntimeFactory
+from app.robots.unitree_r1.simulation import SimulatedR1Rpc, UnitreeSimulationConfig
 
 
 # The R1 runtime implements these areas; the dashboard does not use them yet.
 UNITREE_R1_SUPPORT = MappingProxyType({
     "telemetry": "integration_pending",
     "teleop": "integration_pending",
-    "motions": "integration_pending",
+    # Implemented through R1CommandManager (simulation tested); hardware test later.
+    "motions": "test_later",
     "sensors": "integration_pending",
     "perception": "unsupported",
     "navigation": "unsupported",
@@ -77,7 +84,13 @@ class UnitreeR1Adapter(RobotAdapter):
         *,
         runtime_factory: Optional[UnitreeR1RuntimeFactory] = None,
         command_execution_enabled: bool = False,
+        simulation: Optional[UnitreeSimulationConfig] = None,
+        simulated_rpc: Optional[SimulatedR1Rpc] = None,
     ) -> None:
+        self._simulation = simulation
+        self._simulated_rpc = simulated_rpc
+        # The motions path (Stage 19), built by bind() once the command guard exists.
+        self._motions: Optional[UnitreeMotionPath] = None
         self._runtime_factory = runtime_factory if runtime_factory is not None else UnitreeR1RuntimeFactory()
         self._runtime: Any = None
         self._runtime_lock = threading.Lock()
@@ -101,9 +114,8 @@ class UnitreeR1Adapter(RobotAdapter):
             workspace=str(self._runtime_factory.config().workspace),
             adapter="UnitreeR1Adapter",
 
-            # Not selectable: the runtime boundary is implemented, but the
-            # dashboard has no Unitree data or command path yet.
-            integration_state="integration_pending",
+            # Selectable for its motions path (Stage 19); other capabilities are pending.
+            integration_state="available",
 
             capabilities=summary_from_support(self.capability_map),
         )
@@ -117,6 +129,20 @@ class UnitreeR1Adapter(RobotAdapter):
             "Unitree R1 cannot be attached: it has no dashboard telemetry or command paths yet, "
             "and a backend process attaches one robot runtime (Stage 01 gap G35, Stage 10)"
         )
+
+    def bind(self, context: AdapterContext) -> None:
+        """Build the motions path: it needs the command guard, not a runtime."""
+        self._motions = UnitreeMotionPath(
+            guard=context.active,
+            source_dir=lambda: str(self._runtime_factory.config().source_dir),
+            simulation=self._simulation,
+            rpc=self._simulated_rpc,
+        )
+        self._paths = RobotPaths(motions=self._motions, runtime=self._paths.runtime)
+
+    @property
+    def motions(self) -> Optional[UnitreeMotionPath]:
+        return self._motions
 
     # ---- runtime -----------------------------------------------------------
 
@@ -182,7 +208,7 @@ class UnitreeR1Adapter(RobotAdapter):
         if context.feed is not None:
             return self.attach(context)
         runtime = self.get_runtime()
-        self._paths = RobotPaths(runtime=UnitreeStateReception(runtime, self._runtime_factory.config()))
+        self._paths = RobotPaths(motions=self._motions, runtime=UnitreeStateReception(runtime, self._runtime_factory.config()))
         return self._paths
 
     def release_runtime(self) -> None:
@@ -193,7 +219,7 @@ class UnitreeR1Adapter(RobotAdapter):
             if self._holds_process_resources():
                 raise RuntimeNotReleasable(NO_SHUTDOWN_DETAIL)
             self._runtime = None
-            self._paths = NO_PATHS
+            self._paths = RobotPaths(motions=self._motions) if self._motions is not None else NO_PATHS
 
     def runtime_evidence(self) -> RuntimeEvidence:
         """From the loaded runtime's own stream health, or configuration; never builds R1Robot."""

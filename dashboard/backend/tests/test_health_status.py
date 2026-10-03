@@ -126,11 +126,12 @@ def test_unsupported_capabilities_do_not_make_a_robot_unhealthy(mock_client):
 # ---- Unitree -----------------------------------------------------------------------------------------
 
 
-def test_unitree_integration_pending_with_missing_interface(mock_client):
+def test_unitree_offline_with_missing_interface(mock_client):
+    """Stage 19: Unitree is available (motions); its runtime is not loaded here, so it is offline."""
     h = health(mock_client, "unitree_r1")
-    assert (h["status"], h["level"]) == ("INTEGRATION_PENDING", "UNKNOWN")
+    assert (h["status"], h["level"]) == ("OFFLINE", "UNKNOWN")
     assert h["runtime"]["runtime_state"] == "UNAVAILABLE" and h["runtime"]["connection_state"] == "OFFLINE"
-    assert {"INTEGRATION_PENDING", "INTERFACE_NOT_CONFIGURED"} <= codes(h)
+    assert {"CAPABILITY_INTEGRATION_PENDING", "CAPABILITY_TEST_LATER", "INTERFACE_NOT_CONFIGURED"} <= codes(h)
     assert all(i["severity"] == "INFO" for i in h["issues"])  # pending is not a fault
     assert h["runtime"]["telemetry"] is None  # no fake telemetry
     assert h["extensions"]["physical_state_reception"] == "test_later"
@@ -147,7 +148,7 @@ def test_unitree_health_never_builds_the_runtime():
         client.get("/api/health")
     assert loader.calls == [] and not unitree.runtime_loaded
     assert h["runtime"]["runtime_state"] == "UNLOADED"
-    assert "INTERFACE_NOT_CONFIGURED" not in codes(h) and {"INTEGRATION_PENDING", "RUNTIME_NOT_LOADED"} <= codes(h)
+    assert "INTERFACE_NOT_CONFIGURED" not in codes(h) and {"CAPABILITY_INTEGRATION_PENDING", "RUNTIME_NOT_LOADED"} <= codes(h)
 
 
 # ---- global / shell rule -------------------------------------------------------------------------------
@@ -172,7 +173,7 @@ def test_shell_status_follows_the_active_robot(mismatch_client):
     body = mismatch_client.get("/api/health").json()
     assert body["active_robot_id"] == "unitree_r1" and body["level"] == "UNKNOWN"
     active = next(r for r in body["robots"] if r["selected"])
-    assert active["robot_id"] == "unitree_r1" and active["status"] == "INTEGRATION_PENDING"
+    assert active["robot_id"] == "unitree_r1" and active["status"] == "OFFLINE"
 
 
 def test_selector_states_match_the_robot_scoped_health(mock_client):

@@ -185,12 +185,17 @@ def test_the_old_g1_call_would_fail_against_the_real_contract():
 # ---- adapter: metadata and status never build the runtime --------------------------------------
 
 
-def test_descriptor_preserves_pending_selection_state():
-    descriptor = UnitreeR1Adapter(runtime_factory=_factory(RecordingLoader())).descriptor
+def test_descriptor_is_selectable_for_motions():
+    """Stage 19: available (motions path); the other capabilities stay pending in the map."""
+    adapter = UnitreeR1Adapter(runtime_factory=_factory(RecordingLoader()))
+    descriptor = adapter.descriptor
     assert descriptor.id == "unitree_r1"
     assert descriptor.adapter == "UnitreeR1Adapter"
-    assert descriptor.integration_state == "integration_pending"
-    assert descriptor.selectable is False
+    assert descriptor.integration_state == "available"
+    assert descriptor.selectable is True
+    assert {k: adapter.capability_support(k) for k in ("telemetry", "teleop", "motions", "sensors")} == {
+        "telemetry": "integration_pending", "teleop": "integration_pending", "motions": "test_later", "sensors": "integration_pending",
+    }
 
 
 def test_descriptor_reports_implemented_runtime_capabilities():
@@ -204,8 +209,9 @@ def test_metadata_capability_and_status_queries_build_no_runtime_even_when_confi
     loader = RecordingLoader()
     adapter = UnitreeR1Adapter(runtime_factory=_factory(loader))
     adapter.descriptor, adapter.capabilities(), adapter.runtime_status(), adapter.get_runtime_status()
-    for key in ("telemetry", "teleop", "motions"):
+    for key in ("telemetry", "teleop"):
         assert adapter.availability(key).error_code == "ROBOT_INTEGRATION_PENDING"
+    assert adapter.availability("motions").error_code == "CAPABILITY_UNAVAILABLE"  # unbound: no guard yet
     assert loader.calls == [] and adapter.runtime_loaded is False
     status = adapter.runtime_status()
     assert status.loaded is False and status.attached is False and status.physical_commands_enabled is False

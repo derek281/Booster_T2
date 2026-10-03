@@ -89,6 +89,9 @@ class RobotRuntimeManager:
         self._owner: Optional[str] = None
         # (from robot, to robot) while the active robot changes.
         self._switching: Optional[tuple[str, str]] = None
+        # Stage 19: every adapter gets the command guard (this manager) once, runtime or not.
+        for adapter in registry.adapters():
+            adapter.bind(AdapterContext(settings=settings, logs=logs, active=self))
 
     # ---- ownership -------------------------------------------------------
 

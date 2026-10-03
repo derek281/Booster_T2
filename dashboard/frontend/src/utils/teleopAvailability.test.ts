@@ -40,10 +40,14 @@ describe("teleopAvailability", () => {
     expect(teleopAvailability(unitree, null)).toMatchObject({ state: "INTEGRATION_PENDING", hasPath: false, canDrive: false, stopAccepted: false });
   });
 
-  it("unsupported and test-later teleop have no path", () => {
-    const caps = (support: string) => ({ capabilities: robotEntry("booster_t2").capabilities.map((c) => (c.key === "teleop" ? { ...c, support } : c)) });
+  it("unsupported teleop, and test-later teleop without a path, have no path", () => {
+    const caps = (support: string, available: boolean | null = true) => ({
+      capabilities: robotEntry("booster_t2").capabilities.map((c) => (c.key === "teleop" ? { ...c, support, available } : c)),
+    });
     expect(teleopAvailability(robotEntry("booster_t2", caps("unsupported") as never), null)).toMatchObject({ state: "UNSUPPORTED", hasPath: false });
-    expect(teleopAvailability(robotEntry("booster_t2", caps("test_later") as never), null)).toMatchObject({ state: "TEST_LATER", hasPath: false });
+    expect(teleopAvailability(robotEntry("booster_t2", caps("test_later", false) as never), null)).toMatchObject({ state: "TEST_LATER", hasPath: false });
+    // Stage 19: implemented and reachable in software, hardware test later -> usable (the TEST LATER badge says so).
+    expect(teleopAvailability(robotEntry("booster_t2", caps("test_later", true) as never), null)).toMatchObject({ state: "AVAILABLE", hasPath: true });
   });
 
   it("no or old status never allows driving", () => {
