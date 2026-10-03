@@ -4,8 +4,8 @@ A backend turns one approved action into backend reports. It is the only
 part that would touch the robot, and the hardware one does so only through
 the robot's own high-level RPC service (``rpc_backend.py``).
 
-    start(request_id, spec, now) -> BackendUpdate   first report (or BackendUnavailable)
-    drain(now) -> [(request_id, BackendUpdate)]      later reports, in order
+    start(request_id, spec, now) -> BackendUpdate          first report (or BackendUnavailable)
+    drain(now) -> [(request_id, BackendUpdate, at)]         later reports with their time, in order
 
 ``MockActionBackend`` simulates the lifecycle deterministically: reports are
 scheduled on the caller's clock and released by ``drain(now)``; nothing
@@ -44,7 +44,7 @@ class ActionBackend(Protocol):
 
     def start(self, request_id: str, spec: ActionSpec, now: float) -> BackendUpdate: ...
 
-    def drain(self, now: float) -> list[tuple[str, BackendUpdate]]: ...
+    def drain(self, now: float) -> list[tuple[str, BackendUpdate, float]]: ...
 
 
 class UnavailableBackend:
@@ -61,7 +61,7 @@ class UnavailableBackend:
     def start(self, request_id: str, spec: ActionSpec, now: float) -> BackendUpdate:
         raise BackendUnavailable(self._reason)
 
-    def drain(self, now: float) -> list[tuple[str, BackendUpdate]]:
+    def drain(self, now: float) -> list[tuple[str, BackendUpdate, float]]:
         return []
 
 
@@ -164,7 +164,7 @@ class MockActionBackend:
             self.inject(request_id, at, update)
         return running
 
-    def drain(self, now: float) -> list[tuple[str, BackendUpdate]]:
-        due = sorted(e for e in self._events if e[0] <= now)
+    def drain(self, now: float) -> list[tuple[str, BackendUpdate, float]]:
+        due = sorted((e for e in self._events if e[0] <= now), key=lambda e: (e[0], e[1]))
         self._events = [e for e in self._events if e[0] > now]
-        return [(request_id, update) for _, _, request_id, update in due]
+        return [(request_id, update, at) for at, _, request_id, update in due]

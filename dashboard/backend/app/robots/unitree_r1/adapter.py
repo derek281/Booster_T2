@@ -135,6 +135,7 @@ class UnitreeR1Adapter(RobotAdapter):
         self._motions = UnitreeMotionPath(
             guard=context.active,
             source_dir=lambda: str(self._runtime_factory.config().source_dir),
+            logs=context.logs,
             simulation=self._simulation,
             rpc=self._simulated_rpc,
         )

@@ -10,7 +10,7 @@ from __future__ import annotations
 from enum import Enum
 from typing import Any, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from app.models.common import CommandOutcome, CommandRequestBase
 from app.models.robots import RobotId
@@ -121,6 +121,9 @@ class MotionState(str, Enum):
 ACTIVE_STATES = frozenset({MotionState.ACCEPTED, MotionState.RUNNING})
 TERMINAL_STATES = frozenset(set(MotionState) - ACTIVE_STATES)
 
+# States a request may start in: the outcome of validation, or a backend's first report.
+INITIAL_STATES = frozenset(set(MotionState) - {MotionState.TIMED_OUT})
+
 # Allowed state changes after a request's first state; terminal states have none.
 MOTION_TRANSITIONS: dict[MotionState, frozenset[MotionState]] = {
     MotionState.ACCEPTED: frozenset({
@@ -131,6 +134,15 @@ MOTION_TRANSITIONS: dict[MotionState, frozenset[MotionState]] = {
     }),
     **{state: frozenset() for state in TERMINAL_STATES},
 }
+
+
+class InvalidMotionTransition(ValueError):
+    """A lifecycle step the common state machine does not allow (Stage 20)."""
+
+
+def check_motion_transition(old: MotionState, new: MotionState) -> None:
+    if new not in MOTION_TRANSITIONS[old]:
+        raise InvalidMotionTransition(f"{old.value} -> {new.value} is not a valid motion transition")
 
 
 class MotionEvent(BaseModel):
@@ -179,6 +191,23 @@ class MotionRequestRecord(CommandOutcome):
     physical: bool = False
     # Lifecycle steps, oldest first.
     events: list[MotionEvent] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _lifecycle_is_consistent(self) -> "MotionRequestRecord":
+        """Stage 20: a record is a valid walk of the state machine ending in its state."""
+        if not self.events:
+            return self
+        if self.events[0].state not in INITIAL_STATES:
+            raise InvalidMotionTransition(f"a request cannot start {self.events[0].state.value}")
+        for old, new in zip(self.events, self.events[1:]):
+            check_motion_transition(old.state, new.state)
+        if self.events[-1].state != self.state:
+            raise InvalidMotionTransition(f"last event {self.events[-1].state.value} is not the state {self.state.value}")
+        if (self.state in TERMINAL_STATES) != (self.finished_at is not None):
+            raise InvalidMotionTransition(f"{self.state.value}: finished_at must be set exactly for terminal states")
+        if self.physical and self.backend != "hardware":
+            raise InvalidMotionTransition("only the hardware backend reaches physical hardware")
+        return self
 
 
 class ReportedActions(BaseModel):

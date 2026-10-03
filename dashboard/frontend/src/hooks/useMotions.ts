@@ -47,6 +47,7 @@ export function useMotions({ enabled = true }: MotionsOptions = {}) {
   const [pending, setPending] = useState<string | null>(null);
   const [requestError, setRequestError] = useState<string | null>(null);
   const [rawStatus, setStatus] = useState<MotionStatus | null>(null);
+  const [statusError, setStatusError] = useState<string | null>(null);
 
   const view = useMemo<MotionsView>(
     () => ({
@@ -58,6 +59,7 @@ export function useMotions({ enabled = true }: MotionsOptions = {}) {
       pending: setPending,
       requestError: setRequestError,
       status: setStatus,
+      statusError: setStatusError,
     }),
     [],
   );
@@ -95,6 +97,7 @@ export function useMotions({ enabled = true }: MotionsOptions = {}) {
     setPending(null);
     setRequestError(null);
     setStatus(null);
+    setStatusError(null);
     if (!robotId) return;
     void refreshCatalog();
     void refreshLog();
@@ -125,7 +128,7 @@ export function useMotions({ enabled = true }: MotionsOptions = {}) {
   const status = scopedToActiveRobot(activeId, rawStatus);
   const shownCatalogError = catalogError ?? (rawCatalog && identity.reason ? identity.reason : null);
 
-  return { catalog, catalogError: shownCatalogError, loading, refreshCatalog, log, last, status, pending, requestError, dryRun, simulate };
+  return { catalog, catalogError: shownCatalogError, loading, refreshCatalog, log, last, status, statusError, pending, requestError, dryRun, simulate };
 }
 
 export type Motions = ReturnType<typeof useMotions>;

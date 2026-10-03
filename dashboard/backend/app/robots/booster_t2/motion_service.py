@@ -145,6 +145,8 @@ class MotionService:
         self._history = history
         self._records: "OrderedDict[str, MotionRequestRecord]" = OrderedDict()
         self._seq = 0
+        # (request id, state) pairs already written to the log.
+        self._audited: set[tuple[str, MotionState]] = set()
 
     # ---- facts ----------------------------------------------------------------
 
@@ -302,10 +304,7 @@ class MotionService:
                 base, accepted=valid, state=state, message=message, updated_at=now, finished_at=now,
                 events=[MotionEvent(state=state, at=now, reason=message)],
             ))
-            self._logs.add(
-                Severity.INFO if valid else Severity.WARN, "motions",
-                f"{'Dry run' if mode == MotionMode.DRY_RUN else 'Simulation'} {label} ({request_id}): {state.value}",
-            )
+            self._audit(record)
             return record
         return self._simulate(action, base, request_id)
 
@@ -330,7 +329,7 @@ class MotionService:
             self._logs.add(Severity.WARN, "motions", f"Simulation of {action.label} refused: {exc}")
             raise MotionRefused(code, str(exc), robot_id=self.robot_id, details=details) from exc
         record = self._record(self._merge(dict(base, accepted=True, message="", state=MotionState.ACCEPTED, backend="simulation"), port_record))
-        self._logs.add(Severity.INFO, "motions", f"Simulation {action.label} ({request_id}): {record.state.value}")
+        self._audit(record)
         return record
 
     @staticmethod
@@ -361,6 +360,20 @@ class MotionService:
                 self._records.popitem(last=False)
             return record
 
+    def _audit(self, record: MotionRequestRecord) -> None:
+        """One log line per lifecycle state reached (request, then its terminal state once)."""
+        key = (record.request_id or f"#{record.seq}", record.state)
+        with self._lock:
+            if key in self._audited:
+                return
+            self._audited.add(key)
+        ok = record.state in (MotionState.VALIDATED, MotionState.ACCEPTED, MotionState.RUNNING, MotionState.COMPLETED)
+        self._logs.add(
+            Severity.INFO if ok else Severity.WARN,
+            "motions",
+            f"{self.robot_id} {record.mode.value} {record.label} ({record.request_id}): {record.state.value}",
+        )
+
     def _refresh(self, record: MotionRequestRecord) -> MotionRequestRecord:
         """A dispatched request's current state, from the action port (validation records are final)."""
         if record.backend == "validation" or self._actions is None or record.request_id is None:
@@ -369,7 +382,10 @@ class MotionService:
         if port_record is None:
             return record
         kept = record.model_dump(exclude={"state", "accepted", "message", "requested_at", "started_at", "updated_at", "finished_at", "events"})
-        return MotionRequestRecord(**self._merge(kept, port_record))
+        current = MotionRequestRecord(**self._merge(kept, port_record))
+        if current.finished_at is not None:
+            self._audit(current)
+        return current
 
     # ---- reads -------------------------------------------------------------------
 

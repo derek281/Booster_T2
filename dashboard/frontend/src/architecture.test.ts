@@ -77,7 +77,7 @@ describe("frontend architecture (Stage 05)", () => {
     expect(using(/\b(sdk_call|t2_support|T2Support|DRY_RUN_OK|execution_path)\b/)).toEqual([]);
     // One place sends motion requests, with the page's modes only: dry run and simulate.
     expect(using(/\.request\(\s*actionId/)).toEqual(["services/robotMotions.ts"]);
-    expect(code("services/robotMotions.ts")).toMatch(/client\.request\(actionId, mode, closure\)/);
+    expect(code("services/robotMotions.ts")).toMatch(/client\.request\(actionId, mode, closure, requestId\)/);
     expect(code("services/robotMotions.ts")).toMatch(/type PageMotionMode = "dry_run" \| "simulate";/);
     expect(using(/["']physical["']/)).toEqual(["types/motions.ts"]); // the mode type mirror only
     expect(using(/["']execute["']/)).toEqual([]);

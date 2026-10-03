@@ -24,6 +24,7 @@ function motions(overrides: Partial<Motions> = {}): Motions {
     log: [],
     last: null,
     status: null,
+    statusError: null,
     pending: null,
     requestError: null,
     dryRun: async () => undefined,

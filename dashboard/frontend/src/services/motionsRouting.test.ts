@@ -50,6 +50,7 @@ function recordingView() {
     pending: at("pending"),
     requestError: at("requestError"),
     status: at("status"),
+    statusError: at("statusError"),
   };
   return { view, calls, names: () => calls.map(([n]) => n) };
 }
@@ -111,7 +112,7 @@ describe("robot switch (Stage 15)", () => {
     recordFetch(200, dampingRecord);
     const { view, calls, names } = recordingView();
     await requestDryRun(target("booster_t2"), view, "mode_damping");
-    expect(names()).toEqual(["pending", "requestError", "last", "log", "status", "pending"]);
+    expect(names()).toEqual(["pending", "requestError", "last", "log", "status", "statusError", "pending"]);
     expect(calls[2]![1]).toEqual(dampingRecord as MotionRequestRecord);
     // The page only ever dry-runs: the request body says so.
     expect(sent[0]).toMatchObject({ url: "/api/robots/booster_t2/motions/mode_damping/request", body: { mode: "dry_run" } });
@@ -188,7 +189,7 @@ describe("simulation requests (Stage 18)", () => {
     const { view, names } = recordingView();
     await requestSimulation(target("booster_t2"), view, "wave_hand");
     expect(sent[0]).toMatchObject({ url: "/api/robots/booster_t2/motions/wave_hand/request", method: "POST", body: { mode: "simulate" } });
-    expect(names()).toEqual(["pending", "requestError", "last", "log", "status", "pending"]);
+    expect(names()).toEqual(["pending", "requestError", "last", "log", "status", "statusError", "pending"]);
   });
 
   it("a simulation started for robot A never reports into robot B's view", async () => {

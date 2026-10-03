@@ -281,20 +281,34 @@ class BoosterActionPort:
         )
 
     def _advance(self, now: float) -> None:
+        """Apply backend reports and execution deadlines up to ``now``, in time order.
+
+        Ordering matters when time jumps: a report that arrives after a
+        request's deadline never beats the timeout, and one before it does.
+        """
+        steps: list[tuple[float, int, str, str, Optional[BackendUpdate]]] = []
         for backend in (self._simulation, self._hardware):
-            for request_id, update in backend.drain(now):
-                record = self._records.get(request_id)
-                if record is None or record.terminal or record.backend != backend.kind:
-                    self.ignored_reports += 1  # late, duplicate or foreign: never rewrites a result
-                    continue
-                self._records[request_id] = self._apply(record, update, now)
-        for request_id, record in list(self._records.items()):
+            for request_id, update, at in backend.drain(now):
+                steps.append((at, len(steps), backend.kind, request_id, update))
+        for request_id, record in self._records.items():
             spec = self._specs.get(request_id)
             if record.terminal or spec is None or record.started_at is None:
                 continue
-            if now - record.started_at > spec.timeout_s:
-                self._records[request_id] = self._apply(
-                    record,
-                    BackendUpdate(ActionState.TIMED_OUT, f"{spec.label} did not finish within {spec.timeout_s:.0f} s"),
-                    now,
-                )
+            deadline = record.started_at + spec.timeout_s
+            if deadline < now:
+                steps.append((deadline, len(steps), "deadline", request_id, None))
+        for at, _, kind, request_id, update in sorted(steps, key=lambda s: (s[0], s[1])):
+            record = self._records.get(request_id)
+            if update is None:  # an execution deadline
+                if record is not None and not record.terminal:
+                    spec = self._specs[request_id]
+                    self._records[request_id] = self._apply(
+                        record,
+                        BackendUpdate(ActionState.TIMED_OUT, f"{spec.label} did not finish within {spec.timeout_s:.0f} s"),
+                        at,
+                    )
+                continue
+            if record is None or record.terminal or record.backend != kind:
+                self.ignored_reports += 1  # late, duplicate or foreign: never rewrites a result
+                continue
+            self._records[request_id] = self._apply(record, update, at)

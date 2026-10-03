@@ -81,8 +81,22 @@ class MotionRequests:
     def request(self, robot_id: str, action_id: str, body: Optional[MotionRequestBody] = None) -> MotionRequestRecord:
         body = body or MotionRequestBody()
         path = self._robots.motions(robot_id)
+        request_id = body.request_id or new_request_id(path.robot_id)
+        try:
+            return self._identified(path, action_id, body, request_id)
+        except ApiProblem:
+            raise
+        except Exception as exc:  # noqa: BLE001 - never a raw exception; the record (if any) tells what happened
+            raise ApiProblem(
+                ErrorCode.RUNTIME_UNAVAILABLE,
+                f"Motion path error ({type(exc).__name__}); check {path.robot_id}'s motion log for request {request_id}",
+                robot_id=path.robot_id,
+                details={"reason": "motion_path_error", "request_id": request_id},
+            ) from exc
+
+    def _identified(self, path, action_id: str, body: MotionRequestBody, request_id: str) -> MotionRequestRecord:  # type: ignore[no-untyped-def]
         if body.request_id is None:
-            return path.request(action_id, body.mode, closure=body.closure, request_id=new_request_id(path.robot_id))
+            return path.request(action_id, body.mode, closure=body.closure, request_id=request_id)
         with self._lock(path.robot_id):
             existing = path.get(body.request_id)
             if existing is not None:

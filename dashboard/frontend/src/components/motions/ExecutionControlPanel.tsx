@@ -44,7 +44,7 @@ function Fact({ label, ok, yes, no, info, title }: { label: string; ok: boolean 
  * not available and has no button.
  */
 export function ExecutionControlPanel({ motions }: { motions: Motions }) {
-  const { catalog, status, requestError } = motions;
+  const { catalog, status, requestError, statusError } = motions;
   const execution = status?.execution ?? catalog?.execution ?? null;
   const last = status?.last ?? motions.last;
   const active = status?.active ?? null;
@@ -97,11 +97,16 @@ export function ExecutionControlPanel({ motions }: { motions: Motions }) {
 
       <div className="exec__col exec__col--status" aria-label="Motion Status">
         <span className="exec__label">Active Motion</span>
+        {statusError && (
+          <p className="exec__stale tone-warn" role="status">
+            {status ? `Status not current (${statusError}): last known state shown` : `Motion status unavailable: ${statusError}`}
+          </p>
+        )}
         {active ? (
           <p className="exec__active">
             <strong>{active.label}</strong>{" "}
             <StatusBadge state={active.state} tone={motionStateView(active.state).tone} label={motionStateView(active.state).label} size="sm" />{" "}
-            <span className="mono exec__id">{`${active.request_id ?? "—"} · ${backendText(active.backend)} · ${formatAge(Date.now() - (active.started_at ?? active.requested_at))}`}</span>
+            <span className="mono exec__id">{`${active.request_id ?? "—"} · ${backendText(active.backend)} · ${formatAge(Date.now() - (active.started_at ?? active.requested_at))}${statusError ? " · last known" : ""}`}</span>
           </p>
         ) : (
           <p className="exec__active" title={execution?.detail}>

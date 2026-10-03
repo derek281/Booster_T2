@@ -89,7 +89,7 @@ class RosRpcActionBackend:
             return BackendUpdate(ActionState.UNCONFIRMED, f"{spec.label}: no response from the robot, outcome unknown")
         return status_update(int(status), spec.label)
 
-    def drain(self, now: float) -> list[tuple[str, BackendUpdate]]:
+    def drain(self, now: float) -> list[tuple[str, BackendUpdate, float]]:
         return []  # the RPC reports nothing after its response
 
 

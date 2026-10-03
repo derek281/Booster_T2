@@ -245,3 +245,14 @@ def test_default_process_refuses_unitree_commands_by_the_stage10_guard():
 def test_unitree_catalog_is_unknown_to_booster_and_vice_versa():
     assert not set(BY_ID) & set(load_action_package().APPROVED)
     assert "stance" not in load_action_package().APPROVED
+
+
+def test_only_catalog_ids_are_accepted_never_vendor_or_alias_names():
+    from tests.unitree_sim_driver import UnitreeActive
+
+    adapter = UnitreeR1Adapter()
+    adapter.bind(AdapterContext(settings=Settings(), logs=LogService(10), active=UnitreeActive()))
+    for name in ("SetFsmId", "Damp", "zero-torque", "stop", "move", "set_velocity", "initialize", "arm", "LowCmd", ""):
+        with pytest.raises(ApiProblem) as refused:
+            adapter.paths.motions.request(name, MotionMode.DRY_RUN, request_id="x")
+        assert refused.value.code.value == "NOT_FOUND", name

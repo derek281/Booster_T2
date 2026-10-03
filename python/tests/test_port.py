@@ -114,7 +114,9 @@ def test_success_runs_then_completes_on_the_clock(clock):
     assert port.get("r1").state == S.RUNNING
     clock.advance(0.02)
     done = port.get("r1")
-    assert done.state == S.COMPLETED and done.finished_at == clock.now and states(done) == [S.RUNNING, S.COMPLETED]
+    # The completion time is the backend's report time, not the time it was read.
+    assert done.state == S.COMPLETED and done.finished_at == done.started_at + APPROVED["wave_hand"].simulated_duration_s
+    assert states(done) == [S.RUNNING, S.COMPLETED]
 
 
 @pytest.mark.parametrize("scenario,first,final", [
@@ -221,3 +223,20 @@ def test_metadata_reads_never_reach_a_backend(clock):
 
     port = BoosterActionPort(simulation=Exploding(), hardware=RosRpcActionBackend(no_call), clock=clock)
     port.facts(), port.approved(), port.spec("wave_hand"), port.records(), port.active(), port.get("x")
+
+
+def test_a_time_jump_never_lets_a_late_result_beat_the_deadline(clock):
+    port, _ = port_with(clock, Scenario.LATE_RESULT)
+    port.submit("r", "head_center", "simulate")
+    clock.advance(APPROVED["head_center"].timeout_s + 5.0)  # one jump past the deadline and the late report
+    record = port.get("r")
+    assert record.state == S.TIMED_OUT and port.ignored_reports == 1
+    assert record.finished_at == record.started_at + APPROVED["head_center"].timeout_s  # timed out at its deadline
+
+
+def test_a_report_before_the_deadline_wins_even_in_one_jump(clock):
+    port, _ = port_with(clock)
+    port.submit("r", "head_center", "simulate")
+    clock.advance(APPROVED["head_center"].timeout_s + 5.0)
+    record = port.get("r")
+    assert record.state == S.COMPLETED and record.finished_at == record.started_at + APPROVED["head_center"].simulated_duration_s

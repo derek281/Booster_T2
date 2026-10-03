@@ -34,7 +34,18 @@ export interface MotionsView {
   pending: (actionId: string | null) => void;
   requestError: (message: string | null) => void;
   status: (status: MotionStatus) => void;
+  /** Why the last status read failed (the last known status stays, marked not current), null when current. */
+  statusError: (message: string | null) => void;
 }
+
+/** A request id per operator action (Stage 20): a retry of the same action reuses it. */
+export function newRequestId(): string {
+  const random = globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+  return `web-${random}`;
+}
+
+/** No HTTP response at all (network failure or client timeout): the outcome is unknown. */
+const noResponse = (err: unknown) => err instanceof ApiError && err.status === null;
 
 const describe = (err: unknown) => (err instanceof ApiError ? err.message : "Request failed");
 
@@ -65,9 +76,12 @@ export async function loadLog({ client, isCurrent }: MotionsTarget, view: Motion
 export async function loadStatus({ client, isCurrent }: MotionsTarget, view: MotionsView): Promise<void> {
   try {
     const status = await client.status();
-    if (isCurrent()) view.status(status);
-  } catch {
-    /* shown as unknown; catalog and request errors are surfaced */
+    if (!isCurrent()) return;
+    view.status(status);
+    view.statusError(null);
+  } catch (err) {
+    // The last known status stays visible, marked as not current; never presented as live.
+    if (isCurrent()) view.statusError(describe(err));
   }
 }
 
@@ -84,17 +98,36 @@ export function requestSimulation(target: MotionsTarget, view: MotionsView, acti
   return requestMotion(target, view, actionId, "simulate");
 }
 
+/**
+ * One operator action = one request id. If no response arrives (network
+ * failure, client timeout), the request may still have run: it is retried
+ * once with the same id, which the backend answers with the original request
+ * and never runs twice. A refusal (any HTTP answer) is not retried.
+ */
 async function requestMotion(target: MotionsTarget, view: MotionsView, actionId: string, mode: PageMotionMode, closure?: number): Promise<void> {
   const { client, isCurrent } = target;
+  const requestId = newRequestId();
   view.pending(actionId);
   view.requestError(null);
   try {
-    const record = await client.request(actionId, mode, closure);
+    let record: MotionRequestRecord;
+    try {
+      record = await client.request(actionId, mode, closure, requestId);
+    } catch (err) {
+      if (!noResponse(err)) throw err;
+      record = await client.request(actionId, mode, closure, requestId);
+    }
     if (!isCurrent()) return;
     view.last(record);
     await Promise.all([loadLog(target, view), loadStatus(target, view)]);
   } catch (err) {
-    if (isCurrent()) view.requestError(describe(err));
+    if (!isCurrent()) return;
+    view.requestError(
+      noResponse(err)
+        ? `No response from the backend: request ${requestId} may have run; the motion status and log show its outcome`
+        : describe(err),
+    );
+    if (noResponse(err)) await Promise.all([loadLog(target, view), loadStatus(target, view)]);
   } finally {
     if (isCurrent()) view.pending(null);
   }

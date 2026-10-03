@@ -43,6 +43,7 @@ function motions(overrides: Partial<Motions> = {}): Motions {
     log: [],
     last: null,
     status: null,
+    statusError: null,
     pending: null,
     requestError: null,
     dryRun: async () => undefined,
@@ -393,5 +394,36 @@ describe("Unitree R1 motions (Stage 19)", () => {
     }
     expect(html).toContain("UNKNOWN (requested, not physically confirmed)");
     expect(html).toMatch(/<button[^>]*disabled[^>]*>.*Stop Action.*Not supported/); // the R1 runtime has no cancel
+  });
+});
+
+describe("lifecycle states in the panel (Stage 20)", () => {
+  const done = (statusCompleted as MotionStatus).last!;
+  const ended = (state: MotionRequestRecord["state"], reason: string): MotionRequestRecord => ({
+    ...done,
+    state,
+    accepted: true,
+    message: reason,
+    events: [done.events![0]!, { state, at: done.finished_at!, reason }],
+  });
+
+  it.each([
+    ["FAILED", "simulated Wave Hand failed"],
+    ["TIMED_OUT", "Wave Hand did not finish within 17 s"],
+    ["UNCONFIRMED", "contact lost: outcome unknown"],
+  ] as const)("shows %s with its reason, never as completed", (state, reason) => {
+    const html = renderToString(<ExecutionControlPanel motions={motions({ status: { ...(statusCompleted as MotionStatus), last: ended(state, reason) } })} />);
+    expect(html).toContain(`>${state.replace("_", " ")}<`);
+    expect(html).toContain(reason);
+    expect(html).not.toContain(">COMPLETED<");
+  });
+
+  it("marks a status that is not current, and shows the last known state as such", () => {
+    const stale = renderToString(<ExecutionControlPanel motions={motions({ status: statusRunning as MotionStatus, statusError: "Backend unreachable" })} />);
+    expect(stale).toContain('role="status">Status not current (Backend unreachable): last known state shown<');
+    expect(stale).toMatch(/sim-wave-1 · Simulation · [^<]* · last known/);
+    const none = renderToString(<ExecutionControlPanel motions={motions({ statusError: "Backend unreachable" })} />);
+    expect(none).toContain("Motion status unavailable: Backend unreachable");
+    expect(renderToString(<ExecutionControlPanel motions={motions({ status: statusRunning as MotionStatus })} />)).not.toContain("not current");
   });
 });

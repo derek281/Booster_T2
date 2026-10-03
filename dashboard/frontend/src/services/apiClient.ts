@@ -148,7 +148,7 @@ export interface MotionsClient {
   catalog: () => Promise<MotionCatalog>;
   log: (limit?: number) => Promise<MotionRequestRecord[]>;
   status: () => Promise<MotionStatus>;
-  request: (actionId: string, mode?: MotionMode, closure?: number) => Promise<MotionRequestRecord>;
+  request: (actionId: string, mode?: MotionMode, closure?: number, requestId?: string) => Promise<MotionRequestRecord>;
 }
 
 /** The canonical robot-scoped motion routes (Stage 15). */
@@ -187,9 +187,13 @@ export const api = {
     catalog: () => forRobot(robotId, () => request<MotionCatalog>(motionUrls.catalog(robotId))),
     log: (limit = 50) => forRobot(robotId, () => request<MotionRequestRecord[]>(motionUrls.log(robotId, limit))),
     status: () => forRobot(robotId, () => request<MotionStatus>(motionUrls.status(robotId))),
-    request: (actionId: string, mode: MotionMode = "dry_run", closure?: number) =>
+    request: (actionId: string, mode: MotionMode = "dry_run", closure?: number, requestId?: string) =>
       forRobot(robotId, () =>
-        post<MotionRequestRecord>(motionUrls.request(robotId, actionId), closure === undefined ? { mode } : { mode, closure }),
+        post<MotionRequestRecord>(motionUrls.request(robotId, actionId), {
+          mode,
+          ...(closure === undefined ? {} : { closure }),
+          ...(requestId === undefined ? {} : { request_id: requestId }),
+        }),
       ),
   }),
   /** Multi-robot registry (metadata only: never starts a robot runtime). */

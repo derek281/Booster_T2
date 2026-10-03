@@ -91,7 +91,7 @@ def test_log_newest_first(mock_client):
     log = mock_client.get("/api/motions/log").json()
     assert [r["action_id"] for r in log[:2]] == ["handshake", "wave_hand"]
     events = mock_client.get("/api/logs", params={"subsystem": "motions"}).json()
-    assert any("Dry run Handshake" in e["message"] for e in events)
+    assert any(e["message"].startswith("booster_t2 dry_run Handshake (booster_t2-") and e["message"].endswith(": VALIDATED") for e in events)
 
 
 def test_ros_mode_without_robot_reports_link(ros_client):

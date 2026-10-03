@@ -44,7 +44,8 @@ from app.models.motions import (
     MotionState,
     ReportedActions,
 )
-from app.models.status import CapabilityState, DataSource
+from app.models.status import CapabilityState, DataSource, Severity
+from app.services.log_service import LogService
 from app.services.command_guard import ActiveRobotSource, ensure_command_target
 from app.services.errors import ApiProblem
 from app.robots.unitree_r1.simulation import (
@@ -136,6 +137,7 @@ class UnitreeMotionPath:
         self,
         guard: ActiveRobotSource,
         source_dir: Callable[[], str],
+        logs: Optional[LogService] = None,
         simulation: Optional[UnitreeSimulationConfig] = None,
         rpc: Optional[SimulatedR1Rpc] = None,
         clock: Callable[[], float] = time.time,
@@ -143,6 +145,7 @@ class UnitreeMotionPath:
     ) -> None:
         self._guard = guard
         self._source_dir = source_dir
+        self._logs = logs
         self._sim_config = simulation if simulation is not None else UnitreeSimulationConfig.from_env()
         self.rpc = rpc if rpc is not None else SimulatedR1Rpc(self._sim_config.scenario)
         self._clock = clock
@@ -275,6 +278,12 @@ class UnitreeMotionPath:
     def _store(self, fields: dict[str, Any]) -> MotionRequestRecord:
         self._seq += 1
         record = MotionRequestRecord(seq=self._seq, **fields)
+        if self._logs is not None:
+            self._logs.add(
+                Severity.INFO if record.state in (MotionState.VALIDATED, MotionState.ACKNOWLEDGED) else Severity.WARN,
+                "motions",
+                f"{self.robot_id} {record.mode.value} {record.label} ({record.request_id}): {record.state.value}",
+            )
         self._records[record.request_id or f"#{record.seq}"] = record
         while len(self._records) > self._history:
             self._records.popitem(last=False)
