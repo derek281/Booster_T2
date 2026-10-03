@@ -71,9 +71,9 @@ the title, as on Teleop.
   product-level ("Control Center · Humanoid robots"); the shell no longer hard-codes "Booster T2".
 * Stage 03 reads the identity the backend already sends (`/api/config` → `identity`). That is
   still Booster-only on the backend, so the area currently shows "Booster T2 · T2 · 31 DoF".
-* **Stage 04** replaces the contents of `RobotIdentityArea` with the robot registry
-  (`/api/robots/active`) and mounts `RobotSelector` there. Keep the location, size and the
-  "Unknown" state for the not-yet-loaded case.
+* **Stage 04** replaced the contents of `RobotIdentityArea` with the robot registry selector
+  (see [stage04_multi_robot_selector.md](stage04_multi_robot_selector.md)). The location stays;
+  the not-yet-loaded state is now "Loading robots…".
 
 ## 4. Global status area
 

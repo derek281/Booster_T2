@@ -62,44 +62,15 @@
   color: var(--text-strong);
 }
 
-/* Active robot identity (Stage 03 location; Stage 04 mounts the selector here). */
+/* Active robot area (Stage 03 location; holds the Stage 04 RobotSelector). */
 .topbar__robot {
   display: flex;
   align-items: center;
-  min-width: 190px;
-  max-width: 280px;
-  padding: 0 var(--space-5);
+  min-width: 210px;
+  max-width: 300px;
+  padding: 0 var(--space-4);
   border-right: 1px solid var(--border);
   flex-shrink: 0;
-}
-.topbar__robot-text {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-  line-height: 1.2;
-}
-.topbar__robot-label {
-  font-size: var(--fs-xs);
-  font-weight: var(--fw-medium);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
-.topbar__robot-name {
-  font-size: var(--fs-lg);
-  color: var(--text-strong);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.topbar__robot-name--unknown {
-  color: var(--text-faint);
-}
-.topbar__robot-variant {
-  font-size: var(--fs-xs);
-  color: var(--text-muted);
-  white-space: nowrap;
 }
 .topbar__brand-text span {
   font-size: var(--fs-sm);
@@ -299,11 +270,8 @@
 
 @media (max-width: 1500px) {
   .topbar__robot {
-    min-width: 150px;
-    padding: 0 var(--space-4);
-  }
-  .topbar__robot-variant {
-    display: none;
+    min-width: 180px;
+    padding: 0 var(--space-3);
   }
   .topbar__group {
     gap: 18px;

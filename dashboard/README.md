@@ -28,7 +28,7 @@ controller and **not** a safety system. Execution authority stays in the C++ cor
 | Motions page: T2 built-in actions/postures from the project catalog, dry-run validation only | implemented; no action execution path to the robot yet |
 | Sensors, Perception, Navigation, Manipulation, AI, Settings pages | implemented for Booster T2 (read-only or dry-run); see the Stage 01 status matrix |
 | Safety, Replay, Logs pages | placeholders (registered in `frontend/src/app/routes.tsx`) |
-| Multi-robot: `/api/robots`, registry, `UnitreeR1Adapter` boundary | foundation only; Unitree R1 is registered but not selectable, selector not mounted |
+| Multi-robot: `/api/robots`, registry, active-robot selector in the top bar | selector works (Stage 04); Unitree R1 is listed as integration pending and not selectable; pages are not robot-aware yet |
 
 ## Local-only by design
 
@@ -106,8 +106,8 @@ Settings are read-only from the browser. No setting can widen limits or enable e
 ## Tests
 
 ```bash
-cd backend && python3 -m pytest      # 98 tests: translation, robot topics and joints, AI subtitles, motion catalog, mock core, API, WebSocket, ROS mode, local-only guard, robot registry, Unitree R1 adapter, architecture rules
-cd frontend && npm test              # 99 tests: utils, keyboard teleop rules, telemetry history, chart gaps, page rendering, design tokens, shell
+cd backend && python3 -m pytest      # 102 tests: translation, robot topics and joints, AI subtitles, motion catalog, mock core, API, WebSocket, ROS mode, local-only guard, robot registry and selection, Unitree R1 adapter, architecture rules
+cd frontend && npm test              # 113 tests: utils, keyboard teleop rules, telemetry history, chart gaps, page rendering, design tokens, shell, robot selector
 cd frontend && npm run typecheck
 ```
 

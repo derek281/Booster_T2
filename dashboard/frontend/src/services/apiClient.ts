@@ -12,6 +12,7 @@ import type {
   LogEntry,
 } from "@/types/api";
 import type { MotionCatalog, MotionMode, MotionRequestRecord } from "@/types/motions";
+import type { ActiveRobotResponse, RobotDescriptor, RobotId } from "@/types/robots";
 
 const BASE = (import.meta.env.VITE_BACKEND_URL as string | undefined)?.replace(/\/$/, "") ?? "";
 const TIMEOUT_MS = 5000;
@@ -89,6 +90,12 @@ export const api = {
     request: (id: string, mode: MotionMode = "dry_run", closure?: number) =>
       post<MotionRequestRecord>(`/api/motions/${encodeURIComponent(id)}/request`, closure === undefined ? { mode } : { mode, closure }),
     log: (limit = 50) => request<MotionRequestRecord[]>(`/api/motions/log?limit=${limit}`),
+  },
+  /** Multi-robot registry (metadata only: never starts a robot runtime). */
+  robots: {
+    list: () => request<RobotDescriptor[]>("/api/robots"),
+    active: () => request<ActiveRobotResponse>("/api/robots/active"),
+    select: (id: RobotId) => post<ActiveRobotResponse>(`/api/robots/active/${encodeURIComponent(id)}`),
   },
 };
 

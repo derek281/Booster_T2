@@ -1,0 +1,44 @@
+[
+  {
+    "id": "booster_t2",
+    "name": "Booster T2",
+    "manufacturer": "Booster Robotics",
+    "model": "T2",
+    "workspace": "/home/member1/robot_project/booster_t2",
+    "adapter": "BoosterT2Adapter",
+    "integration_state": "active",
+    "capabilities": {
+      "telemetry": true,
+      "teleop": true,
+      "motions": true,
+      "sensors": true,
+      "perception": false,
+      "navigation": false,
+      "manipulation": true,
+      "audio": false,
+      "ai": false
+    },
+    "selectable": true
+  },
+  {
+    "id": "unitree_r1",
+    "name": "Unitree R1",
+    "manufacturer": "Unitree Robotics",
+    "model": "R1",
+    "workspace": "/home/member1/robot_project/unitree_r1",
+    "adapter": "UnitreeR1Adapter",
+    "integration_state": "integration_pending",
+    "capabilities": {
+      "telemetry": true,
+      "teleop": true,
+      "motions": true,
+      "sensors": true,
+      "perception": false,
+      "navigation": false,
+      "manipulation": false,
+      "audio": false,
+      "ai": false
+    },
+    "selectable": false
+  }
+]

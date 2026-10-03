@@ -21,7 +21,4 @@ class RobotAdapter(ABC):
 
     @property
     def selectable(self) -> bool:
-        return self.descriptor.integration_state in {
-            "active",
-            "available",
-        }
+        return self.descriptor.selectable

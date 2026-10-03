@@ -2,7 +2,18 @@
 
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, computed_field
+
+
+IntegrationState = Literal[
+    "active",
+    "available",
+    "integration_pending",
+    "unavailable",
+]
+
+# Only these integration states may become the active robot.
+SELECTABLE_STATES: frozenset[str] = frozenset({"active", "available"})
 
 
 RobotId = Literal[
@@ -30,13 +41,17 @@ class RobotDescriptor(BaseModel):
     model: str
     workspace: str
     adapter: str
-    integration_state: Literal[
-        "active",
-        "available",
-        "integration_pending",
-        "unavailable",
-    ]
+    integration_state: IntegrationState
     capabilities: RobotCapabilitySummary
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def selectable(self) -> bool:
+        """Whether the registry accepts this robot as the active robot.
+
+        Sent to the browser so the selector does not duplicate the rule.
+        """
+        return self.integration_state in SELECTABLE_STATES
 
 
 class ActiveRobotResponse(BaseModel):

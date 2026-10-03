@@ -28,6 +28,8 @@ export interface RobotDescriptor {
   workspace: string;
   adapter: string;
   integration_state: RobotIntegrationState;
+  /** Whether the backend registry accepts this robot as active (computed there). */
+  selectable: boolean;
   capabilities: RobotCapabilitySummary;
 }
 

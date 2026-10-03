@@ -1,11 +1,18 @@
+import { useEffect } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { useTelemetryConnection } from "@/hooks/useTelemetryConnection";
 import { DashboardLayout } from "@/layouts/DashboardLayout";
 import { PlaceholderPage } from "@/pages/PlaceholderPage";
+import { useRobotStore } from "@/stores/robotStore";
 import { PAGES } from "./routes";
 
 export function App() {
   useTelemetryConnection();
+  // Robot registry: loaded once for the whole app (StrictMode runs effects twice).
+  useEffect(() => {
+    const { status, load } = useRobotStore.getState();
+    if (status === "idle") void load();
+  }, []);
   return (
     <BrowserRouter>
       <Routes>

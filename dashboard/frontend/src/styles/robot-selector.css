@@ -1,41 +1,57 @@
-/* Robot selector (mounted in Stage 04). Visual styling only: shared .select
- * control plus a state label coloured by the Stage 02 state tokens. */
+/* Active-robot selector in the top-bar robot area (Stage 04). Three compact
+ * lines fit the top bar: label, select (+ pending badge), maker · model. */
 .robot-selector {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
   min-width: 0;
+  width: 100%;
 }
 
 .robot-selector__label {
   color: var(--text-muted);
-  font-size: var(--fs-xs);
+  font-size: var(--fs-2xs);
   font-weight: var(--fw-medium);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
+.robot-selector__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
 .robot-selector__select {
   width: auto;
-  min-width: 154px;
-}
-
-.robot-selector__state {
-  color: var(--state-unavailable);
-  font-size: var(--fs-2xs);
+  min-width: 132px;
+  max-width: 100%;
+  color: var(--text-strong);
   font-weight: var(--fw-bold);
-  letter-spacing: 0.05em;
-}
-.robot-selector__state[data-state="active"],
-.robot-selector__state[data-state="available"] {
-  color: var(--state-available);
-}
-.robot-selector__state[data-state="integration_pending"] {
-  color: var(--state-integration-pending);
 }
 
-.robot-selector__error {
-  max-width: 220px;
+.robot-selector__meta,
+.robot-selector__loading,
+.robot-selector__error,
+.robot-selector__problem {
+  font-size: var(--fs-2xs);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.robot-selector__meta,
+.robot-selector__loading {
+  color: var(--text-muted);
+}
+.robot-selector__error,
+.robot-selector__problem {
   color: var(--tone-error);
-  font-size: var(--fs-xs);
+}
+.robot-selector--error {
+  align-items: flex-start;
+}
+.robot-selector__retry {
+  margin-top: 2px;
 }

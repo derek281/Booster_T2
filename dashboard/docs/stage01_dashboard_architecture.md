@@ -109,7 +109,7 @@ locked architecture and must change before it can be extended.
 | 2 | Frontend design system | DONE (Stage 02) | Tokens incl. `--state-*` and `pending` tone, shared buttons/inputs/chip/layout primitives, `CapabilityStateBadge`, guard test; see [stage02_design_system.md](stage02_design_system.md). Page-local control families remain (G20) |
 | 3 | Sidebar / navigation | DONE | Generated from `PAGES`; collapse persisted. No capability badges yet (later stage) |
 | 4 | Top bar / header | PARTIAL | Since Stage 03: brand / active robot / global status / clock regions, no hard-coded robot. Identity still comes from Booster-only `/api/config` (Stage 04). Status indicators are Booster/ROS-specific (Stages 10–11) |
-| 5 | Robot selector | PARTIAL | Component, service and API exist; styling on shared tokens since Stage 02. Not mounted; `robots.ts` bypasses `apiClient`; switching does `window.location.reload()`; no tests |
+| 5 | Robot selector | DONE (Stage 04) | Mounted in the top-bar robot area; one store (`robotStore`); selection via `POST /api/robots/active/{id}` without reload; pending/unavailable robots blocked with a reason; see [stage04_multi_robot_selector.md](stage04_multi_robot_selector.md). Pages are not robot-aware yet (Stage 05+) |
 | 6 | Robot registry | NEEDS REFACTOR | Lists, gets and selects with an integration-state gate. It is a module-level singleton outside the `Services` container, and the active robot does not affect any data or command path |
 | 7 | Common Robot model | PARTIAL | `RobotDescriptor`, `RobotCapabilitySummary`, `RobotId` mirrored in backend and frontend. Capabilities are bools only (see §9) |
 | 8 | `RobotAdapter` abstraction | PARTIAL | ABC has only `descriptor` and `selectable`. No status, telemetry, command, connection or lifecycle contract |
@@ -462,10 +462,10 @@ AI (planner / LLM / perception, Stage 31+)
 | G5 | `RobotAdapter` defines only `descriptor` and `selectable` | 07 |
 | G6 | Telemetry snapshot is Booster/ROS-shaped and has no `robot_id` | 05 / 06 |
 | G7 | Descriptor capabilities are bools (§9) | 05 / 06 |
-| G8 | Selector not mounted; page content still has 12 "Booster T2" strings (the shell has none since Stage 03); API title "Booster T2 Dashboard API" | 04 (selector), per page (G14) |
-| G9 | `robots.ts` uses raw `fetch` (no timeout, no `ApiError`, ignores `VITE_BACKEND_URL`); switching reloads the page | 04 |
+| G8 | Page content still has 12 "Booster T2" strings (the shell has none since Stage 03; selector mounted in Stage 04); API title "Booster T2 Dashboard API" | per page (G14) |
+| G9 | `robots.ts` uses raw `fetch` (no timeout, no `ApiError`, ignores `VITE_BACKEND_URL`); switching reloads the page | fixed in Stage 04 |
 | G10 | `robot-selector.css` uses undefined tokens and hard-coded colours (wrong in light theme) | fixed in Stage 02 |
-| G11 | No tests for `RobotSelector` / `robots.ts` | 04 |
+| G11 | No tests for `RobotSelector` / `robots.ts` | fixed in Stage 04 |
 | G12 | Absolute `/home/member1/...` paths in both adapters, although `unitree_r1` made its own paths portable (phase 06J) | 07 / 09 |
 | G13 | Booster: the bridge node and the teleop node each own a `BoosterT2Wrapper`; no physical backend is bound; teleop forces `execute = false`. Exactly one process may own physical backends | 08 / 14 |
 | G14 | No page is capability-aware; all assume Booster | 12 onward, per page |
@@ -474,6 +474,8 @@ AI (planner / LLM / perception, Stage 31+)
 | G17 | `R1CommandManager.execute()` exposes `zero_torque`, `damp`, `stand_to_lie`; these need protection before any UI exposure | 43 |
 | G18 | One backend process with both runtimes would host rclpy (Booster) and `unitree_sdk2py` DDS (R1). `R1Robot` has no stop or close for its state reader or DDS, so robot switching needs a load/unload policy | 10 / 48 |
 | G19 | README status table was stale | fixed in Stage 01 |
+| G21 | Active robot is backend process memory: resets to Booster on restart, and other open tabs learn of a change only on reload (no push) | 06 / 10 |
+| G22 | The "pages are not robot-aware" banner identifies the data-feed robot from `/api/config` `identity.robot_model` (Booster-only) because the snapshot has no `robot_id` | 05 / 06 |
 | G20 | Page-local control families (`.mbtn`, `.navctl__btn`, `.acard__btn`, …), `.imu__table`, varied breakpoints (Stage 02 doc §5) | 44 |
 
 ## 15. Stage 02 entry criteria
