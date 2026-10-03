@@ -1,37 +1,77 @@
 import { useState } from "react";
+import { AvailabilityItem, AvailabilitySummary } from "@/components/AvailabilitySummary";
+import { EmptyState } from "@/components/EmptyState";
 import { Icon } from "@/components/Icon";
 import { ActionLogPanel } from "@/components/motions/ActionLogPanel";
 import { ExecutionControlPanel } from "@/components/motions/ExecutionControlPanel";
 import { MotionCatalogPanel } from "@/components/motions/MotionCatalogPanel";
 import { RobotModelPanel } from "@/components/motions/RobotModelPanel";
 import { PageHeader } from "@/components/PageHeader";
+import { Panel } from "@/components/Panel";
+import { useActiveRobotHealth } from "@/hooks/useActiveRobotHealth";
 import { useLiveView } from "@/hooks/useLiveView";
 import { useMotions } from "@/hooks/useMotions";
+import { useRobotStore } from "@/stores/robotStore";
 import type { MotionCategoryKey } from "@/types/motions";
+import { capabilityAvailability, executionBadges, type CapabilityWording } from "@/utils/capabilityAvailability";
+import { robotModelViews } from "@/utils/robotMedia";
+
+export const MOTIONS_WORDING: CapabilityWording = {
+  key: "motions",
+  name: "motions",
+  requests: "motion requests",
+  accepted: () => "requests are validated only (dry run); nothing is executed",
+};
 
 /**
- * Built-in actions and postures from the Booster T2 SDK, as classified by the
- * project's action catalog. Requests are dry-run validations only.
+ * Motions (Stage 15): the active robot's own motion catalog and dry-run
+ * requests.
+ *
+ * Availability, execution mode and why requests are blocked come from the
+ * shared Stage 10/11 health; the catalog, its categories and each action's
+ * availability come from the robot's motion path
+ * (`/api/robots/{robot_id}/motions/...`). A robot without a motions path
+ * shows why, and no request is made. Nothing here executes a motion.
  */
 export function MotionsPage() {
+  const { robot, health, stale, error, receivedAt, now } = useActiveRobotHealth();
+  const registry = useRobotStore((s) => s.status);
+  const registryError = useRobotStore((s) => s.error);
   const view = useLiveView();
-  const motions = useMotions();
-  const [tab, setTab] = useState<MotionCategoryKey>("posture");
+  const availability = capabilityAvailability(health, stale, MOTIONS_WORDING);
+  const motions = useMotions({ enabled: availability.hasPath });
+  const [tab, setTab] = useState<MotionCategoryKey | null>(null);
   const [onlyAvailable, setOnlyAvailable] = useState(true);
+  const commandBlock = availability.canCommand ? null : availability.reason;
+  const views = robot ? robotModelViews(robot.id) : [];
+  const catalog = motions.catalog;
 
-  return (
-    <div className="page motions">
-      <PageHeader
-        title="Motions"
-        subtitle="Built-in actions and postures (Booster T2 official SDK) · dry-run only"
-        className="motions__header"
-        actionsClassName="motions__tools"
-        actions={
+  const header = (
+    <PageHeader
+      title="Motions"
+      subtitle={
+        robot
+          ? `High-level actions from the motion catalog of the active robot, ${robot.name}. Requests are validated only (dry run).`
+          : "High-level actions from the active robot's motion catalog."
+      }
+      className="motions__header"
+      actionsClassName="motions__tools"
+      badges={
+        health
+          ? executionBadges(health, "motions").map((b) => (
+              <span key={b.key} className={`source-badge tone-${b.tone}`} title={b.title}>
+                {b.label}
+              </span>
+            ))
+          : undefined
+      }
+      actions={
+        availability.hasPath && (
           <>
             <div className="info-card">
               <Icon name="info" size={22} />
               <div>
-                <strong>Using Booster T2 built-in controllers</strong>
+                <strong>{robot ? `Using ${robot.name} built-in controllers` : "Using the robot's built-in controllers"}</strong>
                 <span>No custom motion controller</span>
               </div>
             </div>
@@ -41,7 +81,7 @@ export function MotionsPage() {
               aria-checked={onlyAvailable}
               className={`switch ${onlyAvailable ? "switch--on" : ""}`}
               onClick={() => setOnlyAvailable((v) => !v)}
-              title="Hide actions that are not supported on T2 or excluded by policy"
+              title="Hide actions the robot's catalog marks unavailable (only changes the view)"
             >
               <span className="switch__track" aria-hidden>
                 <span className="switch__thumb" />
@@ -49,18 +89,66 @@ export function MotionsPage() {
               Show Only Available
             </button>
             <button type="button" className="btn btn--accent" onClick={() => void motions.refreshCatalog()} disabled={motions.loading}>
-              <Icon name="refresh" size={16} /> {motions.loading ? "Refreshing…" : "Refresh Capabilities"}
+              <Icon name="refresh" size={16} /> {motions.loading ? "Refreshing…" : "Refresh Catalog"}
             </button>
           </>
-        }
-      />
+        )
+      }
+    />
+  );
 
-      <div className="motions__grid">
-        <RobotModelPanel snap={view.snapshot} view={view} />
-        <MotionCatalogPanel motions={motions} tab={tab} onTab={setTab} onlyAvailable={onlyAvailable} />
-        <ExecutionControlPanel motions={motions} />
-        <ActionLogPanel motions={motions} />
+  if (!robot) {
+    return (
+      <div className="page motions">
+        {header}
+        {registry === "error" ? (
+          <EmptyState tone="error" title="Active robot unknown" description={registryError ?? "The robot registry could not be loaded."} />
+        ) : (
+          <EmptyState title="Loading robots…" description="Reading the robot registry from the backend." />
+        )}
       </div>
+    );
+  }
+
+  return (
+    <div className="page motions">
+      {header}
+      <AvailabilitySummary title="Motions" availability={availability} health={health} sinceReadMs={receivedAt === null ? 0 : now - receivedAt}>
+        <AvailabilityItem
+          label="Requests"
+          state={availability.canCommand ? "AVAILABLE" : "UNAVAILABLE"}
+          text={availability.canCommand ? "Accepted" : "Not accepted"}
+          detail={availability.canCommand ? "Dry-run requests are accepted" : (health?.runtime.command_block_reason ?? availability.reason)}
+        />
+        <AvailabilityItem
+          label="Execution"
+          state={catalog ? (catalog.execution_path ? "AVAILABLE" : "DRY_RUN") : "UNKNOWN"}
+          text={catalog ? (catalog.execution_path ? "Path reported" : "Dry run only") : "Unknown"}
+          detail={catalog ? catalog.execution_path_detail : "No motion catalog read"}
+        />
+      </AvailabilitySummary>
+
+      {!health ? (
+        error ? (
+          <EmptyState tone="error" title="Motions status unavailable" description={`The backend status could not be read: ${error}. Retrying.`} />
+        ) : (
+          <EmptyState title="Loading motions status…" description="Waiting for the robot status from the backend." />
+        )
+      ) : !availability.hasPath ? (
+        <Panel title="Motions unavailable" className="motions__unavailable">
+          <EmptyState
+            title={`Motions are not available for ${robot.name}`}
+            description={`${availability.reason} No motion catalog or actions are shown and no request is made.`}
+          />
+        </Panel>
+      ) : (
+        <div className={`motions__grid ${views.length ? "" : "motions__grid--no-model"}`}>
+          {views.length > 0 && <RobotModelPanel robotName={robot.name} views={views} snap={view.snapshot} view={view} />}
+          <MotionCatalogPanel motions={motions} tab={tab} onTab={setTab} onlyAvailable={onlyAvailable} commandBlock={commandBlock} />
+          <ExecutionControlPanel motions={motions} />
+          <ActionLogPanel motions={motions} />
+        </div>
+      )}
     </div>
   );
 }

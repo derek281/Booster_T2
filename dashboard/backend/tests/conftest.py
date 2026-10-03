@@ -14,6 +14,7 @@ from app.config.settings import Settings  # noqa: E402
 from app.main import create_app  # noqa: E402
 from app.models.status import DataSource, Link, LinkState  # noqa: E402
 from app.robots.base import RobotAdapter  # noqa: E402
+from app.robots.booster_t2 import BoosterT2Adapter  # noqa: E402
 from app.robots.registry import RobotRegistry  # noqa: E402
 from app.robots.booster_t2.ros.topic_cache import TopicCache  # noqa: E402
 from app.robots.booster_t2.subtitle_log import SubtitleLog  # noqa: E402
@@ -125,3 +126,13 @@ def mismatch_client(mismatch_feed):
     )
     with TestClient(app, **LOCAL) as client:
         yield client
+
+
+@pytest.fixture
+def two_robots():
+    """Booster owns the runtime; a test-only selectable Unitree without command paths (Stages 14-15)."""
+    feed = FakeRosFeed()
+    registry = RobotRegistry([BoosterT2Adapter(), robot_variant("unitree_r1", integration_state="available")])
+    app = create_app(Settings(mock_mode=False), feed=feed, run_background=False, registry=registry)
+    with TestClient(app, **LOCAL) as client:
+        yield client, feed

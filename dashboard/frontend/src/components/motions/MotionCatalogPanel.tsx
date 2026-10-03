@@ -5,13 +5,20 @@ import { ActionCard } from "./ActionCard";
 
 interface MotionCatalogPanelProps {
   motions: Motions;
-  tab: MotionCategoryKey;
+  /** Selected category; null or a key the catalog lacks = the catalog's first category. */
+  tab: MotionCategoryKey | null;
   onTab: (tab: MotionCategoryKey) => void;
   onlyAvailable: boolean;
+  /** Why the backend does not accept motion requests now, or null. */
+  commandBlock?: string | null;
 }
 
-/** Category tabs; each catalog group is its own box, sized by its card count. */
-export function MotionCatalogPanel({ motions, tab, onTab, onlyAvailable }: MotionCatalogPanelProps) {
+/**
+ * The active robot's own motion catalog: its categories as tabs, each group
+ * a box sized by its card count. Nothing is added or assumed: categories,
+ * actions and availability are what the robot's catalog reports.
+ */
+export function MotionCatalogPanel({ motions, tab, onTab, onlyAvailable, commandBlock = null }: MotionCatalogPanelProps) {
   const { catalog, catalogError, last, pending, dryRun } = motions;
   if (!catalog) {
     return (
@@ -26,11 +33,21 @@ export function MotionCatalogPanel({ motions, tab, onTab, onlyAvailable }: Motio
       </section>
     );
   }
+  if (catalog.actions.length === 0) {
+    return (
+      <section className="panel ma-catalog">
+        <div className="panel__body">
+          <EmptyState title="No motions in the catalog" description="The robot's motion catalog lists no actions." />
+        </div>
+      </section>
+    );
+  }
 
+  const selected = catalog.categories.find((c) => c.key === tab)?.key ?? catalog.categories[0]?.key;
   const visible = catalog.actions.filter(
-    (a) => a.category === tab && (!onlyAvailable || a.availability !== "UNAVAILABLE"),
+    (a) => a.category === selected && (!onlyAvailable || a.availability !== "UNAVAILABLE"),
   );
-  const hidden = catalog.actions.filter((a) => a.category === tab).length - visible.length;
+  const hidden = catalog.actions.filter((a) => a.category === selected).length - visible.length;
   const groups = visible.reduce<Map<string, MotionAction[]>>((acc, a) => {
     acc.set(a.group, [...(acc.get(a.group) ?? []), a]);
     return acc;
@@ -44,10 +61,10 @@ export function MotionCatalogPanel({ motions, tab, onTab, onlyAvailable }: Motio
             key={c.key}
             type="button"
             role="tab"
-            aria-selected={tab === c.key}
-            className={`mtabs__tab ${tab === c.key ? "mtabs__tab--on" : ""}`}
+            aria-selected={selected === c.key}
+            className={`mtabs__tab ${selected === c.key ? "mtabs__tab--on" : ""}`}
             onClick={() => onTab(c.key)}
-            title={`${c.available} of ${c.total} available on T2`}
+            title={`${c.available} of ${c.total} available on this robot`}
           >
             {c.label}
           </button>
@@ -56,8 +73,8 @@ export function MotionCatalogPanel({ motions, tab, onTab, onlyAvailable }: Motio
       <div className="catalog">
         {visible.length === 0 ? (
           <EmptyState
-            title="No available actions in this category on T2"
-            description={hidden ? `${hidden} unsupported action(s) hidden: turn off "Show Only Available" to see them.` : undefined}
+            title="No available actions in this category"
+            description={hidden ? `${hidden} unavailable action(s) hidden: turn off "Show Only Available" to see them.` : undefined}
           />
         ) : (
           [...groups.entries()].map(([group, actions]) => (
@@ -73,9 +90,11 @@ export function MotionCatalogPanel({ motions, tab, onTab, onlyAvailable }: Motio
                   <ActionCard
                     key={a.id}
                     action={a}
+                    robotId={catalog.robot_id}
                     selected={last?.action_id === a.id}
                     pending={pending === a.id}
-                    onExecute={() => void dryRun(a.id)}
+                    commandBlock={commandBlock}
+                    onDryRun={() => void dryRun(a.id)}
                   />
                 ))}
               </div>
@@ -84,7 +103,7 @@ export function MotionCatalogPanel({ motions, tab, onTab, onlyAvailable }: Motio
         )}
       </div>
       {hidden > 0 && visible.length > 0 && (
-        <p className="catalog__hidden muted">{hidden} action(s) not supported on T2 are hidden.</p>
+        <p className="catalog__hidden muted">{hidden} action(s) not available on this robot are hidden.</p>
       )}
     </section>
   );

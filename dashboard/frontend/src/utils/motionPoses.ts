@@ -57,12 +57,17 @@ export interface PoseImage {
   mirrored: boolean;
 }
 
-export function poseFor(action: Pick<MotionAction, "id" | "category">): PoseImage | null {
+/** The robot the renders show: other robots' catalogs get no thumbnail (Stage 15). */
+const POSE_ROBOT_ID = "booster_t2";
+
+export function poseFor(action: Pick<MotionAction, "id" | "category">, robotId: string): PoseImage | null {
+  if (robotId !== POSE_ROBOT_ID) return null;
   let name = BY_ACTION[action.id];
   if (!name && (action.category === "gripper" || action.category === "dexterous_hand")) {
     name = action.id.endsWith("_left") ? "reach_left" : "reach_right";
   }
   name ??= BY_CATEGORY[action.category];
+  if (!name) return null;
   const mirrored = name.startsWith("~");
   const src = POSES[name.replace(/^~/, "")];
   return src ? { src, mirrored } : null;

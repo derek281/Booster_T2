@@ -5,11 +5,14 @@ import { StatusDot } from "@/components/StatusDot";
 import type { Motions } from "@/hooks/useMotions";
 import { formatTimestamp } from "@/utils/format";
 
+const NO_EXECUTION = "Nothing executes: the dashboard has no motion execution path, requests are dry runs";
+
 /**
- * Execution mode, status and Stop in one panel. The mode is fixed to Dry Run:
- * there is no action execution path to the robot and physical execution is
- * disabled, so nothing can be executing (IDLE) and Stop Action is disabled.
- * The status column shows the last dry-run validation.
+ * Execution mode, the active motion and the last request. The mode is fixed
+ * to Dry Run: the robot's catalog reports no execution path and physical
+ * execution is disabled, so no motion can be active and Stop Action is
+ * disabled. The last request is this page's latest dry run, as the backend
+ * recorded it; nothing here is inferred.
  */
 export function ExecutionControlPanel({ motions }: { motions: Motions }) {
   const { catalog, last, requestError } = motions;
@@ -27,7 +30,7 @@ export function ExecutionControlPanel({ motions }: { motions: Motions }) {
             <Icon name="info" size={20} />
             <div>
               <strong>Dry Run</strong>
-              <span>Simulate only</span>
+              <span>Validate only</span>
               <span>No physical execution</span>
             </div>
           </div>
@@ -43,48 +46,53 @@ export function ExecutionControlPanel({ motions }: { motions: Motions }) {
       </div>
 
       <div className="exec__col exec__col--status" aria-label="Execution Status">
-        <span className="exec__label">Execution Status</span>
-        <StatusDot state="IDLE" tone="neutral" label="IDLE" strong title="No action is executing (dry-run only)" />
+        <span className="exec__label">Active Motion</span>
+        <StatusDot state="IDLE" tone="neutral" label="NONE" strong title={NO_EXECUTION} />
         {requestError && (
           <p className="inline-error tone-error" role="alert">
-            {requestError}
+            {`Request refused: ${requestError}`}
           </p>
         )}
-        <dl className="exec__kv">
-          <dt>Last Request</dt>
-          <dd>{last?.label ?? "-"}</dd>
-          <dt>Requested</dt>
-          <dd className="mono">{last ? formatTimestamp(last.timestamp) : "-"}</dd>
-          <dt>Result</dt>
-          <dd>
-            {last ? (
-              <StatusBadge
-                state={last.result}
-                tone={last.result === "DRY_RUN_OK" ? "dryrun" : "error"}
-                label={last.result === "DRY_RUN_OK" ? "DRY RUN OK" : "REJECTED"}
-                size="sm"
-                title={last.message}
-              />
-            ) : (
-              "-"
+        {last ? (
+          <>
+            <dl className="exec__kv">
+              <dt>Last Request</dt>
+              <dd>{last.label}</dd>
+              <dt>Requested</dt>
+              <dd className="mono">{formatTimestamp(last.timestamp)}</dd>
+              <dt>Result</dt>
+              <dd>
+                <StatusBadge
+                  state={last.result}
+                  tone={last.result === "DRY_RUN_OK" ? "dryrun" : "error"}
+                  label={last.result === "DRY_RUN_OK" ? "DRY RUN OK" : "REJECTED"}
+                  size="sm"
+                  title={last.message}
+                />
+              </dd>
+              <dt>Request</dt>
+              <dd className="mono">{`#${last.seq}${last.request_id ? ` · ${last.request_id}` : ""} · ${last.mode === "dry_run" ? "dry run" : last.mode}`}</dd>
+              <dt>Checks</dt>
+              <dd title={last.checks.map((c) => `${c.ok === true ? "✓" : c.ok === false ? "✗" : "•"} ${c.name}: ${c.detail}`).join("\n")}>
+                {`${last.checks.length - notes.length} passed · ${failed} failed · ${notes.length - failed} notes`}
+              </dd>
+            </dl>
+            <p className="exec__msg">{last.message}</p>
+            {hazard && (
+              <p className="exec__hazard tone-warn" title={hazard.detail}>
+                ⚠ Hazard: {hazard.detail}
+              </p>
             )}
-          </dd>
-          <dt>Checks</dt>
-          <dd title={last?.checks.map((c) => `${c.ok === true ? "✓" : c.ok === false ? "✗" : "•"} ${c.name}: ${c.detail}`).join("\n")}>
-            {last ? `${last.checks.length - notes.length} passed · ${failed} failed · ${notes.length - failed} notes` : "-"}
-          </dd>
-        </dl>
-        {last && <p className="exec__msg">{last.message}</p>}
-        {hazard && (
-          <p className="exec__hazard tone-warn" title={hazard.detail}>
-            ⚠ Hazard: {hazard.detail}
-          </p>
+          </>
+        ) : (
+          <p className="exec__msg muted">No dry run requested from this page yet. The Action Log lists the robot&apos;s recorded requests.</p>
         )}
       </div>
 
-      <button type="button" className="btn exec__stop" disabled title="Nothing is executing: actions are dry-run only">
+      <button type="button" className="btn exec__stop" disabled title={NO_EXECUTION}>
         <Icon name="stop_square" size={26} />
         Stop Action
+        <small className="exec__stop-note">Nothing is executing</small>
       </button>
     </Panel>
   );

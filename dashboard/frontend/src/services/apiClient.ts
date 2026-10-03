@@ -107,17 +107,16 @@ export interface TeleopClient {
   stop: () => Promise<CommandResult>;
 }
 
-/** Commands name their robot; `active` is accepted for reads only (Stage 06). */
-const NOT_A_COMMAND_TARGET = new Set(["", "active"]);
+/**
+ * Robot-scoped clients name a real robot. Commands must (Stage 06: `active`
+ * is accepted for reads only); the clients also never read through `active`,
+ * so a response is always about the robot that was asked.
+ */
+const NOT_A_ROBOT_TARGET = new Set(["", "active"]);
 
-/** The canonical robot-scoped route of a teleop command (Stage 14). */
-export function teleopCommandUrl(robotId: RobotId, command: TeleopCommand): string {
-  return `/api/robots/${encodeURIComponent(robotId)}/teleop/${command}`;
-}
-
-function teleopCommand(robotId: RobotId, command: TeleopCommand, body?: unknown): Promise<CommandResult> {
-  if (NOT_A_COMMAND_TARGET.has(robotId)) {
-    // Refused here too, so no request ever relies on the server's active robot.
+/** Runs `send` for an explicitly named robot; refuses `active` without a request. */
+function forRobot<T>(robotId: RobotId, send: () => Promise<T>): Promise<T> {
+  if (NOT_A_ROBOT_TARGET.has(robotId)) {
     const message = "Commands must name their target robot; 'active' is accepted for reads only";
     return Promise.reject(
       new ApiError(message, null, {
@@ -129,8 +128,34 @@ function teleopCommand(robotId: RobotId, command: TeleopCommand, body?: unknown)
       }),
     );
   }
-  return post<CommandResult>(teleopCommandUrl(robotId, command), body);
+  return send();
 }
+
+const robotUrl = (robotId: RobotId, path: string) => `/api/robots/${encodeURIComponent(robotId)}/${path}`;
+
+/** The canonical robot-scoped route of a teleop command (Stage 14). */
+export function teleopCommandUrl(robotId: RobotId, command: TeleopCommand): string {
+  return robotUrl(robotId, `teleop/${command}`);
+}
+
+function teleopCommand(robotId: RobotId, command: TeleopCommand, body?: unknown): Promise<CommandResult> {
+  return forRobot(robotId, () => post<CommandResult>(teleopCommandUrl(robotId, command), body));
+}
+
+/** Motion catalog, requests and log of one robot (`api.motions(robotId)`, Stage 15). */
+export interface MotionsClient {
+  readonly robotId: RobotId;
+  catalog: () => Promise<MotionCatalog>;
+  log: (limit?: number) => Promise<MotionRequestRecord[]>;
+  request: (actionId: string, mode?: MotionMode, closure?: number) => Promise<MotionRequestRecord>;
+}
+
+/** The canonical robot-scoped motion routes (Stage 15). */
+export const motionUrls = {
+  catalog: (robotId: RobotId) => robotUrl(robotId, "motions/catalog"),
+  log: (robotId: RobotId, limit: number) => robotUrl(robotId, `motions/log?limit=${limit}`),
+  request: (robotId: RobotId, actionId: string) => robotUrl(robotId, `motions/${encodeURIComponent(actionId)}/request`),
+};
 
 export const api = {
   ai: { state: () => request<AiState>("/api/ai/state") },
@@ -150,12 +175,20 @@ export const api = {
     cmdVel: (vx: number, vy: number, vyaw: number) => teleopCommand(robotId, "cmd-vel", { vx, vy, vyaw }),
     stop: () => teleopCommand(robotId, "stop"),
   }),
-  motions: {
-    catalog: () => request<MotionCatalog>("/api/motions/catalog"),
-    request: (id: string, mode: MotionMode = "dry_run", closure?: number) =>
-      post<MotionRequestRecord>(`/api/motions/${encodeURIComponent(id)}/request`, closure === undefined ? { mode } : { mode, closure }),
-    log: (limit = 50) => request<MotionRequestRecord[]>(`/api/motions/log?limit=${limit}`),
-  },
+  /**
+   * Motions of one explicitly named robot (Stage 15): catalog, dry-run
+   * requests and log at `/api/robots/{robotId}/motions/...`. The id is fixed
+   * when the client is created, so a request is never retargeted.
+   */
+  motions: (robotId: RobotId): MotionsClient => ({
+    robotId,
+    catalog: () => forRobot(robotId, () => request<MotionCatalog>(motionUrls.catalog(robotId))),
+    log: (limit = 50) => forRobot(robotId, () => request<MotionRequestRecord[]>(motionUrls.log(robotId, limit))),
+    request: (actionId: string, mode: MotionMode = "dry_run", closure?: number) =>
+      forRobot(robotId, () =>
+        post<MotionRequestRecord>(motionUrls.request(robotId, actionId), closure === undefined ? { mode } : { mode, closure }),
+      ),
+  }),
   /** Multi-robot registry (metadata only: never starts a robot runtime). */
   robots: {
     list: () => request<RobotDescriptor[]>("/api/robots"),

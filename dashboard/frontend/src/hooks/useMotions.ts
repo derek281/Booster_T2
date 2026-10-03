@@ -1,20 +1,33 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useActiveRobotId } from "@/hooks/useRobotIdentity";
-import { api, ApiError } from "@/services/apiClient";
+import { api } from "@/services/apiClient";
+import { loadCatalog, loadLog, motionsRobot, requestDryRun, type MotionsTarget, type MotionsView } from "@/services/robotMotions";
 import type { MotionCatalog, MotionRequestRecord } from "@/types/motions";
 import { scopedToActiveRobot, validateRobotIdentity } from "@/utils/robotIdentity";
 
 const LOG_POLL_MS = 5000;
 
-const describe = (err: unknown) => (err instanceof ApiError ? err.message : "Request failed");
+export interface MotionsOptions {
+  /** The active robot has a motions path; false = no request at all (default true). */
+  enabled?: boolean;
+}
 
 /**
- * Motion catalog, dry-run requests and the request log (REST).
- * Everything is robot-scoped: data is shown only when its robot_id is the
- * active robot, and a robot switch clears it and refetches (Stage 05).
+ * Motion catalog, dry-run requests and the request log of the active robot
+ * (REST, Stage 15: `/api/robots/{robot_id}/motions/...`).
+ *
+ * The robot comes from the one shared robot store. Every request names it;
+ * a robot switch clears the previous robot's data and refetches, and a late
+ * response for the previous robot is dropped (`services/robotMotions`). Data
+ * is also shown only when its robot_id is the active robot (Stage 05).
  */
-export function useMotions() {
+export function useMotions({ enabled = true }: MotionsOptions = {}) {
   const activeId = useActiveRobotId();
+  const robotId = motionsRobot(activeId, enabled);
+  // Robot the page shows now; responses for any other robot are dropped.
+  const current = useRef(robotId);
+  current.current = robotId;
+
   const [rawCatalog, setCatalog] = useState<MotionCatalog | null>(null);
   const [catalogError, setCatalogError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -23,53 +36,56 @@ export function useMotions() {
   const [pending, setPending] = useState<string | null>(null);
   const [requestError, setRequestError] = useState<string | null>(null);
 
-  const refreshCatalog = useCallback(async () => {
-    setLoading(true);
-    try {
-      setCatalog(await api.motions.catalog());
-      setCatalogError(null);
-    } catch (err) {
-      setCatalogError(describe(err));
-    } finally {
-      setLoading(false);
-    }
+  const view = useMemo<MotionsView>(
+    () => ({
+      catalog: setCatalog,
+      catalogError: setCatalogError,
+      loading: setLoading,
+      log: setLog,
+      last: setLast,
+      pending: setPending,
+      requestError: setRequestError,
+    }),
+    [],
+  );
+  /** A client for the current robot, bound to it, or null (no robot / disabled). */
+  const target = useCallback((): MotionsTarget | null => {
+    const id = current.current;
+    return id ? { client: api.motions(id), isCurrent: () => current.current === id } : null;
   }, []);
+
+  const refreshCatalog = useCallback(async () => {
+    const t = target();
+    if (t) await loadCatalog(t, view);
+  }, [target, view]);
 
   const refreshLog = useCallback(async () => {
-    try {
-      setLog(await api.motions.log());
-    } catch {
-      /* the log is secondary; catalog/request errors are surfaced */
-    }
-  }, []);
+    const t = target();
+    if (t) await loadLog(t, view);
+  }, [target, view]);
 
   useEffect(() => {
-    // New active robot: forget the previous robot's catalog, log and result.
+    // New robot (or motions disabled): forget the previous robot's catalog, log and result.
     setCatalog(null);
+    setCatalogError(null);
+    setLoading(false);
     setLog([]);
     setLast(null);
+    setPending(null);
     setRequestError(null);
+    if (!robotId) return;
     void refreshCatalog();
     void refreshLog();
     const id = setInterval(() => void refreshLog(), LOG_POLL_MS);
     return () => clearInterval(id);
-  }, [activeId, refreshCatalog, refreshLog]);
+  }, [robotId, refreshCatalog, refreshLog]);
 
   const dryRun = useCallback(
     async (actionId: string, closure?: number) => {
-      setPending(actionId);
-      setRequestError(null);
-      try {
-        const record = await api.motions.request(actionId, "dry_run", closure);
-        setLast(record);
-        await refreshLog();
-      } catch (err) {
-        setRequestError(describe(err));
-      } finally {
-        setPending(null);
-      }
+      const t = target();
+      if (t) await requestDryRun(t, view, actionId, closure);
     },
-    [refreshLog],
+    [target, view],
   );
 
   const identity = validateRobotIdentity(activeId, rawCatalog ? rawCatalog.robot_id : undefined);

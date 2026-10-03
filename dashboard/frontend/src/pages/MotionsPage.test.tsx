@@ -1,15 +1,32 @@
+/**
+ * Stage 15 Motions page: robot-neutral, availability from the shared Stage
+ * 10/11 health store, catalog from the robot's own motion path. Health bodies
+ * derive from the backend's real /api/health (health_mock.json); the catalog
+ * and record are real backend captures.
+ */
 import { renderToString } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
+import { ActionLogPanel } from "@/components/motions/ActionLogPanel";
 import { ExecutionControlPanel } from "@/components/motions/ExecutionControlPanel";
 import { MotionCatalogPanel } from "@/components/motions/MotionCatalogPanel";
 import type { Motions } from "@/hooks/useMotions";
+import { useHealthStore } from "@/stores/healthStore";
+import { useRobotStore } from "@/stores/robotStore";
+import { useTelemetryStore } from "@/stores/telemetryStore";
+import { boosterRos, HEALTH, healthWith } from "@/test/healthFixtures";
 import catalogFixture from "@/test/fixtures/motion_catalog.json";
 import dampingRecord from "@/test/fixtures/motion_record_damping.json";
+import registered from "@/test/fixtures/robots.json";
+import mockSnapshot from "@/test/fixtures/snapshot_mock.json";
+import type { DashboardSnapshot, HealthResponse } from "@/types/api";
 import type { MotionCatalog, MotionCategoryKey, MotionRequestRecord } from "@/types/motions";
+import type { RobotDescriptor } from "@/types/robots";
 import { MotionsPage } from "./MotionsPage";
 
 const catalog = catalogFixture as MotionCatalog;
+const ROBOTS = registered as RobotDescriptor[];
+const [booster, unitree] = [ROBOTS[0]!, ROBOTS[1]!];
 
 function motions(overrides: Partial<Motions> = {}): Motions {
   return {
@@ -26,26 +43,100 @@ function motions(overrides: Partial<Motions> = {}): Motions {
   };
 }
 
-const renderCatalog = (tab: MotionCategoryKey, onlyAvailable: boolean, m = motions()) =>
-  renderToString(<MotionCatalogPanel motions={m} tab={tab} onTab={() => undefined} onlyAvailable={onlyAvailable} />);
+function page({ active = booster as RobotDescriptor | null, health = HEALTH as HealthResponse | null, healthError = null as string | null } = {}) {
+  useRobotStore.setState({ robots: ROBOTS, active, status: active ? "ready" : "loading", error: null, pending: null, selectError: null });
+  useHealthStore.setState({ health, receivedAt: health ? performance.now() : null, error: healthError });
+  useTelemetryStore.setState({
+    snapshot: mockSnapshot as DashboardSnapshot,
+    snapshotReceivedAt: performance.now(),
+    connection: { socket: "CONNECTED", attempt: 0, nextRetryAt: null, lastError: null },
+  });
+  return renderToString(
+    <MemoryRouter>
+      <MotionsPage />
+    </MemoryRouter>,
+  );
+}
 
-describe("Motions", () => {
-  it("renders the page shell with the mockup's sections", () => {
-    const html = renderToString(
-      <MemoryRouter>
-        <MotionsPage />
-      </MemoryRouter>,
-    );
-    for (const text of ["Motions", "Using Booster T2 built-in controllers", "Show Only Available", "Refresh Capabilities",
-      "Robot Model &amp; Joint Status", "Front View", "Side View", "Back View", "Execution Control", "Execution Mode",
-      "Execution Status", "Stop Action", "Action Log"]) {
+const renderCatalog = (tab: MotionCategoryKey | null, onlyAvailable: boolean, m = motions(), commandBlock: string | null = null) =>
+  renderToString(<MotionCatalogPanel motions={m} tab={tab} onTab={() => undefined} onlyAvailable={onlyAvailable} commandBlock={commandBlock} />);
+
+/** The availability summary's headline badge text. */
+const headline = (html: string) => /class="tavail__title">Motions<\/span><span class="badge[^"]*"[^>]*>([^<]*)</.exec(html)?.[1];
+const item = (html: string, label: string) => new RegExp(`tavail__label">${label}</span><span class="badge[^"]*"[^>]*>([^<]*)<`).exec(html)?.[1];
+const buttons = (html: string) => html.match(/<button[^>]*class="btn acard__btn[^"]*"[^>]*>/g) ?? [];
+const ros = (runtime = {}) => healthWith("booster_t2", { booster_t2: boosterRos(runtime) });
+
+describe("Motions page (Stage 15)", () => {
+  beforeEach(() => useHealthStore.setState({ health: null, receivedAt: null, error: null }));
+
+  it("is a robot-neutral Motions page that names the active robot", () => {
+    const html = page();
+    expect(html).toContain('<h1 class="page-header__title">Motions</h1>');
+    expect(html).toContain("motion catalog of the active robot, Booster T2");
+    expect(html).toContain("Using Booster T2 built-in controllers");
+    expect(html).not.toContain("Booster T2 official SDK");
+  });
+
+  it("shows Booster motions as available with its panels", () => {
+    const html = page();
+    expect(headline(html)).toBe("AVAILABLE");
+    expect(item(html, "Requests")).toBe("ACCEPTED");
+    expect(html).toContain("Booster T2 accepts motion requests; requests are validated only (dry run); nothing is executed");
+    for (const text of ["Show Only Available", "Refresh Catalog", "Robot Model &amp; Joint Status", "Front View", "Side View", "Back View",
+      "Execution Control", "Execution Mode", "Active Motion", "Stop Action", "Action Log", "Loading motion catalog…"]) {
       expect(html).toContain(text);
     }
   });
 
-  it("shows real SDK postures grouped, all seven tabs, and no invented postures", () => {
-    const html = renderCatalog("posture", true);
-    for (const text of ["Robot Modes", "Transitions", "Prepare (Stand)", "Get Up", "Lie Down", "ChangeMode(RobotMode::kPrepare)", "Available"]) {
+  it("makes mock / dry-run and physical-disabled execution obvious", () => {
+    const mock = page();
+    expect(mock).toMatch(/source-badge tone-mock"[^>]*>MOCK</);
+    expect(mock).toContain(">PHYSICAL DISABLED<");
+    const dry = page({ health: ros() });
+    expect(dry).toMatch(/source-badge tone-dryrun"[^>]*>DRY RUN</);
+    expect(dry).toContain(">PHYSICAL DISABLED<");
+  });
+
+  it("shows commands disabled with the backend's reason", () => {
+    const html = page({ health: ros({ commands_enabled: false, command_block_reason: "Booster T2 is not the active robot; its commands are refused" }) });
+    expect(headline(html)).toBe("COMMANDS DISABLED");
+    expect(item(html, "Requests")).toBe("NOT ACCEPTED");
+    expect(html).toContain("Booster T2 is not the active robot; its commands are refused");
+  });
+
+  it("does not exempt motion requests while connecting (only teleop STOP is)", () => {
+    const block = "command refused: booster_t2 is CONNECTING; only STOP is accepted";
+    const html = page({ health: ros({ connection_state: "CONNECTING", commands_enabled: false, command_block_reason: block }) });
+    expect(headline(html)).toBe("CONNECTING");
+    expect(item(html, "Requests")).toBe("NOT ACCEPTED");
+  });
+
+  it("renders Unitree honestly: integration pending, no catalog, no actions", () => {
+    const html = page({ active: unitree, health: healthWith("unitree_r1") });
+    expect(headline(html)).toBe("INTEGRATION PENDING");
+    expect(html).toContain("Motions are not available for Unitree R1");
+    expect(html).toContain("No motion catalog or actions are shown and no request is made.");
+    for (const absent of ["Motion catalog", "Show Only Available", "Robot Model", "Dry run", "Execution Control", "Loading motion catalog"]) {
+      expect(html).not.toContain(absent);
+    }
+    expect(html).not.toMatch(/<button/);
+    expect(html).toContain(">PHYSICAL DISABLED<");
+  });
+
+  it("shows loading and error states instead of a blank page", () => {
+    expect(page({ active: null, health: null })).toContain("Loading robots…");
+    expect(page({ health: null })).toContain("Loading motions status…");
+    const failed = page({ health: null, healthError: "Backend unreachable" });
+    expect(failed).toContain("Motions status unavailable");
+    expect(failed).not.toContain("Motion catalog");
+  });
+});
+
+describe("motion catalog", () => {
+  it("shows the robot's own categories and actions, nothing invented", () => {
+    const html = renderCatalog(null, true);
+    for (const text of ["Robot Modes", "Transitions", "Prepare (Stand)", "Get Up", "Lie Down", "Available"]) {
       expect(html).toContain(text);
     }
     for (const tab of ["Posture", "Built-in Actions", "Head", "Arms", "Gripper", "Dexterous Hand", "Custom Trajectory"]) {
@@ -56,41 +147,94 @@ describe("Motions", () => {
     }
   });
 
-  it("hides actions not supported on T2 unless the toggle is off", () => {
-    expect(renderCatalog("posture", true)).not.toContain("Get Up → Soccer");
-    expect(renderCatalog("posture", false)).toContain("Get Up → Soccer");
-    expect(renderCatalog("arms", true)).toContain("No available actions in this category on T2");
+  it("derives its tabs from the catalog, not from one robot's category list", () => {
+    const other: MotionCatalog = {
+      robot_id: "unitree_r1",
+      categories: [{ key: "gesture" as MotionCategoryKey, label: "Gestures", total: 1, available: 1 }],
+      actions: [{ ...catalog.actions[0]!, id: "wave", label: "Wave", category: "gesture" as MotionCategoryKey, group: "Greeting" }],
+      execution_path: false,
+      execution_path_detail: "dry run only",
+    };
+    const html = renderCatalog("posture", true, motions({ catalog: other }));
+    expect(html).toContain("Gestures");
+    expect(html).toContain("Wave");
+    expect(html).not.toContain("Posture");
+    expect(html).not.toMatch(/acard__thumb"[^>]*><img/); // the Booster pose renders are not this robot
   });
 
-  it("every card has a pose thumbnail", () => {
+  it("gives every Booster card its pose thumbnail", () => {
     const html = renderCatalog("builtin", false);
     const cards = html.match(/<article/g)?.length ?? 0;
-    const thumbs = html.match(/<div class="acard__thumb"[^>]*><img/g)?.length ?? 0;
     expect(cards).toBeGreaterThan(0);
-    expect(thumbs).toBe(cards);
+    expect(html.match(/<div class="acard__thumb"[^>]*><img/g)?.length).toBe(cards);
   });
 
-  it("only T2-supported actions have an enabled Execute button, and config-dependent ones say Test Later", () => {
+  it("hides unavailable actions only in the view, and says so", () => {
+    expect(renderCatalog("posture", true)).not.toContain("Get Up → Soccer");
+    expect(renderCatalog("posture", false)).toContain("Get Up → Soccer");
+    expect(renderCatalog("arms", true)).toContain("No available actions in this category");
+  });
+
+  it("enables a named Dry run button exactly for available actions", () => {
     const html = renderCatalog("builtin", false);
+    const enabled = buttons(html).filter((b) => !b.includes("disabled"));
+    const runnable = catalog.actions.filter((a) => a.category === "builtin" && a.availability === "DRY_RUN" && !a.param);
+    expect(enabled.length).toBe(runnable.length);
+    expect(buttons(html).length).toBeGreaterThan(enabled.length);
+    expect(html).toContain(`aria-label="Dry run ${runnable[0]!.label.replace(/&/g, "&amp;")}"`);
     expect(html).toContain("Test Later");
-    const buttons = html.match(/<button[^>]*class="btn acard__btn[^"]*"[^>]*>/g) ?? [];
-    const enabled = buttons.filter((b) => !b.includes("disabled")).length;
-    const supported = catalog.actions.filter((a) => a.category === "builtin" && a.availability === "DRY_RUN").length;
-    expect(enabled).toBe(supported);
-    expect(buttons.length).toBeGreaterThan(enabled);
+    expect(html).not.toMatch(/>Execute</);
   });
 
-  it("execution is dry-run only: Execute Request and Stop are disabled", () => {
+  it("shows why an action is disabled, visibly", () => {
+    const html = renderCatalog("posture", false);
+    const soccer = catalog.actions.find((a) => a.label === "Get Up → Soccer")!;
+    expect(html).toContain(`<p class="acard__why">${soccer.availability_detail}</p>`);
+  });
+
+  it("disables every action while the backend refuses motion requests, with its reason", () => {
+    const html = renderCatalog("posture", true, motions(), "command refused: booster_t2 is CONNECTING");
+    expect(buttons(html).every((b) => b.includes("disabled"))).toBe(true);
+    expect(html).toContain('<p class="acard__why">command refused: booster_t2 is CONNECTING</p>');
+  });
+
+  it("labels hazards in text, not by colour only", () => {
+    const html = renderCatalog("posture", true);
+    expect(html).toMatch(/role="img" aria-label="Hazard: Motors go limp/);
+  });
+
+  it("handles an empty catalog and a catalog error", () => {
+    expect(renderCatalog(null, true, motions({ catalog: { ...catalog, actions: [], categories: [] } }))).toContain("No motions in the catalog");
+    const failed = renderCatalog(null, true, motions({ catalog: null, catalogError: "Unitree R1: motions integration is pending" }));
+    expect(failed).toContain("Motion catalog unavailable");
+    expect(failed).toContain("Unitree R1: motions integration is pending");
+  });
+});
+
+describe("execution and last request", () => {
+  it("is dry run only: Execute Request and Stop Action are disabled, no active motion", () => {
     const html = renderToString(<ExecutionControlPanel motions={motions()} />);
     expect(html).toContain("Not available: no execution path");
-    expect(html).toMatch(/<button[^>]*disabled[^>]*>.*Stop Action/);
+    expect(html).toMatch(/<button[^>]*disabled[^>]*>.*Stop Action.*Nothing is executing/);
+    expect(html).toContain(">NONE<");
+    expect(html).not.toMatch(/E-STOP|Emergency/i);
   });
 
-  it("shows the last dry run's checks including the hazard", () => {
+  it("says when there is no request yet", () => {
+    expect(renderToString(<ExecutionControlPanel motions={motions()} />)).toContain("No dry run requested from this page yet");
+    expect(renderToString(<ActionLogPanel motions={motions()} />)).toContain("No motion requests recorded for this robot yet.");
+  });
+
+  it("shows the last dry run as the backend recorded it", () => {
     const html = renderToString(<ExecutionControlPanel motions={motions({ last: dampingRecord as MotionRequestRecord })} />);
     expect(html).toContain("DRY RUN OK");
+    expect(html).toContain("#1 · dry run");
     expect(html).toContain("Nothing was sent to the robot");
     expect(html).toContain("Hazard");
-    expect(html).toContain("IDLE");
+  });
+
+  it("shows a refused request with the backend's message", () => {
+    const html = renderToString(<ExecutionControlPanel motions={motions({ requestError: "Execution is not available from the dashboard" })} />);
+    expect(html).toContain('role="alert">Request refused: Execution is not available from the dashboard<');
   });
 });

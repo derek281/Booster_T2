@@ -474,3 +474,38 @@
     border-left: 0;
   }
 }
+
+/* Stage 15: robot-neutral states */
+.motions__unavailable {
+  text-align: center;
+}
+.motions__grid--no-model {
+  grid-template-areas:
+    "catalog catalog catalog catalog catalog catalog catalog catalog catalog catalog catalog catalog"
+    "control control control control control control control log     log     log     log     log";
+}
+.acard__why {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-2xs);
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.exec__stop-note {
+  color: var(--text-muted);
+  font-size: var(--fs-2xs);
+}
+@media (max-width: 1400px) {
+  .motions__grid--no-model {
+    grid-template-areas: "catalog catalog" "control control" "log log";
+  }
+}
+@media (max-width: 900px) {
+  .motions__grid--no-model {
+    grid-template-areas: "catalog" "control" "log";
+  }
+}

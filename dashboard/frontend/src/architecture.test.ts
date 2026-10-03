@@ -61,6 +61,17 @@ describe("frontend architecture (Stage 05)", () => {
     }
   });
 
+  it("reads and requests motions only through the robot-scoped client (Stage 15)", () => {
+    // The deprecated /api/motions/* aliases are for external callers only.
+    expect(using(/\/api\/motions\b/)).toEqual([]);
+    expect(using(/["'`/]motions\/(catalog|log)\b|\/request["'`]/).filter((f) => f !== "services/apiClient.ts")).toEqual([]);
+    // One caller, bound to the active robot of the one robot store.
+    expect(using(/\bapi\.motions\b/)).toEqual(["hooks/useMotions.ts"]);
+    expect(code("hooks/useMotions.ts")).toMatch(/useActiveRobotId\(\)/);
+    expect(code("hooks/useMotions.ts")).toMatch(/\bapi\.motions\(id\)/);
+    expect(code("hooks/useMotions.ts")).not.toMatch(/api\.motions\(\s*["'`]/); // never a literal robot id
+  });
+
   it("validates identity wherever robot-specific REST data is fetched", () => {
     for (const f of using(/api\.(motions|ai|status)\b/)) {
       expect(code(f), f).toMatch(/robotIdentity|useRobotIdentity/);

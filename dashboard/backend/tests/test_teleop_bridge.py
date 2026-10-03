@@ -23,7 +23,7 @@ from app.models.status import Link, LinkState
 from app.robots.booster_t2 import BoosterT2Adapter
 from app.robots.booster_t2.teleop_service import TeleopService
 from app.robots.registry import RobotRegistry
-from tests.conftest import LOCAL, FakeRosFeed, robot_variant
+from tests.conftest import LOCAL, FakeRosFeed
 from tests.test_common_api import _available_unitree, _client, _error, _no_unitree_runtime, _post
 from tests.test_runtime_manager import _robot_topics_live, unitree
 from tests.unitree_contract import RecordingLoader
@@ -134,16 +134,6 @@ def test_failed_runtime_refuses_every_teleop_command_including_stop():
             detail = _error(_post(client, url("booster_t2", command), body), "RUNTIME_UNAVAILABLE")
             assert detail["details"] == {"reason": "runtime_state", "runtime_state": "FAILED"}
     assert feed.published == []
-
-
-@pytest.fixture
-def two_robots():
-    """Booster owns the runtime; a test-only selectable Unitree without a teleop path."""
-    feed = FakeRosFeed()
-    registry = RobotRegistry([BoosterT2Adapter(), robot_variant("unitree_r1", integration_state="available")])
-    app = create_app(Settings(mock_mode=False), feed=feed, run_background=False, registry=registry)
-    with TestClient(app, **LOCAL) as client:
-        yield client, feed
 
 
 def test_switching_refuses_teleop_commands(two_robots, monkeypatch):

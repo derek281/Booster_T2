@@ -3,7 +3,7 @@ import { Panel } from "@/components/Panel";
 import { StatusBadge } from "@/components/StatusBadge";
 import type { Motions } from "@/hooks/useMotions";
 
-/** Dry-run request history from the backend. Clear View only hides rows locally. */
+/** The active robot's dry-run request history from the backend. Clear View only hides rows locally. */
 export function ActionLogPanel({ motions }: { motions: Motions }) {
   const [clearedAfter, setClearedAfter] = useState(0);
   const labels = new Map(motions.catalog?.categories.map((c) => [c.key, c.label]));
@@ -23,8 +23,10 @@ export function ActionLogPanel({ motions }: { motions: Motions }) {
         </button>
       }
     >
-      {rows.length === 0 ? (
-        <p className="muted">No requests in view.</p>
+      {motions.log.length === 0 ? (
+        <p className="muted">No motion requests recorded for this robot yet.</p>
+      ) : rows.length === 0 ? (
+        <p className="muted">No requests in view (cleared; the backend history is kept).</p>
       ) : (
         <div className="table-wrap action-log">
           <table className="data-table">
