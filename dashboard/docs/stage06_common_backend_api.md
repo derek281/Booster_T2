@@ -392,7 +392,7 @@ Existing fields stay (`forwarded`, `source`; motion `seq`, `result`, `checks`, โ
 | G21 | Active robot is backend memory; no push to other tabs. Mitigated: commands cannot use the alias | 10 / 40 |
 | G25 | `/api/config` mixed scope | 39 |
 | G27 | `/api/ai/state` has no canonical form. Stage 01 ยง9 defines `ai` as dashboard AI integration and Booster's subtitles as robot data; the capability that gates them (`audio`? a new area?) needs an amendment | AI/audio stage |
-| G28 | Path ownership is per service (`StatusService` / `TeleopService` / `MotionService.robot_id`), not per adapter | 07 / 08 |
+| G28 | Path ownership is per service (`StatusService` / `TeleopService` / `MotionService.robot_id`), not per adapter | resolved in Stage 07 ([stage07_robot_adapter_framework.md](stage07_robot_adapter_framework.md)) |
 | G29 | Explicit commands still require the robot to be active (Stage 05 interlock). STOP to the previous robot after a switch is refused (lease + teleop watchdog stop it) | 10 / 43 |
 | G30 | `request_id` is echoed only: not logged, no idempotency | 43 (command protection) |
 | G31 | Unhandled exceptions are Starlette's plain 500, not the common body; WebSocket has no error frames | 40 / 44 |

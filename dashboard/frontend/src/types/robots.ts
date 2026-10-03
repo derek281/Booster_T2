@@ -54,6 +54,17 @@ export interface RobotPathStatus {
   error_code: ErrorCode | null;
 }
 
+/** Lightweight runtime summary from the robot's adapter (Stage 07); never creates a runtime. */
+export interface RobotRuntimeStatus {
+  /** A runtime or data source for this robot exists in the backend process. */
+  loaded: boolean;
+  /** The adapter's dashboard paths are bound to it. */
+  attached: boolean;
+  /** Whether any path of this robot can command physical motion (false until Stage 43). */
+  physical_commands_enabled: boolean;
+  detail: string;
+}
+
 /** GET /api/robots/{robot_id}/status (metadata only). */
 export interface RobotStatusResponse {
   robot_id: RobotId;
@@ -67,6 +78,7 @@ export interface RobotStatusResponse {
   source: DataSource | null;
   execution_mode: ExecutionMode | null;
   paths: RobotPathStatus[];
+  runtime: RobotRuntimeStatus;
 }
 
 /** GET /api/robots/{robot_id}/capabilities. */

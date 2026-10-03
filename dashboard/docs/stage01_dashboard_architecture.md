@@ -110,11 +110,11 @@ locked architecture and must change before it can be extended.
 | 3 | Sidebar / navigation | DONE | Generated from `PAGES`; collapse persisted. No capability badges yet (later stage) |
 | 4 | Top bar / header | PARTIAL | Since Stage 03: brand / active robot / global status / clock regions, no hard-coded robot. Identity still comes from Booster-only `/api/config` (Stage 04). Status indicators are Booster/ROS-specific (Stages 10–11) |
 | 5 | Robot selector | DONE (Stage 04) | Mounted in the top-bar robot area; one store (`robotStore`); selection via `POST /api/robots/active/{id}` without reload; pending/unavailable robots blocked with a reason; see [stage04_multi_robot_selector.md](stage04_multi_robot_selector.md). Pages are not robot-aware yet (Stage 05+) |
-| 6 | Robot registry | NEEDS REFACTOR | Lists, gets and selects with an integration-state gate. Still a module-level singleton, but since Stage 06 every route reaches it through `Services` (`services.registry`, `services.robots` = `RobotScope` lookup). The active robot drives only the Stage 05 command guard and the read-only `active` alias |
+| 6 | Robot registry | DONE (Stage 07) | Lists, gets and selects with an integration-state gate. One registry per app inside `Services` (no module singleton); `default_robot_id` names the robot whose runtime is attached. Routes reach it through `services.registry` / `RobotScope` |
 | 7 | Common Robot model | PARTIAL | `RobotDescriptor`, `RobotCapabilitySummary`, `RobotId` mirrored in backend and frontend. Capabilities are bools only (see §9) |
-| 8 | `RobotAdapter` abstraction | PARTIAL | ABC has only `descriptor` and `selectable`. No status, telemetry, command, connection or lifecycle contract |
-| 9 | `BoosterT2Adapter` | NEEDS REFACTOR | Descriptor only. All Booster behaviour (feed, status, teleop, motions) lives in `services/` and `ros/` and bypasses the adapter |
-| 10 | `UnitreeR1Adapter` | PARTIAL | Lazy runtime load; execution disabled by default; delegates to `R1Robot.command.execute()`; 8 tests with fakes. Defects G1 and G2 (§14). No telemetry mapping. Not selectable |
+| 8 | `RobotAdapter` abstraction | DONE (Stage 07) | Identity, capability map/support, `attach()` + typed paths (telemetry, teleop, motions), `availability()`, typed `runtime_status()`; see [stage07_robot_adapter_framework.md](stage07_robot_adapter_framework.md). Connection and lifecycle: Stage 10 |
+| 9 | `BoosterT2Adapter` | PARTIAL | Since Stage 07 it owns the Booster capability map and paths: `attach()` creates the feed and binds the existing `StatusService` / `TeleopService` / `MotionService`. The code still lives in `services/` and `ros/` (Stage 08) |
+| 10 | `UnitreeR1Adapter` | PARTIAL | Lazy runtime load; execution disabled by default; delegates to `R1Robot.command.execute()`; 8 tests with fakes. Defects G1 and G2 (§14). No telemetry mapping. Not selectable. Stage 07: declares its capability map, typed `runtime_status()`, `attach()` refuses until Stage 09 (G1) |
 | 11 | REST API | PARTIAL | Stage 06 common contract: canonical `/api/robots/{robot_id}/...` routes (status, capabilities, telemetry, teleop, motions), one error body (`ApiErrorBody`), capability checks; legacy Booster routes kept as deprecated aliases; see [stage06_common_backend_api.md](stage06_common_backend_api.md). R1 routes answer metadata and refuse data/commands (integration pending) |
 | 12 | WebSocket infrastructure | DONE | Hub loop, newest-only queues, `schema_version` hello, log streaming; client backoff and liveness. Payload is Booster-shaped (row 13) |
 | 13 | Telemetry model | NEEDS REFACTOR | `DashboardSnapshot` is Booster/ROS-shaped (`bridge`, `teleop`, `robot_state` from `booster_interface`, `connections.backend_ros`) and has no `robot_id` |
@@ -457,11 +457,11 @@ AI (planner / LLM / perception, Stage 31+)
 |---|---|---|
 | G1 | `UnitreeR1Adapter.get_runtime()` calls `R1Robot(enable_commands=…)`, but `R1Robot` requires `network_interface`, so the real call raises `TypeError`. Its default `initialize_dds=True` would also run `ChannelFactoryInitialize(0, iface)` inside the backend process. Tests pass only because `FakeRuntime` has a different signature | 09 (configurable interface, explicit DDS ownership, fakes matching the real signature) |
 | G2 | `initialize` and `arm` are not reachable through `R1CommandManager.execute()`, and the adapter exposes only `execute_command()` | 09 / 14 (adapter calls `R1Robot.initialize_commands()` / `arm()` / `disarm()`) |
-| G3 | `RobotRegistry` is a module-level singleton outside `Services`; the active robot drives nothing | 07 (reduced in Stage 06: all routes use `services.registry` / `RobotScope`) |
-| G4 | `BoosterT2Adapter` is descriptor-only; Booster services bypass it | 07 / 08 |
-| G5 | `RobotAdapter` defines only `descriptor` and `selectable` | 07 |
+| G3 | `RobotRegistry` is a module-level singleton outside `Services`; the active robot drives nothing | fixed in Stage 07 (one registry per app in `Services`) |
+| G4 | `BoosterT2Adapter` is descriptor-only; Booster services bypass it | reduced in Stage 07 (adapter owns and attaches the Booster paths); code moves in 08 |
+| G5 | `RobotAdapter` defines only `descriptor` and `selectable` | fixed in Stage 07 for the current API (identity, capabilities, paths, status) |
 | G6 | Telemetry snapshot is Booster/ROS-shaped and has no `robot_id` | `robot_id` fixed in Stage 05 (every robot-specific payload names its source robot). Stage 06 added the robot-scoped telemetry route but kept the Booster/ROS shape (no page refactor); common sections + `extensions.<robot_id>` in 07/08 and 40 |
-| G7 | Descriptor capabilities are bools (§9) | fixed at API level in Stage 06 (`GET /api/robots/{id}/capabilities` → `supported \| unsupported \| integration_pending \| test_later`, used by every capability check); descriptor field stays bool until 07 |
+| G7 | Descriptor capabilities are bools (§9) | fixed at API level in Stage 06 (`GET /api/robots/{id}/capabilities` → `supported \| unsupported \| integration_pending \| test_later`, used by every capability check); descriptor field stays bool until 07; since Stage 07 the adapter's `capability_map` is the source and the bools are derived from it |
 | G8 | Page content still has 12 "Booster T2" strings (the shell has none since Stage 03; selector mounted in Stage 04); API title "Booster T2 Dashboard API" (renamed "Robot Dashboard API" in Stage 06) | per page (G14) |
 | G9 | `robots.ts` uses raw `fetch` (no timeout, no `ApiError`, ignores `VITE_BACKEND_URL`); switching reloads the page | fixed in Stage 04 |
 | G10 | `robot-selector.css` uses undefined tokens and hard-coded colours (wrong in light theme) | fixed in Stage 02 |
@@ -480,6 +480,7 @@ AI (planner / LLM / perception, Stage 31+)
 | G24 | Robot-scoped caches survived a robot change | fixed in Stage 05.04 for the identified caches |
 | G25 | `/api/config` mixes global and Booster feed settings | labelled in Stage 05.03 (`feed_robot_id`); split per robot in Stage 39 |
 | G27–G33 | Stage 06 API gaps: AI route without a canonical form and capability, path ownership per service, explicit commands still need the active robot, `request_id` echo only, plain 500 / no WS error frames, validation before lookup, logs without `robot_id` | see [stage06_common_backend_api.md](stage06_common_backend_api.md) §17 |
+| G34–G35 | Stage 07: global endpoints still read the attached robot's feed / `StatusService`; one attached robot per process | see [stage07_robot_adapter_framework.md](stage07_robot_adapter_framework.md) §14 |
 | G20 | Page-local control families (`.mbtn`, `.navctl__btn`, `.acard__btn`, …), `.imu__table`, varied breakpoints (Stage 02 doc §5) | 44 |
 
 ## 15. Stage 02 entry criteria

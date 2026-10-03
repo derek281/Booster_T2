@@ -1,66 +1,45 @@
-"""Robot lookup, capability checks and path ownership (Stage 06).
+"""Robot lookup and path routing for robot-scoped routes (Stages 06–07).
 
-The one place where a robot id from a request becomes a robot:
+The one place where a robot id from a request becomes a robot path:
 
-    robot_id ─▶ RobotRegistry.adapter()      404 ROBOT_NOT_FOUND
-             ─▶ capability_support()         501 CAPABILITY_UNSUPPORTED
-             ─▶ integration state            409 ROBOT_INTEGRATION_PENDING / 503 ROBOT_UNAVAILABLE
-             ─▶ backend path for that robot  503 CAPABILITY_UNAVAILABLE
+    robot_id ─▶ RobotRegistry.adapter()        404 ROBOT_NOT_FOUND
+             ─▶ adapter.availability(key)       501 CAPABILITY_UNSUPPORTED
+                                                409 ROBOT_INTEGRATION_PENDING / 503 ROBOT_UNAVAILABLE
+                                                503 CAPABILITY_UNAVAILABLE (no path of its own)
+             ─▶ adapter.paths.<key>             the robot's own path
 
-Each backend path serves exactly one robot (its ``robot_id``). A request for
-another robot is refused; it never falls back to a path of a different robot.
-Lookups use descriptors only and never create a robot runtime.
+Since Stage 07 the adapter decides capability support and path ownership
+(gap G28); this class holds no service and knows no robot. A request for a
+robot is only ever served by that robot's adapter. Lookups never create a
+robot runtime.
 
 ``"active"`` may stand for the selected robot in reads. Commands must name
-their robot (409/400 rules in docs/stage06_common_backend_api.md section 5).
+their robot (docs/stage06_common_backend_api.md section 5).
 """
 
 from __future__ import annotations
 
 import time
-from typing import Optional, Protocol, TypeVar
+from typing import Optional
 
-from app.models.common import ErrorCode, execution_mode_for
-from app.models.robot_api import (
-    RobotCapabilitiesResponse,
-    RobotCapabilityEntry,
-    RobotPathStatus,
-    RobotStatusResponse,
-)
-from app.models.robots import CAPABILITY_KEYS, RobotDescriptor
+from app.models.common import ErrorCode
+from app.models.robot_api import RobotCapabilitiesResponse, RobotStatusResponse
+from app.models.robots import RobotDescriptor
 from app.robots.base import RobotAdapter
-from app.robots.capabilities import capability_support
+from app.robots.capabilities import integration_block
+from app.robots.paths import PATH_KEYS, MotionPath, PathKey, TelemetryPath, TeleopPath
 from app.robots.registry import RobotRegistry
 from app.services.errors import ApiProblem
-from app.services.motion_service import MotionService
-from app.services.status_service import StatusService
-from app.services.teleop_service import TeleopService
 
 ACTIVE_ALIAS = "active"
 
-
-class RobotPath(Protocol):
-    """A backend service that serves one robot."""
-
-    @property
-    def robot_id(self) -> str: ...
-
-
-P = TypeVar("P", bound=RobotPath)
+# Codes whose error details also name the robot's integration state.
+_INTEGRATION_CODES = {ErrorCode.ROBOT_INTEGRATION_PENDING, ErrorCode.ROBOT_UNAVAILABLE}
 
 
 class RobotScope:
-    def __init__(
-        self,
-        registry: RobotRegistry,
-        status: StatusService,
-        teleop: TeleopService,
-        motions: MotionService,
-    ) -> None:
+    def __init__(self, registry: RobotRegistry) -> None:
         self._registry = registry
-        self._status = status
-        self._teleop = teleop
-        self._motions = motions
 
     # ---- lookup ---------------------------------------------------------
 
@@ -84,89 +63,49 @@ class RobotScope:
     def descriptor(self, robot_id: str, *, allow_active: bool = False) -> RobotDescriptor:
         return self.resolve(robot_id, allow_active=allow_active).descriptor
 
-    # ---- checks ---------------------------------------------------------
-
     @staticmethod
-    def integration_problem(descriptor: RobotDescriptor, details: Optional[dict] = None) -> Optional[ApiProblem]:
-        """Why the dashboard cannot use ``descriptor``'s robot at all, or None."""
-        state = descriptor.integration_state
-        details = {**(details or {}), "integration_state": state}
-        if state == "integration_pending":
-            return ApiProblem(
-                ErrorCode.ROBOT_INTEGRATION_PENDING,
-                f"{descriptor.name} is integration_pending: registered, but the dashboard cannot use this robot yet",
-                robot_id=descriptor.id,
-                details=details,
-            )
-        if state == "unavailable":
-            return ApiProblem(
-                ErrorCode.ROBOT_UNAVAILABLE, f"{descriptor.name} is unavailable", robot_id=descriptor.id, details=details
-            )
-        return None
-
-    @classmethod
-    def capability_problem(cls, descriptor: RobotDescriptor, key: str) -> Optional[ApiProblem]:
-        """Why ``descriptor``'s robot cannot use ``key`` at all, or None."""
-        if capability_support(descriptor, key) == "unsupported":
-            return ApiProblem(
-                ErrorCode.CAPABILITY_UNSUPPORTED,
-                f"{descriptor.name} does not support {key}",
-                robot_id=descriptor.id,
-                details={"capability": key},
-            )
-        return cls.integration_problem(descriptor, {"capability": key})
-
-    def path_problem(self, descriptor: RobotDescriptor, key: str, path: RobotPath) -> Optional[ApiProblem]:
-        """Why ``path`` cannot serve ``key`` for ``descriptor``'s robot, or None."""
-        problem = self.capability_problem(descriptor, key)
-        if problem is None and path.robot_id != descriptor.id:
-            problem = ApiProblem(
-                ErrorCode.CAPABILITY_UNAVAILABLE,
-                f"This backend has no {key} path for {descriptor.name}",
-                robot_id=descriptor.id,
-                details={"capability": key},
-            )
-        return problem
-
-    def require_capability(self, descriptor: RobotDescriptor, key: str) -> None:
-        problem = self.capability_problem(descriptor, key)
-        if problem is not None:
-            raise problem
-
-    def _path(self, robot_id: str, key: str, path: P, allow_active: bool) -> P:
-        descriptor = self.descriptor(robot_id, allow_active=allow_active)
-        problem = self.path_problem(descriptor, key, path)
-        if problem is not None:
-            raise problem
-        return path
+    def integration_problem(descriptor: RobotDescriptor) -> Optional[ApiProblem]:
+        """Why the dashboard cannot use (or select) this robot at all, or None."""
+        block = integration_block(descriptor)
+        if block is None:
+            return None
+        code, message = block
+        return ApiProblem(code, message, robot_id=descriptor.id, details={"integration_state": descriptor.integration_state})
 
     # ---- robot paths ----------------------------------------------------
 
-    def telemetry(self, robot_id: str) -> StatusService:
-        return self._path(robot_id, "telemetry", self._status, allow_active=True)
+    def _available(self, robot_id: str, key: PathKey, allow_active: bool) -> RobotAdapter:
+        adapter = self.resolve(robot_id, allow_active=allow_active)
+        status = adapter.availability(key)
+        if not status.available:
+            code = status.error_code or ErrorCode.CAPABILITY_UNAVAILABLE
+            details: dict[str, str] = {"capability": key}
+            if code in _INTEGRATION_CODES:
+                details["integration_state"] = adapter.descriptor.integration_state
+            raise ApiProblem(code, status.detail, robot_id=adapter.robot_id, details=details)
+        return adapter
 
-    def teleop(self, robot_id: str, *, allow_active: bool = False) -> TeleopService:
-        return self._path(robot_id, "teleop", self._teleop, allow_active)
+    def telemetry(self, robot_id: str) -> TelemetryPath:
+        path = self._available(robot_id, "telemetry", allow_active=True).paths.telemetry
+        assert path is not None  # availability() checked it
+        return path
 
-    def motions(self, robot_id: str, *, allow_active: bool = False) -> MotionService:
-        return self._path(robot_id, "motions", self._motions, allow_active)
+    def teleop(self, robot_id: str, *, allow_active: bool = False) -> TeleopPath:
+        path = self._available(robot_id, "teleop", allow_active).paths.teleop
+        assert path is not None
+        return path
+
+    def motions(self, robot_id: str, *, allow_active: bool = False) -> MotionPath:
+        path = self._available(robot_id, "motions", allow_active).paths.motions
+        assert path is not None
+        return path
 
     # ---- reads ----------------------------------------------------------
 
     def status(self, robot_id: str) -> RobotStatusResponse:
-        descriptor = self.descriptor(robot_id, allow_active=True)
-        paths = []
-        for key, path in (("telemetry", self._status), ("teleop", self._teleop), ("motions", self._motions)):
-            problem = self.path_problem(descriptor, key, path)
-            paths.append(
-                RobotPathStatus(
-                    key=key,
-                    available=problem is None,
-                    detail=problem.message if problem else f"{self._status.source.value} {key} path",
-                    error_code=problem.code if problem else None,
-                )
-            )
-        owns_feed = self._status.robot_id == descriptor.id
+        adapter = self.resolve(robot_id, allow_active=True)
+        descriptor = adapter.descriptor
+        paths = [adapter.availability(key) for key in PATH_KEYS]  # type: ignore[arg-type]
         has_command_path = any(p.available for p in paths if p.key != "telemetry")
         return RobotStatusResponse(
             robot_id=descriptor.id,
@@ -175,22 +114,19 @@ class RobotScope:
             integration_state=descriptor.integration_state,
             selectable=descriptor.selectable,
             selected=self._registry.active().id == descriptor.id,
-            source=self._status.source if owns_feed else None,
-            execution_mode=execution_mode_for(self._status.source) if has_command_path else None,
+            source=adapter.data_source if paths[0].available else None,
+            execution_mode=adapter.execution_mode if has_command_path else None,
             paths=paths,
+            runtime=adapter.runtime_status(),
         )
 
     def capabilities(self, robot_id: str) -> RobotCapabilitiesResponse:
-        descriptor = self.descriptor(robot_id, allow_active=True)
-        runtime = None
-        if self.path_problem(descriptor, "telemetry", self._status) is None:
-            runtime = self._status.snapshot().capabilities
+        adapter = self.resolve(robot_id, allow_active=True)
+        telemetry = adapter.paths.telemetry if adapter.availability("telemetry").available else None
         return RobotCapabilitiesResponse(
-            robot_id=descriptor.id,
+            robot_id=adapter.robot_id,
             server_time=time.time() * 1000.0,
-            integration_state=descriptor.integration_state,
-            capabilities=[
-                RobotCapabilityEntry(key=key, support=capability_support(descriptor, key)) for key in CAPABILITY_KEYS
-            ],
-            runtime=runtime,
+            integration_state=adapter.descriptor.integration_state,
+            capabilities=adapter.capabilities(),
+            runtime=telemetry.snapshot().capabilities if telemetry is not None else None,
         )

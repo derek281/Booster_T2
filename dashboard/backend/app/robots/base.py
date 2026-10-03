@@ -1,18 +1,49 @@
-"""Robot adapter contract.
+"""Robot adapter contract (normalized in Stage 07).
 
-The dashboard frontend and common services must depend on this layer,
-not directly on Booster SDK or Unitree SDK2.
+The dashboard frontend and common services depend on this layer, not on a
+robot's runtime, transport or vendor SDK. The adapter is the one authority
+for its robot's:
+
+* identity        ``descriptor``, ``robot_id``, ``selectable``
+* capabilities    ``capability_support()``, ``capabilities()``
+* paths           ``attach()``, ``paths``, ``availability()``
+* status          ``runtime_status()``, ``data_source``, ``execution_mode``
+
+Identity, capability, availability and status queries never create a robot
+runtime, connect, or open a transport. Only ``attach()`` may do that, and the
+backend calls it once, for the robot whose runtime it hosts.
+
+There is no generic command dispatcher here: commands go through the typed
+paths (``app.robots.paths``) into the robot's existing command authority.
 
 The locked architecture, command paths and safety rules for adapters are in
-docs/stage01_dashboard_architecture.md (sections 5-7).
+docs/stage01_dashboard_architecture.md (sections 5-7); the contract is
+documented in docs/stage07_robot_adapter_framework.md.
 """
 
-from abc import ABC, abstractmethod
+from __future__ import annotations
 
-from app.models.robots import RobotDescriptor
+from abc import ABC, abstractmethod
+from collections.abc import Mapping
+from typing import ClassVar, Optional
+
+from app.models.common import ErrorCode, ExecutionMode, execution_mode_for
+from app.models.robot_api import RobotCapabilityEntry, RobotPathStatus, RobotRuntimeStatus
+from app.models.robots import CAPABILITY_KEYS, CapabilitySupport, RobotDescriptor, RobotId
+from app.models.status import DataSource
+from app.robots.capabilities import capability_support, check_key, integration_block
+from app.robots.paths import NO_PATHS, AdapterAttachError, AdapterContext, PathKey, RobotPaths
 
 
 class RobotAdapter(ABC):
+    # Support state per capability area, declared by the concrete adapter.
+    # None: derived from the descriptor (bools + integration state).
+    capability_map: ClassVar[Optional[Mapping[str, CapabilitySupport]]] = None
+
+    # Paths bound by attach(); none until then.
+    _paths: RobotPaths = NO_PATHS
+
+    # ---- identity ----------------------------------------------------------
 
     @property
     @abstractmethod
@@ -20,5 +51,92 @@ class RobotAdapter(ABC):
         raise NotImplementedError
 
     @property
+    def robot_id(self) -> RobotId:
+        return self.descriptor.id
+
+    @property
     def selectable(self) -> bool:
         return self.descriptor.selectable
+
+    # ---- capabilities ------------------------------------------------------
+
+    def capability_support(self, key: str) -> CapabilitySupport:
+        if self.capability_map is None:
+            return capability_support(self.descriptor, key)
+        check_key(key)
+        return self.capability_map[key]
+
+    def capabilities(self) -> list[RobotCapabilityEntry]:
+        return [RobotCapabilityEntry(key=key, support=self.capability_support(key)) for key in CAPABILITY_KEYS]
+
+    # ---- paths -------------------------------------------------------------
+
+    @property
+    def paths(self) -> RobotPaths:
+        return self._paths
+
+    def attach(self, context: AdapterContext) -> RobotPaths:
+        """Bind this robot's runtime and paths in this backend process.
+
+        The default refuses: an adapter without a dashboard runtime has no
+        paths, and every path request for it is answered as unavailable.
+        """
+        raise AdapterAttachError(f"{self.descriptor.name} has no dashboard runtime to attach")
+
+    def availability(self, key: PathKey) -> RobotPathStatus:
+        """Whether this robot can serve ``key`` now, and the error if not.
+
+        Order: capability support, integration state, path present, path
+        identity. A path of another robot is never reported as available.
+        """
+        descriptor = self.descriptor
+
+        def blocked(code: ErrorCode, detail: str) -> RobotPathStatus:
+            return RobotPathStatus(key=key, available=False, detail=detail, error_code=code)
+
+        support = self.capability_support(key)
+        if support == "unsupported":
+            return blocked(ErrorCode.CAPABILITY_UNSUPPORTED, f"{descriptor.name} does not support {key}")
+        block = integration_block(descriptor)
+        if block is not None:
+            return blocked(*block)
+        if support == "integration_pending":
+            return blocked(
+                ErrorCode.ROBOT_INTEGRATION_PENDING,
+                f"{descriptor.name}: {key} integration is pending",
+            )
+        path = self._paths.get(key)
+        if path is None:
+            return blocked(ErrorCode.CAPABILITY_UNAVAILABLE, f"This backend has no {key} path for {descriptor.name}")
+        served = getattr(path, "robot_id", None)
+        if served != self.robot_id:
+            return blocked(
+                ErrorCode.CAPABILITY_UNAVAILABLE,
+                f"The {key} path bound to {descriptor.name} serves {served!r}; refused",
+            )
+        source = self.data_source
+        return RobotPathStatus(key=key, available=True, detail=f"{source.value} {key} path" if source else f"{key} path")
+
+    # ---- status ------------------------------------------------------------
+
+    @property
+    def data_source(self) -> Optional[DataSource]:
+        """Source of this robot's data in this backend, None without one."""
+        telemetry = self._paths.telemetry
+        return telemetry.source if telemetry is not None else None
+
+    @property
+    def execution_mode(self) -> Optional[ExecutionMode]:
+        """Mode of this robot's command paths, None without one."""
+        if self.data_source is None or (self._paths.teleop is None and self._paths.motions is None):
+            return None
+        return execution_mode_for(self.data_source)
+
+    def runtime_status(self) -> RobotRuntimeStatus:
+        attached = self._paths is not NO_PATHS
+        return RobotRuntimeStatus(
+            loaded=attached,
+            attached=attached,
+            physical_commands_enabled=False,
+            detail="Dashboard paths attached" if attached else "No dashboard runtime in this backend",
+        )

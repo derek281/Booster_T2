@@ -22,7 +22,7 @@ from app.models.robots import CAPABILITY_KEYS, RobotCapabilitySummary
 from app.robots.booster_t2 import BoosterT2Adapter
 from app.robots.capabilities import capability_support
 from app.robots.identity import KNOWN_ROBOT_IDS
-from app.robots.registry import registry
+from app.robots.registry import RobotRegistry
 from app.robots.unitree_r1 import UnitreeR1Adapter
 from tests.conftest import LOCAL, FakeRosFeed, FixedActiveRegistry, robot_variant
 
@@ -59,8 +59,8 @@ def _client(feed, registry_):
     return TestClient(app, **LOCAL)
 
 
-def _no_unitree_runtime():
-    unitree = registry.adapter("unitree_r1")
+def _no_unitree_runtime(client):
+    unitree = client.app.state.services.registry.adapter("unitree_r1")
     assert unitree.runtime_loaded is False
     assert unitree.command_execution_enabled is False
     assert "unitree_r1.robot" not in sys.modules
@@ -78,7 +78,7 @@ def test_lookup_resolves_registered_adapters_without_a_runtime(ros_client):
     assert scope.resolve("active", allow_active=True).descriptor.id == "booster_t2"
     assert ros_client.get("/api/robots/booster_t2").json()["id"] == "booster_t2"
     assert ros_client.get("/api/robots/unitree_r1").json()["integration_state"] == "integration_pending"
-    _no_unitree_runtime()
+    _no_unitree_runtime(ros_client)
 
 
 @pytest.mark.parametrize("suffix", ["", *READS])
@@ -117,7 +117,7 @@ def test_unitree_metadata_routes_work_without_a_runtime(ros_client):
     support = {c["key"]: c["support"] for c in caps["capabilities"]}
     assert support["telemetry"] == support["teleop"] == "integration_pending"
     assert support["manipulation"] == "unsupported"
-    _no_unitree_runtime()
+    _no_unitree_runtime(ros_client)
 
 
 @pytest.mark.parametrize("suffix", [s for s in READS if s not in ("status", "capabilities")])
@@ -126,7 +126,7 @@ def test_unitree_data_reads_are_refused_not_served_from_booster(ros_client, suff
     detail = _error(response, "ROBOT_INTEGRATION_PENDING")
     assert detail["robot_id"] == "unitree_r1"
     assert "booster_t2" not in response.text
-    _no_unitree_runtime()
+    _no_unitree_runtime(ros_client)
 
 
 @pytest.mark.parametrize("suffix,body", COMMANDS)
@@ -136,7 +136,7 @@ def test_unitree_commands_never_reach_the_booster_path(ros_client, ros_feed, suf
     assert detail["robot_id"] == "unitree_r1"
     assert ros_feed.published == []
     assert ros_client.get("/api/motions/log").json() == before
-    _no_unitree_runtime()
+    _no_unitree_runtime(ros_client)
 
 
 # ---- capability checks ------------------------------------------------------------------------
@@ -147,6 +147,7 @@ def test_capability_keys_match_the_descriptor_model():
 
 
 def test_capability_support_follows_descriptor_and_integration_state():
+    registry = RobotRegistry()
     booster = registry.get("booster_t2")
     unitree = registry.get("unitree_r1")
     for key in CAPABILITY_KEYS:

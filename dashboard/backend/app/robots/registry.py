@@ -5,6 +5,10 @@ Booster remains the default during the conversion.
 
 Lookups return adapters and descriptors only. They never create a robot
 runtime (Stage 01 gap G1 stays open until Stage 09).
+
+Stage 07: there is no module-level registry. Each app builds one in
+``build_services`` (``Services.registry``), and attaches the runtime of
+exactly one adapter: the default robot's (or the injected feed's robot).
 """
 
 from collections.abc import Sequence
@@ -31,7 +35,14 @@ class RobotRegistry:
             for adapter in adapters
         }
 
+        if DEFAULT_ROBOT_ID not in self._adapters:
+            raise ValueError(f"the registry needs the default robot {DEFAULT_ROBOT_ID}")
         self._active_robot_id = DEFAULT_ROBOT_ID
+
+    @property
+    def default_robot_id(self) -> str:
+        """Robot whose runtime the backend attaches when none is injected."""
+        return DEFAULT_ROBOT_ID
 
     def list(self) -> list[RobotDescriptor]:
         return [
@@ -71,5 +82,3 @@ class RobotRegistry:
 
         return adapter.descriptor
 
-
-registry = RobotRegistry()

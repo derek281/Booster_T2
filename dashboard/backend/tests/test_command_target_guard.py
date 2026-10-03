@@ -13,7 +13,7 @@ import pytest
 
 from app.config.settings import Settings
 from app.models.api import CmdVelRequest
-from app.robots.registry import registry
+from app.robots.registry import RobotRegistry
 from app.services.command_guard import MISMATCH_CODE, CommandTargetMismatch
 from app.services.log_service import LogService
 from app.services.teleop_service import TeleopService
@@ -35,7 +35,7 @@ def _first_action(client) -> str:
 
 
 def test_booster_teleop_unchanged_when_booster_is_active(ros_client, ros_feed):
-    assert registry.active().id == "booster_t2"
+    assert ros_client.app.state.services.registry.active().id == "booster_t2"
     for path, body in TELEOP_COMMANDS:
         response = ros_client.post(path, json=body) if body else ros_client.post(path)
         assert response.status_code == 200, path
@@ -84,14 +84,17 @@ def test_rejection_is_logged_and_reads_still_work(mismatch_client):
     assert mismatch_client.get("/api/teleop/status").status_code == 200
 
 
-def test_rejection_does_not_change_the_real_active_robot(mismatch_client):
+def test_rejection_does_not_change_the_active_robot(mismatch_client):
+    registry = mismatch_client.app.state.services.registry
     before = registry.active().id
     mismatch_client.post("/api/teleop/cmd-vel", json={"vx": 0.1})
     mismatch_client.post(f"/api/motions/{_first_action(mismatch_client)}/request", json={"mode": "dry_run"})
-    assert registry.active().id == before == "booster_t2"
-    assert registry.select("booster_t2").id == "booster_t2"
+    assert registry.active().id == before == "unitree_r1"
+    # A real registry still refuses Unitree R1 (Stage 04 rule untouched).
+    real = RobotRegistry()
+    assert real.select("booster_t2").id == "booster_t2"
     with pytest.raises(RuntimeError):
-        registry.select("unitree_r1")  # Stage 04 rule untouched
+        real.select("unitree_r1")
 
 
 def test_guard_runs_in_the_service_before_publishing():
@@ -119,7 +122,7 @@ def test_deadman_lease_release_is_not_blocked_by_the_guard():
 def test_guard_paths_load_no_robot_runtime_or_sdk(mismatch_client):
     for path, body in TELEOP_COMMANDS:
         mismatch_client.post(path, json=body) if body else mismatch_client.post(path)
-    unitree = registry._adapters["unitree_r1"]
+    unitree = mismatch_client.app.state.services.registry.adapter("unitree_r1")
     assert unitree.runtime_loaded is False
     assert unitree.command_execution_enabled is False
     assert "unitree_r1.robot" not in sys.modules

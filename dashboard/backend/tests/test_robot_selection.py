@@ -6,8 +6,6 @@ runtime or a vendor SDK (Stage 01 gap G1 stays open until Stage 09).
 
 import sys
 
-from app.robots.registry import registry
-
 
 def _by_id(client):
     return {robot["id"]: robot for robot in client.get("/api/robots").json()}
@@ -49,7 +47,8 @@ def test_selector_api_never_loads_a_robot_runtime_or_sdk(mock_client):
     mock_client.post("/api/robots/active/unitree_r1")
     mock_client.post("/api/robots/active/booster_t2")
 
-    unitree = registry._adapters["unitree_r1"]
+    # The registry the app actually uses (one per app since Stage 07).
+    unitree = mock_client.app.state.services.registry.adapter("unitree_r1")
     assert unitree.runtime_loaded is False
     assert unitree.command_execution_enabled is False
     assert "unitree_r1.robot" not in sys.modules

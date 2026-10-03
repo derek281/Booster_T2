@@ -1,43 +1,47 @@
-"""Wires settings, feed and services together for one app instance."""
+"""Wires settings, the robot registry and the attached robot's paths for one app.
+
+Stage 07: the container no longer builds robot services. It builds the
+registry, asks one adapter to attach its runtime, and wires the common
+services (logs, hub, robot lookup) to the paths that adapter returns. Which
+objects implement those paths is the adapter's business.
+"""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 
 from app.config.settings import Settings
+from app.models.robots import RobotId
+from app.robots.identity import RobotIdentityError, source_robot_id
+from app.robots.paths import AdapterContext, MotionPath, TeleopPath
 from app.robots.registry import RobotRegistry
 from app.services.feed import TelemetryFeed
 from app.services.log_service import LogService
-from app.services.motion_service import MotionService
 from app.services.robot_scope import RobotScope
 from app.services.status_service import StatusService
 from app.services.telemetry_hub import TelemetryHub
-from app.services.teleop_service import TeleopService
 
 
 @dataclass
 class Services:
     settings: Settings
+    # The attached robot's data source and paths, for the global endpoints
+    # (health, WebSocket, AI subtitles, config) and the hub. `status` stays the
+    # concrete StatusService: it also carries backend uptime (Stage 08 splits
+    # that). Robot-scoped routes, legacy or canonical, reach paths only
+    # through `robots`.
     feed: TelemetryFeed
     logs: LogService
     status: StatusService
-    teleop: TeleopService
+    teleop: TeleopPath
     hub: TelemetryHub
-    motions: MotionService
-    # The robot registry: robot lookup and the active robot (command target checks).
+    motions: MotionPath
+    # The robot registry (one per app): robot lookup and the active robot.
     registry: RobotRegistry
-    # robot_id -> robot, capability checks, path ownership (Stage 06).
+    # robot_id -> adapter -> availability -> the robot's own path.
     robots: RobotScope
-
-
-def create_feed(settings: Settings) -> TelemetryFeed:
-    if settings.mock_mode:
-        from app.services.mock_feed import MockFeed
-
-        return MockFeed(settings)
-    from app.ros.ros_manager import RosManager
-
-    return RosManager(settings)
+    # Robot whose runtime this backend attached (legacy routes serve it).
+    feed_robot_id: RobotId
 
 
 def build_services(
@@ -45,15 +49,26 @@ def build_services(
     feed: TelemetryFeed | None = None,
     registry: RobotRegistry | None = None,
 ) -> Services:
-    if registry is None:
-        from app.robots.registry import registry as default_registry
-
-        registry = default_registry
-    feed = feed if feed is not None else create_feed(settings)
+    registry = registry if registry is not None else RobotRegistry()
     logs = LogService(settings.log_buffer_size)
-    status = StatusService(settings, feed)
-    teleop = TeleopService(settings, feed, logs, registry)
-    hub = TelemetryHub(status, teleop, logs, settings.telemetry_hz)
-    motions = MotionService(status, logs, registry)
-    robots = RobotScope(registry, status, teleop, motions)
-    return Services(settings, feed, logs, status, teleop, hub, motions, registry, robots)
+    # Attach exactly one robot: the injected feed's robot, else the default.
+    attached_id = source_robot_id(feed, "injected feed") if feed is not None else registry.default_robot_id
+    owner = registry.adapter(attached_id)
+    if owner is None:
+        raise RobotIdentityError(f"no adapter registered for {attached_id}")
+    paths = owner.attach(AdapterContext(settings=settings, logs=logs, active=registry, feed=feed))
+    if paths.telemetry is None or paths.feed is None:
+        raise RobotIdentityError(f"{owner.descriptor.name} attached without a telemetry path")
+    hub = TelemetryHub(paths.telemetry, paths.teleop, logs, settings.telemetry_hz)  # type: ignore[arg-type]
+    return Services(
+        settings=settings,
+        feed=paths.feed,
+        logs=logs,
+        status=paths.telemetry,  # type: ignore[arg-type]
+        teleop=paths.teleop,  # type: ignore[arg-type]
+        hub=hub,
+        motions=paths.motions,  # type: ignore[arg-type]
+        registry=registry,
+        robots=RobotScope(registry),
+        feed_robot_id=owner.robot_id,
+    )

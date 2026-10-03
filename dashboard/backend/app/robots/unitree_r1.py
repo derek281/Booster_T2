@@ -23,6 +23,12 @@ Important:
 * No LowCmd path is implemented here.
 * Runtime creation is lazy.
 * Command execution is disabled by default.
+
+Stage 07: the adapter declares its capability support and owns its paths. It
+has no dashboard paths yet: ``attach()`` refuses (Stage 01 gap G1, Stage 09),
+so every Unitree data or command request is answered as integration pending
+and never reaches another robot's path. Identity, capability and status
+queries never construct ``R1Robot``.
 """
 
 from __future__ import annotations
@@ -30,13 +36,16 @@ from __future__ import annotations
 from importlib import import_module
 from pathlib import Path
 import sys
+from types import MappingProxyType
 from typing import Any, Callable
 
+from app.models.robot_api import RobotRuntimeStatus
 from app.models.robots import (
-    RobotCapabilitySummary,
     RobotDescriptor,
 )
 from app.robots.base import RobotAdapter
+from app.robots.capabilities import summary_from_support
+from app.robots.paths import AdapterAttachError, AdapterContext, RobotPaths
 
 
 UNITREE_R1_WORKSPACE = Path(
@@ -49,8 +58,24 @@ UNITREE_R1_SOURCE = (
 )
 
 
+# The R1 runtime implements these areas; the dashboard does not use them yet.
+UNITREE_R1_SUPPORT = MappingProxyType({
+    "telemetry": "integration_pending",
+    "teleop": "integration_pending",
+    "motions": "integration_pending",
+    "sensors": "integration_pending",
+    "perception": "unsupported",
+    "navigation": "unsupported",
+    "manipulation": "unsupported",
+    "audio": "unsupported",
+    "ai": "unsupported",
+})
+
+
 class UnitreeR1Adapter(RobotAdapter):
     """Shared-dashboard boundary for the Unitree R1 runtime."""
+
+    capability_map = UNITREE_R1_SUPPORT
 
     def __init__(
         self,
@@ -88,16 +113,27 @@ class UnitreeR1Adapter(RobotAdapter):
             # shared selector/API is a separate integration step.
             integration_state="integration_pending",
 
-            capabilities=RobotCapabilitySummary(
-                telemetry=True,
-                teleop=True,
-                motions=True,
-                sensors=True,
-                perception=False,
-                navigation=False,
-                manipulation=False,
-                audio=False,
-                ai=False,
+            capabilities=summary_from_support(self.capability_map),
+        )
+
+    def attach(self, context: AdapterContext) -> RobotPaths:
+        """Refused until Stage 09 (G1): never guesses how to construct R1Robot."""
+        raise AdapterAttachError(
+            "Unitree R1 runtime cannot be attached yet: R1Robot needs a network_interface "
+            "and starts DDS on construction (Stage 01 gap G1, Stage 09)"
+        )
+
+    def runtime_status(self) -> RobotRuntimeStatus:
+        """Typed status from adapter state only; never constructs R1Robot."""
+        loaded = self.runtime_loaded
+        return RobotRuntimeStatus(
+            loaded=loaded,
+            attached=False,
+            physical_commands_enabled=self.command_execution_enabled,
+            detail=(
+                "R1Robot runtime loaded outside the dashboard paths"
+                if loaded
+                else "R1Robot runtime not loaded (lazy; G1 open until Stage 09)"
             ),
         )
 

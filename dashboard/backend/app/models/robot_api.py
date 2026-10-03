@@ -25,6 +25,23 @@ class RobotPathStatus(BaseModel):
     error_code: Optional[ErrorCode] = None
 
 
+class RobotRuntimeStatus(BaseModel):
+    """Lightweight runtime summary from the robot's adapter (Stage 07).
+
+    Answering it never creates a runtime, connects or opens a transport.
+    Connection and health states are Stages 10 and 11.
+    """
+
+    # A runtime or data source for this robot exists in this backend process.
+    loaded: bool
+    # The adapter's dashboard paths (telemetry / teleop / motions) are bound to it.
+    attached: bool
+    # Whether any path of this robot can command physical motion. False for
+    # every robot until Stage 43.
+    physical_commands_enabled: bool
+    detail: str
+
+
 class RobotStatusResponse(BaseModel):
     """GET /api/robots/{robot_id}/status: what the dashboard can do with this robot.
 
@@ -46,6 +63,7 @@ class RobotStatusResponse(BaseModel):
     execution_mode: Optional[ExecutionMode]
     # Backend paths that exist today: telemetry, teleop, motions.
     paths: list[RobotPathStatus]
+    runtime: RobotRuntimeStatus
 
 
 class RobotCapabilityEntry(BaseModel):
