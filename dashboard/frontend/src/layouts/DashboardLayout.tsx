@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { documentTitle } from "@/app/routes";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { useRobotIdentity } from "@/hooks/useRobotIdentity";
 import { useRobotStore } from "@/stores/robotStore";
 import { useTelemetryStore } from "@/stores/telemetryStore";
 import { Sidebar } from "./Sidebar";
@@ -18,11 +19,15 @@ export function DashboardLayout() {
   const contentRef = useRef<HTMLElement>(null);
   const protocolError = useTelemetryStore((s) => s.protocolError);
   const connection = useTelemetryStore((s) => s.connection);
+  // Robot identity of the live telemetry (Stage 05): the snapshot's own
+  // robot_id against the active robot. No /api/config fallback.
+  const snapshotRobotId = useTelemetryStore((s) => (s.snapshot ? s.snapshot.robot_id : undefined));
+  const hasSnapshot = useTelemetryStore((s) => s.snapshot !== null);
   const activeRobot = useRobotStore((s) => s.active);
-  // Pages are not robot-aware until Stage 05+: say so if the active robot is
-  // not the robot whose data the backend feed serves.
-  const feedRobot = useTelemetryStore((s) => s.config?.identity.robot_model);
-  const robotMismatch = activeRobot && feedRobot && activeRobot.name !== feedRobot ? { active: activeRobot.name, feed: feedRobot } : null;
+  const identity = useRobotIdentity(snapshotRobotId);
+  const robots = useRobotStore((s) => s.robots);
+  const robotName = (id: string | null) => robots.find((r) => r.id === id)?.name ?? id ?? "another robot";
+  const robotBanner = hasSnapshot && activeRobot && identity.state !== "MATCH" ? identity : null;
 
   // Each page starts at the top and names itself in the browser tab.
   useEffect(() => {
@@ -44,10 +49,11 @@ export function DashboardLayout() {
             {" "}Retrying with backoff (attempt {connection.attempt}). Values on screen are not live.
           </div>
         )}
-        {robotMismatch && (
-          <div className="link-banner tone-warn" role="alert">
-            Active robot is {robotMismatch.active}, but page data and commands still come from {robotMismatch.feed}.
-            {" "}Pages are not robot-aware yet.
+        {robotBanner && (
+          <div className="link-banner tone-warn" role="alert" data-identity={robotBanner.state}>
+            {robotBanner.state === "MISMATCH"
+              ? `Active robot is ${activeRobot?.name}, but the backend telemetry comes from ${robotName(robotBanner.payloadRobotId)}. Its data is hidden and its commands are refused.`
+              : "Backend telemetry has no robot identity. Robot data is hidden."}
           </div>
         )}
         {protocolError && (

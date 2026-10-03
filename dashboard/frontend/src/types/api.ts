@@ -3,7 +3,10 @@
  * (dashboard/backend/app/models). Keep in sync with SCHEMA_VERSION there.
  */
 
-export const SCHEMA_VERSION = 1;
+// 2: robot-specific payloads carry the source robot_id (Stage 05).
+import type { RobotId } from "./robots";
+
+export const SCHEMA_VERSION = 2;
 
 export type DataSource = "MOCK" | "ROS";
 
@@ -219,6 +222,8 @@ export interface LocomotionLimits {
 }
 
 export interface DashboardSnapshot {
+  /** Robot that produced this snapshot (source identity, never the active selection). */
+  robot_id: RobotId;
   schema_version: number;
   source: DataSource;
   server_time: number;
@@ -251,6 +256,8 @@ export interface HealthResponse {
 }
 
 export interface CommandResult {
+  /** Robot whose command path received the request. */
+  robot_id: RobotId;
   forwarded: boolean;
   source: DataSource;
   message: string;
@@ -265,6 +272,12 @@ export interface SystemIdentity {
 }
 
 export interface DashboardConfig {
+  /**
+   * Robot served by the configured feed. Scopes only the robot-specific fields
+   * (identity, topics, robot_topics, limits, teleop_defaults, watchdog/lease,
+   * stale thresholds, execution); the rest is global (Stage 05.03).
+   */
+  feed_robot_id: RobotId;
   version: string;
   identity: SystemIdentity;
   mode: DataSource;
@@ -316,6 +329,6 @@ export interface ConnectionStatus {
 }
 
 export type TelemetryMessage =
-  | { type: "hello"; data: { schema_version: number; source: DataSource } }
+  | { type: "hello"; data: { schema_version: number; source: DataSource; robot_id?: RobotId } }
   | { type: "snapshot"; data: DashboardSnapshot }
   | { type: "logs"; data: LogEntry[] };

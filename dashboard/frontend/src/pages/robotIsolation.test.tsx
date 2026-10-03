@@ -1,0 +1,105 @@
+/**
+ * Stage 05.06 page integration: every snapshot-driven page shows robot data
+ * only when the snapshot's robot_id is the active robot. With another robot
+ * active (test-only "available" Unitree R1) or with no identity, Booster
+ * values must not appear as if they were the active robot's.
+ */
+import type { ComponentType } from "react";
+import { renderToString } from "react-dom/server";
+import { MemoryRouter } from "react-router-dom";
+import { beforeEach, describe, expect, it } from "vitest";
+import { useRobotStore } from "@/stores/robotStore";
+import { useTelemetryStore } from "@/stores/telemetryStore";
+import registered from "@/test/fixtures/robots.json";
+import rosRobot from "@/test/fixtures/snapshot_ros_robot.json";
+import { CONFIG } from "@/test/fixtures/config";
+import type { DashboardSnapshot, JointState } from "@/types/api";
+import type { RobotDescriptor } from "@/types/robots";
+import { NavigationPage } from "./NavigationPage";
+import { OverviewPage } from "./OverviewPage";
+import { SensorsPage } from "./SensorsPage";
+import { SettingsPage } from "./SettingsPage";
+import { TeleopPage } from "./TeleopPage";
+
+const ROBOTS = registered as RobotDescriptor[];
+const booster = ROBOTS[0]!;
+const unitree: RobotDescriptor = { ...ROBOTS[1]!, integration_state: "available", selectable: true };
+
+function boosterSnapshot(): DashboardSnapshot {
+  const snap = structuredClone(rosRobot) as DashboardSnapshot;
+  snap.robot_state.joints = [
+    { index: 0, name: "head_yaw", q: 0.1, dq: 0, tau: 0, temp_c: 41, lost: 0 } as JointState,
+  ];
+  snap.robot_state.joint_layout = "T2 (SDK JointIndexWith7DofArm)";
+  return snap;
+}
+
+const config = CONFIG;
+
+function render(Page: ComponentType, snapshot: DashboardSnapshot | null, active: RobotDescriptor | null) {
+  useRobotStore.setState({ robots: [booster, unitree], active, status: active ? "ready" : "loading" });
+  useTelemetryStore.setState({
+    snapshot,
+    snapshotReceivedAt: snapshot ? performance.now() : null,
+    connection: { socket: "CONNECTED", attempt: 0, nextRetryAt: null, lastError: null },
+    config,
+  });
+  return renderToString(
+    <MemoryRouter>
+      <Page />
+    </MemoryRouter>,
+  );
+}
+
+/** A value each page shows only from Booster's live snapshot. */
+const PAGES: [string, ComponentType, string][] = [
+  ["Overview", OverviewPage, "HUMANLIKE GAIT"],
+  ["Sensors", SensorsPage, "head_yaw"],
+  ["Navigation", NavigationPage, "0.50 m"],
+];
+
+describe("robot-scoped pages", () => {
+  beforeEach(() => useTelemetryStore.setState({ snapshot: null, snapshotReceivedAt: null }));
+
+  it.each(PAGES)("%s renders Booster data when Booster is active", (_name, Page, marker) => {
+    expect(render(Page, boosterSnapshot(), booster)).toContain(marker);
+  });
+
+  it.each(PAGES)("%s hides Booster data while another robot is active", (_name, Page, marker) => {
+    const html = render(Page, boosterSnapshot(), unitree);
+    expect(html).not.toContain(marker);
+    expect(html).not.toContain("failed to render");
+  });
+
+  it.each(PAGES)("%s hides data that has no robot identity", (_name, Page, marker) => {
+    const { robot_id: _drop, ...anonymous } = boosterSnapshot();
+    expect(render(Page, anonymous as unknown as DashboardSnapshot, booster)).not.toContain(marker);
+  });
+
+  it.each(PAGES)("%s hides robot data before the active robot is known", (_name, Page, marker) => {
+    expect(render(Page, boosterSnapshot(), null)).not.toContain(marker);
+  });
+
+  it("matching data shows again once the active robot matches", () => {
+    expect(render(OverviewPage, boosterSnapshot(), unitree)).not.toContain("HUMANLIKE GAIT");
+    expect(render(OverviewPage, boosterSnapshot(), booster)).toContain("HUMANLIKE GAIT");
+  });
+
+  it("Teleop refuses to send and says whose data it is", () => {
+    const html = render(TeleopPage, boosterSnapshot(), unitree);
+    expect(html).toContain("Data belongs to Booster T2, not the active robot Unitree R1");
+  });
+
+  it("Overview hides the Booster identity card config for another robot", () => {
+    expect(render(OverviewPage, boosterSnapshot(), booster)).toContain("T2 · 31 DoF");
+    expect(render(OverviewPage, boosterSnapshot(), unitree)).not.toContain("T2 · 31 DoF");
+  });
+
+  it("Settings shows global settings but not another robot's feed config", () => {
+    const own = render(SettingsPage, boosterSnapshot(), booster);
+    const other = render(SettingsPage, boosterSnapshot(), unitree);
+    expect(own).toContain("Booster T2 (T2 · 31 DoF)");
+    expect(other).not.toContain("Booster T2 (T2 · 31 DoF)");
+    expect(other).toContain("0.1.0"); // global: dashboard version
+  });
+});

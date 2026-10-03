@@ -8,6 +8,7 @@ from typing import Optional
 from pydantic import BaseModel
 
 from app.catalog.motion_catalog import T2Support
+from app.models.robots import RobotId
 from app.models.status import CapabilityState, DataSource
 
 
@@ -36,6 +37,8 @@ class MotionCategory(BaseModel):
 
 
 class MotionCatalogResponse(BaseModel):
+    # Robot the catalog belongs to (the catalog owner, Stage 05).
+    robot_id: RobotId
     categories: list[MotionCategory]
     actions: list[MotionActionModel]
     execution_path: bool
@@ -67,6 +70,8 @@ class MotionCheck(BaseModel):
 
 
 class MotionRequestRecord(BaseModel):
+    # Robot whose command path validated the request (Stage 05).
+    robot_id: RobotId
     seq: int
     timestamp: float
     action_id: str

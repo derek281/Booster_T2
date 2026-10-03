@@ -29,9 +29,11 @@ export interface SensorView {
  */
 export function useSensorView(autoRefresh: boolean): SensorView {
   const live = useLiveView();
-  const held = useRef<{ snap: DashboardSnapshot | null; at: number } | null>(null);
-  if (autoRefresh) held.current = null;
-  else held.current ??= { snap: live.snapshot, at: Date.now() };
+  const held = useRef<{ snap: DashboardSnapshot | null; at: number; robot: string | null } | null>(null);
+  const robot = live.identity.activeRobotId;
+  // Held values belong to the robot that was active when paused: drop them on a switch.
+  if (autoRefresh || (held.current && held.current.robot !== robot)) held.current = null;
+  if (!autoRefresh) held.current ??= { snap: live.snapshot, at: Date.now(), robot };
 
   const snap = held.current ? held.current.snap : live.snapshot;
   const paused = held.current !== null;

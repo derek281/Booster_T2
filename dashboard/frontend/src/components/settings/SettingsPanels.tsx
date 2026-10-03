@@ -6,6 +6,8 @@ import type { DashboardConfig } from "@/types/api";
 import { EMPTY } from "@/utils/format";
 import { toneFor } from "@/utils/status";
 import type { Theme } from "@/utils/theme";
+import { useActiveRobotId } from "@/hooks/useRobotIdentity";
+import { validateRobotIdentity } from "@/utils/robotIdentity";
 
 const NO_STREAM = "Camera stream not integrated yet";
 const NO_PIPELINE = "No perception / navigation / grasp pipeline integrated yet";
@@ -86,10 +88,16 @@ const ms = (v: number | undefined) => (v == null ? EMPTY : `${v} ms`);
 export function RobotConfigCard({ cfg }: { cfg: Cfg }) {
   const [result, setResult] = useState<{ tone: string; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const activeId = useActiveRobotId();
   const test = async () => {
     setBusy(true);
     try {
       const s = await api.status();
+      const identity = validateRobotIdentity(activeId, s.robot_id);
+      if (identity.state !== "MATCH") {
+        setResult({ tone: "warn", text: identity.reason ?? "Robot identity mismatch" });
+        return;
+      }
       const ros = s.connections.backend_ros;
       const robot = s.robot_state.link;
       setResult({

@@ -1,4 +1,5 @@
 /** Mirror of dashboard/backend/app/models/motions.py. */
+import type { RobotId } from "./robots";
 import type { CapabilityState, DataSource } from "./api";
 
 export type T2Support =
@@ -42,6 +43,8 @@ export interface MotionCategory {
 }
 
 export interface MotionCatalog {
+  /** Robot the catalog belongs to. */
+  robot_id: RobotId;
   categories: MotionCategory[];
   actions: MotionAction[];
   execution_path: boolean;
@@ -60,6 +63,8 @@ export interface MotionCheck {
 }
 
 export interface MotionRequestRecord {
+  /** Robot whose command path validated the request. */
+  robot_id: RobotId;
   seq: number;
   timestamp: number;
   action_id: string;

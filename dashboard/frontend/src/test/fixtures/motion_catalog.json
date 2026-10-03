@@ -1,4 +1,5 @@
 {
+  "robot_id": "booster_t2",
   "categories": [
     {
       "key": "posture",
@@ -106,7 +107,7 @@
     },
     {
       "id": "get_up_walking",
-      "label": "Get Up → Walking",
+      "label": "Get Up \u2192 Walking",
       "category": "posture",
       "group": "Transitions",
       "description": "Get up and enter walking mode (V1)",
@@ -136,7 +137,7 @@
     },
     {
       "id": "get_up_soccer",
-      "label": "Get Up → Soccer",
+      "label": "Get Up \u2192 Soccer",
       "category": "posture",
       "group": "Transitions",
       "description": "Get up into soccer mode",
@@ -346,10 +347,10 @@
     },
     {
       "id": "head_yaw_neg",
-      "label": "Yaw −0.30",
+      "label": "Yaw \u22120.30",
       "category": "head",
       "group": "Head Presets",
-      "description": "yaw −0.30 rad (limit)",
+      "description": "yaw \u22120.30 rad (limit)",
       "sdk_call": "RotateHead(0.0, -0.30)",
       "support": "SUPPORTED",
       "availability": "DRY_RUN",
@@ -376,10 +377,10 @@
     },
     {
       "id": "head_pitch_neg",
-      "label": "Pitch −0.30",
+      "label": "Pitch \u22120.30",
       "category": "head",
       "group": "Head Presets",
-      "description": "pitch −0.30 rad (limit)",
+      "description": "pitch \u22120.30 rad (limit)",
       "sdk_call": "RotateHead(-0.30, 0.0)",
       "support": "SUPPORTED",
       "availability": "DRY_RUN",

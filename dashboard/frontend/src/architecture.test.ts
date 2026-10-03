@@ -1,0 +1,55 @@
+/**
+ * Stage 05.07 frontend architecture guards (robot identity and isolation).
+ * Reads source files as text; test files are excluded so they may stub.
+ */
+import { readdirSync, readFileSync } from "node:fs";
+import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+
+const SRC = fileURLToPath(new URL(".", import.meta.url));
+const files = readdirSync(SRC, { recursive: true, encoding: "utf8" })
+  .filter((f) => /\.(ts|tsx)$/.test(f) && !/\.test\.tsx?$/.test(f) && !f.startsWith("test/"))
+  .map((f) => relative(SRC, join(SRC, f)).split("\\").join("/"));
+const source = Object.fromEntries(files.map((f) => [f, readFileSync(join(SRC, f), "utf8")]));
+const code = (f: string) => source[f]!.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+const using = (pattern: RegExp) => files.filter((f) => pattern.test(code(f))).sort();
+
+describe("frontend architecture (Stage 05)", () => {
+  it("imports no robot SDK, ROS or DDS client", () => {
+    expect(using(/from\s+["'][^"']*(unitree|booster_robotics|rclpy|roslib|rosbridge|cyclonedds)/i)).toEqual([]);
+  });
+
+  it("has exactly one active-robot store", () => {
+    expect(using(/\bactive\s*:\s*RobotDescriptor\b/)).toEqual(["stores/robotStore.ts"]);
+  });
+
+  it("talks to the backend only through apiClient and the telemetry socket", () => {
+    expect(using(/\bfetch\s*\(/)).toEqual(["services/apiClient.ts"]);
+    expect(using(/new\s+WebSocket\s*\(/)).toEqual(["services/telemetrySocket.ts"]);
+  });
+
+  it("never reloads the page and keeps no robot state in browser storage", () => {
+    expect(using(/location\.reload/)).toEqual([]);
+    expect(using(/localStorage/)).toEqual(["layouts/useSidebarCollapsed.ts", "utils/theme.ts"]);
+  });
+
+  it("never sets a payload robot_id from the active robot", () => {
+    expect(using(/robot_id\s*[:=][^,;\n]*\bactive/)).toEqual([]);
+  });
+
+  it("reads the raw snapshot only in the identity-gated places", () => {
+    expect(using(/\(s\)\s*=>\s*\(?s\.snapshot\b/)).toEqual(["hooks/useLiveView.ts", "layouts/DashboardLayout.tsx"]);
+  });
+
+  it("reads robot-specific config only through the identity gate", () => {
+    // Sidebar and SettingsPage use global config fields (version, mode, network).
+    expect(using(/\(s\)\s*=>\s*s\.config\b/)).toEqual(["hooks/useRobotIdentity.ts", "layouts/Sidebar.tsx", "pages/SettingsPage.tsx"]);
+  });
+
+  it("validates identity wherever robot-specific REST data is fetched", () => {
+    for (const f of using(/api\.(motions|ai|status)\b/)) {
+      expect(code(f), f).toMatch(/robotIdentity|useRobotIdentity/);
+    }
+  });
+});

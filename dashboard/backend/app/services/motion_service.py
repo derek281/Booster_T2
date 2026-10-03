@@ -14,7 +14,7 @@ import time
 from typing import Optional
 from collections import deque
 
-from app.catalog.motion_catalog import BY_ID, CATEGORIES, MOTION_CATALOG, MotionAction, T2Support
+from app.catalog.motion_catalog import BY_ID, CATALOG_ROBOT_ID, CATEGORIES, MOTION_CATALOG, MotionAction, T2Support
 from app.models.motions import (
     MotionActionModel,
     MotionCatalogResponse,
@@ -25,6 +25,8 @@ from app.models.motions import (
     MotionResult,
 )
 from app.models.status import CapabilityState, LinkState, Severity
+from app.robots.identity import RobotIdentityError
+from app.services.command_guard import ActiveRobotSource, ensure_command_target
 from app.services.log_service import LogService
 from app.services.status_service import StatusService
 
@@ -70,9 +72,19 @@ def to_model(action: MotionAction) -> MotionActionModel:
 
 
 class MotionService:
-    def __init__(self, status: StatusService, logs: LogService, history: int = 200) -> None:
+    def __init__(
+        self, status: StatusService, logs: LogService, registry: ActiveRobotSource, history: int = 200
+    ) -> None:
+        # The catalog belongs to one robot and is checked against that robot's
+        # live state: refuse to pair it with another robot's feed.
+        if status.robot_id != CATALOG_ROBOT_ID:
+            raise RobotIdentityError(
+                f"motion catalog is for {CATALOG_ROBOT_ID}, but the telemetry feed serves {status.robot_id}"
+            )
+        self.robot_id = CATALOG_ROBOT_ID
         self._status = status
         self._logs = logs
+        self._registry = registry
         self._lock = threading.Lock()
         self._records: deque[MotionRequestRecord] = deque(maxlen=history)
         self._seq = 0
@@ -89,6 +101,7 @@ class MotionService:
             for key, label in CATEGORIES
         ]
         return MotionCatalogResponse(
+            robot_id=self.robot_id,
             categories=categories,
             actions=actions,
             execution_path=False,
@@ -96,6 +109,11 @@ class MotionService:
         )
 
     def request(self, action_id: str, mode: MotionMode, closure: Optional[float] = None) -> MotionRequestRecord:
+        try:
+            ensure_command_target(self._registry, self.robot_id, f"motion request {action_id}")
+        except Exception as exc:
+            self._logs.add(Severity.WARN, "motions", f"Motion request refused: {exc}")
+            raise
         action = BY_ID.get(action_id)
         if action is None:
             raise UnknownMotion(action_id)
@@ -171,6 +189,7 @@ class MotionService:
         with self._lock:
             self._seq += 1
             record = MotionRequestRecord(
+                robot_id=self.robot_id,
                 seq=self._seq,
                 timestamp=time.time() * 1000.0,
                 action_id=action.id,

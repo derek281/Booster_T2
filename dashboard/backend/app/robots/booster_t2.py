@@ -10,13 +10,16 @@ from app.models.robots import (
 )
 from app.robots.base import RobotAdapter
 
+# Robot id of every Booster data source and command path in this backend.
+BOOSTER_T2_ID = "booster_t2"
+
 
 class BoosterT2Adapter(RobotAdapter):
 
     @property
     def descriptor(self) -> RobotDescriptor:
         return RobotDescriptor(
-            id="booster_t2",
+            id=BOOSTER_T2_ID,
             name="Booster T2",
             manufacturer="Booster Robotics",
             model="T2",

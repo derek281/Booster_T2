@@ -460,7 +460,7 @@ AI (planner / LLM / perception, Stage 31+)
 | G3 | `RobotRegistry` is a module-level singleton outside `Services`; the active robot drives nothing | 07 |
 | G4 | `BoosterT2Adapter` is descriptor-only; Booster services bypass it | 07 / 08 |
 | G5 | `RobotAdapter` defines only `descriptor` and `selectable` | 07 |
-| G6 | Telemetry snapshot is Booster/ROS-shaped and has no `robot_id` | 05 / 06 |
+| G6 | Telemetry snapshot is Booster/ROS-shaped and has no `robot_id` | `robot_id` fixed in Stage 05 (every robot-specific payload names its source robot); the Booster/ROS shape remains for Stage 06 |
 | G7 | Descriptor capabilities are bools (§9) | 05 / 06 |
 | G8 | Page content still has 12 "Booster T2" strings (the shell has none since Stage 03; selector mounted in Stage 04); API title "Booster T2 Dashboard API" | per page (G14) |
 | G9 | `robots.ts` uses raw `fetch` (no timeout, no `ApiError`, ignores `VITE_BACKEND_URL`); switching reloads the page | fixed in Stage 04 |
@@ -475,7 +475,10 @@ AI (planner / LLM / perception, Stage 31+)
 | G18 | One backend process with both runtimes would host rclpy (Booster) and `unitree_sdk2py` DDS (R1). `R1Robot` has no stop or close for its state reader or DDS, so robot switching needs a load/unload policy | 10 / 48 |
 | G19 | README status table was stale | fixed in Stage 01 |
 | G21 | Active robot is backend process memory: resets to Booster on restart, and other open tabs learn of a change only on reload (no push) | 06 / 10 |
-| G22 | The "pages are not robot-aware" banner identifies the data-feed robot from `/api/config` `identity.robot_model` (Booster-only) because the snapshot has no `robot_id` | 05 / 06 |
+| G22 | The "pages are not robot-aware" banner identifies the data-feed robot from `/api/config` `identity.robot_model` (Booster-only) because the snapshot has no `robot_id` | fixed in Stage 05 (banner uses `snapshot.robot_id`, no config fallback) |
+| G23 | Teleop and motion commands did not check the active robot | fixed in Stage 05.05 (backend 409 `ROBOT_COMMAND_TARGET_MISMATCH`, no side effect) |
+| G24 | Robot-scoped caches survived a robot change | fixed in Stage 05.04 for the identified caches |
+| G25 | `/api/config` mixes global and Booster feed settings | labelled in Stage 05.03 (`feed_robot_id`); split per robot in Stage 39 |
 | G20 | Page-local control families (`.mbtn`, `.navctl__btn`, `.acard__btn`, …), `.imu__table`, varied breakpoints (Stage 02 doc §5) | 44 |
 
 ## 15. Stage 02 entry criteria

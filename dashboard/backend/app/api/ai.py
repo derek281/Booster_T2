@@ -24,6 +24,8 @@ def state(limit: int = Query(100, ge=1, le=200), services: Services = Depends(ge
     messages, age = feed.subtitles.stats()
     entries = [SubtitleEntryModel(**{k: v for k, v in asdict(e).items() if k != "user_id"}) for e in feed.subtitles.entries(limit)]
     return AiState(
+        # The subtitles come from the feed's robot (source identity).
+        robot_id=services.status.robot_id,
         source=feed.source,
         subtitle_topic=services.settings.robot_topics.ai_subtitle,
         messages=messages,

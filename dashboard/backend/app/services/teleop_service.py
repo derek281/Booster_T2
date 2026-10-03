@@ -21,6 +21,8 @@ from typing import Optional
 from app.config.settings import Settings
 from app.models.api import CmdVelRequest, CommandResult
 from app.models.status import Severity
+from app.robots.identity import source_robot_id
+from app.services.command_guard import ActiveRobotSource, ensure_command_target
 from app.services.feed import TelemetryFeed
 from app.services.log_service import LogService
 
@@ -34,15 +36,28 @@ class FeedUnavailable(RuntimeError):
 
 
 class TeleopService:
-    def __init__(self, settings: Settings, feed: TelemetryFeed, logs: LogService) -> None:
+    def __init__(
+        self, settings: Settings, feed: TelemetryFeed, logs: LogService, registry: ActiveRobotSource
+    ) -> None:
         self._settings = settings
         self._feed = feed
         self._logs = logs
+        self._registry = registry
+        # The teleop topics belong to the feed's robot: that is the command target.
+        self.robot_id = source_robot_id(feed, "teleop command path")
         self._lock = threading.Lock()
         self._deadman_refreshed: Optional[float] = None
 
     def _result(self, message: str) -> CommandResult:
-        return CommandResult(forwarded=True, source=self._feed.source, message=message)
+        return CommandResult(robot_id=self.robot_id, forwarded=True, source=self._feed.source, message=message)
+
+    def _guard(self, command: str) -> None:
+        """Reject before any side effect unless this path's robot is active (G23)."""
+        try:
+            ensure_command_target(self._registry, self.robot_id, command)
+        except Exception as exc:
+            self._logs.add(Severity.WARN, "teleop", f"Command not forwarded: {exc}")
+            raise
 
     def _forward(self, action, *args) -> None:  # type: ignore[no-untyped-def]
         try:
@@ -52,6 +67,7 @@ class TeleopService:
             raise FeedUnavailable(str(exc)) from exc
 
     def cmd_vel(self, request: CmdVelRequest) -> CommandResult:
+        self._guard("cmd_vel")
         limits = self._settings.limits
         for axis, value, limit in (
             ("vx", request.vx, limits.vx_max),
@@ -66,12 +82,14 @@ class TeleopService:
         return self._result("cmd_vel forwarded to teleop core")
 
     def deadman(self, held: bool) -> CommandResult:
+        self._guard("deadman")
         with self._lock:
             self._deadman_refreshed = time.monotonic() if held else None
         self._forward(self._feed.publish_deadman, held)
         return self._result(f"deadman={'held' if held else 'released'} forwarded")
 
     def execute_request(self, requested: bool) -> CommandResult:
+        self._guard("execute_request")
         self._forward(self._feed.publish_execute_request, requested)
         self._logs.add(
             Severity.INFO, "teleop",
@@ -84,8 +102,10 @@ class TeleopService:
         """High-level stop: zero velocity, release deadman and execute request.
 
         Uses the same teleop topics as every other request; it never issues
-        actuator-level commands.
+        actuator-level commands. Like every operator command it only goes to
+        this path's robot; the deadman lease below still releases on its own.
         """
+        self._guard("stop")
         with self._lock:
             self._deadman_refreshed = None
         self._forward(self._feed.publish_cmd_vel, 0.0, 0.0, 0.0)

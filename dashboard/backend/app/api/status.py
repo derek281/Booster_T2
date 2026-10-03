@@ -3,7 +3,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends
 
 from app.api.deps import get_services
-from app.models.status import CapabilityStatus, DashboardSnapshot
+from app.models.status import DashboardSnapshot, RobotCapabilityStatus
 from app.services.container import Services
 
 router = APIRouter(tags=["status"])
@@ -14,6 +14,7 @@ def status(services: Services = Depends(get_services)) -> DashboardSnapshot:
     return services.status.snapshot()
 
 
-@router.get("/capabilities", response_model=list[CapabilityStatus])
-def capabilities(services: Services = Depends(get_services)) -> list[CapabilityStatus]:
-    return services.status.snapshot().capabilities
+@router.get("/capabilities", response_model=list[RobotCapabilityStatus])
+def capabilities(services: Services = Depends(get_services)) -> list[RobotCapabilityStatus]:
+    snap = services.status.snapshot()
+    return [RobotCapabilityStatus(robot_id=snap.robot_id, **c.model_dump()) for c in snap.capabilities]

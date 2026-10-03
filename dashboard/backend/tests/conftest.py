@@ -21,6 +21,7 @@ class FakeRosFeed:
     """Stands in for RosManager: ROS-mode semantics, test-controlled cache."""
 
     source = DataSource.ROS
+    robot_id = "booster_t2"
 
     def __init__(self) -> None:
         self.cache = TopicCache()
@@ -69,5 +70,41 @@ def ros_feed():
 @pytest.fixture
 def ros_client(ros_feed):
     app = create_app(Settings(mock_mode=False), feed=ros_feed, run_background=False)
+    with TestClient(app, **LOCAL) as client:
+        yield client
+
+
+class FixedActiveRegistry:
+    """Test-only active-robot source (Stage 05).
+
+    Lets tests make a robot "active" that the real registry refuses to
+    select (Unitree R1 is integration_pending), without weakening the real
+    registry's rule. Only ``active()`` is used by the services.
+    """
+
+    def __init__(self, robot_id: str) -> None:
+        from app.robots.registry import registry
+
+        self._descriptor = registry.get(robot_id)
+        assert self._descriptor is not None, robot_id
+
+    def active(self):
+        return self._descriptor
+
+
+@pytest.fixture
+def mismatch_feed():
+    return FakeRosFeed()
+
+
+@pytest.fixture
+def mismatch_client(mismatch_feed):
+    """Booster feed served while the active robot is Unitree R1."""
+    app = create_app(
+        Settings(mock_mode=False),
+        feed=mismatch_feed,
+        run_background=False,
+        registry=FixedActiveRegistry("unitree_r1"),
+    )
     with TestClient(app, **LOCAL) as client:
         yield client

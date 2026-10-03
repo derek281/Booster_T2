@@ -11,7 +11,7 @@ import { PresetsPanel } from "@/components/teleop/PresetsPanel";
 import { TeleopStatusPanel } from "@/components/teleop/TeleopStatusPanel";
 import { useKeyboardTeleop } from "@/hooks/useKeyboardTeleop";
 import { useLiveView } from "@/hooks/useLiveView";
-import { useTelemetryStore } from "@/stores/telemetryStore";
+import { useRobotConfig } from "@/hooks/useRobotIdentity";
 
 /**
  * Keyboard-only teleoperation. The page sends high-level velocity requests to
@@ -21,7 +21,7 @@ import { useTelemetryStore } from "@/stores/telemetryStore";
 export function TeleopPage() {
   const view = useLiveView();
   const teleop = useKeyboardTeleop();
-  const config = useTelemetryStore((s) => s.config);
+  const config = useRobotConfig();
   const snap = view.snapshot;
 
   return (

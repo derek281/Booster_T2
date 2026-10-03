@@ -1,0 +1,98 @@
+"""Stage 05.07 contract guards: robot identity and command target isolation.
+
+These fail when a new route or payload is added without deciding its robot
+scope, so G6 / G23 cannot silently reopen.
+"""
+
+import ast
+from pathlib import Path
+
+from app.config.settings import Settings
+from app.main import create_app
+from app.services.command_guard import MISMATCH_CODE
+
+APP_DIR = Path(__file__).resolve().parents[1] / "app"
+
+# Global routes: about the backend or the registry, not one robot's data.
+GLOBAL_ROUTES = {
+    ("GET", "/api/health"),
+    ("GET", "/api/logs"),
+    ("GET", "/api/robots"),
+    ("GET", "/api/robots/active"),
+    ("POST", "/api/robots/active/{robot_id}"),  # selection, not a robot command
+}
+# Mixed payload: identity is scoped by `feed_robot_id` (Stage 05.03 decision).
+MIXED_ROUTES = {("GET", "/api/config"): "feed_robot_id"}
+# Robot commands and the body that passes validation (so the guard is reached).
+COMMAND_BODIES = {
+    "/api/teleop/cmd-vel": {"vx": 0.0},
+    "/api/teleop/deadman": {"held": False},
+    "/api/teleop/execute-request": {"requested": False},
+    "/api/teleop/stop": None,
+    "/api/motions/{action_id}/request": {"mode": "dry_run"},
+}
+
+
+def _api_routes():
+    """(method, path, response schema) for every /api operation, from OpenAPI."""
+    app = create_app(Settings(mock_mode=True, mock_scenario="idle"), run_background=False)
+    spec = app.openapi()
+    components = spec["components"]["schemas"]
+    for path, ops in spec["paths"].items():
+        if not path.startswith("/api"):
+            continue
+        for method, op in ops.items():
+            schema = op["responses"].get("200", {}).get("content", {}).get("application/json", {}).get("schema", {})
+            if schema.get("type") == "array":
+                schema = schema["items"]
+            if "$ref" in schema:
+                schema = components[schema["$ref"].split("/")[-1]]
+            yield method.upper(), path, schema
+
+
+def test_route_inventory_is_complete():
+    routes = {(m, p) for m, p, _ in _api_routes()}
+    assert len(routes) >= 17
+    assert ("GET", "/api/status") in routes and ("POST", "/api/teleop/cmd-vel") in routes
+
+
+def test_every_api_route_has_a_declared_robot_scope():
+    for method, path, schema in _api_routes():
+        key = (method, path)
+        if key in GLOBAL_ROUTES:
+            continue
+        field = MIXED_ROUTES.get(key, "robot_id")
+        assert field in schema.get("properties", {}), f"{method} {path}: response lacks {field}"
+        assert field in schema.get("required", []), f"{method} {path}: {field} must be required"
+
+
+def test_every_robot_command_route_is_guarded(mismatch_client):
+    action = mismatch_client.get("/api/motions/catalog").json()["actions"][0]["id"]
+    posts = [p for m, p, _ in _api_routes() if m == "POST" and (m, p) not in GLOBAL_ROUTES]
+    assert set(posts) == set(COMMAND_BODIES), "new POST route: classify it and add it here"
+    for path in posts:
+        body = COMMAND_BODIES[path]
+        url = path.replace("{action_id}", action)
+        response = mismatch_client.post(url, json=body) if body is not None else mismatch_client.post(url)
+        assert response.status_code == 409, path
+        assert response.json()["detail"]["code"] == MISMATCH_CODE, path
+
+
+def _mentions_active(node: ast.AST) -> bool:
+    return any(isinstance(n, ast.Attribute) and n.attr in {"active", "active_robot_id"} for n in ast.walk(node))
+
+
+def test_source_identity_is_never_taken_from_the_active_robot():
+    """No `robot_id=...active...` keyword or `robot_id = ...active...` in app/."""
+    offenders = []
+    for path in sorted(APP_DIR.rglob("*.py")):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.keyword) and node.arg == "robot_id" and _mentions_active(node.value):
+                offenders.append(f"{path.name}:{node.value.lineno}")
+            if isinstance(node, (ast.Assign, ast.AnnAssign)):
+                targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+                names = {t.attr if isinstance(t, ast.Attribute) else getattr(t, "id", "") for t in targets}
+                if names & {"robot_id", "_robot_id"} and node.value is not None and _mentions_active(node.value):
+                    offenders.append(f"{path.name}:{node.lineno}")
+    assert offenders == []

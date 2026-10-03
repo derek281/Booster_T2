@@ -7,6 +7,7 @@ from typing import Optional
 
 from pydantic import BaseModel, Field, field_validator
 
+from app.models.robots import RobotId
 from app.models.status import DataSource, LinkState, LocomotionLimitsModel, Severity
 
 
@@ -61,6 +62,8 @@ class CommandResult(BaseModel):
     accepted is reported by the teleop core via /api/teleop/status.
     """
 
+    # Robot whose command path received the request (Stage 05).
+    robot_id: RobotId
     forwarded: bool
     source: DataSource
     message: str
@@ -119,7 +122,19 @@ class SystemIdentity(BaseModel):
 
 
 class DashboardConfig(BaseModel):
+    """Read-only backend configuration.
+
+    Mixed scope (Stage 05.01 G25). ``feed_robot_id`` names the robot served by
+    the configured data feed; these fields describe that robot's feed and
+    command path: ``identity``, ``topics``, ``robot_topics``, ``limits``,
+    ``teleop_defaults``, ``teleop_watchdog_ms``, ``deadman_lease_ms``,
+    ``stale_thresholds_ms``, ``robot_summary_hz``, ``execution``. All other
+    fields are global dashboard settings. There is deliberately no
+    whole-object ``robot_id``.
+    """
+
     version: str
+    feed_robot_id: RobotId
     identity: SystemIdentity
     mode: DataSource
     mock_scenario: Optional[str]

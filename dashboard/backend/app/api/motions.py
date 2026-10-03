@@ -8,6 +8,7 @@ from app.api.deps import get_services
 from app.models.motions import MotionCatalogResponse, MotionRequestBody, MotionRequestRecord
 from app.services.container import Services
 from app.services.motion_service import ExecutionUnavailable, UnknownMotion
+from app.services.command_guard import CommandTargetMismatch
 
 router = APIRouter(prefix="/motions", tags=["motions"])
 
@@ -30,6 +31,8 @@ def request(
         raise HTTPException(404, f"Unknown motion '{action_id}'") from exc
     except ExecutionUnavailable as exc:
         raise HTTPException(409, str(exc)) from exc
+    except CommandTargetMismatch as exc:
+        raise HTTPException(409, exc.detail()) from exc
 
 
 @router.get("/log", response_model=list[MotionRequestRecord])

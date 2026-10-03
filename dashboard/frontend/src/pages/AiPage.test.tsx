@@ -22,6 +22,7 @@ const entry = (seq: number, text: string, fromRobot: boolean, agoS: number, defi
 
 function view(entries: SubtitleEntry[]): AiView {
   const state: AiState = {
+    robot_id: "booster_t2",
     source: "ROS",
     subtitle_topic: "/ai_subtitle",
     messages: entries.length,

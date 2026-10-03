@@ -8,12 +8,14 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { useRobotStore } from "@/stores/robotStore";
 import { useTelemetryStore } from "@/stores/telemetryStore";
 import registered from "@/test/fixtures/robots.json";
-import type { DashboardConfig } from "@/types/api";
+import mockSnapshotJson from "@/test/fixtures/snapshot_mock.json";
+import type { DashboardConfig, DashboardSnapshot } from "@/types/api";
 import type { RobotDescriptor } from "@/types/robots";
 import { DashboardLayout } from "./DashboardLayout";
 import { TopStatusBar } from "./TopStatusBar";
 
 const ROBOTS = registered as RobotDescriptor[];
+const mockSnapshot = mockSnapshotJson as DashboardSnapshot;
 const booster = ROBOTS[0]!;
 const configFor = (robot_model: string) => ({ version: "0.1.0", mode: "MOCK", identity: { robot_model, robot_variant: "" } }) as unknown as DashboardConfig;
 const ready = (active: RobotDescriptor | null = booster) =>
@@ -116,11 +118,26 @@ describe("application shell", () => {
     expect(html).toMatch(/<option value="booster_t2" selected="">/);
   });
 
-  it("warns that pages are not robot-aware when the active robot differs from the data feed", () => {
+  it("warns from the snapshot's own robot_id when it is not the active robot", () => {
     ready();
-    useTelemetryStore.setState({ config: configFor("Booster T2") });
+    useTelemetryStore.setState({ snapshot: mockSnapshot, snapshotReceivedAt: 0 });
     expect(shell("/overview")).not.toContain("Active robot is");
     ready({ ...ROBOTS[1]!, integration_state: "available", selectable: true });
-    expect(shell("/overview")).toContain("Active robot is Unitree R1, but page data and commands still come from Booster T2.");
+    expect(shell("/overview")).toContain(
+      "Active robot is Unitree R1, but the backend telemetry comes from Booster T2. Its data is hidden and its commands are refused.",
+    );
+  });
+
+  it("ignores /api/config identity for the banner (no Booster-only fallback)", () => {
+    ready({ ...ROBOTS[1]!, integration_state: "available", selectable: true });
+    useTelemetryStore.setState({ config: configFor("Booster T2"), snapshot: null });
+    expect(shell("/overview")).not.toContain("Active robot is");
+  });
+
+  it("flags telemetry without a robot identity", () => {
+    ready();
+    const { robot_id: _drop, ...anonymous } = mockSnapshot;
+    useTelemetryStore.setState({ snapshot: anonymous as unknown as DashboardSnapshot, snapshotReceivedAt: 0 });
+    expect(shell("/overview")).toContain("Backend telemetry has no robot identity. Robot data is hidden.");
   });
 });

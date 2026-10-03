@@ -11,7 +11,9 @@ import type {
   DashboardSnapshot,
   LogEntry,
 } from "@/types/api";
+import { validateRobotIdentity } from "@/utils/robotIdentity";
 import { appendOdom, emptyTrail, odomPointFromSnapshot, type OdometryTrail } from "./odometryTrail";
+import { useRobotStore } from "./robotStore";
 import { appendSample, sampleFromSnapshot, type TelemetrySample } from "./telemetryHistory";
 
 export const MAX_LOG_ENTRIES = 1000;
@@ -23,9 +25,9 @@ interface TelemetryState {
   connection: ConnectionStatus;
   protocolError: string | null;
   logs: LogEntry[];
-  /** Last ~12 s of accepted teleop command, for the Live Telemetry charts. */
+  /** Last ~12 s of accepted teleop command, for the Live Telemetry charts (active robot only). */
   history: TelemetrySample[];
-  /** Fresh odometry since page load, for the Navigation map. */
+  /** Fresh odometry of the active robot, for the Navigation map. */
   odomTrail: OdometryTrail;
   config: DashboardConfig | null;
   configError: string | null;
@@ -36,6 +38,8 @@ interface TelemetryState {
   appendLogs: (entries: LogEntry[]) => void;
   setConfig: (config: DashboardConfig | null, error: string | null) => void;
   clearOdomTrail: () => void;
+  /** Drop robot-scoped history (history, trail): on a successful robot switch. */
+  resetRobotData: () => void;
 }
 
 export const useTelemetryStore = create<TelemetryState>()((set) => ({
@@ -52,6 +56,12 @@ export const useTelemetryStore = create<TelemetryState>()((set) => ({
   setSnapshot: (snapshot) =>
     set((s) => {
       const now = performance.now();
+      // The raw snapshot is kept (pages gate it in useLiveView), but history
+      // only accumulates samples that belong to the active robot (Stage 05).
+      const activeId = useRobotStore.getState().active?.id;
+      if (validateRobotIdentity(activeId, snapshot.robot_id).state !== "MATCH") {
+        return { snapshot, snapshotReceivedAt: now };
+      }
       return {
         snapshot,
         snapshotReceivedAt: now,
@@ -70,4 +80,13 @@ export const useTelemetryStore = create<TelemetryState>()((set) => ({
     }),
   setConfig: (config, configError) => set({ config, configError }),
   clearOdomTrail: () => set({ odomTrail: emptyTrail }),
+  resetRobotData: () => set({ history: [], odomTrail: emptyTrail }),
 }));
+
+// A successful robot switch invalidates the previous robot's history. A failed
+// switch leaves `active` unchanged, so nothing is reset.
+useRobotStore.subscribe((state, prev) => {
+  if (prev.active && prev.active.id !== state.active?.id) {
+    useTelemetryStore.getState().resetRobotData();
+  }
+});

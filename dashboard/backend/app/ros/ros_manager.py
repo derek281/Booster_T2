@@ -13,6 +13,7 @@ from typing import Any, Optional
 
 from app.config.settings import Settings
 from app.models.status import DataSource, Link, LinkState
+from app.robots.booster_t2 import BOOSTER_T2_ID
 from app.ros.topic_cache import TopicCache
 from app.services.subtitle_log import SubtitleLog
 
@@ -23,6 +24,8 @@ NODE_NAME = "booster_t2_dashboard"
 
 class RosManager:
     source = DataSource.ROS
+    # Subscribes and publishes the Booster T2 bridge and robot topics only.
+    robot_id = BOOSTER_T2_ID
 
     def __init__(self, settings: Settings) -> None:
         self._settings = settings

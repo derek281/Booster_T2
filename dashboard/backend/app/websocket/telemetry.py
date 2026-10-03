@@ -1,7 +1,7 @@
 """/ws/telemetry: pushes snapshots and new log entries.
 
 Message envelope (JSON):
-    {"type": "hello",    "data": {"schema_version": int, "source": str}}
+    {"type": "hello",    "data": {"schema_version": int, "source": str, "robot_id": str}}
     {"type": "snapshot", "data": DashboardSnapshot}
     {"type": "logs",     "data": [LogEntry, ...]}
 
@@ -33,7 +33,12 @@ async def telemetry(websocket: WebSocket) -> None:
     try:
         await websocket.send_json(
             {"type": "hello",
-             "data": {"schema_version": SCHEMA_VERSION, "source": services.feed.source.value}}
+             "data": {
+                 "schema_version": SCHEMA_VERSION,
+                 "source": services.feed.source.value,
+                 # Robot the feed serves (source identity), not the active selection.
+                 "robot_id": services.status.robot_id,
+             }}
         )
         backfill = services.logs.query(limit=LOG_BACKFILL)
         last_seq = services.logs.last_seq

@@ -13,6 +13,7 @@ import {
 } from "@/components/settings/SettingsPanels";
 import { useTelemetryStore } from "@/stores/telemetryStore";
 import { applyTheme, DEFAULT_THEME, loadTheme, type Theme } from "@/utils/theme";
+import { useRobotConfig } from "@/hooks/useRobotIdentity";
 
 const READ_ONLY =
   "Backend settings are read-only here: they come from DASHBOARD_* environment variables when the backend starts. " +
@@ -26,6 +27,8 @@ const NO_PROFILES = "Settings profiles are not supported: backend settings come 
  */
 export function SettingsPage() {
   const cfg = useTelemetryStore((s) => s.config);
+  // Robot-specific config cards only show the active robot's feed config (Stage 05).
+  const robotCfg = useRobotConfig();
   const cfgError = useTelemetryStore((s) => s.configError);
   const [theme, setTheme] = useState<Theme>(loadTheme);
 
@@ -82,12 +85,12 @@ export function SettingsPage() {
       )}
 
       <div className="settings__grid">
-        <RobotConfigCard cfg={cfg} />
+        <RobotConfigCard cfg={robotCfg} />
         <CameraCard />
         <PerceptionCard />
-        <NavigationCard cfg={cfg} />
+        <NavigationCard cfg={robotCfg} />
         <ManipulationCard />
-        <AiCard cfg={cfg} />
+        <AiCard cfg={robotCfg} />
         <SystemCard cfg={cfg} theme={theme} onTheme={changeTheme} />
         <NetworkCard cfg={cfg} />
       </div>

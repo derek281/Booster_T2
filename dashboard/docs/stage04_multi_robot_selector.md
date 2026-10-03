@@ -120,6 +120,10 @@ No state is invented: without a valid backend answer the selector shows no robot
 
 ## 9. Why page bodies are still Booster-specific
 
+> Superseded in part by Stage 05: the banner and page gating now use each payload's own
+> `robot_id` ([stage05_robot_scoped_data_identity.md](stage05_robot_scoped_data_identity.md)).
+
+
 All page data comes from one backend feed (`StatusService` → `DashboardSnapshot` over
 `/ws/telemetry`), which is Booster/ROS-shaped and has no `robot_id` (Stage 01 G6). The teleop and
 motion endpoints are Booster-only and do not consult the registry (G3, G4). Choosing a robot

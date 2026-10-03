@@ -29,6 +29,10 @@ export class ApiError extends Error {
 
 function describeDetail(detail: unknown): string {
   if (typeof detail === "string") return detail;
+  // Structured errors, e.g. ROBOT_COMMAND_TARGET_MISMATCH: {code, message, ...}.
+  if (detail && typeof detail === "object" && "message" in detail && typeof detail.message === "string") {
+    return detail.message;
+  }
   if (Array.isArray(detail)) {
     return detail
       .map((d) => (typeof d === "object" && d && "msg" in d ? String((d as { msg: unknown }).msg) : String(d)))

@@ -12,6 +12,7 @@ from typing import Optional
 
 from app import __version__
 from app.config.settings import Settings
+from app.models.robots import RobotId
 from app.models.status import (
     Alert,
     ApplicationState,
@@ -32,6 +33,7 @@ from app.models.status import (
     TeleopState,
     TeleopStatus,
 )
+from app.robots.identity import source_robot_id
 from app.services.feed import TelemetryFeed
 from app.services.robot_translator import translate_robot_state
 from app.services.translator import (
@@ -250,7 +252,14 @@ class StatusService:
     def __init__(self, settings: Settings, feed: TelemetryFeed) -> None:
         self._settings = settings
         self._feed = feed
+        # Fails at startup if the feed cannot say which robot it serves.
+        self._robot_id = source_robot_id(feed, "telemetry feed")
         self._started_mono = time.monotonic()
+
+    @property
+    def robot_id(self) -> RobotId:
+        """The robot whose data this service reports (from the feed)."""
+        return self._robot_id
 
     @property
     def uptime_s(self) -> float:
@@ -298,6 +307,7 @@ class StatusService:
             uptime_s=None,
         )
         return DashboardSnapshot(
+            robot_id=self._robot_id,
             source=source,
             server_time=time.time() * 1000.0,
             backend=BackendInfo(version=__version__, uptime_s=round(self.uptime_s, 1), mode=source),

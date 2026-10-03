@@ -19,6 +19,9 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Optional
 
+# The robot this catalog describes; its records and dry runs belong to it.
+CATALOG_ROBOT_ID = "booster_t2"
+
 
 class T2Support(str, Enum):
     SUPPORTED = "SUPPORTED"

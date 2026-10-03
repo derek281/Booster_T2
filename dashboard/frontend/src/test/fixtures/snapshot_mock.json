@@ -1,5 +1,6 @@
 {
-  "schema_version": 1,
+  "robot_id": "booster_t2",
+  "schema_version": 2,
   "source": "MOCK",
   "server_time": 1790966953359.6926,
   "backend": {

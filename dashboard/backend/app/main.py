@@ -25,6 +25,7 @@ from app.api.router import api_router
 from app.config.settings import Settings, get_settings
 from app.local_only import LocalOnlyMiddleware
 from app.models.status import Severity
+from app.services.command_guard import ActiveRobotSource
 from app.services.container import build_services
 from app.services.feed import TelemetryFeed
 from app.services.log_service import LogServiceHandler
@@ -51,9 +52,10 @@ def create_app(
     settings: Optional[Settings] = None,
     feed: Optional[TelemetryFeed] = None,
     run_background: bool = True,
+    registry: Optional[ActiveRobotSource] = None,
 ) -> FastAPI:
     settings = settings or get_settings()
-    services = build_services(settings, feed)
+    services = build_services(settings, feed, registry)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:

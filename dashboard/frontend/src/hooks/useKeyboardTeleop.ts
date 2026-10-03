@@ -27,6 +27,7 @@ import {
   type TeleopEvent,
 } from "@/utils/keyboardTeleop";
 import { useLiveView } from "./useLiveView";
+import { useRobotConfig } from "@/hooks/useRobotIdentity";
 
 const SEND_PERIOD_MS = 100;
 const DEADMAN_REFRESH_MS = 300;
@@ -43,9 +44,10 @@ function describeError(err: unknown): string {
 }
 
 export function useKeyboardTeleop() {
-  const { snapshot, frozen } = useLiveView();
+  const { snapshot, frozen, identity } = useLiveView();
   const socket = useTelemetryStore((s) => s.connection.socket);
-  const config = useTelemetryStore((s) => s.config);
+  // Teleop defaults and limits belong to the feed robot: only for the active robot.
+  const config = useRobotConfig();
 
   const [state, setState] = useState<KeyboardTeleopState>(() => ({
     ...initialTeleopState,
@@ -64,7 +66,10 @@ export function useKeyboardTeleop() {
   const presetVelocity = presets.find((p) => p.id === state.preset)?.velocity ?? presets[1]!.velocity!;
   const command = computeCommand(state, presetVelocity, limits);
 
-  const blockReason = sendBlockReason({
+  // Another robot's (or unidentified) telemetry: send nothing. The backend
+  // also refuses commands for a robot that is not active (Stage 05.05).
+  const identityBlock = identity.state === "MATCH" ? null : identity.reason;
+  const blockReason = identityBlock ?? sendBlockReason({
     socket,
     frozen,
     teleopState: snapshot?.teleop.state ?? "UNAVAILABLE",

@@ -3,7 +3,7 @@ import robotImage from "@/assets/booster_t2.png";
 import { Panel } from "@/components/Panel";
 import { StatusBadge } from "@/components/StatusBadge";
 import type { LiveView } from "@/hooks/useLiveView";
-import { useTelemetryStore } from "@/stores/telemetryStore";
+import { useRobotConfig } from "@/hooks/useRobotIdentity";
 import type { DashboardSnapshot, RobotTopicKey } from "@/types/api";
 import { formatDegrees } from "@/utils/format";
 
@@ -14,7 +14,8 @@ import { formatDegrees } from "@/utils/format";
  * missing or old.
  */
 export function RobotIdentityPanel({ snap, view }: { snap: DashboardSnapshot; view: LiveView }) {
-  const identity = useTelemetryStore((s) => s.config?.identity);
+  // Robot-specific config: only when the config's feed robot is the active robot.
+  const identity = useRobotConfig()?.identity;
   const f = view.frozen !== null;
   const rs = snap.robot_state;
 

@@ -6,6 +6,7 @@ from typing import Optional
 
 from pydantic import BaseModel
 
+from app.models.robots import RobotId
 from app.models.status import DataSource
 
 
@@ -27,6 +28,8 @@ class AiState(BaseModel):
     ROS bridge exposes no interface for those SDK calls.
     """
 
+    # Robot whose AI service produced the conversation (the feed's robot).
+    robot_id: RobotId
     source: DataSource
     subtitle_topic: str
     messages: int

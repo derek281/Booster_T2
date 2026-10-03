@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from typing import Protocol
 
+from app.models.robots import RobotId
 from app.models.status import DataSource, Link
 from app.ros.topic_cache import TopicCache
 from app.services.subtitle_log import SubtitleLog
@@ -20,6 +21,9 @@ from app.services.subtitle_log import SubtitleLog
 
 class TelemetryFeed(Protocol):
     source: DataSource
+    # The robot this feed's data and command topics belong to (Stage 05).
+    # Every robot-specific payload built from the feed carries it.
+    robot_id: RobotId
     cache: TopicCache
     # Robot AI conversation (rt/ai_subtitle), read-only.
     subtitles: SubtitleLog

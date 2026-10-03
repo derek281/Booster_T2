@@ -10,7 +10,8 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from app.api.deps import get_services
 from app.models.api import CmdVelRequest, CommandResult, DeadmanRequest, ExecuteRequest
-from app.models.status import TeleopStatus
+from app.models.status import TeleopStatusResponse
+from app.services.command_guard import CommandTargetMismatch
 from app.services.container import Services
 from app.services.teleop_service import CommandRejected, FeedUnavailable
 
@@ -24,11 +25,14 @@ def _run(action, *args) -> CommandResult:  # type: ignore[no-untyped-def]
         raise HTTPException(422, str(exc)) from exc
     except FeedUnavailable as exc:
         raise HTTPException(503, str(exc)) from exc
+    except CommandTargetMismatch as exc:
+        raise HTTPException(409, exc.detail()) from exc
 
 
-@router.get("/status", response_model=TeleopStatus)
-def teleop_status(services: Services = Depends(get_services)) -> TeleopStatus:
-    return services.status.snapshot().teleop
+@router.get("/status", response_model=TeleopStatusResponse)
+def teleop_status(services: Services = Depends(get_services)) -> TeleopStatusResponse:
+    snap = services.status.snapshot()
+    return TeleopStatusResponse(robot_id=snap.robot_id, **snap.teleop.model_dump())
 
 
 @router.post("/deadman", response_model=CommandResult)

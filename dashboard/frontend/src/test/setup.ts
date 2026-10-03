@@ -3,7 +3,7 @@
  * rendering Zustand reads the store's *initial* state. Point the server
  * snapshot at the current state so tests can set state before rendering.
  */
-import { vi } from "vitest";
+import { beforeEach, vi } from "vitest";
 import type { StateCreator } from "zustand";
 
 vi.mock("zustand", async (importOriginal) => {
@@ -15,4 +15,16 @@ vi.mock("zustand", async (importOriginal) => {
     return Object.assign(hook, api);
   };
   return { ...z, create: (createState?: StateCreator<object>) => (createState ? impl(createState) : impl) };
+});
+
+/**
+ * Robot registry as the app has it after start-up: Booster T2 active
+ * (fixture = the backend's real /api/robots body). Robot-scoped data only
+ * renders for the active robot (Stage 05), so tests start from this state;
+ * tests about selection or identity override it.
+ */
+beforeEach(async () => {
+  const [{ useRobotStore }, robots] = await Promise.all([import("@/stores/robotStore"), import("@/test/fixtures/robots.json")]);
+  const list = robots.default as import("@/types/robots").RobotDescriptor[];
+  useRobotStore.setState({ robots: list, active: list[0] ?? null, status: "ready", error: null, pending: null, selectError: null });
 });

@@ -12,7 +12,10 @@ from typing import Optional
 
 from pydantic import BaseModel, Field
 
-SCHEMA_VERSION = 1
+from app.models.robots import RobotId
+
+# 2: robot-specific payloads carry the source robot_id (Stage 05).
+SCHEMA_VERSION = 2
 
 
 class DataSource(str, Enum):
@@ -167,11 +170,25 @@ class TeleopStatus(BaseModel):
     freshness: Freshness
 
 
+class TeleopStatusResponse(TeleopStatus):
+    """GET /api/teleop/status: the snapshot's teleop block plus its source robot."""
+
+    # Source robot of this data (Stage 05), never the active selection.
+    robot_id: RobotId
+
+
 class CapabilityStatus(BaseModel):
     key: str
     label: str
     state: CapabilityState
     detail: str = ""
+
+
+class RobotCapabilityStatus(CapabilityStatus):
+    """GET /api/capabilities item: one capability of its source robot."""
+
+    # Source robot of this data (Stage 05), never the active selection.
+    robot_id: RobotId
 
 
 class SystemHealth(BaseModel):
@@ -280,6 +297,9 @@ class LocomotionLimitsModel(BaseModel):
 
 class DashboardSnapshot(BaseModel):
     schema_version: int = SCHEMA_VERSION
+    # Robot that produced this snapshot (the feed's robot), never the active
+    # selection. Required: a snapshot without a source robot is not built.
+    robot_id: RobotId
     source: DataSource
     server_time: float = Field(description="Epoch milliseconds")
     backend: BackendInfo

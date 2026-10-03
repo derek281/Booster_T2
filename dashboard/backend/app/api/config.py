@@ -31,6 +31,8 @@ def config(services: Services = Depends(get_services)) -> DashboardConfig:
     t = s.topics
     return DashboardConfig(
         version=__version__,
+        # Robot of the configured feed: scopes the robot-specific fields only.
+        feed_robot_id=services.status.robot_id,
         identity=SystemIdentity(
             robot_model="Booster T2",
             robot_variant="T2 · 31 DoF",

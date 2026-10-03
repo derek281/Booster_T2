@@ -1,4 +1,5 @@
 /** Mirror of dashboard/backend/app/models/ai.py. */
+import type { RobotId } from "./robots";
 import type { DataSource } from "./api";
 
 export interface SubtitleEntry {
@@ -13,6 +14,8 @@ export interface SubtitleEntry {
 }
 
 export interface AiState {
+  /** Robot whose AI service produced the conversation. */
+  robot_id: RobotId;
   source: DataSource;
   subtitle_topic: string;
   messages: number;
