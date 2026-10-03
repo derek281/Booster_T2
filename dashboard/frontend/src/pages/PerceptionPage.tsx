@@ -9,6 +9,7 @@ import {
 } from "@/components/perception/InfoPanels";
 import { PAGE_NOTE } from "@/components/perception/perceptionStatus";
 import { StreamPanel } from "@/components/perception/StreamPanel";
+import { PageHeader } from "@/components/PageHeader";
 
 const OPTIONS = [
   { key: "detections", label: "Detections" },
@@ -45,33 +46,35 @@ export function PerceptionPage() {
 
   return (
     <div className="page perception">
-      <header className="perception__header">
-        <div className="perception__title">
-          <h1 className="page-header__title">Perception</h1>
-          <p className="page-header__subtitle">Visual perception with object detection, face recognition, pose estimation and obstacle detection</p>
-        </div>
-        <div className="perception__tools">
-          <fieldset className="popts">
-            <legend>Display Options</legend>
-            {OPTIONS.map((o) => (
-              <label key={o.key} className="popts__item">
-                <input type="checkbox" checked={options[o.key]} onChange={(e) => setOptions((s) => ({ ...s, [o.key]: e.target.checked }))} />
-                {o.label}
-              </label>
-            ))}
-          </fieldset>
-          <label className="pview">
-            <span>View</span>
-            <select value={view} onChange={(e) => setView(e.target.value as ViewKey)}>
-              {VIEWS.map((v) => (
-                <option key={v.key} value={v.key}>
-                  {v.label}
-                </option>
+      <PageHeader
+        title="Perception"
+        subtitle="Visual perception with object detection, face recognition, pose estimation and obstacle detection"
+        className="perception__header"
+        actionsClassName="perception__tools"
+        actions={
+          <>
+            <fieldset className="popts">
+              <legend>Display Options</legend>
+              {OPTIONS.map((o) => (
+                <label key={o.key} className="popts__item">
+                  <input type="checkbox" checked={options[o.key]} onChange={(e) => setOptions((s) => ({ ...s, [o.key]: e.target.checked }))} />
+                  {o.label}
+                </label>
               ))}
-            </select>
-          </label>
-        </div>
-      </header>
+            </fieldset>
+            <label className="pview">
+              <span>View</span>
+              <select value={view} onChange={(e) => setView(e.target.value as ViewKey)}>
+                {VIEWS.map((v) => (
+                  <option key={v.key} value={v.key}>
+                    {v.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </>
+        }
+      />
 
       <p className="perception__note" role="note">
         <Icon name="info" size={16} /> {PAGE_NOTE}

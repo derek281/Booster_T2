@@ -13,6 +13,7 @@ import {
   type EndEffector,
 } from "@/components/manipulation/ManipPanels";
 import { NavCameraPanel } from "@/components/navigation/NavPanels";
+import { PageHeader } from "@/components/PageHeader";
 import { useMotions } from "@/hooks/useMotions";
 import { useSensorView } from "@/hooks/useSensorView";
 
@@ -29,30 +30,32 @@ export function ManipulationPage() {
 
   return (
     <div className="page manipulation">
-      <header className="manipulation__header">
-        <div className="manipulation__title">
-          <h1 className="page-header__title">Manipulation</h1>
-          <p className="page-header__subtitle">Object detection, grasping and arm / hand control</p>
-        </div>
-        <div className="manipulation__tools">
-          <span className="sensors__tool-label">Control Source</span>
-          <div className="segs" role="group" aria-label="Control source">
-            <button type="button" className="seg seg--on" aria-pressed="true" title="Booster SDK built-in end-effector actions (dry-run)">
-              SDK (Built-in)
-            </button>
-            <button type="button" className="seg" aria-pressed="false" disabled title="Keyboard teleop drives locomotion only">
-              Teleop (Keyboard)
-            </button>
-          </div>
-          <label className="manipulation__select">
-            <span className="sensors__tool-label">End Effector</span>
-            <select value={effector} onChange={(e) => setEffector(e.target.value as EndEffector)} title="Which end-effector actions Open / Close request">
-              <option value="dexterous_hand">Dexterous Hand</option>
-              <option value="gripper">Gripper</option>
-            </select>
-          </label>
-        </div>
-      </header>
+      <PageHeader
+        title="Manipulation"
+        subtitle="Object detection, grasping and arm / hand control"
+        className="manipulation__header"
+        actionsClassName="manipulation__tools"
+        actions={
+          <>
+            <span className="sensors__tool-label">Control Source</span>
+            <div className="segs" role="group" aria-label="Control source">
+              <button type="button" className="seg seg--on" aria-pressed="true" title="Booster SDK built-in end-effector actions (dry-run)">
+                SDK (Built-in)
+              </button>
+              <button type="button" className="seg" aria-pressed="false" disabled title="Keyboard teleop drives locomotion only">
+                Teleop (Keyboard)
+              </button>
+            </div>
+            <label className="manipulation__select">
+              <span className="sensors__tool-label">End Effector</span>
+              <select value={effector} onChange={(e) => setEffector(e.target.value as EndEffector)} title="Which end-effector actions Open / Close request">
+                <option value="dexterous_hand">Dexterous Hand</option>
+                <option value="gripper">Gripper</option>
+              </select>
+            </label>
+          </>
+        }
+      />
 
       <div className="manipulation__grid">
         <NavCameraPanel title="Head Camera (Manipulation View)" className="mp-cam" />

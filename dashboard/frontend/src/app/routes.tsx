@@ -118,3 +118,18 @@ export const PAGES: PageDefinition[] = [
     component: SettingsPage,
   },
 ];
+
+/** Product name shown in the browser tab (index.html uses the same). */
+export const APP_TITLE = "Humanoid Robot Control Center";
+
+/** The registered page for a route path, or undefined (unknown paths redirect). */
+export function pageForPath(pathname: string): PageDefinition | undefined {
+  const path = pathname.replace(/\/+$/, "") || "/";
+  return PAGES.find((page) => page.path === path);
+}
+
+/** Browser tab title for a route: "Teleop · Humanoid Robot Control Center". */
+export function documentTitle(pathname: string): string {
+  const page = pageForPath(pathname);
+  return page ? `${page.label} · ${APP_TITLE}` : APP_TITLE;
+}

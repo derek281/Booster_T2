@@ -4,19 +4,6 @@
  *   2D map (5) | 3D map (3)  | status (4)
  *   controls (3) | planning (3) | obstacles (3) | metrics (3)
  */
-.navigation__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  flex-wrap: wrap;
-}
-.navigation__title {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-4);
-  flex-wrap: wrap;
-}
 .navigation__modes {
   display: flex;
   align-items: center;

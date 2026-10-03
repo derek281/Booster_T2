@@ -105,10 +105,10 @@ locked architecture and must change before it can be extended.
 
 | # | Subsystem | Status | Evidence |
 |---|---|---|---|
-| 1 | Application shell | PARTIAL | Layout, collapsible sidebar, top bar, error boundary and link banners work. Brand is hard-coded "Booster T2"; there is no active-robot identity |
+| 1 | Application shell | DONE (Stage 03) | Frame, sidebar, top-bar regions, content viewport, shared `PageHeader` on every page, robot identity area; see [stage03_application_shell.md](stage03_application_shell.md) |
 | 2 | Frontend design system | DONE (Stage 02) | Tokens incl. `--state-*` and `pending` tone, shared buttons/inputs/chip/layout primitives, `CapabilityStateBadge`, guard test; see [stage02_design_system.md](stage02_design_system.md). Page-local control families remain (G20) |
 | 3 | Sidebar / navigation | DONE | Generated from `PAGES`; collapse persisted. No capability badges yet (later stage) |
-| 4 | Top bar / header | NEEDS REFACTOR | Hard-codes "Booster T2". Indicators are Booster/ROS-specific (ROS 2 link, App State, `/robot_states` mode). Selector not mounted |
+| 4 | Top bar / header | PARTIAL | Since Stage 03: brand / active robot / global status / clock regions, no hard-coded robot. Identity still comes from Booster-only `/api/config` (Stage 04). Status indicators are Booster/ROS-specific (Stages 10–11) |
 | 5 | Robot selector | PARTIAL | Component, service and API exist; styling on shared tokens since Stage 02. Not mounted; `robots.ts` bypasses `apiClient`; switching does `window.location.reload()`; no tests |
 | 6 | Robot registry | NEEDS REFACTOR | Lists, gets and selects with an integration-state gate. It is a module-level singleton outside the `Services` container, and the active robot does not affect any data or command path |
 | 7 | Common Robot model | PARTIAL | `RobotDescriptor`, `RobotCapabilitySummary`, `RobotId` mirrored in backend and frontend. Capabilities are bools only (see §9) |
@@ -462,7 +462,7 @@ AI (planner / LLM / perception, Stage 31+)
 | G5 | `RobotAdapter` defines only `descriptor` and `selectable` | 07 |
 | G6 | Telemetry snapshot is Booster/ROS-shaped and has no `robot_id` | 05 / 06 |
 | G7 | Descriptor capabilities are bools (§9) | 05 / 06 |
-| G8 | Selector not mounted; top bar and 13 non-test TSX strings hard-code "Booster T2"; HTML title "Humanoid Robot Control Center" vs API title "Booster T2 Dashboard API" | 03 / 04 |
+| G8 | Selector not mounted; page content still has 12 "Booster T2" strings (the shell has none since Stage 03); API title "Booster T2 Dashboard API" | 04 (selector), per page (G14) |
 | G9 | `robots.ts` uses raw `fetch` (no timeout, no `ApiError`, ignores `VITE_BACKEND_URL`); switching reloads the page | 04 |
 | G10 | `robot-selector.css` uses undefined tokens and hard-coded colours (wrong in light theme) | fixed in Stage 02 |
 | G11 | No tests for `RobotSelector` / `robots.ts` | 04 |

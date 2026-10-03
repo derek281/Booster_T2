@@ -5,25 +5,6 @@
  *   cameras (3) | lidar (3) | microphone (3) | other (3)
  * Details layout gives the joint table and robot topics more room.
  */
-.sensors__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  flex-wrap: wrap;
-}
-.sensors__title {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-4);
-  flex-wrap: wrap;
-}
-.sensors__tools {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  flex-wrap: wrap;
-}
 .sensors__tool-label {
   font-size: var(--fs-sm);
   color: var(--text);

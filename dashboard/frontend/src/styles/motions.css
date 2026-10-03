@@ -3,24 +3,8 @@
  *   model (3)    | catalog (9)
  *   control (7)  | log (5)
  */
-.motions__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  flex-wrap: wrap;
-}
-.motions__title {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-4);
-  flex-wrap: wrap;
-}
 .motions__tools {
-  display: flex;
-  align-items: center;
   gap: var(--space-4);
-  flex-wrap: wrap;
 }
 .info-card {
   display: flex;

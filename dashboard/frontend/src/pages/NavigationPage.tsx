@@ -9,6 +9,7 @@ import {
   PointCloudPanel,
 } from "@/components/navigation/NavPanels";
 import { OdometryMapPanel } from "@/components/navigation/OdometryMapPanel";
+import { PageHeader } from "@/components/PageHeader";
 import { useSensorView } from "@/hooks/useSensorView";
 
 const MODES = ["Manual Goal", "Auto Explore", "Follow Me", "Waypoint"];
@@ -25,22 +26,23 @@ export function NavigationPage() {
 
   return (
     <div className="page navigation">
-      <header className="navigation__header">
-        <div className="navigation__title">
-          <h1 className="page-header__title">Navigation</h1>
-          <p className="page-header__subtitle">Localization, mapping and autonomous navigation</p>
-        </div>
-        <div className="navigation__modes" role="group" aria-label="Navigation mode">
-          <span className="sensors__tool-label">Navigation Mode</span>
-          <div className="segs">
-            {MODES.map((m, i) => (
-              <button key={m} type="button" className={`seg ${i === 0 ? "seg--on" : ""}`} aria-pressed={i === 0} disabled title={NO_NAV}>
-                {m}
-              </button>
-            ))}
+      <PageHeader
+        title="Navigation"
+        subtitle="Localization, mapping and autonomous navigation"
+        className="navigation__header"
+        actions={
+          <div className="navigation__modes" role="group" aria-label="Navigation mode">
+            <span className="sensors__tool-label">Navigation Mode</span>
+            <div className="segs">
+              {MODES.map((m, i) => (
+                <button key={m} type="button" className={`seg ${i === 0 ? "seg--on" : ""}`} aria-pressed={i === 0} disabled title={NO_NAV}>
+                  {m}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
-      </header>
+        }
+      />
 
       <div className="navigation__grid">
         <NavCameraPanel title="Head Camera (Navigation View)" className="na-head" />

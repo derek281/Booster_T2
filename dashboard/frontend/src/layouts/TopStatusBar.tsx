@@ -6,12 +6,16 @@ import { useLiveView } from "@/hooks/useLiveView";
 import { useNow } from "@/hooks/useNow";
 import { useTelemetryStore } from "@/stores/telemetryStore";
 import { appStateTone, robotModeTone, teleopTone } from "@/utils/status";
+import { RobotIdentityArea } from "./RobotIdentityArea";
 
 /**
- * Always-visible status bar. Each hop is shown separately: Browser<->Backend
- * (measured here), Backend<->ROS 2 and ROS 2<->Robot (reported by the
- * backend). When the browser link is down, everything derived from the
- * backend shows STALE instead of its last value.
+ * Always-visible top bar, in four regions (Stage 03 shell):
+ *   brand | active robot identity | global status | clock
+ *
+ * Global status shows each hop separately: Browser<->Backend (measured here),
+ * Backend<->ROS 2 and ROS 2<->Robot (reported by the backend). When the
+ * browser link is down, everything derived from the backend shows STALE
+ * instead of its last value.
  */
 export function TopStatusBar({ collapsed }: { collapsed: boolean }) {
   useNow(1000);
@@ -53,12 +57,14 @@ export function TopStatusBar({ collapsed }: { collapsed: boolean }) {
           <Icon name="robot" size={30} strokeWidth={1.5} />
         </span>
         <span className="topbar__brand-text">
-          <strong>Booster T2</strong>
-          <span>Robot Dashboard</span>
+          <strong>Control Center</strong>
+          <span>Humanoid robots</span>
         </span>
       </div>
 
-      <div className="topbar__items">
+      <RobotIdentityArea />
+
+      <section className="topbar__items" aria-label="Global status">
         <div className="topbar__group">
           {snapshot?.source === "MOCK" && (
             <span className="source-badge tone-mock" title="All robot data is simulated by the backend mock feed">
@@ -100,11 +106,11 @@ export function TopStatusBar({ collapsed }: { collapsed: boolean }) {
             <Icon name="error" size={16} /> <span className="mono">{errors.length}</span> Errors
           </span>
         </Link>
+      </section>
 
-        <div className="topbar__clock">
-          <span className="topbar__date mono">{now.toLocaleDateString("sv-SE")}</span>
-          <time className="topbar__time mono">{now.toLocaleTimeString(undefined, { hour12: false })}</time>
-        </div>
+      <div className="topbar__clock">
+        <span className="topbar__date mono">{now.toLocaleDateString("sv-SE")}</span>
+        <time className="topbar__time mono">{now.toLocaleTimeString(undefined, { hour12: false })}</time>
       </div>
     </header>
   );

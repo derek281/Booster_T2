@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Icon } from "@/components/Icon";
+import { PageHeader } from "@/components/PageHeader";
 import {
   AiCard,
   CameraCard,
@@ -45,29 +46,31 @@ export function SettingsPage() {
 
   return (
     <div className="page settings">
-      <header className="settings__header">
-        <div className="settings__title">
-          <h1 className="page-header__title">Settings</h1>
-          <p className="page-header__subtitle">Configure robot, sensors, AI models and system parameters</p>
-        </div>
-        <div className="settings__tools">
-          <button type="button" className="btn btn--accent" disabled title={NO_PROFILES}>
-            Load Profile ▾
-          </button>
-          <button type="button" className="btn" disabled title={NO_PROFILES}>
-            Save Profile
-          </button>
-          <button type="button" className="btn" disabled title={NO_PROFILES}>
-            <Icon name="arrow_right" size={14} /> Import
-          </button>
-          <button type="button" className="btn" onClick={exportConfig} disabled={!cfg} title="Download the current configuration as JSON">
-            <Icon name="external" size={14} /> Export
-          </button>
-          <button type="button" className="btn settings__restore" onClick={() => changeTheme(DEFAULT_THEME)} title="Reset this browser's UI preferences (theme)">
-            Restore Defaults
-          </button>
-        </div>
-      </header>
+      <PageHeader
+        title="Settings"
+        subtitle="Configure robot, sensors, AI models and system parameters"
+        className="settings__header"
+        actionsClassName="settings__tools"
+        actions={
+          <>
+            <button type="button" className="btn btn--accent" disabled title={NO_PROFILES}>
+              Load Profile ▾
+            </button>
+            <button type="button" className="btn" disabled title={NO_PROFILES}>
+              Save Profile
+            </button>
+            <button type="button" className="btn" disabled title={NO_PROFILES}>
+              <Icon name="arrow_right" size={14} /> Import
+            </button>
+            <button type="button" className="btn" onClick={exportConfig} disabled={!cfg} title="Download the current configuration as JSON">
+              <Icon name="external" size={14} /> Export
+            </button>
+            <button type="button" className="btn settings__restore" onClick={() => changeTheme(DEFAULT_THEME)} title="Reset this browser's UI preferences (theme)">
+              Restore Defaults
+            </button>
+          </>
+        }
+      />
 
       <p className="settings__note" role="note">
         <Icon name="info" size={16} /> {READ_ONLY}

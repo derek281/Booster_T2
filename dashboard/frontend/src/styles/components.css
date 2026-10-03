@@ -5,17 +5,38 @@
   gap: var(--space-3);
   max-width: 2200px;
 }
+/* Page title area (PageHeader): heading on the left, tools on the right. */
 .page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+.page-header__heading {
   display: flex;
   align-items: baseline;
   gap: var(--space-4);
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.page-header__title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
   flex-wrap: wrap;
 }
 .page-header__title {
   margin: 0;
   font-size: var(--fs-xl);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   color: var(--text-strong);
+}
+.page-header__badges {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
 }
 .page-header__subtitle {
   margin: 0;
@@ -24,9 +45,17 @@
 }
 .page-header__actions {
   display: flex;
-  gap: var(--space-2);
   align-items: center;
-  margin-left: auto;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+.page-header--stacked {
+  align-items: flex-start;
+}
+.page-header--stacked .page-header__heading {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
 }
 
 /* ---- Panel ---- */

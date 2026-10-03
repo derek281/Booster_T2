@@ -3,22 +3,6 @@
  *   left   head camera / waist camera / keyboard controls
  *   right  current command / teleop status / presets / limits + help
  */
-.teleop__header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-4);
-  flex-wrap: wrap;
-}
-.teleop__title-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  flex-wrap: wrap;
-}
-.teleop .page-header__subtitle {
-  margin-top: 4px;
-}
 .mode-badge {
   display: inline-flex;
   align-items: center;

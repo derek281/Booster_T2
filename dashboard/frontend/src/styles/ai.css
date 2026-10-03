@@ -3,25 +3,6 @@
  *   multimodal perception (11) | voice interaction (7) | conversation (6)
  *   task planning (8)          | knowledge & memory (8) | status + settings (8)
  */
-.aipage__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  flex-wrap: wrap;
-}
-.aipage__title {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-4);
-  flex-wrap: wrap;
-}
-.aipage__tools {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  flex-wrap: wrap;
-}
 .aipage__tools .seg {
   padding: 8px 18px;
 }

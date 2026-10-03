@@ -20,7 +20,7 @@ export function OverviewPage() {
       <PageHeader
         title="Overview"
         subtitle="Robot status, system health and live telemetry"
-        actions={
+        badges={
           snap?.source === "MOCK" && (
             <span className="source-badge tone-mock" title="All robot data on this page is simulated">
               MOCK DATA · NOT A REAL ROBOT

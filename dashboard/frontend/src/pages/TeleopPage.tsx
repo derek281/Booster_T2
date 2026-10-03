@@ -1,5 +1,6 @@
 import { EmptyState } from "@/components/EmptyState";
 import { Icon } from "@/components/Icon";
+import { PageHeader } from "@/components/PageHeader";
 import { CameraPanel } from "@/components/teleop/CameraPanel";
 import { CommandPanel } from "@/components/teleop/CommandPanel";
 import { HelpPanel } from "@/components/teleop/HelpPanel";
@@ -25,10 +26,12 @@ export function TeleopPage() {
 
   return (
     <div className="page teleop">
-      <header className="teleop__header">
-        <div>
-          <div className="teleop__title-row">
-            <h1 className="page-header__title">Teleoperation (Keyboard Only)</h1>
+      <PageHeader
+        title="Teleoperation (Keyboard Only)"
+        stacked
+        className="teleop__header"
+        badges={
+          <>
             <span className="mode-badge tone-ok">
               <Icon name="keyboard" size={16} /> KEYBOARD MODE
             </span>
@@ -37,14 +40,16 @@ export function TeleopPage() {
                 MOCK
               </span>
             )}
-          </div>
-          <p className="page-header__subtitle">
+          </>
+        }
+        subtitle={
+          <>
             Control robot movement using keyboard keys (no mouse required). Requests are dry-run; the ROS teleop
             core decides.
-          </p>
-        </div>
-        <KeyboardActiveCard teleop={teleop} />
-      </header>
+          </>
+        }
+        actions={<KeyboardActiveCard teleop={teleop} />}
+      />
 
       {/* One grid: every row shares a height and every column shares its edges. */}
       <div className="teleop__grid">

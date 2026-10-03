@@ -3,25 +3,8 @@
  *   head stream (7)  | head status + pipeline / yolo, face, pose (5)
  *   depth stream (7) | depth status, obstacle detection, obstacle list (5)
  */
-.perception__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  flex-wrap: wrap;
-}
-.perception__title {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-4);
-  flex-wrap: wrap;
-  min-width: 0;
-}
 .perception__tools {
-  display: flex;
   align-items: stretch;
-  gap: var(--space-3);
-  flex-wrap: wrap;
 }
 .popts,
 .pview {

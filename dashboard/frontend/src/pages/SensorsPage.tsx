@@ -9,6 +9,7 @@ import { OtherSensorsPanel } from "@/components/sensors/OtherSensorsPanel";
 import { RobotTopicsPanel } from "@/components/sensors/RobotTopicsPanel";
 import { StereoCameraPanel } from "@/components/sensors/StereoCameraPanel";
 import { TemperaturePanel } from "@/components/sensors/TemperaturePanel";
+import { PageHeader } from "@/components/PageHeader";
 import { useSensorView } from "@/hooks/useSensorView";
 import { formatClock } from "@/utils/format";
 
@@ -26,43 +27,45 @@ export function SensorsPage() {
 
   return (
     <div className={`page sensors sensors--${layout}`}>
-      <header className="sensors__header">
-        <div className="sensors__title">
-          <h1 className="page-header__title">Sensors</h1>
-          <p className="page-header__subtitle">View sensor data and status from Booster T2 (read-only)</p>
-        </div>
-        <div className="sensors__tools">
-          <span className="sensors__tool-label">Layout:</span>
-          <div className="segs" role="group" aria-label="Layout">
-            {(["grid", "details"] as const).map((l) => (
-              <button key={l} type="button" className={`seg ${layout === l ? "seg--on" : ""}`} aria-pressed={layout === l} onClick={() => setLayout(l)}>
-                {l === "grid" ? "Grid" : "Details"}
-              </button>
-            ))}
-          </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={autoRefresh}
-            className={`switch ${autoRefresh ? "switch--on" : ""}`}
-            onClick={() => setAutoRefresh((v) => !v)}
-            title="Off: hold the values on screen (statuses show Paused)"
-          >
-            Auto Refresh:
-            <span className="switch__track" aria-hidden>
-              <span className="switch__thumb" />
-            </span>
-          </button>
-          <button
-            type="button"
-            className="btn btn--accent"
-            onClick={() => window.open(window.location.href, "_blank", "noopener")}
-            title="Open this page in a new browser window"
-          >
-            <Icon name="external" size={16} /> Open in New Window
-          </button>
-        </div>
-      </header>
+      <PageHeader
+        title="Sensors"
+        subtitle="View sensor data and status from Booster T2 (read-only)"
+        className="sensors__header"
+        actionsClassName="sensors__tools"
+        actions={
+          <>
+            <span className="sensors__tool-label">Layout:</span>
+            <div className="segs" role="group" aria-label="Layout">
+              {(["grid", "details"] as const).map((l) => (
+                <button key={l} type="button" className={`seg ${layout === l ? "seg--on" : ""}`} aria-pressed={layout === l} onClick={() => setLayout(l)}>
+                  {l === "grid" ? "Grid" : "Details"}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={autoRefresh}
+              className={`switch ${autoRefresh ? "switch--on" : ""}`}
+              onClick={() => setAutoRefresh((v) => !v)}
+              title="Off: hold the values on screen (statuses show Paused)"
+            >
+              Auto Refresh:
+              <span className="switch__track" aria-hidden>
+                <span className="switch__thumb" />
+              </span>
+            </button>
+            <button
+              type="button"
+              className="btn btn--accent"
+              onClick={() => window.open(window.location.href, "_blank", "noopener")}
+              title="Open this page in a new browser window"
+            >
+              <Icon name="external" size={16} /> Open in New Window
+            </button>
+          </>
+        }
+      />
 
       {sensors.paused && (
         <div className="sensors__paused" role="status">

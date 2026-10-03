@@ -4,25 +4,6 @@
  *   arm & hand (10)   | end effector (5) | arm motion (5) | target & grasp (4)
  *   sequence (10)     | execution (6)    | recent actions (8)
  */
-.manipulation__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  flex-wrap: wrap;
-}
-.manipulation__title {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-4);
-  flex-wrap: wrap;
-}
-.manipulation__tools {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  flex-wrap: wrap;
-}
 .manipulation__tools .seg {
   padding: 8px 18px;
 }
