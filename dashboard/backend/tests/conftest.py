@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+import dataclasses
+import json
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -20,14 +23,33 @@ from app.robots.booster_t2.ros.topic_cache import TopicCache  # noqa: E402
 from app.robots.booster_t2.subtitle_log import SubtitleLog  # noqa: E402
 
 
+class LiveTopicCache(TopicCache):
+    """A TopicCache whose ``live`` topics always read as just received (no flaky freshness)."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.live: set[str] = set()
+
+    def get(self, topic):  # type: ignore[no-untyped-def]
+        message = super().get(topic)
+        if message is not None and topic in self.live:
+            return dataclasses.replace(message, received_mono=time.monotonic(), received_wall_ms=time.time() * 1000.0)
+        return message
+
+
 class FakeRosFeed:
-    """Stands in for RosManager: ROS-mode semantics, test-controlled cache."""
+    """Stands in for RosManager: ROS-mode semantics, test-controlled cache.
+
+    No robot data until ``robot_live()``: with the Stage 21 command policy the
+    robot hop is then OFFLINE and movement commands are refused, as for a real
+    robot that sends nothing.
+    """
 
     source = DataSource.ROS
     robot_id = "booster_t2"
 
     def __init__(self) -> None:
-        self.cache = TopicCache()
+        self.cache = LiveTopicCache()
         self.subtitles = SubtitleLog()
         self.link = Link(state=LinkState.CONNECTED, detail="test")
         self.published: list[tuple] = []
@@ -36,6 +58,19 @@ class FakeRosFeed:
     async def start(self) -> None: ...
 
     async def stop(self) -> None: ...
+
+    def robot_live(self, live: bool = True) -> "FakeRosFeed":
+        """The robot sends its state topics (always fresh) — or, with ``live=False``, stops (they go stale)."""
+        from tests.test_robot_state import SETTINGS, conv as converter, low_state
+
+        topics = (SETTINGS.robot_topics.low_state, SETTINGS.robot_topics.robot_states)
+        if live:
+            self.cache.put(topics[0], json.dumps({**converter.low_state_to_dict(low_state()), "rx_rate_hz": 480.0}))
+            self.cache.put(topics[1], json.dumps({"current_mode": 1, "current_body_control": 2, "current_actions": []}))
+            self.cache.live.update(topics)
+        else:
+            self.cache.live.difference_update(topics)
+        return self
 
     def backend_ros_link(self) -> Link:
         return self.link
@@ -136,3 +171,12 @@ def two_robots():
     app = create_app(Settings(mock_mode=False), feed=feed, run_background=False, registry=registry)
     with TestClient(app, **LOCAL) as client:
         yield client, feed
+
+
+@pytest.fixture
+def live_ros_client(ros_feed):
+    """ROS mode with the robot's state topics live: robot hop CONNECTED (Stage 21 movement policy)."""
+    ros_feed.robot_live()
+    app = create_app(Settings(mock_mode=False), feed=ros_feed, run_background=False)
+    with TestClient(app, **LOCAL) as client:
+        yield client

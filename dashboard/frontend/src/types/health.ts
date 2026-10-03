@@ -30,6 +30,8 @@ export interface ConnectionHop {
   label: string;
   state: ConnectionState;
   detail: string;
+  /** Commands travel this hop (Stage 21); only command-path hops decide movement permission. */
+  command_path?: boolean;
 }
 
 export interface RobotIssue {
@@ -43,6 +45,25 @@ export interface RobotIssue {
 }
 
 /** GET /api/robots/{robot_id}/runtime. */
+/** "movement" (teleop motion, physical motions), "stop" (teleop STOP), "software" (dry run, simulation). */
+export type CommandKind = "movement" | "stop" | "software";
+
+export interface CommandPermission {
+  kind: CommandKind;
+  allowed: boolean;
+  code: ErrorCode | null;
+  /** Structured reason: robot_offline, telemetry_stale, connecting, runtime_failed, switching, ... */
+  reason: string | null;
+  message: string | null;
+}
+
+/** The backend's permission for one command kind (Stage 21); falls back to `commands_enabled` for movement. */
+export function commandPermission(runtime: RobotRuntimeSnapshot, kind: CommandKind): { allowed: boolean; reason: string | null; message: string | null } {
+  const p = runtime.command_permissions?.find((x) => x.kind === kind);
+  if (p) return { allowed: p.allowed, reason: p.reason, message: p.message };
+  return { allowed: runtime.commands_enabled, reason: null, message: runtime.command_block_reason };
+}
+
 export interface RobotRuntimeSnapshot {
   robot_id: RobotId;
   server_time: number;
@@ -60,6 +81,8 @@ export interface RobotRuntimeSnapshot {
   commands_enabled: boolean;
   command_block_code: ErrorCode | null;
   command_block_reason: string | null;
+  /** Stage 21: whether each kind of command is accepted now, from the one backend command policy. */
+  command_permissions?: CommandPermission[];
   physical_commands_enabled: boolean;
   data_source: DataSource | null;
   execution_mode: ExecutionMode | null;

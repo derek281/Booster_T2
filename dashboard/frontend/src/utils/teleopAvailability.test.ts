@@ -3,7 +3,8 @@
  * decides it. Health variants derive from the real /api/health fixture.
  */
 import { describe, expect, it } from "vitest";
-import { boosterRos, robotEntry } from "@/test/healthFixtures";
+import { boosterRos, refused, robotEntry } from "@/test/healthFixtures";
+import { capabilityAvailability } from "./capabilityAvailability";
 import { deadmanView, executionBadges, teleopAvailability } from "./teleopAvailability";
 
 const booster = (runtime = {}, patch = {}) => robotEntry("booster_t2", boosterRos(runtime, patch));
@@ -13,26 +14,29 @@ describe("teleopAvailability", () => {
   it("is AVAILABLE only when the backend accepts commands", () => {
     const a = teleopAvailability(robotEntry("booster_t2"), null);
     expect(a).toMatchObject({ state: "AVAILABLE", hasPath: true, canDrive: true, stopAccepted: true });
-    const blocked = teleopAvailability(booster({ commands_enabled: false, command_block_reason: "refused" }), null);
+    const blocked = teleopAvailability(booster({ commands_enabled: false, command_block_reason: "refused", command_permissions: refused(["movement", "stop"], "commands_disabled", "refused") }), null);
     expect(blocked).toMatchObject({ state: "COMMANDS_DISABLED", canDrive: false, stopAccepted: false, reason: "refused" });
   });
 
   it("connecting refuses motion but keeps STOP (Stage 10 guard)", () => {
-    const a = teleopAvailability(booster({ connection_state: "CONNECTING", commands_enabled: false, command_block_reason: "only STOP is accepted" }), null);
+    const a = teleopAvailability(booster({ connection_state: "CONNECTING", commands_enabled: false, command_block_reason: "only STOP is accepted",
+      command_permissions: refused(["movement"], "connecting", "only STOP is accepted") }), null);
     expect(a).toMatchObject({ state: "CONNECTING", canDrive: false, stopAccepted: true });
     expect(a.reason).toContain("only STOP is accepted");
   });
 
   it("names connection states and keeps offline apart from error", () => {
+    // Stage 21: the backend refuses movement on every one of these links; STOP stays accepted.
+    const link = (s: string) => booster({ connection_state: s, commands_enabled: false, command_permissions: refused(["movement"], s.toLowerCase(), `cmd refused: ${s}`) });
     for (const s of ["OFFLINE", "STALE", "DEGRADED", "RECONNECTING", "ERROR"] as const) {
-      expect(teleopAvailability(booster({ connection_state: s }), null).state).toBe(s);
+      expect(teleopAvailability(link(s), null)).toMatchObject({ state: s, canDrive: false, stopAccepted: true });
     }
-    expect(teleopAvailability(booster({ connection_state: "OFFLINE" }), null).tone).toBe("neutral");
-    expect(teleopAvailability(booster({ connection_state: "ERROR" }), null).tone).toBe("error");
+    expect(teleopAvailability(link("OFFLINE"), null).tone).toBe("neutral");
+    expect(teleopAvailability(link("ERROR"), null).tone).toBe("error");
   });
 
   it("a runtime that is not running refuses everything", () => {
-    const a = teleopAvailability(booster({ runtime_state: "FAILED", commands_enabled: false }), null);
+    const a = teleopAvailability(booster({ runtime_state: "FAILED", commands_enabled: false, command_permissions: refused(["movement", "stop"], "runtime_failed", "runtime FAILED") }), null);
     expect(a).toMatchObject({ state: "RUNTIME_UNAVAILABLE", hasPath: true, canDrive: false, stopAccepted: false });
   });
 
@@ -77,5 +81,29 @@ describe("deadmanView", () => {
   });
   it("never reports the deadman active by itself", () => {
     expect(deadmanView({ ...base, reported: true }).state).toBe("INACTIVE");
+  });
+});
+
+describe("Stage 21: the backend's per-kind permissions decide", () => {
+  it("never drives on an offline, stale or error link, and follows the backend's STOP permission", () => {
+    for (const s of ["OFFLINE", "STALE", "ERROR"] as const) {
+      const a = teleopAvailability(booster({ connection_state: s, commands_enabled: false, command_permissions: refused(["movement"], s.toLowerCase(), "refused") }), null);
+      expect(a).toMatchObject({ canDrive: false, stopAccepted: true });
+    }
+    const noStop = teleopAvailability(booster({ commands_enabled: false, command_permissions: refused(["movement", "stop"], "switching", "switching") }), null);
+    expect(noStop).toMatchObject({ canDrive: false, stopAccepted: false });
+  });
+
+  it("software modes stay available without a running runtime when the backend accepts them", () => {
+    const motions = { key: "motions" as const, kind: "software" as const, name: "motions", requests: "motion requests", accepted: () => "simulated" };
+    const entry = robotEntry("booster_t2", { runtime: { runtime_state: "UNLOADED", connection_state: "OFFLINE", commands_enabled: false, command_permissions: refused(["movement", "stop"], "runtime_unavailable", "runtime UNLOADED") } });
+    const a = capabilityAvailability(entry, null, motions);
+    expect(a).toMatchObject({ state: "AVAILABLE", canCommand: true });
+    expect(a.reason).toContain("(robot runtime unloaded: software only)");
+  });
+
+  it("falls back to commands_enabled for health without permissions (pre-Stage 21 backend)", () => {
+    const old = booster({ commands_enabled: false, command_block_reason: "refused", command_permissions: undefined });
+    expect(teleopAvailability(old, null)).toMatchObject({ canDrive: false, reason: "refused" });
   });
 });

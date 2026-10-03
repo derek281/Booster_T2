@@ -5,7 +5,7 @@
  */
 import healthJson from "@/test/fixtures/health_mock.json";
 import type { HealthResponse } from "@/types/api";
-import type { RobotHealthSnapshot, RobotIssue, RobotRuntimeSnapshot } from "@/types/health";
+import type { CommandKind, CommandPermission, RobotHealthSnapshot, RobotIssue, RobotRuntimeSnapshot } from "@/types/health";
 
 export const HEALTH = healthJson as HealthResponse;
 
@@ -50,4 +50,16 @@ export function boosterRos(runtime: Partial<RobotRuntimeSnapshot> = {}, patch: R
       ...runtime,
     },
   };
+}
+
+/**
+ * The backend's per-kind permissions (Stage 21) with ``kinds`` refused for ``reason``;
+ * the others allowed. Tests state what the backend decided; the UI must follow it.
+ */
+export function refused(kinds: CommandKind[], reason: string, message: string): CommandPermission[] {
+  return (["movement", "stop", "software"] as const).map((kind) =>
+    kinds.includes(kind)
+      ? { kind, allowed: false, code: "RUNTIME_UNAVAILABLE", reason, message }
+      : { kind, allowed: true, code: null, reason: null, message: null },
+  );
 }

@@ -9,7 +9,6 @@ locomotion command and fails the test if anything calls it.
 from __future__ import annotations
 
 import asyncio
-import json
 import threading
 
 import pytest
@@ -27,7 +26,6 @@ from app.robots.unitree_r1 import UnitreeR1Adapter, UnitreeR1RuntimeConfig, Unit
 from app.services.log_service import LogService
 from app.services.runtime_manager import RobotRuntimeManager, RuntimeOwnershipConflict
 from tests.conftest import LOCAL, FakeRosFeed, robot_variant
-from tests.test_robot_state import SETTINGS, conv, low_state
 from tests.unitree_contract import RecordingLoader, contract_robot_class, find_class, find_method, parse
 
 TEST_INTERFACE = "r1test0"
@@ -142,7 +140,7 @@ def test_a_failed_start_is_reported_not_fatal():
         assert snap["error"] == "start failed (OSError); see the backend log"  # no raw exception text
         response = client.post("/api/robots/booster_t2/teleop/stop")
         assert response.status_code == 503
-        assert response.json()["detail"]["details"] == {"reason": "runtime_state", "runtime_state": "FAILED"}
+        assert response.json()["detail"]["details"] == {"reason": "runtime_failed", "runtime_state": "FAILED"}
 
 
 def test_a_failed_load_frees_the_slot_and_hides_the_exception():
@@ -385,16 +383,12 @@ def test_commands_are_refused_before_the_runtime_runs():
     client = TestClient(app, **LOCAL)  # no lifespan: the runtime is LOADED, not RUNNING
     response = client.post("/api/robots/booster_t2/teleop/stop")
     assert response.status_code == 503
-    assert response.json()["detail"]["details"] == {"reason": "runtime_state", "runtime_state": "LOADED"}
+    assert response.json()["detail"]["details"] == {"reason": "runtime_unavailable", "runtime_state": "LOADED"}
     assert feed.published == []
 
 
 def _robot_topics_live(feed):
-    for topic, data in (
-        (SETTINGS.robot_topics.low_state, {**conv.low_state_to_dict(low_state()), "rx_rate_hz": 480.0}),
-        (SETTINGS.robot_topics.robot_states, {"current_mode": 1, "current_body_control": 2, "current_actions": []}),
-    ):
-        feed.cache.put(topic, json.dumps(data))
+    feed.robot_live()  # robot state topics received and kept fresh (conftest.FakeRosFeed)
 
 
 def test_only_stop_passes_while_connecting(ros_client, ros_feed):
@@ -402,13 +396,13 @@ def test_only_stop_passes_while_connecting(ros_client, ros_feed):
     ros_feed.link = Link(state=LinkState.UNKNOWN, detail="Discovering ROS graph")
     refused = ros_client.post("/api/robots/booster_t2/teleop/cmd-vel", json={"vx": 0.1})
     assert refused.status_code == 503
-    assert refused.json()["detail"]["details"] == {"reason": "connection", "connection_state": "CONNECTING"}
+    assert refused.json()["detail"]["details"] == {"reason": "connecting", "connection_state": "CONNECTING"}
     assert ros_client.post("/api/robots/booster_t2/teleop/stop").status_code == 200
     assert ros_feed.published[0] == ("cmd_vel", 0.0, 0.0, 0.0)  # STOP only, nothing else
 
 
-def test_booster_commands_unchanged_when_running_and_connected(ros_client, ros_feed):
-    assert ros_client.post("/api/robots/booster_t2/teleop/cmd-vel", json={"vx": 0.1}).status_code == 200
+def test_booster_commands_unchanged_when_running_and_connected(live_ros_client, ros_feed):
+    assert live_ros_client.post("/api/robots/booster_t2/teleop/cmd-vel", json={"vx": 0.1}).status_code == 200
     assert ros_feed.published == [("cmd_vel", 0.1, 0.0, 0.0)]
 
 

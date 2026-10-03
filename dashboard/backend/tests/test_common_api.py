@@ -286,16 +286,16 @@ def test_robot_scoped_reads_name_their_robot(mock_client):
             assert item["robot_id"] == "booster_t2", suffix
 
 
-def test_explicit_booster_command_reaches_only_the_booster_path(ros_client, ros_feed):
-    result = ros_client.post("/api/robots/booster_t2/teleop/cmd-vel", json={"vx": 0.2, "request_id": "op-7"}).json()
+def test_explicit_booster_command_reaches_only_the_booster_path(live_ros_client, ros_feed):
+    result = live_ros_client.post("/api/robots/booster_t2/teleop/cmd-vel", json={"vx": 0.2, "request_id": "op-7"}).json()
     assert result == {
         "robot_id": "booster_t2", "command": "cmd_vel", "accepted": True, "execution_mode": "DRY_RUN",
         "request_id": "op-7", "message": "cmd_vel forwarded to teleop core", "forwarded": True, "source": "ROS",
     }
     assert ros_feed.published == [("cmd_vel", 0.2, 0.0, 0.0)]
-    stop = ros_client.post("/api/robots/booster_t2/teleop/stop", json={"request_id": "op-8"}).json()
+    stop = live_ros_client.post("/api/robots/booster_t2/teleop/stop", json={"request_id": "op-8"}).json()
     assert stop["command"] == "stop" and stop["request_id"] == "op-8"
-    record = ros_client.post("/api/robots/booster_t2/motions/wave_hand/request", json={"request_id": "op-9"}).json()
+    record = live_ros_client.post("/api/robots/booster_t2/motions/wave_hand/request", json={"request_id": "op-9"}).json()
     assert record["robot_id"] == "booster_t2" and record["command"] == "motion_request"
     assert record["request_id"] == "op-9" and record["execution_mode"] == "DRY_RUN"
     assert record["accepted"] is (record["state"] == "VALIDATED")
@@ -341,8 +341,8 @@ def test_active_alias_never_relabels_another_robots_data(mismatch_client):
         ("DELETE", "/api/status", None, "METHOD_NOT_ALLOWED"),
     ],
 )
-def test_every_error_has_the_common_body(ros_client, method, url, body, code):
-    _error(ros_client.request(method, url, json=body), code)
+def test_every_error_has_the_common_body(live_ros_client, method, url, body, code):
+    _error(live_ros_client.request(method, url, json=body), code)
 
 
 def test_non_finite_input_is_an_invalid_request_not_a_500(ros_client):

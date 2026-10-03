@@ -220,8 +220,9 @@ def test_common_service_dry_run_and_identity_for_unitree():
     assert [r.request_id for r in service.log("unitree_r1")] == ["u-1"]
 
 
-def test_default_process_refuses_unitree_commands_by_the_stage10_guard():
-    """Booster owns this process's runtime: a selected Unitree has no running runtime, so its commands are refused."""
+def test_default_process_validates_unitree_but_refuses_its_movement():
+    """Booster owns this process's runtime: a selected Unitree has no running runtime. Software modes need none
+    (Stage 21); physical (movement) is refused. Simulation is tested in a fresh interpreter (it loads the R1 chain)."""
     sim_backend = load_action_package().MockActionBackend()
     booster = BoosterT2Adapter(action_port_factory=lambda: load_action_package().create_port(simulation=sim_backend))
     app = create_app(Settings(mock_mode=False), feed=FakeRosFeed(), run_background=False,
@@ -230,10 +231,9 @@ def test_default_process_refuses_unitree_commands_by_the_stage10_guard():
         assert client.post("/api/robots/active/unitree_r1").status_code == 200
         catalog = client.get("/api/robots/unitree_r1/motions/catalog").json()
         assert catalog["robot_id"] == "unitree_r1" and len(catalog["actions"]) == len(CATALOG)
-        for mode in ("dry_run", "simulate"):
-            detail = _error(client.post("/api/robots/unitree_r1/motions/stance/request", json={"mode": mode}), "RUNTIME_UNAVAILABLE")
-            assert detail["details"]["reason"] == "runtime_state"
-        _error(client.post("/api/robots/unitree_r1/motions/stance/request", json={"mode": "physical"}), "RUNTIME_UNAVAILABLE")
+        assert client.post("/api/robots/unitree_r1/motions/stance/request", json={"mode": "dry_run"}).json()["state"] == "VALIDATED"
+        detail = _error(client.post("/api/robots/unitree_r1/motions/stance/request", json={"mode": "physical"}), "RUNTIME_UNAVAILABLE")
+        assert detail["details"]["reason"] == "runtime_unavailable"
         # Booster's requests are refused while Unitree is selected, and never reach Unitree.
         _error(client.post("/api/robots/booster_t2/motions/wave_hand/request", json={"mode": "simulate"}), "ROBOT_COMMAND_TARGET_MISMATCH")
         health = client.get("/api/robots/unitree_r1/health").json()

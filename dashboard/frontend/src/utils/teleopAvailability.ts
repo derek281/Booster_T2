@@ -22,6 +22,7 @@ export interface TeleopAvailability extends CapabilityAvailability {
 
 export const TELEOP_WORDING: CapabilityWording = {
   key: "teleop",
+  kind: "movement",
   name: "teleop",
   requests: "teleop requests",
   accepted: (mode) => (mode === "MOCK" ? "commands go to the mock feed" : "commands are validated only (dry run)"),
@@ -34,8 +35,10 @@ export function teleopAvailability(health: RobotHealthSnapshot | null, stale: st
   // Stage 10 guard: with the runtime running, only CONNECTING / RECONNECTING
   // refuse motion while still accepting STOP; any other block refuses STOP too.
   // A stale status shows nothing as drivable but keeps STOP while running.
+  // STOP has its own row in the backend policy (Stage 21); before Stage 21 data: the Stage 10 rule.
+  const stop = r?.command_permissions?.find((p) => p.kind === "stop");
   const connecting = r?.connection_state === "CONNECTING" || r?.connection_state === "RECONNECTING";
-  const stopAccepted = base.hasPath && running && (stale !== null || base.canCommand || connecting);
+  const stopAccepted = base.hasPath && running && (stop ? stop.allowed : stale !== null || base.canCommand || connecting);
   return { ...base, canDrive: base.canCommand, stopAccepted };
 }
 

@@ -36,7 +36,7 @@ from typing import Any, Optional
 from app.config.settings import Settings
 from app.models.common import ErrorCode
 from app.models.robots import RobotDescriptor
-from app.models.runtime import ConnectionState, RobotRuntimeSnapshot, RuntimeEvidence, RuntimeState
+from app.models.runtime import CommandPermission, ConnectionState, RobotRuntimeSnapshot, RuntimeEvidence, RuntimeState
 from app.models.status import Severity
 from app.robots.base import RobotAdapter
 from app.robots.paths import (
@@ -48,6 +48,7 @@ from app.robots.paths import (
     RuntimeUnavailable,
 )
 from app.robots.registry import RobotRegistry
+from app.services.command_policy import CommandConditions, CommandKind, CommandReason, command_path_connection, command_refusal
 from app.services.errors import ApiProblem
 from app.services.log_service import LogService
 from app.services.robot_scope import RobotScope
@@ -57,8 +58,6 @@ logger = logging.getLogger(__name__)
 # Lifecycle states in which a runtime object exists in this process.
 _LOADED_STATES = frozenset({RuntimeState.LOADED, RuntimeState.STARTING, RuntimeState.RUNNING, RuntimeState.STOPPING})
 # Connection states in which only STOP is accepted (Stage 01 section 11).
-_TRANSITIONAL_LINKS = frozenset({ConnectionState.CONNECTING, ConnectionState.RECONNECTING})
-STOP_COMMAND = "stop"
 
 
 class RuntimeOwnershipConflict(RuntimeUnavailable):
@@ -289,43 +288,34 @@ class RobotRuntimeManager:
     # ---- command isolation during transitions -----------------------------
 
     def _lifecycle_block(
-        self, robot_id: str, command: str, evidence: Optional[RuntimeEvidence] = None
+        self, robot_id: str, command: str, kind: CommandKind = CommandKind.MOVEMENT, evidence: Optional[RuntimeEvidence] = None
     ) -> Optional[ApiProblem]:
+        """The command policy (``command_policy``) applied to this robot's own state."""
         with self._lock:
             switching = self._switching
             state = self._records[robot_id].state
-        if switching is not None:
-            return ApiProblem(
-                ErrorCode.RUNTIME_UNAVAILABLE,
-                f"{command} refused: the active robot is switching ({switching[0]} -> {switching[1]})",
-                robot_id=robot_id,
-                details={"reason": "switching", "from_robot_id": switching[0], "to_robot_id": switching[1]},
-            )
-        if state != RuntimeState.RUNNING:
-            return ApiProblem(
-                ErrorCode.RUNTIME_UNAVAILABLE,
-                f"{command} refused: the {robot_id} runtime is {state.value}",
-                robot_id=robot_id,
-                details={"reason": "runtime_state", "runtime_state": state.value},
-            )
-        if command != STOP_COMMAND:
-            connection = (evidence or self._adapter(robot_id).runtime_evidence()).connection
-            if connection in _TRANSITIONAL_LINKS:
-                return ApiProblem(
-                    ErrorCode.RUNTIME_UNAVAILABLE,
-                    f"{command} refused: {robot_id} is {connection.value}; only STOP is accepted",
-                    robot_id=robot_id,
-                    details={"reason": "connection", "connection_state": connection.value},
-                )
-        return None
+        if kind != CommandKind.SOFTWARE and switching is None and state == RuntimeState.RUNNING:
+            evidence = evidence or self._adapter(robot_id).runtime_evidence()
+            link = command_path_connection(evidence.hops, evidence.connection)
+        else:
+            link = ConnectionState.OFFLINE  # not consulted: switching, software, or no running runtime
+        refusal = command_refusal(robot_id, command, kind, CommandConditions(state, link, switching))
+        if refusal is None:
+            return None
+        return ApiProblem(
+            ErrorCode.RUNTIME_UNAVAILABLE,
+            refusal.message,
+            robot_id=robot_id,
+            details={"reason": refusal.reason.value, **refusal.details},
+        )
 
-    def command_block(self, robot_id: str, command: str) -> Optional[ApiProblem]:
-        """Why a command for ``robot_id`` must be refused now (lifecycle), or None.
+    def command_block(self, robot_id: str, command: str, kind: CommandKind = CommandKind.MOVEMENT) -> Optional[ApiProblem]:
+        """Why a command of ``kind`` for ``robot_id`` must be refused now (lifecycle), or None.
 
         Called by the existing command guard after its target check; the
         manager implements no command and never retargets one.
         """
-        return self._lifecycle_block(robot_id, command)
+        return self._lifecycle_block(robot_id, command, kind)
 
     # ---- snapshots -------------------------------------------------------
 
@@ -364,7 +354,10 @@ class RobotRuntimeManager:
             telemetry = None
 
         selected = self._registry.active().id == rid
-        block = self._command_problem(adapter, selected, evidence)
+        permissions = [
+            self._permission(kind, self._command_problem(adapter, selected, evidence, kind)) for kind in CommandKind
+        ]
+        block = self._command_problem(adapter, selected, evidence, CommandKind.MOVEMENT)
         if state == RuntimeState.RUNNING:
             detail = evidence.detail
         elif state == RuntimeState.UNAVAILABLE:
@@ -392,6 +385,7 @@ class RobotRuntimeManager:
             commands_enabled=block is None,
             command_block_code=block.code if block else None,
             command_block_reason=block.message if block else None,
+            command_permissions=permissions,
             physical_commands_enabled=facts.physical_commands_enabled,
             data_source=adapter.data_source,
             execution_mode=adapter.execution_mode,
@@ -406,10 +400,23 @@ class RobotRuntimeManager:
     def snapshot(self, robot_id: str) -> RobotRuntimeSnapshot:
         return self.observe(robot_id)[0]
 
+    @staticmethod
+    def _permission(kind: CommandKind, problem: Optional[ApiProblem]) -> CommandPermission:
+        if problem is None:
+            return CommandPermission(kind=kind.value, allowed=True)
+        reason = (problem.details or {}).get("reason")
+        if reason is None:
+            reason = {
+                ErrorCode.ROBOT_COMMAND_TARGET_MISMATCH: CommandReason.COMMANDS_DISABLED.value,
+                ErrorCode.CAPABILITY_UNAVAILABLE: CommandReason.CAPABILITY_UNAVAILABLE.value,
+                ErrorCode.CAPABILITY_UNSUPPORTED: CommandReason.CAPABILITY_UNAVAILABLE.value,
+            }.get(problem.code, CommandReason.COMMANDS_DISABLED.value)
+        return CommandPermission(kind=kind.value, allowed=False, code=problem.code, reason=reason, message=problem.message)
+
     def _command_problem(
-        self, adapter: RobotAdapter, selected: bool, evidence: RuntimeEvidence
+        self, adapter: RobotAdapter, selected: bool, evidence: RuntimeEvidence, kind: CommandKind = CommandKind.MOVEMENT
     ) -> Optional[ApiProblem]:
-        """Why a (non-STOP) command for this robot would be refused now, or None."""
+        """Why a command of ``kind`` for this robot would be refused now, or None."""
         problem = RobotScope.integration_problem(adapter.descriptor)
         if problem is not None:
             return problem
@@ -423,4 +430,4 @@ class RobotRuntimeManager:
                 f"{adapter.descriptor.name} is not the active robot; its commands are refused",
                 robot_id=adapter.robot_id,
             )
-        return self._lifecycle_block(adapter.robot_id, "command", evidence)
+        return self._lifecycle_block(adapter.robot_id, f"{kind.value} command", kind, evidence)

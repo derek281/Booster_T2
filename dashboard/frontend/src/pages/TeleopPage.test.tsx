@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { useHealthStore } from "@/stores/healthStore";
 import { useRobotStore } from "@/stores/robotStore";
 import { useTelemetryStore } from "@/stores/telemetryStore";
-import { boosterRos, HEALTH, healthWith } from "@/test/healthFixtures";
+import { boosterRos, HEALTH, healthWith, refused } from "@/test/healthFixtures";
 import mockSnapshot from "@/test/fixtures/snapshot_mock.json";
 import registered from "@/test/fixtures/robots.json";
 import rosNoData from "@/test/fixtures/snapshot_ros_no_data.json";
@@ -85,7 +85,7 @@ describe("Teleop page (Stage 13)", () => {
   });
 
   it("shows commands disabled with the backend's reason and blocks the pad", () => {
-    const html = load({ health: ros({ commands_enabled: false, command_block_reason: "Booster T2 is not the active robot; its commands are refused" }) });
+    const html = load({ health: ros({ commands_enabled: false, command_block_reason: "Booster T2 is not the active robot; its commands are refused", command_permissions: refused(["movement", "stop", "software"], "commands_disabled", "Booster T2 is not the active robot; its commands are refused") }) });
     expect(headline(html)).toBe("COMMANDS DISABLED");
     expect(item(html, "Commands")).toBe("NOT ACCEPTED");
     expect(html).toContain("Booster T2 is not the active robot; its commands are refused");
@@ -94,7 +94,7 @@ describe("Teleop page (Stage 13)", () => {
   });
 
   it("represents the Stage 10 connecting rule: STOP only, not worked around", () => {
-    const html = load({ health: ros({ connection_state: "CONNECTING", commands_enabled: false, command_block_reason: CONNECTING_BLOCK }) });
+    const html = load({ health: ros({ connection_state: "CONNECTING", commands_enabled: false, command_block_reason: CONNECTING_BLOCK, command_permissions: refused(["movement"], "connecting", CONNECTING_BLOCK) }) });
     expect(headline(html)).toBe("CONNECTING");
     expect(item(html, "Commands")).toBe("STOP ONLY");
     expect(html).toContain(CONNECTING_BLOCK);
@@ -103,9 +103,9 @@ describe("Teleop page (Stage 13)", () => {
   });
 
   it("shows stale and offline as their own states, offline not as error", () => {
-    const stale = load({ health: ros({ connection_state: "STALE" }, { status: "STALE", level: "DEGRADED" }) });
+    const stale = load({ health: ros({ connection_state: "STALE", commands_enabled: false, command_permissions: refused(["movement"], "telemetry_stale", "cmd_vel refused: booster_t2 is STALE") }, { status: "STALE", level: "DEGRADED" }) });
     expect(headline(stale)).toBe("STALE");
-    const offline = load({ health: ros({ connection_state: "OFFLINE" }, { status: "OFFLINE", level: "UNKNOWN" }) });
+    const offline = load({ health: ros({ connection_state: "OFFLINE", commands_enabled: false, command_permissions: refused(["movement"], "robot_offline", "cmd_vel refused: booster_t2 is OFFLINE") }, { status: "OFFLINE", level: "UNKNOWN" }) });
     expect(headline(offline)).toBe("OFFLINE");
     expect(offline).toMatch(/class="tavail tone-neutral"/);
     expect(offline).not.toMatch(/class="tavail tone-error"/);
@@ -149,7 +149,7 @@ describe("Teleop page (Stage 13)", () => {
   it("shows the deadman state", () => {
     expect(item(load(), "Deadman")).toBe("INACTIVE");
     expect(load()).toContain("Hold Z to enable motion");
-    expect(item(load({ health: ros({ commands_enabled: false, command_block_reason: "blocked" }) }), "Deadman")).toBe("DISABLED");
+    expect(item(load({ health: ros({ commands_enabled: false, command_block_reason: "blocked", command_permissions: refused(["movement", "stop"], "commands_disabled", "blocked") }) }), "Deadman")).toBe("DISABLED");
   });
 
   it("calls STOP a stop, never an emergency stop", () => {

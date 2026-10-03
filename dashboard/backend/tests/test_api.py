@@ -93,10 +93,10 @@ def test_ros_mode_without_data_does_not_invent_state(ros_client):
     assert any("No bridge status" in a["message"] for a in snap["alerts"])
 
 
-def test_ros_mode_forwards_commands(ros_client, ros_feed):
-    ros_client.post("/api/teleop/deadman", json={"held": True})
-    ros_client.post("/api/teleop/cmd-vel", json={"vx": 0.08})
-    ros_client.post("/api/teleop/stop")
+def test_ros_mode_forwards_commands(live_ros_client, ros_feed):
+    live_ros_client.post("/api/teleop/deadman", json={"held": True})
+    live_ros_client.post("/api/teleop/cmd-vel", json={"vx": 0.08})
+    live_ros_client.post("/api/teleop/stop")
     assert ros_feed.published[:2] == [("deadman", True), ("cmd_vel", 0.08, 0.0, 0.0)]
     assert ros_feed.published[2:] == [("cmd_vel", 0.0, 0.0, 0.0), ("deadman", False), ("execute", False)]
 
@@ -106,9 +106,9 @@ def test_ros_mode_unavailable_returns_503(ros_client, ros_feed):
     assert ros_client.post("/api/teleop/stop").status_code == 503
 
 
-def test_deadman_lease_releases(ros_client, ros_feed):
-    services = ros_client.app.state.services
-    ros_client.post("/api/teleop/deadman", json={"held": True})
+def test_deadman_lease_releases(live_ros_client, ros_feed):
+    services = live_ros_client.app.state.services
+    live_ros_client.post("/api/teleop/deadman", json={"held": True})
     services.teleop._deadman_refreshed -= 5.0
     services.teleop.enforce_deadman_lease()
     assert ros_feed.published[-1] == ("deadman", False)

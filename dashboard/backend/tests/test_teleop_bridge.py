@@ -47,8 +47,8 @@ def url(robot_id: str, command: str) -> str:
 # ---- explicit robot id -------------------------------------------------------------------------
 
 
-def test_explicit_booster_commands_reach_the_existing_booster_teleop_service(ros_client, ros_feed, monkeypatch):
-    services = ros_client.app.state.services
+def test_explicit_booster_commands_reach_the_existing_booster_teleop_service(live_ros_client, ros_feed, monkeypatch):
+    services = live_ros_client.app.state.services
     path = services.robots.teleop("booster_t2")
     assert isinstance(path, TeleopService)  # the existing Booster path, not a second implementation
     assert path is services.registry.adapter("booster_t2").paths.teleop
@@ -58,7 +58,7 @@ def test_explicit_booster_commands_reach_the_existing_booster_teleop_service(ros
         monkeypatch.setattr(TeleopService, name, lambda self, *a, _n=name, _o=original: calls.append(_n) or _o(self, *a))
 
     for command, body in TELEOP:
-        result = _post(ros_client, url("booster_t2", command), {**(body or {}), "request_id": f"op-{command}"})
+        result = _post(live_ros_client, url("booster_t2", command), {**(body or {}), "request_id": f"op-{command}"})
         assert result.status_code == 200, command
         data = result.json()
         assert data["robot_id"] == "booster_t2" and data["request_id"] == f"op-{command}"
@@ -116,7 +116,7 @@ def test_connecting_refuses_motion_but_passes_stop(ros_client, ros_feed, command
     _robot_topics_live(ros_feed)  # robot hop live; the ROS graph is still being discovered
     ros_feed.link = Link(state=LinkState.UNKNOWN, detail="Discovering ROS graph")
     detail = _error(_post(ros_client, url("booster_t2", command), body), "RUNTIME_UNAVAILABLE")
-    assert detail["details"] == {"reason": "connection", "connection_state": "CONNECTING"}
+    assert detail["details"] == {"reason": "connecting", "connection_state": "CONNECTING"}
     assert ros_feed.published == []
     assert ros_client.post(url("booster_t2", "stop")).status_code == 200
     assert ros_feed.published == STOP_PUBLISHED
@@ -132,7 +132,7 @@ def test_failed_runtime_refuses_every_teleop_command_including_stop():
     with TestClient(app, **LOCAL) as client:
         for command, body in TELEOP:
             detail = _error(_post(client, url("booster_t2", command), body), "RUNTIME_UNAVAILABLE")
-            assert detail["details"] == {"reason": "runtime_state", "runtime_state": "FAILED"}
+            assert detail["details"] == {"reason": "runtime_failed", "runtime_state": "FAILED"}
     assert feed.published == []
 
 
@@ -183,15 +183,15 @@ def test_a_request_for_one_robot_never_executes_on_another(two_robots):
 # ---- legacy aliases ------------------------------------------------------------------------------
 
 
-def test_legacy_aliases_delegate_to_the_canonical_handlers(ros_client, ros_feed, monkeypatch):
+def test_legacy_aliases_delegate_to_the_canonical_handlers(live_ros_client, ros_feed, monkeypatch):
     calls = []
     for name in ("robot_cmd_vel", "robot_deadman", "robot_execute_request", "robot_stop", "robot_teleop_status"):
         original = getattr(robot_scoped, name)
         monkeypatch.setattr(robot_scoped, name, lambda robot_id, *a, _n=name, _o=original: calls.append((_n, robot_id)) or _o(robot_id, *a))
 
     for command, body in TELEOP:
-        assert _post(ros_client, f"/api/teleop/{command}", body).json()["robot_id"] == "booster_t2"
-    assert ros_client.get("/api/teleop/status").json()["robot_id"] == "booster_t2"
+        assert _post(live_ros_client, f"/api/teleop/{command}", body).json()["robot_id"] == "booster_t2"
+    assert live_ros_client.get("/api/teleop/status").json()["robot_id"] == "booster_t2"
     assert calls == [
         ("robot_cmd_vel", "booster_t2"),
         ("robot_deadman", "booster_t2"),

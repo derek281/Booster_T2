@@ -77,6 +77,20 @@ class ConnectionHop(BaseModel):
     label: str
     state: ConnectionState
     detail: str = ""
+    # Commands travel this hop (Stage 21): only command-path hops decide movement permission.
+    command_path: bool = True
+
+
+class CommandPermission(BaseModel):
+    """Whether the backend accepts one kind of command for this robot now (Stage 21)."""
+
+    # "movement" | "stop" | "software" (app.services.command_policy.CommandKind)
+    kind: str
+    allowed: bool
+    code: Optional[ErrorCode] = None
+    # Structured reason (app.services.command_policy.CommandReason), None when allowed.
+    reason: Optional[str] = None
+    message: Optional[str] = None
 
 
 class RobotIssue(BaseModel):
@@ -131,10 +145,12 @@ class RobotRuntimeSnapshot(BaseModel):
     connection_state: ConnectionState
     hops: list[ConnectionHop]
     telemetry: Optional[Freshness]
-    # Would the backend accept a command for this robot now? (paths, selection, lifecycle)
+    # Would the backend accept a movement command for this robot now? (paths, selection, lifecycle)
     commands_enabled: bool
     command_block_code: Optional[ErrorCode]
     command_block_reason: Optional[str]
+    # Per command kind (movement, stop, software), from the one command policy (Stage 21).
+    command_permissions: list[CommandPermission] = Field(default_factory=list)
     # Always False until Stage 43.
     physical_commands_enabled: bool
     data_source: Optional[DataSource]

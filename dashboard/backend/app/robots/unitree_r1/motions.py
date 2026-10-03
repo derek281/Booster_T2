@@ -47,6 +47,7 @@ from app.models.motions import (
 from app.models.status import CapabilityState, DataSource, Severity
 from app.services.log_service import LogService
 from app.services.command_guard import ActiveRobotSource, ensure_command_target
+from app.services.command_policy import command_kind
 from app.services.errors import ApiProblem
 from app.robots.unitree_r1.simulation import (
     SimulatedR1Rpc,
@@ -227,7 +228,7 @@ class UnitreeMotionPath:
     def request(
         self, action_id: str, mode: MotionMode, closure: Optional[float] = None, request_id: Optional[str] = None
     ) -> MotionRequestRecord:
-        ensure_command_target(self._guard, self.robot_id, f"motion request {action_id}")
+        ensure_command_target(self._guard, self.robot_id, f"motion request {action_id}", command_kind(mode))
         action = BY_ID.get(action_id)
         if action is None:
             raise UnknownR1Motion(action_id)

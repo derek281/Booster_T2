@@ -22,7 +22,6 @@ from app.robots.registry import RobotRegistry
 from app.robots.unitree_r1 import UnitreeR1Adapter
 from tests.conftest import LOCAL, FakeRosFeed, robot_variant
 from tests.test_common_api import _error
-from tests.test_runtime_manager import _robot_topics_live
 
 actions = load_action_package()
 WAVE = actions.APPROVED["wave_hand"]
@@ -48,7 +47,8 @@ class Sim:
         booster = BoosterT2Adapter(action_port_factory=lambda: actions.create_port(simulation=self.backend, clock=self.clock))
         unitree = robot_variant("unitree_r1", integration_state="available") if unitree_selectable else UnitreeR1Adapter()
         registry = RobotRegistry([booster, unitree])
-        self.feed = FakeRosFeed()
+        # A connected robot (Stage 21: movement needs a live robot link; software modes do not).
+        self.feed = FakeRosFeed().robot_live()
         self.app = create_app(Settings(mock_mode=False), feed=self.feed, run_background=False, registry=registry)
 
     def __enter__(self):
@@ -175,11 +175,13 @@ def test_a_repeated_request_id_returns_the_same_request(sim):
 # ---- guards and robots ------------------------------------------------------------------------------------
 
 
-def test_the_stage10_guard_blocks_simulation_while_connecting(sim):
-    _robot_topics_live(sim.feed)
+def test_simulation_runs_while_connecting_but_teleop_movement_does_not(sim):
+    """Stage 21: simulation is software-only; a robot link that is still connecting refuses movement only."""
     sim.feed.link = Link(state=LinkState.UNKNOWN, detail="Discovering ROS graph")
-    _error(sim.post(), "RUNTIME_UNAVAILABLE")
-    assert sim.backend.starts == []
+    assert sim.post(request_id="s1").json()["state"] == "RUNNING"
+    detail = _error(sim.client.post("/api/robots/booster_t2/teleop/cmd-vel", json={"vx": 0.1}), "RUNTIME_UNAVAILABLE")
+    assert detail["details"] == {"reason": "connecting", "connection_state": "CONNECTING"}
+    assert sim.backend.starts == [("s1", "wave_hand")] and sim.feed.published == []
 
 
 def test_a_robot_switch_moves_no_motion_and_sends_nothing():

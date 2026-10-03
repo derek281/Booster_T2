@@ -18,6 +18,8 @@ import { robotModelViews } from "@/utils/robotMedia";
 
 export const MOTIONS_WORDING: CapabilityWording = {
   key: "motions",
+  // Dry runs and simulations: software-only (Stage 21); physical is refused separately.
+  kind: "software",
   name: "motions",
   requests: "motion requests",
   accepted: () => "dry runs and simulations are accepted; physical execution is disabled",

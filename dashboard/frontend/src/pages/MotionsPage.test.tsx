@@ -14,7 +14,7 @@ import type { Motions } from "@/hooks/useMotions";
 import { useHealthStore } from "@/stores/healthStore";
 import { useRobotStore } from "@/stores/robotStore";
 import { useTelemetryStore } from "@/stores/telemetryStore";
-import { boosterRos, HEALTH, healthWith, robotEntry } from "@/test/healthFixtures";
+import { boosterRos, HEALTH, healthWith, refused, robotEntry } from "@/test/healthFixtures";
 import catalogFixture from "@/test/fixtures/motion_catalog.json";
 import dampingRecord from "@/test/fixtures/motion_record_damping.json";
 import rejectedRecord from "@/test/fixtures/motion_record_rejected.json";
@@ -109,17 +109,26 @@ describe("Motions page (Stage 15)", () => {
   });
 
   it("shows commands disabled with the backend's reason", () => {
-    const html = page({ health: ros({ commands_enabled: false, command_block_reason: "Booster T2 is not the active robot; its commands are refused" }) });
+    const html = page({ health: ros({ commands_enabled: false, command_block_reason: "Booster T2 is not the active robot; its commands are refused", command_permissions: refused(["movement", "stop", "software"], "commands_disabled", "Booster T2 is not the active robot; its commands are refused") }) });
     expect(headline(html)).toBe("COMMANDS DISABLED");
     expect(item(html, "Requests")).toBe("NOT ACCEPTED");
     expect(html).toContain("Booster T2 is not the active robot; its commands are refused");
   });
 
-  it("does not exempt motion requests while connecting (only teleop STOP is)", () => {
-    const block = "command refused: booster_t2 is CONNECTING; only STOP is accepted";
-    const html = page({ health: ros({ connection_state: "CONNECTING", commands_enabled: false, command_block_reason: block }) });
-    expect(headline(html)).toBe("CONNECTING");
+  it("keeps dry runs and simulations while the robot link is connecting (software only, Stage 21)", () => {
+    const block = "cmd_vel refused: booster_t2 is CONNECTING; only STOP is accepted";
+    const html = page({ health: ros({ connection_state: "CONNECTING", commands_enabled: false, command_block_reason: block, command_permissions: refused(["movement"], "connecting", block) }) });
+    expect(headline(html)).toBe("AVAILABLE");
+    expect(item(html, "Requests")).toBe("ACCEPTED");
+    expect(html).toContain("(robot connecting: software only)");
+  });
+
+  it("follows the backend when it refuses software requests too (e.g. switching)", () => {
+    const why = "motion request refused: the active robot is switching";
+    const html = page({ health: ros({ commands_enabled: false, command_permissions: refused(["movement", "stop", "software"], "switching", why) }) });
+    expect(headline(html)).toBe("COMMANDS DISABLED");
     expect(item(html, "Requests")).toBe("NOT ACCEPTED");
+    expect(html).toContain(why);
   });
 
   it("renders a robot whose motions are integration pending honestly: no catalog, no actions", () => {

@@ -6,7 +6,7 @@
  * introduced it for Teleop; Stage 15 shares it with Motions.
  */
 import type { ExecutionMode } from "@/types/common";
-import type { RobotHealthSnapshot } from "@/types/health";
+import { commandPermission, type CommandKind, type RobotHealthSnapshot } from "@/types/health";
 import type { CapabilityKey } from "@/types/robots";
 import type { Tone } from "./status";
 
@@ -40,6 +40,8 @@ export interface CapabilityAvailability {
 /** How a capability is worded. */
 export interface CapabilityWording {
   key: CapabilityKey;
+  /** The backend command kind this page sends (Stage 21): teleop "movement", motions "software". */
+  kind: CommandKind;
   /** "teleop", "motions": in "does not support …", "… integration is pending". */
   name: string;
   /** "teleop requests", "motion requests". */
@@ -94,12 +96,16 @@ export function capabilityAvailability(
   const running = r.runtime_state === "RUNNING";
   if (cap.available !== true) return make(running ? "COMMANDS_DISABLED" : "RUNTIME_UNAVAILABLE", cap.detail, false, false);
   if (stale) return make("UNKNOWN", `${stale}: commands are not sent until the status is current`, true, false);
-  if (!running) return make("RUNTIME_UNAVAILABLE", r.command_block_reason ?? `The ${name} runtime is ${r.runtime_state.toLowerCase()}`, true, false);
-  const canCommand = r.commands_enabled;
-  const commands = canCommand ? wording.accepted(r.execution_mode) : (r.command_block_reason ?? "commands are not accepted now");
-  if (r.connection_state !== "CONNECTED") return make(r.connection_state, `${health.detail}; ${commands}`, true, canCommand);
-  if (!canCommand) return make("COMMANDS_DISABLED", commands, true, false);
-  return make("AVAILABLE", `${name} accepts ${wording.requests}; ${commands}`, true, true);
+  // The backend decides (Stage 21 command policy); nothing here re-derives permission from the link.
+  const permission = commandPermission(r, wording.kind);
+  if (permission.allowed) {
+    const link = running && r.connection_state === "CONNECTED" ? "" : ` (robot ${running ? r.connection_state.toLowerCase() : `runtime ${r.runtime_state.toLowerCase()}`}: software only)`;
+    return make("AVAILABLE", `${name} accepts ${wording.requests}; ${wording.accepted(r.execution_mode)}${link}`, true, true);
+  }
+  const why = permission.message ?? "commands are not accepted now";
+  if (!running) return make("RUNTIME_UNAVAILABLE", why, true, false);
+  if (r.connection_state !== "CONNECTED") return make(r.connection_state, `${health.detail}; ${why}`, true, false);
+  return make("COMMANDS_DISABLED", why, true, false);
 }
 
 export interface ExecutionBadge {

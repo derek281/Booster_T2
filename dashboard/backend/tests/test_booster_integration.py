@@ -208,13 +208,13 @@ def test_telemetry_reaches_only_the_booster_path(ros_client, monkeypatch):
     assert spy.calls == 1  # Booster path not called for Unitree
 
 
-def test_teleop_reaches_only_the_booster_path(ros_client, ros_feed, monkeypatch):
-    spy = Spy(monkeypatch, _booster(ros_client).paths.teleop, "cmd_vel")
-    assert ros_client.post("/api/robots/booster_t2/teleop/cmd-vel", json={"vx": 0.1}).status_code == 200
+def test_teleop_reaches_only_the_booster_path(live_ros_client, ros_feed, monkeypatch):
+    spy = Spy(monkeypatch, _booster(live_ros_client).paths.teleop, "cmd_vel")
+    assert live_ros_client.post("/api/robots/booster_t2/teleop/cmd-vel", json={"vx": 0.1}).status_code == 200
     assert spy.calls == 1 and ros_feed.published == [("cmd_vel", 0.1, 0.0, 0.0)]
     for suffix, body in (("cmd-vel", {"vx": 0.1}), ("deadman", {"held": True}), ("execute-request", {"requested": True})):
-        assert ros_client.post(f"/api/robots/unitree_r1/teleop/{suffix}", json=body).status_code == 409
-    assert ros_client.post("/api/robots/unitree_r1/teleop/stop").status_code == 409
+        assert live_ros_client.post(f"/api/robots/unitree_r1/teleop/{suffix}", json=body).status_code == 409
+    assert live_ros_client.post("/api/robots/unitree_r1/teleop/stop").status_code == 409
     assert spy.calls == 1 and ros_feed.published == [("cmd_vel", 0.1, 0.0, 0.0)]  # Booster publisher unchanged
 
 
@@ -260,13 +260,13 @@ def test_booster_paths_cannot_be_reused_by_unitree(monkeypatch):
         ("motions", "request", ("POST", "/api/motions/wave_hand/request"), ("POST", "/api/robots/booster_t2/motions/wave_hand/request"), None),
     ],
 )
-def test_legacy_and_canonical_routes_call_the_same_booster_path(ros_client, monkeypatch, path_key, method, legacy, canonical, body):
-    spy = Spy(monkeypatch, _booster(ros_client).paths.get(path_key), method)
+def test_legacy_and_canonical_routes_call_the_same_booster_path(live_ros_client, monkeypatch, path_key, method, legacy, canonical, body):
+    spy = Spy(monkeypatch, _booster(live_ros_client).paths.get(path_key), method)
     for route in (legacy, canonical):
         if route is None:
             continue
         before = spy.calls
-        assert ros_client.request(route[0], route[1], json=body).status_code == 200, route
+        assert live_ros_client.request(route[0], route[1], json=body).status_code == 200, route
         assert spy.calls == before + 1, route
 
 

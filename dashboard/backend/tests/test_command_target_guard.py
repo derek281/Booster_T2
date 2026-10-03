@@ -34,10 +34,10 @@ def _first_action(client) -> str:
 # ---- Booster active: unchanged behaviour -------------------------------------------------
 
 
-def test_booster_teleop_unchanged_when_booster_is_active(ros_client, ros_feed):
-    assert ros_client.app.state.services.registry.active().id == "booster_t2"
+def test_booster_teleop_unchanged_when_booster_is_active(live_ros_client, ros_feed):
+    assert live_ros_client.app.state.services.registry.active().id == "booster_t2"
     for path, body in TELEOP_COMMANDS:
-        response = ros_client.post(path, json=body) if body else ros_client.post(path)
+        response = live_ros_client.post(path, json=body) if body else live_ros_client.post(path)
         assert response.status_code == 200, path
         assert response.json()["forwarded"] is True
     assert [p[0] for p in ros_feed.published] == [

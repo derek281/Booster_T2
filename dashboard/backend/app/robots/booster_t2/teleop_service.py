@@ -24,6 +24,7 @@ from app.models.common import ErrorCode, execution_mode_for
 from app.models.status import Severity
 from app.robots.identity import source_robot_id
 from app.services.command_guard import ActiveRobotSource, ensure_command_target
+from app.services.command_policy import CommandKind
 from app.services.errors import ApiProblem
 from app.robots.booster_t2.feed import TelemetryFeed
 from app.services.log_service import LogService
@@ -71,7 +72,9 @@ class TeleopService:
     def _guard(self, command: str) -> None:
         """Reject before any side effect unless this path's robot is active (G23)."""
         try:
-            ensure_command_target(self._registry, self.robot_id, command)
+            # STOP only restricts motion; everything else enables or commands it (Stage 21 policy).
+            kind = CommandKind.STOP if command == "stop" else CommandKind.MOVEMENT
+            ensure_command_target(self._registry, self.robot_id, command, kind)
         except Exception as exc:
             self._logs.add(Severity.WARN, "teleop", f"Command not forwarded: {exc}")
             raise

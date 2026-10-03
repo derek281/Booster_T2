@@ -222,27 +222,25 @@ def test_an_unexpected_path_error_is_a_common_error_without_internals(monkeypatc
 
 # ---- the Stage 10 guard as a table --------------------------------------------------------------------------
 
-TRANSITIONAL = {ConnectionState.CONNECTING, ConnectionState.RECONNECTING}
 
 
 @pytest.mark.parametrize("runtime_state", list(RuntimeState))
-def test_simulation_follows_the_lifecycle_guard_for_every_runtime_and_connection_state(runtime_state, monkeypatch):
+def test_simulation_is_software_only_for_every_runtime_and_connection_state(runtime_state, monkeypatch):
+    """Stage 21: simulation needs neither the runtime nor the link (the full matrix: test_command_policy.py)."""
     with Sim() as s:
         manager = s.app.state.services.runtime_manager
         adapter = s.app.state.services.registry.adapter("booster_t2")
         original = adapter.runtime_evidence
         for i, connection in enumerate(ConnectionState):
-            monkeypatch.setattr(adapter, "runtime_evidence", lambda c=connection: original().model_copy(update={"connection": c}))
+            def evidence(c=connection):
+                e = original()
+                return e.model_copy(update={"connection": c, "hops": [h.model_copy(update={"state": c}) for h in e.hops]})
+
+            monkeypatch.setattr(adapter, "runtime_evidence", evidence)
             manager._records["booster_t2"] = dataclasses.replace(manager._records["booster_t2"], state=runtime_state)
             response = s.post("head_center", request_id=f"t{i}")
             s.clock.advance(5.0)
-            if runtime_state != RuntimeState.RUNNING:
-                assert _error(response, "RUNTIME_UNAVAILABLE")["details"]["reason"] == "runtime_state", connection
-            elif connection in TRANSITIONAL:
-                assert _error(response, "RUNTIME_UNAVAILABLE")["details"]["reason"] == "connection", connection
-            else:
-                # Stage 10 refuses only transitional links once the runtime runs (G49): accepted here.
-                assert response.status_code == 200, (runtime_state, connection)
+            assert response.status_code == 200 and response.json()["state"] == "RUNNING", (runtime_state, connection)
         manager._records["booster_t2"] = dataclasses.replace(manager._records["booster_t2"], state=RuntimeState.RUNNING)
 
 

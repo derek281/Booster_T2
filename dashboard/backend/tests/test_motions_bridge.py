@@ -82,13 +82,13 @@ def test_unknown_robot_is_a_common_404(ros_client):
     _error(request(ros_client, "robot_x"), "ROBOT_NOT_FOUND")
 
 
-def test_unknown_motion_and_execute_keep_their_errors_on_both_routes(ros_client):
-    canonical = _error(request(ros_client, "booster_t2", "backflip"), "NOT_FOUND")
-    legacy = _error(ros_client.post("/api/motions/backflip/request", json={"mode": "dry_run"}), "NOT_FOUND")
+def test_unknown_motion_and_execute_keep_their_errors_on_both_routes(live_ros_client):
+    canonical = _error(request(live_ros_client, "booster_t2", "backflip"), "NOT_FOUND")
+    legacy = _error(live_ros_client.post("/api/motions/backflip/request", json={"mode": "dry_run"}), "NOT_FOUND")
     assert canonical == legacy and canonical["details"] == {"action_id": "backflip"}
-    _error(request(ros_client, "booster_t2", body={"mode": "physical"}), "COMMAND_DISABLED")
-    _error(request(ros_client, "booster_t2", body={"mode": "fly"}), "INVALID_REQUEST")
-    assert ros_client.get(url("booster_t2", "log")).json() == []
+    _error(request(live_ros_client, "booster_t2", body={"mode": "physical"}), "COMMAND_DISABLED")
+    _error(request(live_ros_client, "booster_t2", body={"mode": "fly"}), "INVALID_REQUEST")
+    assert live_ros_client.get(url("booster_t2", "log")).json() == []
 
 
 # ---- capability and integration ------------------------------------------------------------------
@@ -119,24 +119,27 @@ def test_unsupported_motions_capability_is_a_common_501():
 # ---- Stage 10 lifecycle guard (unchanged) --------------------------------------------------------
 
 
-def test_connecting_refuses_motion_requests_but_not_reads(ros_client, ros_feed):
+def test_connecting_refuses_physical_requests_but_not_dry_runs_or_reads(ros_client, ros_feed):
+    """Stage 21: a dry run is software-only; the robot link does not decide it."""
     _robot_topics_live(ros_feed)
     ros_feed.link = Link(state=LinkState.UNKNOWN, detail="Discovering ROS graph")
-    detail = _error(request(ros_client, "booster_t2"), "RUNTIME_UNAVAILABLE")
-    assert detail["details"] == {"reason": "connection", "connection_state": "CONNECTING"}
+    detail = _error(request(ros_client, "booster_t2", body={"mode": "physical"}), "RUNTIME_UNAVAILABLE")
+    assert detail["details"] == {"reason": "connecting", "connection_state": "CONNECTING"}
+    assert request(ros_client, "booster_t2").json()["state"] == "VALIDATED"
     assert ros_client.get(url("booster_t2", "catalog")).status_code == 200
-    assert ros_client.get(url("booster_t2", "log")).json() == []
+    assert [r["mode"] for r in ros_client.get(url("booster_t2", "log")).json()] == ["dry_run"]  # physical left no record
 
 
-def test_failed_runtime_refuses_motion_requests():
+def test_failed_runtime_refuses_physical_requests_not_dry_runs():
     class BrokenFeed(FakeRosFeed):
         async def start(self):
             raise OSError("socket exploded")
 
     app = create_app(Settings(mock_mode=False), feed=BrokenFeed(), run_background=False)
     with TestClient(app, **LOCAL) as client:
-        detail = _error(request(client, "booster_t2"), "RUNTIME_UNAVAILABLE")
-        assert detail["details"] == {"reason": "runtime_state", "runtime_state": "FAILED"}
+        detail = _error(request(client, "booster_t2", body={"mode": "physical"}), "RUNTIME_UNAVAILABLE")
+        assert detail["details"] == {"reason": "runtime_failed", "runtime_state": "FAILED"}
+        assert request(client, "booster_t2").json()["state"] == "VALIDATED"  # Stage 21: a dry run needs no runtime
 
 
 def test_switching_refuses_motion_requests(two_robots, monkeypatch):

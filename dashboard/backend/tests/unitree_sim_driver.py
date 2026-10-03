@@ -27,7 +27,7 @@ class UnitreeActive:
     def active(self) -> RobotDescriptor:
         return UnitreeR1Adapter().descriptor
 
-    def command_block(self, robot_id, command):
+    def command_block(self, robot_id, command, kind=None):
         return None
 
 

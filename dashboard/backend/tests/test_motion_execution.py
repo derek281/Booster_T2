@@ -95,14 +95,14 @@ def test_validation_failure_is_a_normalized_rejected_record(ros_client):
     assert grasp["state"] == "REJECTED" and grasp["closure"] is None
 
 
-def test_physical_is_dispatched_to_the_robot_path_and_refused_there(ros_client, ros_feed, monkeypatch):
+def test_physical_is_dispatched_to_the_robot_path_and_refused_there(live_ros_client, ros_feed, monkeypatch):
     modes = []
     original = MotionService.request
     monkeypatch.setattr(MotionService, "request", lambda self, a, mode, **k: modes.append(mode.value) or original(self, a, mode, **k))
-    detail = _error(request(ros_client, "booster_t2", body=EXECUTE), "COMMAND_DISABLED")
+    detail = _error(request(live_ros_client, "booster_t2", body=EXECUTE), "COMMAND_DISABLED")
     assert modes == ["physical"]  # the common service dispatched; the Booster path decided
     assert detail["details"] == {"reason": "physical_execution_disabled", "physical_execution": False}
-    assert ros_client.get(url("booster_t2", "log")).json() == []  # nothing recorded
+    assert live_ros_client.get(url("booster_t2", "log")).json() == []  # nothing recorded
     assert ros_feed.published == []  # nothing sent
 
 
@@ -116,9 +116,9 @@ def test_physical_execution_stays_disabled_everywhere(ros_client):
     assert ros_client.get("/api/robots/booster_t2/runtime").json()["physical_commands_enabled"] is False
 
 
-def test_unknown_action_is_404_in_both_modes(ros_client):
+def test_unknown_action_is_404_in_both_modes(live_ros_client):
     for body in ({"mode": "dry_run"}, EXECUTE):
-        assert _error(request(ros_client, "booster_t2", "backflip", body), "NOT_FOUND")["details"] == {"action_id": "backflip"}
+        assert _error(request(live_ros_client, "booster_t2", "backflip", body), "NOT_FOUND")["details"] == {"action_id": "backflip"}
 
 
 # ---- explicit robot and guards ------------------------------------------------------------------
@@ -134,7 +134,7 @@ def test_the_stage10_guard_runs_before_the_execution_refusal(ros_client, ros_fee
     _robot_topics_live(ros_feed)
     ros_feed.link = Link(state=LinkState.UNKNOWN, detail="Discovering ROS graph")
     detail = _error(request(ros_client, "booster_t2", body=EXECUTE), "RUNTIME_UNAVAILABLE")
-    assert detail["details"] == {"reason": "connection", "connection_state": "CONNECTING"}
+    assert detail["details"] == {"reason": "connecting", "connection_state": "CONNECTING"}
 
 
 def test_failed_runtime_refuses_execute():
