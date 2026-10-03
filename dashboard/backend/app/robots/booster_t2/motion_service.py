@@ -1,9 +1,11 @@
-"""Dry-run validation of motion requests.
+"""Booster T2 motion path: catalog, dry-run validation, robot activity.
 
-The dashboard has no execution path for actions: the ROS bridge exposes no
-action interface and physical execution is disabled. A request is therefore
-checked against the catalog and the current robot state and recorded, and
-nothing is sent to the robot. The result is never "running" or "completed".
+The dashboard has no execution path for actions (Stage 16 audit): the ROS
+bridge exposes no action interface, the C++ wrapper has no bound backend and
+the SDK action calls exist only in standalone probe tools; physical execution
+is disabled. A dry run is checked against the catalog and the current robot
+state and recorded (state VALIDATED or REJECTED), and nothing is sent to the
+robot. An execute request is refused. Nothing here is ever "running".
 """
 
 from __future__ import annotations
@@ -20,9 +22,11 @@ from app.models.motions import (
     MotionCatalogResponse,
     MotionCategory,
     MotionCheck,
+    MotionExecution,
     MotionMode,
     MotionRequestRecord,
-    MotionResult,
+    MotionState,
+    ReportedActions,
 )
 from app.models.common import ErrorCode, execution_mode_for
 from app.models.status import CapabilityState, LinkState, Severity
@@ -35,6 +39,16 @@ from app.robots.booster_t2.status_service import StatusService
 EXECUTION_PATH_DETAIL = (
     "No action execution interface to the robot yet (the ROS bridge exposes "
     "none) and physical execution is disabled. Requests are dry-run only."
+)
+
+# Separate facts (Stage 16): validation exists; no software execution path,
+# physical execution disabled by policy, no cancel (nothing can be running).
+EXECUTION = MotionExecution(
+    dry_run=True,
+    software_execution=False,
+    physical_execution=False,
+    cancel=False,
+    detail=EXECUTION_PATH_DETAIL,
 )
 
 _AVAILABILITY = {
@@ -62,7 +76,16 @@ class ExecutionUnavailable(ApiProblem, RuntimeError):
     """HTTP 409 ``COMMAND_DISABLED``: execution is not available from the dashboard."""
 
     def __init__(self, message: str, robot_id: str) -> None:
-        super().__init__(ErrorCode.COMMAND_DISABLED, message, robot_id=robot_id)
+        super().__init__(
+            ErrorCode.COMMAND_DISABLED,
+            message,
+            robot_id=robot_id,
+            details={
+                "reason": "no_execution_path",
+                "software_execution": EXECUTION.software_execution,
+                "physical_execution": EXECUTION.physical_execution,
+            },
+        )
 
 
 def to_model(action: MotionAction) -> MotionActionModel:
@@ -73,14 +96,12 @@ def to_model(action: MotionAction) -> MotionActionModel:
         category=action.category,
         group=action.group,
         description=action.description,
-        sdk_call=action.sdk_call,
-        support=action.support,
         availability=availability,
         availability_detail=detail,
-        section=action.section,
         requirement=action.requirement,
         hazard=action.hazard,
         param=action.param,
+        extensions={"t2_support": action.support.value, "sdk_call": action.sdk_call, "section": action.section},
     )
 
 
@@ -117,8 +138,7 @@ class MotionService:
             robot_id=self.robot_id,
             categories=categories,
             actions=actions,
-            execution_path=False,
-            execution_path_detail=EXECUTION_PATH_DETAIL,
+            execution=EXECUTION,
         )
 
     def request(
@@ -193,7 +213,7 @@ class MotionService:
         )
         checks.append(MotionCheck(name="Execution path", ok=None, detail=EXECUTION_PATH_DETAIL))
 
-        result = MotionResult.DRY_RUN_OK if supported and param_ok else MotionResult.REJECTED
+        state = MotionState.VALIDATED if supported and param_ok else MotionState.REJECTED
         if not supported:
             message = f"Rejected: {model.availability_detail}."
         elif not param_ok:
@@ -201,21 +221,24 @@ class MotionService:
         else:
             message = "Validated only. Nothing was sent to the robot."
         label = f"{action.label} ({closure:.2f})" if param_ok and closure is not None else action.label
+        now = time.time() * 1000.0
         with self._lock:
             self._seq += 1
             record = MotionRequestRecord(
                 robot_id=self.robot_id,
                 command="motion_request",
-                accepted=result == MotionResult.DRY_RUN_OK,
+                accepted=state == MotionState.VALIDATED,
                 execution_mode=execution_mode_for(snap.source),
                 request_id=request_id,
                 seq=self._seq,
-                timestamp=time.time() * 1000.0,
+                requested_at=now,
+                # Validation is synchronous: the request is terminal when recorded.
+                finished_at=now,
                 action_id=action.id,
                 label=label,
                 category=action.category,
                 mode=mode,
-                result=result,
+                state=state,
                 message=message,
                 checks=checks,
                 source=snap.source,
@@ -223,11 +246,27 @@ class MotionService:
             )
             self._records.append(record)
         self._logs.add(
-            Severity.INFO if result == MotionResult.DRY_RUN_OK else Severity.WARN,
+            Severity.INFO if state == MotionState.VALIDATED else Severity.WARN,
             "motions",
-            f"Dry run {label}: {result.value}",
+            f"Dry run {label} ({request_id}): {state.value}",
         )
         return record
+
+    def reported_actions(self) -> Optional[ReportedActions]:
+        """What the robot reports doing (/robot_states current_actions); read-only."""
+        snap = self._status.snapshot()
+        topic = next((t for t in snap.robot_state.topics if t.key == "robot_states"), None)
+        if topic is None:
+            return None
+        received, stale = topic.freshness.received, topic.freshness.stale
+        detail = (
+            f"{topic.topic}: actions the robot reports running (not requested by the dashboard)"
+            if received
+            else f"No {topic.topic} received yet"
+        )
+        return ReportedActions(
+            actions=list(snap.robot_state.actions) if received else [], received=received, stale=stale, detail=detail
+        )
 
     def log(self, limit: int = 50) -> list[MotionRequestRecord]:
         with self._lock:

@@ -91,7 +91,7 @@ def config(services: Services = Depends(get_services)) -> DashboardConfig:
         ),
         execution=ExecutionConfig(
             physical_execution_enabled=adapter.runtime_status().physical_commands_enabled,
-            motion_execution_path=catalog.execution_path,
-            detail=catalog.execution_path_detail,
+            motion_execution_path=catalog.execution.software_execution,
+            detail=catalog.execution.detail,
         ),
     )

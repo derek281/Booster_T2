@@ -509,3 +509,26 @@
     grid-template-areas: "catalog" "control" "log";
   }
 }
+.action-log__id {
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-xs);
+}
+.exec__facts {
+  margin-top: var(--space-3);
+}
+.exec__active,
+.exec__reported {
+  margin: 0;
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+.exec__reported {
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+}
+.exec__id {
+  overflow-wrap: anywhere;
+}

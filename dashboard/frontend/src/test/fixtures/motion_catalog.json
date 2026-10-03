@@ -51,14 +51,16 @@
       "category": "posture",
       "group": "Robot Modes",
       "description": "Two-foot standing posture before walking",
-      "sdk_call": "ChangeMode(RobotMode::kPrepare)",
-      "support": "SUPPORTED",
       "availability": "DRY_RUN",
       "availability_detail": "T2-supported: dry-run validation only",
-      "section": "Section 12",
       "requirement": null,
       "hazard": null,
-      "param": null
+      "param": null,
+      "extensions": {
+        "t2_support": "SUPPORTED",
+        "sdk_call": "ChangeMode(RobotMode::kPrepare)",
+        "section": "Section 12"
+      }
     },
     {
       "id": "mode_walking",
@@ -66,14 +68,16 @@
       "category": "posture",
       "group": "Robot Modes",
       "description": "Enable locomotion and walking-mode actions",
-      "sdk_call": "ChangeMode(RobotMode::kWalking)",
-      "support": "SUPPORTED",
       "availability": "DRY_RUN",
       "availability_detail": "T2-supported: dry-run validation only",
-      "section": "Sections 13-17",
       "requirement": null,
       "hazard": null,
-      "param": null
+      "param": null,
+      "extensions": {
+        "t2_support": "SUPPORTED",
+        "sdk_call": "ChangeMode(RobotMode::kWalking)",
+        "section": "Sections 13-17"
+      }
     },
     {
       "id": "mode_damping",
@@ -81,14 +85,16 @@
       "category": "posture",
       "group": "Robot Modes",
       "description": "All motors enter damping mode",
-      "sdk_call": "ChangeMode(RobotMode::kDamping)",
-      "support": "SUPPORTED",
       "availability": "DRY_RUN",
       "availability_detail": "T2-supported: dry-run validation only",
-      "section": "SDK",
       "requirement": null,
       "hazard": "Motors go limp: the robot may fall unless supported",
-      "param": null
+      "param": null,
+      "extensions": {
+        "t2_support": "SUPPORTED",
+        "sdk_call": "ChangeMode(RobotMode::kDamping)",
+        "section": "SDK"
+      }
     },
     {
       "id": "get_up",
@@ -96,14 +102,16 @@
       "category": "posture",
       "group": "Transitions",
       "description": "Recover to standing from lying (V1)",
-      "sdk_call": "GetUp()",
-      "support": "SUPPORTED",
       "availability": "DRY_RUN",
       "availability_detail": "T2-supported: dry-run validation only",
-      "section": "Section 12",
       "requirement": null,
       "hazard": null,
-      "param": null
+      "param": null,
+      "extensions": {
+        "t2_support": "SUPPORTED",
+        "sdk_call": "GetUp()",
+        "section": "Section 12"
+      }
     },
     {
       "id": "get_up_walking",
@@ -111,14 +119,16 @@
       "category": "posture",
       "group": "Transitions",
       "description": "Get up and enter walking mode (V1)",
-      "sdk_call": "GetUpWithMode(RobotMode::kWalking)",
-      "support": "SUPPORTED",
       "availability": "DRY_RUN",
       "availability_detail": "T2-supported: dry-run validation only",
-      "section": "Section 24",
       "requirement": null,
       "hazard": null,
-      "param": null
+      "param": null,
+      "extensions": {
+        "t2_support": "SUPPORTED",
+        "sdk_call": "GetUpWithMode(RobotMode::kWalking)",
+        "section": "Section 24"
+      }
     },
     {
       "id": "lie_down",
@@ -126,14 +136,16 @@
       "category": "posture",
       "group": "Transitions",
       "description": "Lower the robot to a lying posture",
-      "sdk_call": "LieDown()",
-      "support": "SUPPORTED",
       "availability": "DRY_RUN",
       "availability_detail": "T2-supported: dry-run validation only",
-      "section": "Section 24",
       "requirement": null,
       "hazard": null,
-      "param": null
+      "param": null,
+      "extensions": {
+        "t2_support": "SUPPORTED",
+        "sdk_call": "LieDown()",
+        "section": "Section 24"
+      }
     },
     {
       "id": "get_up_soccer",
@@ -141,14 +153,16 @@
       "category": "posture",
       "group": "Transitions",
       "description": "Get up into soccer mode",
-      "sdk_call": "GetUpWithMode(RobotMode::kSoccer)",
-      "support": "NOT_T2_SUPPORTED",
       "availability": "UNAVAILABLE",
       "availability_detail": "Not supported on T2 (SDK 1.7.3)",
-      "section": "Section 24",
       "requirement": null,
       "hazard": null,
-      "param": null
+      "param": null,
+      "extensions": {
+        "t2_support": "NOT_T2_SUPPORTED",
+        "sdk_call": "GetUpWithMode(RobotMode::kSoccer)",
+        "section": "Section 24"
+      }
     },
     {
       "id": "wave_hand",
@@ -156,14 +170,16 @@
       "category": "builtin",
       "group": "Gestures",
       "description": "Built-in hand-waving gesture",
-      "sdk_call": "WaveHand()",
-      "support": "SUPPORTED",
       "availability": "DRY_RUN",
       "availability_detail": "T2-supported: dry-run validation only",
-      "section": "Section 20",
       "requirement": null,
       "hazard": null,
-      "param": null
+      "param": null,
+      "extensions": {
+        "t2_support": "SUPPORTED",
+        "sdk_call": "WaveHand()",
+        "section": "Section 20"
+      }
     },
     {
       "id": "handshake",
@@ -171,14 +187,16 @@
       "category": "builtin",
       "group": "Gestures",
       "description": "Built-in handshake gesture",
-      "sdk_call": "Handshake()",
-      "support": "SUPPORTED",
       "availability": "DRY_RUN",
       "availability_detail": "T2-supported: dry-run validation only",
-      "section": "Section 20",
       "requirement": null,
       "hazard": null,
-      "param": null
+      "param": null,
+      "extensions": {
+        "t2_support": "SUPPORTED",
+        "sdk_call": "Handshake()",
+        "section": "Section 20"
+      }
     },
     {
       "id": "hand_on_chest",
@@ -186,14 +204,16 @@
       "category": "builtin",
       "group": "Gestures",
       "description": "Built-in greeting gesture",
-      "sdk_call": "HandOnChestGreeting()",
-      "support": "SUPPORTED",
       "availability": "DRY_RUN",
       "availability_detail": "T2-supported: dry-run validation only",
-      "section": "Section 20",
       "requirement": null,
       "hazard": null,
-      "param": null
+      "param": null,
+      "extensions": {
+        "t2_support": "SUPPORTED",
+        "sdk_call": "HandOnChestGreeting()",
+        "section": "Section 20"
+      }
     },
     {
       "id": "dance_bow_and_arrow",
@@ -201,14 +221,16 @@
       "category": "builtin",
       "group": "Whole-Body Dances",
       "description": "Whole-body dance",
-      "sdk_call": "WholeBodyDance(WholeBodyDanceId::kBowAndArrow)",
-      "support": "SUPPORTED",
       "availability": "DRY_RUN",
       "availability_detail": "T2-supported: dry-run validation only",
-      "section": "Section 20",
       "requirement": null,
       "hazard": "Whole-body motion: clear space around the robot",
-      "param": null
+      "param": null,
+      "extensions": {
+        "t2_support": "SUPPORTED",
+        "sdk_call": "WholeBodyDance(WholeBodyDanceId::kBowAndArrow)",
+        "section": "Section 20"
+      }
     },
     {
       "id": "dance_charleston",
@@ -216,14 +238,16 @@
       "category": "builtin",
       "group": "Whole-Body Dances",
       "description": "Whole-body dance",
-      "sdk_call": "WholeBodyDance(WholeBodyDanceId::kCharlestonDance)",
-      "support": "SUPPORTED",
       "availability": "DRY_RUN",
       "availability_detail": "T2-supported: dry-run validation only",
-      "section": "Section 20",
       "requirement": null,
       "hazard": "Whole-body motion: clear space around the robot",
-      "param": null
+      "param": null,
+      "extensions": {
+        "t2_support": "SUPPORTED",
+        "sdk_call": "WholeBodyDance(WholeBodyDanceId::kCharlestonDance)",
+        "section": "Section 20"
+      }
     },
     {
       "id": "dance",
@@ -231,14 +255,16 @@
       "category": "builtin",
       "group": "Whole-Body Dances",
       "description": "SDK Dance() family",
-      "sdk_call": "Dance(...)",
-      "support": "NOT_T2_SUPPORTED",
       "availability": "UNAVAILABLE",
       "availability_detail": "Not supported on T2 (SDK 1.7.3)",
-      "section": "Section 24",
       "requirement": null,
       "hazard": null,
-      "param": null
+      "param": null,
+      "extensions": {
+        "t2_support": "NOT_T2_SUPPORTED",
+        "sdk_call": "Dance(...)",
+        "section": "Section 24"
+      }
     },
     {
       "id": "lion_dance",
@@ -246,14 +272,16 @@
       "category": "builtin",
       "group": "Whole-Body Dances",
       "description": "Lion dance prepare / start / move",
-      "sdk_call": "LionDancePrepare/Start/Move()",
-      "support": "NOT_T2_SUPPORTED",
       "availability": "UNAVAILABLE",
       "availability_detail": "Not supported on T2 (SDK 1.7.3)",
-      "section": "Section 24",
       "requirement": null,
       "hazard": null,
-      "param": null
+      "param": null,
+      "extensions": {
+        "t2_support": "NOT_T2_SUPPORTED",
+        "sdk_call": "LionDancePrepare/Start/Move()",
+        "section": "Section 24"
+      }
     },
     {
       "id": "shoot",
@@ -261,14 +289,16 @@
       "category": "builtin",
       "group": "Soccer & Gait",
       "description": "Powerful soccer shot",
-      "sdk_call": "Shoot()",
-      "support": "CONFIGURATION_DEPENDENT",
       "availability": "TEST_LATER",
       "availability_detail": "Depends on robot configuration: test later",
-      "section": "Section 24",
       "requirement": null,
       "hazard": null,
-      "param": null
+      "param": null,
+      "extensions": {
+        "t2_support": "CONFIGURATION_DEPENDENT",
+        "sdk_call": "Shoot()",
+        "section": "Section 24"
+      }
     },
     {
       "id": "visual_kick",
@@ -276,14 +306,16 @@
       "category": "builtin",
       "group": "Soccer & Gait",
       "description": "Vision-guided kick",
-      "sdk_call": "VisualKick()",
-      "support": "CONFIGURATION_DEPENDENT",
       "availability": "TEST_LATER",
       "availability_detail": "Depends on robot configuration: test later",
-      "section": "Section 24",
       "requirement": null,
       "hazard": null,
-      "param": null
+      "param": null,
+      "extensions": {
+        "t2_support": "CONFIGURATION_DEPENDENT",
+        "sdk_call": "VisualKick()",
+        "section": "Section 24"
+      }
     },
     {
       "id": "wbc_gait_enter",
@@ -291,14 +323,16 @@
       "category": "builtin",
       "group": "Soccer & Gait",
       "description": "Whole-body-control gait",
-      "sdk_call": "EnterWBCGait()",
-      "support": "CONFIGURATION_DEPENDENT",
       "availability": "TEST_LATER",
       "availability_detail": "Depends on robot configuration: test later",
-      "section": "Section 24",
       "requirement": null,
       "hazard": null,
-      "param": null
+      "param": null,
+      "extensions": {
+        "t2_support": "CONFIGURATION_DEPENDENT",
+        "sdk_call": "EnterWBCGait()",
+        "section": "Section 24"
+      }
     },
     {
       "id": "wbc_gait_exit",
@@ -306,14 +340,16 @@
       "category": "builtin",
       "group": "Soccer & Gait",
       "description": "Leave whole-body-control gait",
-      "sdk_call": "ExitWBCGait()",
-      "support": "CONFIGURATION_DEPENDENT",
       "availability": "TEST_LATER",
       "availability_detail": "Depends on robot configuration: test later",
-      "section": "Section 24",
       "requirement": null,
       "hazard": null,
-      "param": null
+      "param": null,
+      "extensions": {
+        "t2_support": "CONFIGURATION_DEPENDENT",
+        "sdk_call": "ExitWBCGait()",
+        "section": "Section 24"
+      }
     },
     {
       "id": "head_center",
@@ -321,14 +357,16 @@
       "category": "head",
       "group": "Head Presets",
       "description": "pitch 0.00, yaw 0.00 rad",
-      "sdk_call": "RotateHead(0.0, 0.0)",
-      "support": "SUPPORTED",
       "availability": "DRY_RUN",
       "availability_detail": "T2-supported: dry-run validation only",
-      "section": "Section 18",
       "requirement": null,
       "hazard": null,
-      "param": null
+      "param": null,
+      "extensions": {
+        "t2_support": "SUPPORTED",
+        "sdk_call": "RotateHead(0.0, 0.0)",
+        "section": "Section 18"
+      }
     },
     {
       "id": "head_yaw_pos",
@@ -336,14 +374,16 @@
       "category": "head",
       "group": "Head Presets",
       "description": "yaw +0.30 rad (limit)",
-      "sdk_call": "RotateHead(0.0, +0.30)",
-      "support": "SUPPORTED",
       "availability": "DRY_RUN",
       "availability_detail": "T2-supported: dry-run validation only",
-      "section": "Section 18",
       "requirement": null,
       "hazard": null,
-      "param": null
+      "param": null,
+      "extensions": {
+        "t2_support": "SUPPORTED",
+        "sdk_call": "RotateHead(0.0, +0.30)",
+        "section": "Section 18"
+      }
     },
     {
       "id": "head_yaw_neg",
@@ -351,14 +391,16 @@
       "category": "head",
       "group": "Head Presets",
       "description": "yaw \u22120.30 rad (limit)",
-      "sdk_call": "RotateHead(0.0, -0.30)",
-      "support": "SUPPORTED",
       "availability": "DRY_RUN",
       "availability_detail": "T2-supported: dry-run validation only",
-      "section": "Section 18",
       "requirement": null,
       "hazard": null,
-      "param": null
+      "param": null,
+      "extensions": {
+        "t2_support": "SUPPORTED",
+        "sdk_call": "RotateHead(0.0, -0.30)",
+        "section": "Section 18"
+      }
     },
     {
       "id": "head_pitch_pos",
@@ -366,14 +408,16 @@
       "category": "head",
       "group": "Head Presets",
       "description": "pitch +0.30 rad (limit)",
-      "sdk_call": "RotateHead(+0.30, 0.0)",
-      "support": "SUPPORTED",
       "availability": "DRY_RUN",
       "availability_detail": "T2-supported: dry-run validation only",
-      "section": "Section 18",
       "requirement": null,
       "hazard": null,
-      "param": null
+      "param": null,
+      "extensions": {
+        "t2_support": "SUPPORTED",
+        "sdk_call": "RotateHead(+0.30, 0.0)",
+        "section": "Section 18"
+      }
     },
     {
       "id": "head_pitch_neg",
@@ -381,14 +425,16 @@
       "category": "head",
       "group": "Head Presets",
       "description": "pitch \u22120.30 rad (limit)",
-      "sdk_call": "RotateHead(-0.30, 0.0)",
-      "support": "SUPPORTED",
       "availability": "DRY_RUN",
       "availability_detail": "T2-supported: dry-run validation only",
-      "section": "Section 18",
       "requirement": null,
       "hazard": null,
-      "param": null
+      "param": null,
+      "extensions": {
+        "t2_support": "SUPPORTED",
+        "sdk_call": "RotateHead(-0.30, 0.0)",
+        "section": "Section 18"
+      }
     },
     {
       "id": "hand_ee_move",
@@ -396,14 +442,16 @@
       "category": "arms",
       "group": "Cartesian Control",
       "description": "Cartesian single-hand motion",
-      "sdk_call": "MoveHandEndEffector / V2",
-      "support": "NOT_T2_SUPPORTED",
       "availability": "UNAVAILABLE",
       "availability_detail": "Not supported on T2 (SDK 1.7.3)",
-      "section": "Section 21",
       "requirement": null,
       "hazard": null,
-      "param": null
+      "param": null,
+      "extensions": {
+        "t2_support": "NOT_T2_SUPPORTED",
+        "sdk_call": "MoveHandEndEffector / V2",
+        "section": "Section 21"
+      }
     },
     {
       "id": "dual_hand_ee_move",
@@ -411,14 +459,16 @@
       "category": "arms",
       "group": "Cartesian Control",
       "description": "Cartesian dual-hand motion",
-      "sdk_call": "MoveDualHandEndEffector",
-      "support": "NOT_T2_SUPPORTED",
       "availability": "UNAVAILABLE",
       "availability_detail": "Not supported on T2 (SDK 1.7.3)",
-      "section": "Section 21",
       "requirement": null,
       "hazard": null,
-      "param": null
+      "param": null,
+      "extensions": {
+        "t2_support": "NOT_T2_SUPPORTED",
+        "sdk_call": "MoveDualHandEndEffector",
+        "section": "Section 21"
+      }
     },
     {
       "id": "hand_ee_stop",
@@ -426,14 +476,16 @@
       "category": "arms",
       "group": "Cartesian Control",
       "description": "Stop the K1/T1 Cartesian planner",
-      "sdk_call": "StopHandEndEffector",
-      "support": "NOT_T2_SUPPORTED",
       "availability": "UNAVAILABLE",
       "availability_detail": "Not supported on T2 (SDK 1.7.3)",
-      "section": "Section 21",
       "requirement": null,
       "hazard": null,
-      "param": null
+      "param": null,
+      "extensions": {
+        "t2_support": "NOT_T2_SUPPORTED",
+        "sdk_call": "StopHandEndEffector",
+        "section": "Section 21"
+      }
     },
     {
       "id": "upper_body_custom",
@@ -441,14 +493,16 @@
       "category": "arms",
       "group": "Custom Control",
       "description": "Direct upper-body control",
-      "sdk_call": "UpperBodyCustomControl",
-      "support": "EXCLUDED_BY_POLICY",
       "availability": "UNAVAILABLE",
       "availability_detail": "Excluded by project policy",
-      "section": "Section 24",
       "requirement": null,
       "hazard": null,
-      "param": null
+      "param": null,
+      "extensions": {
+        "t2_support": "EXCLUDED_BY_POLICY",
+        "sdk_call": "UpperBodyCustomControl",
+        "section": "Section 24"
+      }
     },
     {
       "id": "gripper_open_left",
@@ -456,14 +510,16 @@
       "category": "gripper",
       "group": "Gripper",
       "description": "Open the left gripper (position mode)",
-      "sdk_call": "ControlGripper(LEFT, POSITION)",
-      "support": "SUPPORTED",
       "availability": "DRY_RUN",
       "availability_detail": "T2-supported: dry-run validation only",
-      "section": "Section 22",
       "requirement": "Gripper end effector installed (JZ / YS gripper variant)",
       "hazard": null,
-      "param": null
+      "param": null,
+      "extensions": {
+        "t2_support": "SUPPORTED",
+        "sdk_call": "ControlGripper(LEFT, POSITION)",
+        "section": "Section 22"
+      }
     },
     {
       "id": "gripper_close_left",
@@ -471,14 +527,16 @@
       "category": "gripper",
       "group": "Gripper",
       "description": "Close the left gripper (position mode)",
-      "sdk_call": "ControlGripper(LEFT, POSITION)",
-      "support": "SUPPORTED",
       "availability": "DRY_RUN",
       "availability_detail": "T2-supported: dry-run validation only",
-      "section": "Section 22",
       "requirement": "Gripper end effector installed (JZ / YS gripper variant)",
       "hazard": null,
-      "param": null
+      "param": null,
+      "extensions": {
+        "t2_support": "SUPPORTED",
+        "sdk_call": "ControlGripper(LEFT, POSITION)",
+        "section": "Section 22"
+      }
     },
     {
       "id": "gripper_open_right",
@@ -486,14 +544,16 @@
       "category": "gripper",
       "group": "Gripper",
       "description": "Open the right gripper (position mode)",
-      "sdk_call": "ControlGripper(RIGHT, POSITION)",
-      "support": "SUPPORTED",
       "availability": "DRY_RUN",
       "availability_detail": "T2-supported: dry-run validation only",
-      "section": "Section 22",
       "requirement": "Gripper end effector installed (JZ / YS gripper variant)",
       "hazard": null,
-      "param": null
+      "param": null,
+      "extensions": {
+        "t2_support": "SUPPORTED",
+        "sdk_call": "ControlGripper(RIGHT, POSITION)",
+        "section": "Section 22"
+      }
     },
     {
       "id": "gripper_close_right",
@@ -501,14 +561,16 @@
       "category": "gripper",
       "group": "Gripper",
       "description": "Close the right gripper (position mode)",
-      "sdk_call": "ControlGripper(RIGHT, POSITION)",
-      "support": "SUPPORTED",
       "availability": "DRY_RUN",
       "availability_detail": "T2-supported: dry-run validation only",
-      "section": "Section 22",
       "requirement": "Gripper end effector installed (JZ / YS gripper variant)",
       "hazard": null,
-      "param": null
+      "param": null,
+      "extensions": {
+        "t2_support": "SUPPORTED",
+        "sdk_call": "ControlGripper(RIGHT, POSITION)",
+        "section": "Section 22"
+      }
     },
     {
       "id": "hand_open_left",
@@ -516,14 +578,16 @@
       "category": "dexterous_hand",
       "group": "Dexterous Hand",
       "description": "Open the left hand (all axes)",
-      "sdk_call": "ControlDexterousHand(LEFT, ...)",
-      "support": "SUPPORTED",
       "availability": "DRY_RUN",
       "availability_detail": "T2-supported: dry-run validation only",
-      "section": "Section 23",
       "requirement": "Dexterous hand installed and hand type verified (Section 23)",
       "hazard": null,
-      "param": null
+      "param": null,
+      "extensions": {
+        "t2_support": "SUPPORTED",
+        "sdk_call": "ControlDexterousHand(LEFT, ...)",
+        "section": "Section 23"
+      }
     },
     {
       "id": "hand_close_left",
@@ -531,14 +595,16 @@
       "category": "dexterous_hand",
       "group": "Dexterous Hand",
       "description": "Close the left hand (all axes)",
-      "sdk_call": "ControlDexterousHand(LEFT, ...)",
-      "support": "SUPPORTED",
       "availability": "DRY_RUN",
       "availability_detail": "T2-supported: dry-run validation only",
-      "section": "Section 23",
       "requirement": "Dexterous hand installed and hand type verified (Section 23)",
       "hazard": null,
-      "param": null
+      "param": null,
+      "extensions": {
+        "t2_support": "SUPPORTED",
+        "sdk_call": "ControlDexterousHand(LEFT, ...)",
+        "section": "Section 23"
+      }
     },
     {
       "id": "hand_open_right",
@@ -546,14 +612,16 @@
       "category": "dexterous_hand",
       "group": "Dexterous Hand",
       "description": "Open the right hand (all axes)",
-      "sdk_call": "ControlDexterousHand(RIGHT, ...)",
-      "support": "SUPPORTED",
       "availability": "DRY_RUN",
       "availability_detail": "T2-supported: dry-run validation only",
-      "section": "Section 23",
       "requirement": "Dexterous hand installed and hand type verified (Section 23)",
       "hazard": null,
-      "param": null
+      "param": null,
+      "extensions": {
+        "t2_support": "SUPPORTED",
+        "sdk_call": "ControlDexterousHand(RIGHT, ...)",
+        "section": "Section 23"
+      }
     },
     {
       "id": "hand_close_right",
@@ -561,14 +629,16 @@
       "category": "dexterous_hand",
       "group": "Dexterous Hand",
       "description": "Close the right hand (all axes)",
-      "sdk_call": "ControlDexterousHand(RIGHT, ...)",
-      "support": "SUPPORTED",
       "availability": "DRY_RUN",
       "availability_detail": "T2-supported: dry-run validation only",
-      "section": "Section 23",
       "requirement": "Dexterous hand installed and hand type verified (Section 23)",
       "hazard": null,
-      "param": null
+      "param": null,
+      "extensions": {
+        "t2_support": "SUPPORTED",
+        "sdk_call": "ControlDexterousHand(RIGHT, ...)",
+        "section": "Section 23"
+      }
     },
     {
       "id": "hand_grasp_left",
@@ -576,14 +646,16 @@
       "category": "dexterous_hand",
       "group": "Dexterous Hand",
       "description": "Close all axes of the left hand to a set closure (0 open, 1 closed)",
-      "sdk_call": "ControlDexterousHand(LEFT, finger angles)",
-      "support": "SUPPORTED",
       "availability": "DRY_RUN",
       "availability_detail": "T2-supported: dry-run validation only",
-      "section": "Section 23",
       "requirement": "Dexterous hand installed and hand type verified (Section 23)",
       "hazard": null,
-      "param": "closure"
+      "param": "closure",
+      "extensions": {
+        "t2_support": "SUPPORTED",
+        "sdk_call": "ControlDexterousHand(LEFT, finger angles)",
+        "section": "Section 23"
+      }
     },
     {
       "id": "hand_grasp_right",
@@ -591,14 +663,16 @@
       "category": "dexterous_hand",
       "group": "Dexterous Hand",
       "description": "Close all axes of the right hand to a set closure (0 open, 1 closed)",
-      "sdk_call": "ControlDexterousHand(RIGHT, finger angles)",
-      "support": "SUPPORTED",
       "availability": "DRY_RUN",
       "availability_detail": "T2-supported: dry-run validation only",
-      "section": "Section 23",
       "requirement": "Dexterous hand installed and hand type verified (Section 23)",
       "hazard": null,
-      "param": "closure"
+      "param": "closure",
+      "extensions": {
+        "t2_support": "SUPPORTED",
+        "sdk_call": "ControlDexterousHand(RIGHT, finger angles)",
+        "section": "Section 23"
+      }
     },
     {
       "id": "traj_load",
@@ -606,14 +680,16 @@
       "category": "trajectory",
       "group": "Lifecycle",
       "description": "Load a custom trained trajectory",
-      "sdk_call": "LoadCustomTrainedTraj",
-      "support": "REQUIRES_ARTIFACT",
       "availability": "NOT_CONFIGURED",
       "availability_detail": "Needs a trained trajectory artifact",
-      "section": "Section 27",
       "requirement": "Trained trajectory artifact (model + parameters) required",
       "hazard": null,
-      "param": null
+      "param": null,
+      "extensions": {
+        "t2_support": "REQUIRES_ARTIFACT",
+        "sdk_call": "LoadCustomTrainedTraj",
+        "section": "Section 27"
+      }
     },
     {
       "id": "traj_activate",
@@ -621,14 +697,16 @@
       "category": "trajectory",
       "group": "Lifecycle",
       "description": "Run the loaded trajectory",
-      "sdk_call": "ActivateCustomTrainedTraj",
-      "support": "REQUIRES_ARTIFACT",
       "availability": "NOT_CONFIGURED",
       "availability_detail": "Needs a trained trajectory artifact",
-      "section": "Section 27",
       "requirement": "Trained trajectory artifact (model + parameters) required",
       "hazard": null,
-      "param": null
+      "param": null,
+      "extensions": {
+        "t2_support": "REQUIRES_ARTIFACT",
+        "sdk_call": "ActivateCustomTrainedTraj",
+        "section": "Section 27"
+      }
     },
     {
       "id": "traj_unload",
@@ -636,14 +714,16 @@
       "category": "trajectory",
       "group": "Lifecycle",
       "description": "Unload the trajectory",
-      "sdk_call": "UnloadCustomTrainedTraj",
-      "support": "REQUIRES_ARTIFACT",
       "availability": "NOT_CONFIGURED",
       "availability_detail": "Needs a trained trajectory artifact",
-      "section": "Section 27",
       "requirement": "Trained trajectory artifact (model + parameters) required",
       "hazard": null,
-      "param": null
+      "param": null,
+      "extensions": {
+        "t2_support": "REQUIRES_ARTIFACT",
+        "sdk_call": "UnloadCustomTrainedTraj",
+        "section": "Section 27"
+      }
     },
     {
       "id": "traj_status",
@@ -651,14 +731,16 @@
       "category": "trajectory",
       "group": "Lifecycle",
       "description": "Query trained trajectory status (read-only)",
-      "sdk_call": "GetTrainedTrajStatus",
-      "support": "SUPPORTED",
       "availability": "DRY_RUN",
       "availability_detail": "T2-supported: dry-run validation only",
-      "section": "Section 27",
       "requirement": null,
       "hazard": null,
-      "param": null
+      "param": null,
+      "extensions": {
+        "t2_support": "SUPPORTED",
+        "sdk_call": "GetTrainedTrajStatus",
+        "section": "Section 27"
+      }
     },
     {
       "id": "traj_record",
@@ -666,14 +748,16 @@
       "category": "trajectory",
       "group": "Record & Replay",
       "description": "Record a demonstration",
-      "sdk_call": "RecordTrajectory",
-      "support": "NOT_T2_SUPPORTED",
       "availability": "UNAVAILABLE",
       "availability_detail": "Not supported on T2 (SDK 1.7.3)",
-      "section": "Section 24",
       "requirement": null,
       "hazard": null,
-      "param": null
+      "param": null,
+      "extensions": {
+        "t2_support": "NOT_T2_SUPPORTED",
+        "sdk_call": "RecordTrajectory",
+        "section": "Section 24"
+      }
     },
     {
       "id": "traj_replay",
@@ -681,16 +765,23 @@
       "category": "trajectory",
       "group": "Record & Replay",
       "description": "Replay a recorded demonstration",
-      "sdk_call": "ReplayTrajectory",
-      "support": "NOT_T2_SUPPORTED",
       "availability": "UNAVAILABLE",
       "availability_detail": "Not supported on T2 (SDK 1.7.3)",
-      "section": "Section 24",
       "requirement": null,
       "hazard": null,
-      "param": null
+      "param": null,
+      "extensions": {
+        "t2_support": "NOT_T2_SUPPORTED",
+        "sdk_call": "ReplayTrajectory",
+        "section": "Section 24"
+      }
     }
   ],
-  "execution_path": false,
-  "execution_path_detail": "No action execution interface to the robot yet (the ROS bridge exposes none) and physical execution is disabled. Requests are dry-run only."
+  "execution": {
+    "dry_run": true,
+    "software_execution": false,
+    "physical_execution": false,
+    "cancel": false,
+    "detail": "No action execution interface to the robot yet (the ROS bridge exposes none) and physical execution is disabled. Requests are dry-run only."
+  }
 }

@@ -44,7 +44,7 @@ export function MotionsPage() {
   const [onlyAvailable, setOnlyAvailable] = useState(true);
   const commandBlock = availability.canCommand ? null : availability.reason;
   const views = robot ? robotModelViews(robot.id) : [];
-  const catalog = motions.catalog;
+  const execution = motions.status?.execution ?? motions.catalog?.execution ?? null;
 
   const header = (
     <PageHeader
@@ -122,9 +122,9 @@ export function MotionsPage() {
         />
         <AvailabilityItem
           label="Execution"
-          state={catalog ? (catalog.execution_path ? "AVAILABLE" : "DRY_RUN") : "UNKNOWN"}
-          text={catalog ? (catalog.execution_path ? "Path reported" : "Dry run only") : "Unknown"}
-          detail={catalog ? catalog.execution_path_detail : "No motion catalog read"}
+          state={execution ? (execution.software_execution ? "AVAILABLE" : "DRY_RUN") : "UNKNOWN"}
+          text={execution ? (execution.software_execution ? (execution.physical_execution ? "Execution path" : "Software only") : "Dry run only") : "Unknown"}
+          detail={execution ? `${execution.detail}${execution.physical_execution ? "" : " Physical execution disabled."}` : "No motion catalog read"}
         />
       </AvailabilitySummary>
 

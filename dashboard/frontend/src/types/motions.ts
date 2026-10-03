@@ -1,15 +1,12 @@
-/** Mirror of dashboard/backend/app/models/motions.py. */
+/** Mirror of dashboard/backend/app/models/motions.py (robot-neutral since Stage 16). */
 import type { RobotId } from "./robots";
 import type { CapabilityState, DataSource } from "./api";
 import type { CommandOutcome } from "./common";
 
-export type T2Support =
-  | "SUPPORTED"
-  | "NOT_T2_SUPPORTED"
-  | "CONFIGURATION_DEPENDENT"
-  | "REQUIRES_ARTIFACT"
-  | "EXCLUDED_BY_POLICY";
-
+/**
+ * Category key from the robot's own catalog. The Booster T2 keys are listed
+ * for its pose thumbnails; another robot may report others.
+ */
 export type MotionCategoryKey =
   | "posture"
   | "builtin"
@@ -17,7 +14,8 @@ export type MotionCategoryKey =
   | "arms"
   | "gripper"
   | "dexterous_hand"
-  | "trajectory";
+  | "trajectory"
+  | (string & {});
 
 export interface MotionAction {
   id: string;
@@ -25,15 +23,14 @@ export interface MotionAction {
   category: MotionCategoryKey;
   group: string;
   description: string;
-  sdk_call: string;
-  support: T2Support;
   availability: CapabilityState;
   availability_detail: string;
-  section: string;
-  requirement: string | null;
-  hazard: string | null;
+  requirement?: string | null;
+  hazard?: string | null;
   /** Request parameter the action needs ("closure"), null when none. */
   param?: string | null;
+  /** Robot-specific facts (e.g. Booster: t2_support, sdk_call, section); optional, display only. */
+  extensions?: Record<string, unknown>;
 }
 
 export interface MotionCategory {
@@ -43,17 +40,30 @@ export interface MotionCategory {
   available: number;
 }
 
+/** What a robot's motion path can do, as separate facts. */
+export interface MotionExecution {
+  /** Requests can be validated (dry run): nothing is sent to the robot. */
+  dry_run: boolean;
+  /** A software path hands actions to the robot's own action authority. */
+  software_execution: boolean;
+  /** Physical execution is enabled by policy. */
+  physical_execution: boolean;
+  /** An active action can be cancelled through that authority. */
+  cancel: boolean;
+  detail: string;
+}
+
 export interface MotionCatalog {
   /** Robot the catalog belongs to. */
   robot_id: RobotId;
   categories: MotionCategory[];
   actions: MotionAction[];
-  execution_path: boolean;
-  execution_path_detail: string;
+  execution: MotionExecution;
 }
 
 export type MotionMode = "dry_run" | "execute";
-export type MotionResult = "DRY_RUN_OK" | "REJECTED";
+/** Lifecycle of one request: only the states a robot path reports (a dry run ends VALIDATED or REJECTED). */
+export type MotionState = "VALIDATED" | "REJECTED";
 
 export interface MotionCheck {
   name: string;
@@ -63,17 +73,38 @@ export interface MotionCheck {
   blocking: boolean;
 }
 
-/** One motion request (`command` "motion_request"); `accepted` = dry run passed. */
+/** One motion request (`command` "motion_request"); `accepted` = validation passed. */
 export interface MotionRequestRecord extends CommandOutcome {
   seq: number;
   /** Unix epoch milliseconds. */
-  timestamp: number;
+  requested_at: number;
+  /** When the request reached a terminal state; null while it has not. */
+  finished_at: number | null;
   action_id: string;
   label: string;
   category: MotionCategoryKey;
   mode: MotionMode;
-  result: MotionResult;
+  state: MotionState;
   checks: MotionCheck[];
   source: DataSource;
   closure?: number | null;
+}
+
+/** What the robot itself reports doing (read-only telemetry, not a dashboard request). */
+export interface ReportedActions {
+  actions: string[];
+  received: boolean;
+  stale: boolean;
+  detail: string;
+}
+
+/** GET /api/robots/{robot_id}/motions/status. */
+export interface MotionStatus {
+  robot_id: RobotId;
+  server_time: number;
+  execution: MotionExecution;
+  /** The latest dashboard request not yet terminal; null = no active motion. */
+  active: MotionRequestRecord | null;
+  last: MotionRequestRecord | null;
+  robot_reported: ReportedActions | null;
 }

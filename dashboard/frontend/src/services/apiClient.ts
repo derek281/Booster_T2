@@ -12,7 +12,7 @@ import type {
   LogEntry,
 } from "@/types/api";
 import type { ApiErrorBody, ErrorCode } from "@/types/common";
-import type { MotionCatalog, MotionMode, MotionRequestRecord } from "@/types/motions";
+import type { MotionCatalog, MotionMode, MotionRequestRecord, MotionStatus } from "@/types/motions";
 import type { ActiveRobotResponse, RobotDescriptor, RobotId } from "@/types/robots";
 
 const BASE = (import.meta.env.VITE_BACKEND_URL as string | undefined)?.replace(/\/$/, "") ?? "";
@@ -147,6 +147,7 @@ export interface MotionsClient {
   readonly robotId: RobotId;
   catalog: () => Promise<MotionCatalog>;
   log: (limit?: number) => Promise<MotionRequestRecord[]>;
+  status: () => Promise<MotionStatus>;
   request: (actionId: string, mode?: MotionMode, closure?: number) => Promise<MotionRequestRecord>;
 }
 
@@ -154,6 +155,7 @@ export interface MotionsClient {
 export const motionUrls = {
   catalog: (robotId: RobotId) => robotUrl(robotId, "motions/catalog"),
   log: (robotId: RobotId, limit: number) => robotUrl(robotId, `motions/log?limit=${limit}`),
+  status: (robotId: RobotId) => robotUrl(robotId, "motions/status"),
   request: (robotId: RobotId, actionId: string) => robotUrl(robotId, `motions/${encodeURIComponent(actionId)}/request`),
 };
 
@@ -176,14 +178,15 @@ export const api = {
     stop: () => teleopCommand(robotId, "stop"),
   }),
   /**
-   * Motions of one explicitly named robot (Stage 15): catalog, dry-run
-   * requests and log at `/api/robots/{robotId}/motions/...`. The id is fixed
+   * Motions of one explicitly named robot (Stage 15): catalog, requests,
+   * log and status (Stage 16) at `/api/robots/{robotId}/motions/...`. The id is fixed
    * when the client is created, so a request is never retargeted.
    */
   motions: (robotId: RobotId): MotionsClient => ({
     robotId,
     catalog: () => forRobot(robotId, () => request<MotionCatalog>(motionUrls.catalog(robotId))),
     log: (limit = 50) => forRobot(robotId, () => request<MotionRequestRecord[]>(motionUrls.log(robotId, limit))),
+    status: () => forRobot(robotId, () => request<MotionStatus>(motionUrls.status(robotId))),
     request: (actionId: string, mode: MotionMode = "dry_run", closure?: number) =>
       forRobot(robotId, () =>
         post<MotionRequestRecord>(motionUrls.request(robotId, actionId), closure === undefined ? { mode } : { mode, closure }),

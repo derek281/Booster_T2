@@ -23,6 +23,7 @@ function motions(overrides: Partial<Motions> = {}): Motions {
     refreshCatalog: async () => undefined,
     log: [],
     last: null,
+    status: null,
     pending: null,
     requestError: null,
     dryRun: async () => undefined,

@@ -9,7 +9,7 @@
  * catalog, log, last result, error or pending state.
  */
 import { ApiError, type MotionsClient } from "@/services/apiClient";
-import type { MotionCatalog, MotionRequestRecord } from "@/types/motions";
+import type { MotionCatalog, MotionRequestRecord, MotionStatus } from "@/types/motions";
 
 /**
  * The robot whose motions the page reads and requests: the active robot,
@@ -33,6 +33,7 @@ export interface MotionsView {
   last: (record: MotionRequestRecord) => void;
   pending: (actionId: string | null) => void;
   requestError: (message: string | null) => void;
+  status: (status: MotionStatus) => void;
 }
 
 const describe = (err: unknown) => (err instanceof ApiError ? err.message : "Request failed");
@@ -60,7 +61,21 @@ export async function loadLog({ client, isCurrent }: MotionsTarget, view: Motion
   }
 }
 
-/** A dry-run request (the only motion mode the dashboard requests). */
+/** The robot's motion lifecycle status (Stage 16); secondary like the log. */
+export async function loadStatus({ client, isCurrent }: MotionsTarget, view: MotionsView): Promise<void> {
+  try {
+    const status = await client.status();
+    if (isCurrent()) view.status(status);
+  } catch {
+    /* shown as unknown; catalog and request errors are surfaced */
+  }
+}
+
+/**
+ * A dry-run request: the only mode the page requests. Execution is never
+ * requested from here (Stage 16: no robot has a software execution path, and
+ * physical execution is disabled).
+ */
 export async function requestDryRun(target: MotionsTarget, view: MotionsView, actionId: string, closure?: number): Promise<void> {
   const { client, isCurrent } = target;
   view.pending(actionId);
@@ -69,7 +84,7 @@ export async function requestDryRun(target: MotionsTarget, view: MotionsView, ac
     const record = await client.request(actionId, "dry_run", closure);
     if (!isCurrent()) return;
     view.last(record);
-    await loadLog(target, view);
+    await Promise.all([loadLog(target, view), loadStatus(target, view)]);
   } catch (err) {
     if (isCurrent()) view.requestError(describe(err));
   } finally {

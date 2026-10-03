@@ -22,7 +22,7 @@ from fastapi import APIRouter, Depends, Query
 
 from app.api.deps import get_services
 from app.models.api import CmdVelRequest, CommandResult, DeadmanRequest, ExecuteRequest, StopRequest
-from app.models.motions import MotionCatalogResponse, MotionRequestBody, MotionRequestRecord
+from app.models.motions import MotionCatalogResponse, MotionRequestBody, MotionRequestRecord, MotionStatusResponse
 from app.models.robot_api import RobotCapabilitiesResponse, RobotStatusResponse
 from app.models.health import RobotHealthSnapshot
 from app.models.runtime import RobotRuntimeSnapshot
@@ -73,14 +73,20 @@ def robot_teleop_status(robot_id: str, services: Services = Depends(get_services
 
 @router.get("/motions/catalog", response_model=MotionCatalogResponse)
 def robot_motion_catalog(robot_id: str, services: Services = Depends(get_services)) -> MotionCatalogResponse:
-    return services.robots.motions(robot_id, allow_active=True).catalog()
+    return services.motion_requests.catalog(robot_id)
 
 
 @router.get("/motions/log", response_model=list[MotionRequestRecord])
 def robot_motion_log(
     robot_id: str, limit: int = Query(50, ge=1, le=200), services: Services = Depends(get_services)
 ) -> list[MotionRequestRecord]:
-    return services.robots.motions(robot_id, allow_active=True).log(limit)
+    return services.motion_requests.log(robot_id, limit)
+
+
+@router.get("/motions/status", response_model=MotionStatusResponse)
+def robot_motion_status(robot_id: str, services: Services = Depends(get_services)) -> MotionStatusResponse:
+    """Motion lifecycle of this robot (Stage 16): execution facts, active and last request, robot report."""
+    return services.motion_requests.status(robot_id)
 
 
 # ---- commands (explicit robot id only) ------------------------------------------
@@ -117,7 +123,9 @@ def robot_motion_request(
     body: MotionRequestBody | None = None,
     services: Services = Depends(get_services),
 ) -> MotionRequestRecord:
-    body = body or MotionRequestBody()
-    return services.robots.motions(robot_id).request(
-        action_id, body.mode, closure=body.closure, request_id=body.request_id
-    )
+    """Validate (``mode: dry_run``) or execute (``mode: execute``) one catalog action.
+
+    Execution is refused unless the robot's motion path reports a software
+    execution path (``catalog.execution``); no robot has one today.
+    """
+    return services.motion_requests.request(robot_id, action_id, body)

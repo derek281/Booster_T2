@@ -16,10 +16,19 @@ interface to the robot yet, and physical execution is disabled.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from enum import Enum
 from typing import Optional
 
-# Part of the public motion API model (app.models.motions); re-exported here.
-from app.models.motions import T2Support
+
+class T2Support(str, Enum):
+    """T2 support class of a catalog action. Booster-specific: reported to the
+    dashboard only as the action's ``extensions["t2_support"]`` (Stage 16)."""
+
+    SUPPORTED = "SUPPORTED"
+    NOT_T2_SUPPORTED = "NOT_T2_SUPPORTED"
+    CONFIGURATION_DEPENDENT = "CONFIGURATION_DEPENDENT"
+    REQUIRES_ARTIFACT = "REQUIRES_ARTIFACT"
+    EXCLUDED_BY_POLICY = "EXCLUDED_BY_POLICY"
 
 # The robot this catalog describes; its records and dry runs belong to it.
 CATALOG_ROBOT_ID = "booster_t2"

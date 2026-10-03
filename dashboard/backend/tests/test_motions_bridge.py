@@ -50,7 +50,7 @@ def test_booster_catalog_comes_from_its_adapter_motion_path(ros_client):
     assert path is services.registry.adapter("booster_t2").paths.motions
     body = ros_client.get(url("booster_t2", "catalog")).json()
     assert body == path.catalog().model_dump(mode="json")
-    assert body["robot_id"] == "booster_t2" and body["execution_path"] is False
+    assert body["robot_id"] == "booster_t2" and body["execution"]["software_execution"] is False
     assert {a["id"] for a in body["actions"]} >= {ACTION}
 
 
@@ -61,7 +61,7 @@ def test_explicit_booster_request_reaches_the_existing_motion_service(ros_client
     record = request(ros_client, "booster_t2", body={"mode": "dry_run", "request_id": "op-15"}).json()
     assert calls and calls[0][0][0] == ACTION
     assert record["robot_id"] == "booster_t2" and record["request_id"] == "op-15"
-    assert record["result"] == "DRY_RUN_OK" and record["execution_mode"] == "DRY_RUN"
+    assert record["state"] == "VALIDATED" and record["execution_mode"] == "DRY_RUN"
     assert record["message"] == "Validated only. Nothing was sent to the robot."
     assert ros_client.get(url("booster_t2", "log")).json()[0]["seq"] == record["seq"]
     assert ros_feed.published == []  # a dry run publishes nothing
@@ -191,7 +191,7 @@ def test_legacy_aliases_delegate_to_the_canonical_handlers(ros_client, monkeypat
     assert ros_client.get("/api/motions/catalog").json()["robot_id"] == "booster_t2"
     record = ros_client.post(f"/api/motions/{ACTION}/request", json={"request_id": "legacy-1"}).json()
     assert record["robot_id"] == "booster_t2" and record["request_id"] == "legacy-1"
-    assert ros_client.post(f"/api/motions/{ACTION}/request").json()["result"] == "DRY_RUN_OK"  # body optional
+    assert ros_client.post(f"/api/motions/{ACTION}/request").json()["state"] == "VALIDATED"  # body optional
     assert [r["seq"] for r in ros_client.get("/api/motions/log?limit=1").json()] == [2]
     assert calls == [
         ("robot_motion_catalog", "booster_t2"),

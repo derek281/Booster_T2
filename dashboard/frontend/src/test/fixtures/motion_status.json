@@ -1,0 +1,62 @@
+{
+  "robot_id": "booster_t2",
+  "server_time": 1791048514961.7747,
+  "execution": {
+    "dry_run": true,
+    "software_execution": false,
+    "physical_execution": false,
+    "cancel": false,
+    "detail": "No action execution interface to the robot yet (the ROS bridge exposes none) and physical execution is disabled. Requests are dry-run only."
+  },
+  "active": null,
+  "last": {
+    "robot_id": "booster_t2",
+    "command": "motion_request",
+    "accepted": false,
+    "execution_mode": "MOCK",
+    "request_id": "booster_t2-577afe489bc1",
+    "message": "Rejected: Not supported on T2 (SDK 1.7.3).",
+    "seq": 2,
+    "requested_at": 1791048514958.0938,
+    "finished_at": 1791048514958.0938,
+    "action_id": "dance",
+    "label": "Dance (gesture set)",
+    "category": "builtin",
+    "mode": "dry_run",
+    "state": "REJECTED",
+    "checks": [
+      {
+        "name": "T2 support",
+        "ok": false,
+        "detail": "Not supported on T2 (SDK 1.7.3) (Section 24, Dance(...))",
+        "blocking": true
+      },
+      {
+        "name": "Robot link",
+        "ok": true,
+        "detail": "MOCK: No robot, simulated status only",
+        "blocking": false
+      },
+      {
+        "name": "Robot mode",
+        "ok": null,
+        "detail": "PREPARE (body control PREPARE); mode acceptability is decided by the core action validator",
+        "blocking": false
+      },
+      {
+        "name": "Execution path",
+        "ok": null,
+        "detail": "No action execution interface to the robot yet (the ROS bridge exposes none) and physical execution is disabled. Requests are dry-run only.",
+        "blocking": false
+      }
+    ],
+    "source": "MOCK",
+    "closure": null
+  },
+  "robot_reported": {
+    "actions": [],
+    "received": true,
+    "stale": false,
+    "detail": "/robot_states: actions the robot reports running (not requested by the dashboard)"
+  }
+}

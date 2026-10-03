@@ -21,6 +21,7 @@ from app.robots.paths import MotionPath, TelemetryPath, TeleopPath
 from app.robots.registry import RobotRegistry
 from app.services.health_service import HealthService
 from app.services.log_service import LogService
+from app.services.motion_requests import MotionRequests
 from app.services.robot_scope import RobotScope
 from app.services.runtime_manager import RobotRuntimeManager
 from app.services.telemetry_hub import TelemetryHub
@@ -34,6 +35,8 @@ class Services:
     registry: RobotRegistry
     # robot_id -> adapter -> availability -> the robot's own path.
     robots: RobotScope
+    # Every motion read and request (Stage 16): robot-scoped, through `robots`.
+    motion_requests: MotionRequests
     # Robot whose runtime this backend attached (legacy routes serve it).
     feed_robot_id: RobotId
     # Owner of every runtime lifecycle and of selection switching (Stage 10);
@@ -77,11 +80,13 @@ def build_services(
     paths = manager.load(owner.robot_id, feed=feed)
     if paths.telemetry is None or paths.runtime is None:
         raise RobotIdentityError(f"{owner.descriptor.name} attached without a telemetry path and runtime")
+    scope = RobotScope(registry)
     return Services(
         settings=settings,
         logs=logs,
         registry=registry,
-        robots=RobotScope(registry),
+        robots=scope,
+        motion_requests=MotionRequests(scope),
         feed_robot_id=owner.robot_id,
         runtime_manager=manager,
         health=HealthService(registry, manager),

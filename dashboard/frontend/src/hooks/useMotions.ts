@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useActiveRobotId } from "@/hooks/useRobotIdentity";
 import { api } from "@/services/apiClient";
-import { loadCatalog, loadLog, motionsRobot, requestDryRun, type MotionsTarget, type MotionsView } from "@/services/robotMotions";
-import type { MotionCatalog, MotionRequestRecord } from "@/types/motions";
+import { loadCatalog, loadLog, loadStatus, motionsRobot, requestDryRun, type MotionsTarget, type MotionsView } from "@/services/robotMotions";
+import type { MotionCatalog, MotionRequestRecord, MotionStatus } from "@/types/motions";
 import { scopedToActiveRobot, validateRobotIdentity } from "@/utils/robotIdentity";
 
 const LOG_POLL_MS = 5000;
@@ -13,7 +13,7 @@ export interface MotionsOptions {
 }
 
 /**
- * Motion catalog, dry-run requests and the request log of the active robot
+ * Motion catalog, dry-run requests, the request log and the motion status of the active robot
  * (REST, Stage 15: `/api/robots/{robot_id}/motions/...`).
  *
  * The robot comes from the one shared robot store. Every request names it;
@@ -35,6 +35,7 @@ export function useMotions({ enabled = true }: MotionsOptions = {}) {
   const [rawLast, setLast] = useState<MotionRequestRecord | null>(null);
   const [pending, setPending] = useState<string | null>(null);
   const [requestError, setRequestError] = useState<string | null>(null);
+  const [rawStatus, setStatus] = useState<MotionStatus | null>(null);
 
   const view = useMemo<MotionsView>(
     () => ({
@@ -45,6 +46,7 @@ export function useMotions({ enabled = true }: MotionsOptions = {}) {
       last: setLast,
       pending: setPending,
       requestError: setRequestError,
+      status: setStatus,
     }),
     [],
   );
@@ -59,9 +61,10 @@ export function useMotions({ enabled = true }: MotionsOptions = {}) {
     if (t) await loadCatalog(t, view);
   }, [target, view]);
 
+  // The log and the motion status share the existing log refresh (no new poller).
   const refreshLog = useCallback(async () => {
     const t = target();
-    if (t) await loadLog(t, view);
+    if (t) await Promise.all([loadLog(t, view), loadStatus(t, view)]);
   }, [target, view]);
 
   useEffect(() => {
@@ -73,6 +76,7 @@ export function useMotions({ enabled = true }: MotionsOptions = {}) {
     setLast(null);
     setPending(null);
     setRequestError(null);
+    setStatus(null);
     if (!robotId) return;
     void refreshCatalog();
     void refreshLog();
@@ -92,9 +96,10 @@ export function useMotions({ enabled = true }: MotionsOptions = {}) {
   const catalog = scopedToActiveRobot(activeId, rawCatalog);
   const log = rawLog.filter((r) => validateRobotIdentity(activeId, r.robot_id).state === "MATCH");
   const last = scopedToActiveRobot(activeId, rawLast);
+  const status = scopedToActiveRobot(activeId, rawStatus);
   const shownCatalogError = catalogError ?? (rawCatalog && identity.reason ? identity.reason : null);
 
-  return { catalog, catalogError: shownCatalogError, loading, refreshCatalog, log, last, pending, requestError, dryRun };
+  return { catalog, catalogError: shownCatalogError, loading, refreshCatalog, log, last, status, pending, requestError, dryRun };
 }
 
 export type Motions = ReturnType<typeof useMotions>;

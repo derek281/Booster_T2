@@ -290,7 +290,7 @@ def test_explicit_booster_command_reaches_only_the_booster_path(ros_client, ros_
     record = ros_client.post("/api/robots/booster_t2/motions/wave_hand/request", json={"request_id": "op-9"}).json()
     assert record["robot_id"] == "booster_t2" and record["command"] == "motion_request"
     assert record["request_id"] == "op-9" and record["execution_mode"] == "DRY_RUN"
-    assert record["accepted"] is (record["result"] == "DRY_RUN_OK")
+    assert record["accepted"] is (record["state"] == "VALIDATED")
 
 
 def test_legacy_command_aliases_keep_their_behaviour(ros_client, ros_feed):

@@ -1,25 +1,48 @@
 import { Icon } from "@/components/Icon";
 import { Panel } from "@/components/Panel";
 import { StatusBadge } from "@/components/StatusBadge";
-import { StatusDot } from "@/components/StatusDot";
 import type { Motions } from "@/hooks/useMotions";
-import { formatTimestamp } from "@/utils/format";
+import type { MotionExecution } from "@/types/motions";
+import { formatAge, formatTimestamp } from "@/utils/format";
+import { motionStateView } from "@/utils/motionView";
 
-const NO_EXECUTION = "Nothing executes: the dashboard has no motion execution path, requests are dry runs";
+/** Why Execute is not offered, from the path's separate execution facts. */
+export function executeBlockReason(execution: MotionExecution | null): string {
+  if (!execution) return "Execution facts not read yet";
+  const reasons = [
+    execution.software_execution ? null : "no software execution path",
+    execution.physical_execution ? null : "physical execution disabled",
+  ].filter(Boolean);
+  return reasons.length ? `Not available: ${reasons.join(", ")}` : "Not offered by the dashboard";
+}
+
+function Fact({ label, ok, yes, no }: { label: string; ok: boolean | null; yes: string; no: string }) {
+  return (
+    <>
+      <dt>{label}</dt>
+      <dd>
+        <StatusBadge state={ok === null ? "UNKNOWN" : ok ? "AVAILABLE" : "UNAVAILABLE"} label={(ok === null ? "Unknown" : ok ? yes : no).toUpperCase()} size="sm" />
+      </dd>
+    </>
+  );
+}
 
 /**
- * Execution mode, the active motion and the last request. The mode is fixed
- * to Dry Run: the robot's catalog reports no execution path and physical
- * execution is disabled, so no motion can be active and Stop Action is
- * disabled. The last request is this page's latest dry run, as the backend
- * recorded it; nothing here is inferred.
+ * Execution facts, the active motion and the last request (Stage 16), from the
+ * robot's motion status: nothing here is inferred. Dry run is the only mode
+ * the page requests; Execute is shown with the reasons it is not available.
  */
 export function ExecutionControlPanel({ motions }: { motions: Motions }) {
-  const { catalog, last, requestError } = motions;
-  const reason = catalog?.execution_path_detail ?? "Execution path unknown";
+  const { catalog, status, requestError } = motions;
+  const execution = status?.execution ?? catalog?.execution ?? null;
+  const last = status?.last ?? motions.last;
+  const active = status?.active ?? null;
+  const reported = status?.robot_reported ?? null;
   const notes = last?.checks.filter((c) => c.ok !== true) ?? [];
   const hazard = last?.checks.find((c) => c.name === "Hazard");
   const failed = last?.checks.filter((c) => c.ok === false).length ?? 0;
+  const executeReason = executeBlockReason(execution);
+  const state = last ? motionStateView(last.state) : null;
 
   return (
     <Panel title="Execution Control" className="ma-control" bodyClassName="exec">
@@ -31,47 +54,65 @@ export function ExecutionControlPanel({ motions }: { motions: Motions }) {
             <div>
               <strong>Dry Run</strong>
               <span>Validate only</span>
-              <span>No physical execution</span>
+              <span>Nothing is sent to the robot</span>
             </div>
           </div>
-          <div className="exec__mode exec__mode--off" aria-disabled="true" role="button" title={reason}>
+          <div className="exec__mode exec__mode--off" aria-disabled="true" role="button" title={execution?.detail ?? executeReason}>
             <Icon name="execution" size={20} />
             <div>
               <strong>Execute Request</strong>
               <span>Send to robot</span>
-              <span>Not available: no execution path</span>
+              <span>{executeReason}</span>
             </div>
           </div>
         </div>
+        <dl className="exec__kv exec__facts" aria-label="Execution facts">
+          <Fact label="Dry run" ok={execution?.dry_run ?? null} yes="Available" no="Not available" />
+          <Fact label="Software execution" ok={execution?.software_execution ?? null} yes="Path present" no="No path" />
+          <Fact label="Physical execution" ok={execution?.physical_execution ?? null} yes="Enabled" no="Disabled" />
+          <Fact label="Cancel" ok={execution?.cancel ?? null} yes="Supported" no="Not supported" />
+        </dl>
       </div>
 
-      <div className="exec__col exec__col--status" aria-label="Execution Status">
+      <div className="exec__col exec__col--status" aria-label="Motion Status">
         <span className="exec__label">Active Motion</span>
-        <StatusDot state="IDLE" tone="neutral" label="NONE" strong title={NO_EXECUTION} />
+        {active ? (
+          <p className="exec__active">
+            <strong>{active.label}</strong> <StatusBadge state={active.state} label={motionStateView(active.state).label} size="sm" />{" "}
+            <span className="mono">{active.request_id}</span>
+          </p>
+        ) : (
+          <p className="exec__active" title={execution?.detail}>
+            {status ? "No active motion" : "Motion status not read yet"}
+            {status && !status.execution.software_execution && <small className="muted"> · the dashboard cannot start motions on this robot</small>}
+          </p>
+        )}
+        <p className="exec__reported" title={reported?.detail}>
+          {reported
+            ? reported.received
+              ? `Robot reports: ${reported.actions.length ? reported.actions.join(", ") : "no action running"}${reported.stale ? " (stale)" : ""}`
+              : "Robot reports: no activity data yet"
+            : "Robot reports: not available"}
+        </p>
         {requestError && (
           <p className="inline-error tone-error" role="alert">
             {`Request refused: ${requestError}`}
           </p>
         )}
-        {last ? (
+        <span className="exec__label">Last Request</span>
+        {last && state ? (
           <>
             <dl className="exec__kv">
-              <dt>Last Request</dt>
+              <dt>Action</dt>
               <dd>{last.label}</dd>
-              <dt>Requested</dt>
-              <dd className="mono">{formatTimestamp(last.timestamp)}</dd>
-              <dt>Result</dt>
+              <dt>State</dt>
               <dd>
-                <StatusBadge
-                  state={last.result}
-                  tone={last.result === "DRY_RUN_OK" ? "dryrun" : "error"}
-                  label={last.result === "DRY_RUN_OK" ? "DRY RUN OK" : "REJECTED"}
-                  size="sm"
-                  title={last.message}
-                />
+                <StatusBadge state={last.state} tone={state.tone} label={state.label} size="sm" title={last.message} />
               </dd>
               <dt>Request</dt>
-              <dd className="mono">{`#${last.seq}${last.request_id ? ` · ${last.request_id}` : ""} · ${last.mode === "dry_run" ? "dry run" : last.mode}`}</dd>
+              <dd className="mono exec__id" title={last.request_id ?? undefined}>{`${last.request_id ?? "—"} · ${last.mode === "dry_run" ? "dry run" : last.mode}`}</dd>
+              <dt>Requested</dt>
+              <dd className="mono">{`${formatTimestamp(last.requested_at)} · ${formatAge(Date.now() - last.requested_at)} ago`}</dd>
               <dt>Checks</dt>
               <dd title={last.checks.map((c) => `${c.ok === true ? "✓" : c.ok === false ? "✗" : "•"} ${c.name}: ${c.detail}`).join("\n")}>
                 {`${last.checks.length - notes.length} passed · ${failed} failed · ${notes.length - failed} notes`}
@@ -85,14 +126,14 @@ export function ExecutionControlPanel({ motions }: { motions: Motions }) {
             )}
           </>
         ) : (
-          <p className="exec__msg muted">No dry run requested from this page yet. The Action Log lists the robot&apos;s recorded requests.</p>
+          <p className="exec__msg muted">No motion request recorded for this robot yet.</p>
         )}
       </div>
 
-      <button type="button" className="btn exec__stop" disabled title={NO_EXECUTION}>
+      <button type="button" className="btn exec__stop" disabled title={execution?.cancel ? "Cancel the active motion" : "Cancel is not supported: no motion can be active"}>
         <Icon name="stop_square" size={26} />
         Stop Action
-        <small className="exec__stop-note">Nothing is executing</small>
+        <small className="exec__stop-note">{execution?.cancel ? "No active motion" : "Not supported"}</small>
       </button>
     </Panel>
   );

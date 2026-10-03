@@ -277,8 +277,8 @@ def test_ai_state_and_config_come_through_the_adapter(ros_client):
     catalog = booster.paths.motions.catalog()
     assert execution == {
         "physical_execution_enabled": False,
-        "motion_execution_path": catalog.execution_path,
-        "detail": catalog.execution_path_detail,
+        "motion_execution_path": catalog.execution.software_execution,
+        "detail": catalog.execution.detail,
     }
 
 

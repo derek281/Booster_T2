@@ -8,7 +8,7 @@ import { renderToString } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it } from "vitest";
 import { ActionLogPanel } from "@/components/motions/ActionLogPanel";
-import { ExecutionControlPanel } from "@/components/motions/ExecutionControlPanel";
+import { ExecutionControlPanel, executeBlockReason } from "@/components/motions/ExecutionControlPanel";
 import { MotionCatalogPanel } from "@/components/motions/MotionCatalogPanel";
 import type { Motions } from "@/hooks/useMotions";
 import { useHealthStore } from "@/stores/healthStore";
@@ -17,10 +17,12 @@ import { useTelemetryStore } from "@/stores/telemetryStore";
 import { boosterRos, HEALTH, healthWith } from "@/test/healthFixtures";
 import catalogFixture from "@/test/fixtures/motion_catalog.json";
 import dampingRecord from "@/test/fixtures/motion_record_damping.json";
+import rejectedRecord from "@/test/fixtures/motion_record_rejected.json";
+import statusFixture from "@/test/fixtures/motion_status.json";
 import registered from "@/test/fixtures/robots.json";
 import mockSnapshot from "@/test/fixtures/snapshot_mock.json";
 import type { DashboardSnapshot, HealthResponse } from "@/types/api";
-import type { MotionCatalog, MotionCategoryKey, MotionRequestRecord } from "@/types/motions";
+import type { MotionCatalog, MotionCategoryKey, MotionRequestRecord, MotionStatus } from "@/types/motions";
 import type { RobotDescriptor } from "@/types/robots";
 import { MotionsPage } from "./MotionsPage";
 
@@ -36,6 +38,7 @@ function motions(overrides: Partial<Motions> = {}): Motions {
     refreshCatalog: async () => undefined,
     log: [],
     last: null,
+    status: null,
     pending: null,
     requestError: null,
     dryRun: async () => undefined,
@@ -152,8 +155,7 @@ describe("motion catalog", () => {
       robot_id: "unitree_r1",
       categories: [{ key: "gesture" as MotionCategoryKey, label: "Gestures", total: 1, available: 1 }],
       actions: [{ ...catalog.actions[0]!, id: "wave", label: "Wave", category: "gesture" as MotionCategoryKey, group: "Greeting" }],
-      execution_path: false,
-      execution_path_detail: "dry run only",
+      execution: { dry_run: true, software_execution: false, physical_execution: false, cancel: false, detail: "dry run only" },
     };
     const html = renderCatalog("posture", true, motions({ catalog: other }));
     expect(html).toContain("Gestures");
@@ -198,6 +200,15 @@ describe("motion catalog", () => {
     expect(html).toContain('<p class="acard__why">command refused: booster_t2 is CONNECTING</p>');
   });
 
+  it("renders a catalog without any robot-specific fields; extensions are optional", () => {
+    const plain: MotionCatalog = { ...catalog, actions: catalog.actions.map(({ extensions: _, ...a }) => a) };
+    const html = renderCatalog(null, true, motions({ catalog: plain }));
+    expect(html).toContain("Prepare (Stand)");
+    expect(html).not.toContain("Sdk call");
+    // Booster reports its facts as extensions: shown generically in the card notes.
+    expect(renderCatalog(null, true)).toMatch(/title="[^"]*Sdk call: ChangeMode\(RobotMode::kPrepare\)/);
+  });
+
   it("labels hazards in text, not by colour only", () => {
     const html = renderCatalog("posture", true);
     expect(html).toMatch(/role="img" aria-label="Hazard: Motors go limp/);
@@ -211,30 +222,61 @@ describe("motion catalog", () => {
   });
 });
 
-describe("execution and last request", () => {
-  it("is dry run only: Execute Request and Stop Action are disabled, no active motion", () => {
-    const html = renderToString(<ExecutionControlPanel motions={motions()} />);
-    expect(html).toContain("Not available: no execution path");
-    expect(html).toMatch(/<button[^>]*disabled[^>]*>.*Stop Action.*Nothing is executing/);
-    expect(html).toContain(">NONE<");
+describe("execution and motion status (Stage 16)", () => {
+  const status = statusFixture as MotionStatus;
+  const withLast = (last: MotionRequestRecord | null) => motions({ status: { ...status, last } });
+  const panel = (m: Motions) => renderToString(<ExecutionControlPanel motions={m} />);
+
+  it("shows the execution facts separately and offers no Execute", () => {
+    const html = panel(motions({ status }));
+    expect(html).toContain("Not available: no software execution path, physical execution disabled");
+    for (const fact of [">AVAILABLE<", ">NO PATH<", ">DISABLED<", ">NOT SUPPORTED<"]) expect(html).toContain(fact);
+    expect(html).toMatch(/<button[^>]*disabled[^>]*>.*Stop Action.*Not supported/);
+    expect(html.match(/<button/g)?.length).toBe(1); // the disabled Stop Action only: no Execute button
     expect(html).not.toMatch(/E-STOP|Emergency/i);
   });
 
+  it("Execute stays unavailable while physical execution is disabled, even with a software path", () => {
+    const facts = { dry_run: true, software_execution: true, physical_execution: false, cancel: false, detail: "" };
+    expect(executeBlockReason(facts)).toBe("Not available: physical execution disabled");
+    expect(executeBlockReason(null)).toBe("Execution facts not read yet");
+  });
+
+  it("says No active motion from the status, and does not guess before it is read", () => {
+    const html = panel(motions({ status }));
+    expect(html).toContain("No active motion");
+    expect(html).toContain("the dashboard cannot start motions on this robot");
+    expect(html).toContain("Robot reports: no action running");
+    expect(panel(motions())).toContain("Motion status not read yet");
+    expect(panel(motions())).not.toContain("No active motion");
+    expect(panel(motions())).not.toContain(">NONE<");
+  });
+
   it("says when there is no request yet", () => {
-    expect(renderToString(<ExecutionControlPanel motions={motions()} />)).toContain("No dry run requested from this page yet");
+    expect(panel(withLast(null))).toContain("No motion request recorded for this robot yet.");
     expect(renderToString(<ActionLogPanel motions={motions()} />)).toContain("No motion requests recorded for this robot yet.");
   });
 
-  it("shows the last dry run as the backend recorded it", () => {
-    const html = renderToString(<ExecutionControlPanel motions={motions({ last: dampingRecord as MotionRequestRecord })} />);
-    expect(html).toContain("DRY RUN OK");
-    expect(html).toContain("#1 · dry run");
+  it("shows the last request as the backend recorded it, with its request id", () => {
+    const html = panel(withLast(dampingRecord as MotionRequestRecord));
+    expect(html).toContain(">VALIDATED<");
+    expect(html).toContain("op-damping-1 · dry run");
     expect(html).toContain("Nothing was sent to the robot");
     expect(html).toContain("Hazard");
   });
 
+  it("shows a rejected request and its reason", () => {
+    const rejected = rejectedRecord as MotionRequestRecord;
+    const html = panel(withLast(rejected));
+    expect(html).toContain(">REJECTED<");
+    expect(html).toContain(rejected.message.replace(/'/g, "&#x27;"));
+    const log = renderToString(<ActionLogPanel motions={motions({ log: [rejected] })} />);
+    expect(log).toContain(">REJECTED<");
+    expect(log).toContain(rejected.request_id!);
+  });
+
   it("shows a refused request with the backend's message", () => {
-    const html = renderToString(<ExecutionControlPanel motions={motions({ requestError: "Execution is not available from the dashboard" })} />);
+    const html = panel(motions({ requestError: "Execution is not available from the dashboard" }));
     expect(html).toContain('role="alert">Request refused: Execution is not available from the dashboard<');
   });
 });

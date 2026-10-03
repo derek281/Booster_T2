@@ -11,6 +11,7 @@ import type { Motions } from "@/hooks/useMotions";
 import type { DashboardSnapshot, JointState } from "@/types/api";
 import type { MotionAction, MotionCategoryKey, MotionRequestRecord } from "@/types/motions";
 import { EMPTY, fixed } from "@/utils/format";
+import { actionNotes, motionStateView } from "@/utils/motionView";
 
 export type Side = "left" | "right";
 export type EndEffector = "dexterous_hand" | "gripper";
@@ -232,7 +233,7 @@ export function EndEffectorPanel({ motions, effector }: { motions: Motions; effe
               className={`mbtn ${ok ? "mbtn--accent" : ""}`}
               disabled={!ok || motions.pending !== null}
               onClick={() => a && void motions.dryRun(a.id)}
-              title={a ? `${a.sdk_call} · ${a.availability_detail}${a.requirement ? ` · ${a.requirement}` : ""}` : "Catalog not loaded"}
+              title={a ? actionNotes(a) : "Catalog not loaded"}
             >
               {motions.pending === a?.id ? "…" : verb === "open" ? "Open" : "Close"}
             </button>
@@ -251,7 +252,7 @@ export function EndEffectorPanel({ motions, effector }: { motions: Motions; effe
         ))}
       </div>
       <span className="mform__label">Custom Grasp</span>
-      <div className="mslider" title={grasp ? `${grasp.sdk_call}: every finger at this closure` : "Partial close is only available for the dexterous hand"}>
+      <div className="mslider" title={grasp ? `${grasp.label}: every finger at this closure` : "Partial close is only available for the dexterous hand"}>
         <input
           type="range"
           min={0}
@@ -312,7 +313,7 @@ export function ArmMotionPanel({ motions }: { motions: Motions }) {
             </div>
           ))}
         </div>
-        <button type="button" className="mbtn mcart__move" disabled title={`${move?.sdk_call ?? "MoveHandEndEffector"}: ${why}`}>
+        <button type="button" className="mbtn mcart__move" disabled title={`${move?.label ?? "Move hand end effector"}: ${why}`}>
           Move
         </button>
       </div>
@@ -380,9 +381,9 @@ export function ManipExecutionPanel({ motions }: { motions: Motions }) {
             "Result",
             last ? (
               <StatusBadge
-                state={last.result}
-                tone={last.result === "DRY_RUN_OK" ? "dryrun" : "error"}
-                label={last.result === "DRY_RUN_OK" ? "DRY RUN OK" : "REJECTED"}
+                state={last.state}
+                tone={motionStateView(last.state).tone}
+                label={motionStateView(last.state).label}
                 size="sm"
                 title={last.message}
               />
@@ -437,11 +438,11 @@ export function RecentActionsPanel({ motions }: { motions: Motions }) {
             <tbody>
               {rows.map((r) => (
                 <tr key={r.seq}>
-                  <td className="mono">{new Date(r.timestamp).toLocaleTimeString(undefined, { hour12: false })}</td>
+                  <td className="mono">{new Date(r.requested_at).toLocaleTimeString(undefined, { hour12: false })}</td>
                   <td>{r.label}</td>
                   <td>{r.closure != null ? `closure ${r.closure.toFixed(2)}` : EMPTY}</td>
-                  <td className={r.result === "DRY_RUN_OK" ? "tone-dryrun mrecent__res" : "tone-error mrecent__res"} title={r.message}>
-                    {r.result === "DRY_RUN_OK" ? "Dry run OK" : "Rejected"}
+                  <td className={`tone-${motionStateView(r.state).tone} mrecent__res`} title={r.message}>
+                    {motionStateView(r.state).text}
                   </td>
                 </tr>
               ))}

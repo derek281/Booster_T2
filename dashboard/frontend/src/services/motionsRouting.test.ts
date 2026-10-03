@@ -8,10 +8,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import catalogFixture from "@/test/fixtures/motion_catalog.json";
 import dampingRecord from "@/test/fixtures/motion_record_damping.json";
+import statusFixture from "@/test/fixtures/motion_status.json";
 import type { MotionCatalog, MotionRequestRecord } from "@/types/motions";
 import type { RobotId } from "@/types/robots";
 import { api, ApiError } from "./apiClient";
-import { loadCatalog, loadLog, motionsRobot, requestDryRun, type MotionsTarget, type MotionsView } from "./robotMotions";
+import { loadCatalog, loadLog, loadStatus, motionsRobot, requestDryRun, type MotionsTarget, type MotionsView } from "./robotMotions";
 
 interface Sent {
   url: string;
@@ -48,6 +49,7 @@ function recordingView() {
     last: at("last"),
     pending: at("pending"),
     requestError: at("requestError"),
+    status: at("status"),
   };
   return { view, calls, names: () => calls.map(([n]) => n) };
 }
@@ -69,11 +71,13 @@ describe("motions client (Stage 15)", () => {
     await m.log(20);
     await m.request("wave_hand");
     await m.request("hand_grasp_left", "dry_run", 0.4);
+    await m.status();
     expect(sent).toEqual([
       { url: "/api/robots/booster_t2/motions/catalog", method: "GET", body: undefined },
       { url: "/api/robots/booster_t2/motions/log?limit=20", method: "GET", body: undefined },
       { url: "/api/robots/booster_t2/motions/wave_hand/request", method: "POST", body: { mode: "dry_run" } },
       { url: "/api/robots/booster_t2/motions/hand_grasp_left/request", method: "POST", body: { mode: "dry_run", closure: 0.4 } },
+      { url: "/api/robots/booster_t2/motions/status", method: "GET", body: undefined },
     ]);
     expect(sent.some((s) => s.url.startsWith("/api/motions/"))).toBe(false);
   });
@@ -81,7 +85,7 @@ describe("motions client (Stage 15)", () => {
   it("refuses 'active' for requests and reads without sending anything", async () => {
     recordFetch();
     const m = api.motions("active" as RobotId);
-    for (const call of [() => m.request("wave_hand"), () => m.catalog(), () => m.log()]) {
+    for (const call of [() => m.request("wave_hand"), () => m.catalog(), () => m.log(), () => m.status()]) {
       const err = (await call().catch((e: unknown) => e)) as ApiError;
       expect(err).toBeInstanceOf(ApiError);
       expect(err.code).toBe("EXPLICIT_ROBOT_REQUIRED");
@@ -107,8 +111,10 @@ describe("robot switch (Stage 15)", () => {
     recordFetch(200, dampingRecord);
     const { view, calls, names } = recordingView();
     await requestDryRun(target("booster_t2"), view, "mode_damping");
-    expect(names()).toEqual(["pending", "requestError", "last", "log", "pending"]);
+    expect(names()).toEqual(["pending", "requestError", "last", "log", "status", "pending"]);
     expect(calls[2]![1]).toEqual(dampingRecord as MotionRequestRecord);
+    // The page only ever dry-runs: the request body says so.
+    expect(sent[0]).toMatchObject({ url: "/api/robots/booster_t2/motions/mode_damping/request", body: { mode: "dry_run" } });
   });
 
   it("a request built for robot A stays on A, and A's late result never reaches B's view", async () => {
@@ -140,6 +146,15 @@ describe("robot switch (Stage 15)", () => {
     await release();
     await Promise.all([catalog, log]);
     expect(names()).toEqual(["loading"]); // only the start, before the switch
+
+    recordFetch(200, statusFixture, true);
+    const stale = recordingView();
+    const status = loadStatus(target("booster_t2"), stale.view);
+    shown.robot = "unitree_r1";
+    await release();
+    await status;
+    expect(sent.map((s) => s.url)).toEqual(["/api/robots/booster_t2/motions/status"]);
+    expect(stale.names()).toEqual([]); // A's motion status never reaches B's view
 
     recordFetch(503, { detail: { code: "RUNTIME_UNAVAILABLE", message: "switching", robot_id: "booster_t2", retryable: true, details: null } }, true);
     const late = recordingView();

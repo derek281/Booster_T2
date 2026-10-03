@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Panel } from "@/components/Panel";
 import { StatusBadge } from "@/components/StatusBadge";
 import type { Motions } from "@/hooks/useMotions";
+import { EMPTY } from "@/utils/format";
+import { motionStateView } from "@/utils/motionView";
 
 /** The active robot's dry-run request history from the backend. Clear View only hides rows locally. */
 export function ActionLogPanel({ motions }: { motions: Motions }) {
@@ -35,23 +37,22 @@ export function ActionLogPanel({ motions }: { motions: Motions }) {
                 <th>Time</th>
                 <th>Action</th>
                 <th>Category</th>
-                <th>Status</th>
-                <th>Result</th>
+                <th>State</th>
+                <th>Request</th>
+                <th>Message</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((r) => (
                 <tr key={r.seq}>
-                  <td className="mono">{new Date(r.timestamp).toLocaleTimeString(undefined, { hour12: false })}</td>
+                  <td className="mono">{new Date(r.requested_at).toLocaleTimeString(undefined, { hour12: false })}</td>
                   <td>{r.label}</td>
                   <td>{labels.get(r.category) ?? r.category}</td>
                   <td>
-                    <StatusBadge
-                      state={r.result}
-                      tone={r.result === "DRY_RUN_OK" ? "dryrun" : "error"}
-                      label={r.result === "DRY_RUN_OK" ? "DRY RUN OK" : "REJECTED"}
-                      size="sm"
-                    />
+                    <StatusBadge state={r.state} tone={motionStateView(r.state).tone} label={motionStateView(r.state).label} size="sm" />
+                  </td>
+                  <td className="mono action-log__id" title={r.request_id ?? undefined}>
+                    {r.request_id ?? EMPTY}
                   </td>
                   <td className="action-log__msg" title={r.message}>
                     {r.message}

@@ -3,6 +3,7 @@ import type { CapabilityState } from "@/types/api";
 import type { MotionAction } from "@/types/motions";
 import type { Tone } from "@/utils/status";
 import { poseFor } from "@/utils/motionPoses";
+import { actionNotes } from "@/utils/motionView";
 
 interface ActionCardProps {
   action: MotionAction;
@@ -22,12 +23,7 @@ const AVAILABILITY: Partial<Record<CapabilityState, { label: string; tone: Tone 
 };
 
 function availability(action: MotionAction): { label: string; tone: Tone } {
-  return (
-    AVAILABILITY[action.availability] ?? {
-      label: action.support === "EXCLUDED_BY_POLICY" ? "Excluded" : "Not supported",
-      tone: "neutral",
-    }
-  );
+  return AVAILABILITY[action.availability] ?? { label: "Unavailable", tone: "neutral" };
 }
 
 /** Why this action cannot be requested now, or null when it can. */
@@ -48,9 +44,7 @@ export function ActionCard({ action, robotId, selected, pending, commandBlock, o
   const supported = action.availability === "DRY_RUN" && !action.param;
   const avail = availability(action);
   const pose = poseFor(action, robotId);
-  const notes = [action.availability_detail, `SDK: ${action.sdk_call} (${action.section})`, action.requirement, action.hazard && `Hazard: ${action.hazard}`]
-    .filter(Boolean)
-    .join("\n");
+  const notes = actionNotes(action);
   return (
     <article className={`acard ${selected ? "acard--selected" : ""} ${supported ? "" : "acard--off"}`} title={notes}>
       <StatusDot state={action.availability} tone={avail.tone} label={avail.label} />

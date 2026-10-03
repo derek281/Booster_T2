@@ -23,7 +23,7 @@ from typing import TYPE_CHECKING, Any, Literal, Optional, Protocol, get_args
 
 from app.models.ai import AiState
 from app.models.api import CmdVelRequest, CommandResult
-from app.models.motions import MotionCatalogResponse, MotionMode, MotionRequestRecord
+from app.models.motions import MotionCatalogResponse, MotionMode, MotionRequestRecord, ReportedActions
 from app.models.status import DashboardSnapshot, DataSource
 
 if TYPE_CHECKING:
@@ -65,6 +65,16 @@ class TeleopPath(Protocol):
 
 
 class MotionPath(Protocol):
+    """A robot's motions (Stage 16 contract): its catalog (with what its path
+    can do, ``MotionCatalogResponse.execution``), request handling (validation
+    and, where the robot's own action authority exists, execution), its
+    request records (newest first) and the robot's own activity report.
+
+    ``request`` runs the command guard before anything else, handles the
+    modes its ``execution`` facts allow and refuses the others with a common
+    error. It never executes anything its robot's authority does not.
+    """
+
     robot_id: str
 
     def catalog(self) -> MotionCatalogResponse: ...
@@ -74,6 +84,10 @@ class MotionPath(Protocol):
     def request(
         self, action_id: str, mode: MotionMode, closure: Optional[float] = None, request_id: Optional[str] = None
     ) -> MotionRequestRecord: ...
+
+    def reported_actions(self) -> Optional[ReportedActions]:
+        """What the robot reports doing, from its telemetry; None = no such report."""
+        ...
 
 
 class RuntimeHandle(Protocol):

@@ -39,7 +39,7 @@ def test_support_states_match_cpp_catalog():
 
 def test_catalog_endpoint(mock_client):
     body = mock_client.get("/api/motions/catalog").json()
-    assert body["execution_path"] is False
+    assert body["execution"] == {"dry_run": True, "software_execution": False, "physical_execution": False, "cancel": False, "detail": body["execution"]["detail"]}
     assert [c["key"] for c in body["categories"]][0] == "posture"
     by_id = {a["id"]: a for a in body["actions"]}
     assert by_id["wave_hand"]["availability"] == "DRY_RUN"
@@ -53,7 +53,7 @@ def test_dry_run_supported_action(mock_client):
     r = mock_client.post("/api/motions/wave_hand/request", json={"mode": "dry_run"})
     assert r.status_code == 200
     rec = r.json()
-    assert rec["result"] == "DRY_RUN_OK"
+    assert rec["state"] == "VALIDATED"
     assert "Nothing was sent" in rec["message"]
     names = [c["name"] for c in rec["checks"]]
     assert names[0] == "T2 support" and "Execution path" in names
@@ -62,7 +62,7 @@ def test_dry_run_supported_action(mock_client):
 
 def test_dry_run_unsupported_action_is_rejected(mock_client):
     rec = mock_client.post("/api/motions/lion_dance/request").json()
-    assert rec["result"] == "REJECTED"
+    assert rec["state"] == "REJECTED"
     assert rec["checks"][0]["ok"] is False
 
 
@@ -103,17 +103,17 @@ def test_ros_mode_without_robot_reports_link(ros_client):
 
 def test_custom_grasp_needs_a_valid_closure(mock_client):
     ok = mock_client.post("/api/motions/hand_grasp_left/request", json={"mode": "dry_run", "closure": 0.4}).json()
-    assert ok["result"] == "DRY_RUN_OK" and ok["closure"] == 0.4
+    assert ok["state"] == "VALIDATED" and ok["closure"] == 0.4
     assert ok["label"] == "Custom Grasp Left Hand (0.40)"
     assert next(c for c in ok["checks"] if c["name"] == "Closure")["ok"] is True
     for bad in ({"mode": "dry_run"}, {"mode": "dry_run", "closure": 1.5}, {"mode": "dry_run", "closure": -0.1}):
         rec = mock_client.post("/api/motions/hand_grasp_right/request", json=bad).json()
-        assert rec["result"] == "REJECTED" and rec["closure"] is None, bad
+        assert rec["state"] == "REJECTED" and rec["closure"] is None, bad
 
 
 def test_closure_is_ignored_for_actions_without_parameters(mock_client):
     rec = mock_client.post("/api/motions/hand_open_left/request", json={"mode": "dry_run", "closure": 0.7}).json()
-    assert rec["result"] == "DRY_RUN_OK" and rec["closure"] is None
+    assert rec["state"] == "VALIDATED" and rec["closure"] is None
     catalog = mock_client.get("/api/motions/catalog").json()
     params = {a["id"]: a["param"] for a in catalog["actions"] if a["param"]}
     assert params == {"hand_grasp_left": "closure", "hand_grasp_right": "closure"}
