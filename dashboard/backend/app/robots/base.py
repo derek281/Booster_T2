@@ -14,8 +14,10 @@ for its robot's:
                   common model
 * safety          ``safety_facts()`` (Stage 24): safety-related state the robot
                   or its application reports (observation only)
+* perception      ``perception_snapshot()`` (Stage 25): outputs of the robot's own
+                  perception system in the common model
 
-Identity, capability, availability, status, evidence, sensor and safety queries never create
+Identity, capability, availability, status, evidence, sensor, safety and perception queries never create
 a robot runtime, connect, or open a transport. Only ``attach()`` /
 ``load_runtime()`` may do that, and only the runtime manager calls them, for
 the one robot whose runtime this process owns.
@@ -38,10 +40,12 @@ from app.models.common import ErrorCode, ExecutionMode, execution_mode_for
 from app.models.robot_api import RobotCapabilityEntry, RobotPathStatus, RobotRuntimeStatus
 from app.models.robots import CAPABILITY_KEYS, CapabilitySupport, RobotDescriptor, RobotId
 from app.models.runtime import ConnectionState, RuntimeEvidence
+from app.models.perception import PerceptionSnapshot
 from app.models.safety import SafetyFact, unknown_fact
 from app.models.sensors import SensorSnapshot
 from app.models.status import DataSource
 from app.robots.capabilities import capability_support, check_key, integration_block
+from app.robots.perception import placeholder_perception
 from app.robots.sensors import placeholder_snapshot
 from app.robots.paths import (
     NO_PATHS,
@@ -220,3 +224,18 @@ class RobotAdapter(ABC):
         """
         return [unknown_fact("robot_safety_state", "Robot-reported safety state",
                              f"{self.descriptor.name} reports no safety state to the dashboard")]
+
+    # ---- perception (Stage 25) --------------------------------------------------
+
+    def perception_snapshot(self) -> PerceptionSnapshot:
+        """Outputs of the robot's own perception system; never creates, connects or starts anything.
+
+        Default: no perception source; every section says why. A robot claims
+        perception data only when a source actually exists.
+        """
+        support = self.capability_support("perception")
+        detail = {
+            "unsupported": f"{self.descriptor.name} has no perception capability in the dashboard",
+            "integration_pending": f"{self.descriptor.name}: perception integration is pending",
+        }.get(support, f"{self.descriptor.name} publishes no perception outputs to the dashboard")
+        return placeholder_perception(self.robot_id, support, {}, detail=detail)

@@ -52,6 +52,8 @@ CONTRACT = {
     "sensor_snapshot",
     # robot-reported safety facts (Stage 24); observation only
     "safety_facts",
+    # perception outputs of the robot's own system (Stage 25); display only
+    "perception_snapshot",
 }
 
 

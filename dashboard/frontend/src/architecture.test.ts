@@ -134,3 +134,22 @@ describe("Safety page (Stage 24, observation only)", () => {
     for (const f of safetyFiles) expect(code(f), f).not.toMatch(/e-?stop/i);
   });
 });
+
+describe("Perception page (Stage 25, display only)", () => {
+  const perceptionFiles = files.filter((f) => f.startsWith("components/perception/") || f === "pages/PerceptionPage.tsx" || f === "types/perception.ts");
+
+  it("knows no robot and no detector: no robot names, vendor or YOLO-specific fields", () => {
+    expect(perceptionFiles.length).toBeGreaterThanOrEqual(3);
+    for (const f of perceptionFiles) {
+      expect(code(f), f).not.toMatch(/booster|unitree|\bT2\b|\bR1\b|yolo|class_id|obj_conf|VisionClient|stereo/i);
+    }
+  });
+
+  it("does not redesign streaming: no image transport, socket or object URL", () => {
+    for (const f of perceptionFiles) expect(code(f), f).not.toMatch(/<img|new WebSocket|createObjectURL|telemetrySocket|base64/);
+  });
+
+  it("reads perception only through the robot-scoped GET client", () => {
+    expect(using(/\bapi\.perception\b/)).toEqual(["hooks/useRobotPerception.ts"]);
+  });
+});

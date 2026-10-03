@@ -24,6 +24,7 @@ from typing import Any, Callable, Optional
 
 from app.models.robot_api import RobotRuntimeStatus
 from app.models.runtime import RuntimeEvidence
+from app.models.perception import PerceptionSnapshot
 from app.models.safety import SafetyFact
 from app.models.sensors import SensorSnapshot
 from app.models.robots import (
@@ -89,9 +90,12 @@ class BoosterT2Adapter(RobotAdapter):
 
     capability_map = BOOSTER_T2_SUPPORT
 
-    def __init__(self, *, action_port_factory: Optional[Callable[[], Any]] = None) -> None:
+    def __init__(self, *, action_port_factory: Optional[Callable[[], Any]] = None, perception_source: Any = None) -> None:
         # Builds the Booster action port at attach (tests inject one with a fake clock).
         self._action_port_factory = action_port_factory if action_port_factory is not None else default_action_port
+        # Perception outputs (Stage 25). None in production: no Booster perception source exists yet;
+        # tests inject deterministic fixtures.
+        self._perception_source = perception_source
 
     @property
     def descriptor(self) -> RobotDescriptor:
@@ -168,3 +172,9 @@ class BoosterT2Adapter(RobotAdapter):
 
         telemetry = self._paths.telemetry
         return booster_safety_facts(telemetry.snapshot() if telemetry is not None else None)
+
+    def perception_snapshot(self) -> PerceptionSnapshot:
+        """Perception outputs in the common model (Stage 25); not reported without a source."""
+        from app.robots.booster_t2.perception import booster_perception_snapshot
+
+        return booster_perception_snapshot(self._perception_source, self.capability_support("perception"))

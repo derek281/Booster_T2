@@ -1,0 +1,141 @@
+{
+  "robot_id": "booster_t2",
+  "server_time": 1791064051276.6082,
+  "capability": "test_later",
+  "origin": "MOCK",
+  "detail": "Mock perception fixture from fixture:/perception/frame",
+  "camera": {
+    "key": "camera",
+    "label": "Camera",
+    "supported": true,
+    "available": false,
+    "state": "ERROR",
+    "freshness": {
+      "received": true,
+      "last_update": 1791064051276.46,
+      "age_ms": 0,
+      "stale": false,
+      "stale_after_ms": 1000
+    },
+    "timestamp": 1791064051276.46,
+    "source": "fixture:/perception/frame",
+    "origin": "MOCK",
+    "reason": "Malformed frame metadata: detections[0].confidence must be within 0..1, got 1.7",
+    "devices": [
+      "Head stereo camera",
+      "Waist stereo camera"
+    ],
+    "extensions": {},
+    "values": null
+  },
+  "depth": {
+    "key": "depth",
+    "label": "Depth",
+    "supported": true,
+    "available": false,
+    "state": "ERROR",
+    "freshness": {
+      "received": true,
+      "last_update": 1791064051276.46,
+      "age_ms": 0,
+      "stale": false,
+      "stale_after_ms": 1000
+    },
+    "timestamp": 1791064051276.46,
+    "source": "fixture:/perception/frame",
+    "origin": "MOCK",
+    "reason": "Malformed frame metadata: detections[0].confidence must be within 0..1, got 1.7",
+    "devices": [],
+    "extensions": {},
+    "values": null
+  },
+  "detections": {
+    "key": "detections",
+    "label": "Detections",
+    "supported": true,
+    "available": false,
+    "state": "ERROR",
+    "freshness": {
+      "received": true,
+      "last_update": 1791064051276.46,
+      "age_ms": 0,
+      "stale": false,
+      "stale_after_ms": 1000
+    },
+    "timestamp": 1791064051276.46,
+    "source": "fixture:/perception/frame",
+    "origin": "MOCK",
+    "reason": "Malformed frame metadata: detections[0].confidence must be within 0..1, got 1.7",
+    "devices": [],
+    "extensions": {},
+    "values": null
+  },
+  "segmentation": {
+    "key": "segmentation",
+    "label": "Segmentation",
+    "supported": false,
+    "available": false,
+    "state": "NOT_REPORTED",
+    "freshness": null,
+    "timestamp": null,
+    "source": null,
+    "origin": "NONE",
+    "reason": "fixture:/perception/frame does not publish segmentation",
+    "devices": [],
+    "extensions": {},
+    "values": null
+  },
+  "point_cloud": {
+    "key": "point_cloud",
+    "label": "Point cloud",
+    "supported": false,
+    "available": false,
+    "state": "NOT_REPORTED",
+    "freshness": null,
+    "timestamp": null,
+    "source": null,
+    "origin": "NONE",
+    "reason": "fixture:/perception/frame does not publish point cloud",
+    "devices": [],
+    "extensions": {},
+    "values": null
+  },
+  "tracked_objects": {
+    "key": "tracked_objects",
+    "label": "Tracked objects",
+    "supported": true,
+    "available": false,
+    "state": "ERROR",
+    "freshness": {
+      "received": true,
+      "last_update": 1791064051276.46,
+      "age_ms": 0,
+      "stale": false,
+      "stale_after_ms": 1000
+    },
+    "timestamp": 1791064051276.46,
+    "source": "fixture:/perception/frame",
+    "origin": "MOCK",
+    "reason": "Malformed frame metadata: detections[0].confidence must be within 0..1, got 1.7",
+    "devices": [],
+    "extensions": {},
+    "values": null
+  },
+  "sources": [
+    {
+      "key": "perception",
+      "name": "fixture:/perception/frame",
+      "state": "ERROR",
+      "rate_hz": null,
+      "freshness": {
+        "received": true,
+        "last_update": 1791064051276.46,
+        "age_ms": 0,
+        "stale": false,
+        "stale_after_ms": 1000
+      },
+      "error": "Malformed frame metadata: detections[0].confidence must be within 0..1, got 1.7"
+    }
+  ],
+  "extensions": {}
+}

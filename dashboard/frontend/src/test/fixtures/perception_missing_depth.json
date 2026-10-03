@@ -1,0 +1,169 @@
+{
+  "robot_id": "booster_t2",
+  "server_time": 1791064051402.6736,
+  "capability": "test_later",
+  "origin": "MOCK",
+  "detail": "Mock perception fixture from fixture:/perception/frame",
+  "camera": {
+    "key": "camera",
+    "label": "Camera",
+    "supported": true,
+    "available": true,
+    "state": "LIVE",
+    "freshness": {
+      "received": true,
+      "last_update": 1791064051402.4858,
+      "age_ms": 0,
+      "stale": false,
+      "stale_after_ms": 1000
+    },
+    "timestamp": 1791064051402.4858,
+    "source": "fixture:/perception/frame",
+    "origin": "MOCK",
+    "reason": "",
+    "devices": [
+      "Head stereo camera",
+      "Waist stereo camera"
+    ],
+    "extensions": {},
+    "values": {
+      "camera": "head_stereo_left",
+      "sequence": 42,
+      "width": 1280,
+      "height": 720,
+      "encoding": "rgb8",
+      "image_available": false
+    }
+  },
+  "depth": {
+    "key": "depth",
+    "label": "Depth",
+    "supported": true,
+    "available": false,
+    "state": "NO_DATA",
+    "freshness": {
+      "received": true,
+      "last_update": 1791064051402.4858,
+      "age_ms": 0,
+      "stale": false,
+      "stale_after_ms": 1000
+    },
+    "timestamp": 1791064051402.4858,
+    "source": "fixture:/perception/frame",
+    "origin": "MOCK",
+    "reason": "The frame carries no depth",
+    "devices": [],
+    "extensions": {},
+    "values": null
+  },
+  "detections": {
+    "key": "detections",
+    "label": "Detections",
+    "supported": true,
+    "available": true,
+    "state": "LIVE",
+    "freshness": {
+      "received": true,
+      "last_update": 1791064051402.4858,
+      "age_ms": 0,
+      "stale": false,
+      "stale_after_ms": 1000
+    },
+    "timestamp": 1791064051402.4858,
+    "source": "fixture:/perception/frame",
+    "origin": "MOCK",
+    "reason": "",
+    "devices": [],
+    "extensions": {},
+    "values": {
+      "detections": [
+        {
+          "label": "person",
+          "confidence": 0.5,
+          "bbox": {
+            "x": 10.0,
+            "y": 20.0,
+            "width": 32.0,
+            "height": 64.0,
+            "unit": "px"
+          },
+          "track_id": "1",
+          "timestamp": 1790000000000.0,
+          "source_camera": "head_stereo_left",
+          "extensions": {}
+        }
+      ],
+      "frame_sequence": 42
+    }
+  },
+  "segmentation": {
+    "key": "segmentation",
+    "label": "Segmentation",
+    "supported": false,
+    "available": false,
+    "state": "NOT_REPORTED",
+    "freshness": null,
+    "timestamp": null,
+    "source": null,
+    "origin": "NONE",
+    "reason": "fixture:/perception/frame does not publish segmentation",
+    "devices": [],
+    "extensions": {},
+    "values": null
+  },
+  "point_cloud": {
+    "key": "point_cloud",
+    "label": "Point cloud",
+    "supported": false,
+    "available": false,
+    "state": "NOT_REPORTED",
+    "freshness": null,
+    "timestamp": null,
+    "source": null,
+    "origin": "NONE",
+    "reason": "fixture:/perception/frame does not publish point cloud",
+    "devices": [],
+    "extensions": {},
+    "values": null
+  },
+  "tracked_objects": {
+    "key": "tracked_objects",
+    "label": "Tracked objects",
+    "supported": true,
+    "available": true,
+    "state": "LIVE",
+    "freshness": {
+      "received": true,
+      "last_update": 1791064051402.4858,
+      "age_ms": 0,
+      "stale": false,
+      "stale_after_ms": 1000
+    },
+    "timestamp": 1791064051402.4858,
+    "source": "fixture:/perception/frame",
+    "origin": "MOCK",
+    "reason": "",
+    "devices": [],
+    "extensions": {},
+    "values": {
+      "objects": []
+    }
+  },
+  "sources": [
+    {
+      "key": "perception",
+      "name": "fixture:/perception/frame",
+      "state": "LIVE",
+      "rate_hz": null,
+      "freshness": {
+        "received": true,
+        "last_update": 1791064051402.4858,
+        "age_ms": 0,
+        "stale": false,
+        "stale_after_ms": 1000
+      },
+      "error": null
+    }
+  ],
+  "extensions": {}
+}

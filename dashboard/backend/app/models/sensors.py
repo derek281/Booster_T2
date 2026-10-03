@@ -203,8 +203,10 @@ class DeviceValues(BaseModel):
 # ---- groups -----------------------------------------------------------------------------------
 
 
-class SensorGroup(BaseModel):
-    key: SensorGroupKey
+class DataGroup(BaseModel):
+    """One group of robot data with its own state (Stage 23; perception sections reuse it in Stage 25)."""
+
+    key: str
     label: str
     supported: bool
     available: bool = False
@@ -219,7 +221,7 @@ class SensorGroup(BaseModel):
     extensions: dict[str, Any] = Field(default_factory=dict)
 
     @model_validator(mode="after")
-    def _consistent(self) -> "SensorGroup":
+    def _consistent(self) -> "DataGroup":
         """No values without data, no data without a source: a group cannot carry a made-up reading."""
         values = getattr(self, "values", None)
         has_data = self.state in AVAILABLE_STATES
@@ -230,6 +232,10 @@ class SensorGroup(BaseModel):
         if self.supported == (self.state in UNSUPPORTED_STATES):
             raise ValueError(f"{self.key}: supported={self.supported} contradicts state {self.state.value}")
         return self
+
+
+class SensorGroup(DataGroup):
+    key: SensorGroupKey
 
 
 class JointGroup(SensorGroup):

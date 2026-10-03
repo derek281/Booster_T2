@@ -1,0 +1,175 @@
+{
+  "robot_id": "booster_t2",
+  "server_time": 1791064051135.553,
+  "capability": "test_later",
+  "origin": "MOCK",
+  "detail": "Mock perception fixture from fixture:/perception/frame",
+  "camera": {
+    "key": "camera",
+    "label": "Camera",
+    "supported": true,
+    "available": true,
+    "state": "STALE",
+    "freshness": {
+      "received": true,
+      "last_update": 1791064046135.373,
+      "age_ms": 4999,
+      "stale": true,
+      "stale_after_ms": 1000
+    },
+    "timestamp": 1791064046135.373,
+    "source": "fixture:/perception/frame",
+    "origin": "MOCK",
+    "reason": "fixture:/perception/frame: last frame 4999 ms ago (stale after 1000 ms)",
+    "devices": [
+      "Head stereo camera",
+      "Waist stereo camera"
+    ],
+    "extensions": {},
+    "values": {
+      "camera": "head_stereo_left",
+      "sequence": 42,
+      "width": 1280,
+      "height": 720,
+      "encoding": "rgb8",
+      "image_available": false
+    }
+  },
+  "depth": {
+    "key": "depth",
+    "label": "Depth",
+    "supported": true,
+    "available": true,
+    "state": "STALE",
+    "freshness": {
+      "received": true,
+      "last_update": 1791064046135.373,
+      "age_ms": 4999,
+      "stale": true,
+      "stale_after_ms": 1000
+    },
+    "timestamp": 1791064046135.373,
+    "source": "fixture:/perception/frame",
+    "origin": "MOCK",
+    "reason": "fixture:/perception/frame: last frame 4999 ms ago (stale after 1000 ms)",
+    "devices": [],
+    "extensions": {},
+    "values": {
+      "camera": "waist_stereo",
+      "width": 640,
+      "height": 400,
+      "min_range_m": 0.2,
+      "max_range_m": 6.0
+    }
+  },
+  "detections": {
+    "key": "detections",
+    "label": "Detections",
+    "supported": true,
+    "available": true,
+    "state": "STALE",
+    "freshness": {
+      "received": true,
+      "last_update": 1791064046135.373,
+      "age_ms": 4999,
+      "stale": true,
+      "stale_after_ms": 1000
+    },
+    "timestamp": 1791064046135.373,
+    "source": "fixture:/perception/frame",
+    "origin": "MOCK",
+    "reason": "fixture:/perception/frame: last frame 4999 ms ago (stale after 1000 ms)",
+    "devices": [],
+    "extensions": {},
+    "values": {
+      "detections": [
+        {
+          "label": "person",
+          "confidence": 0.5,
+          "bbox": {
+            "x": 10.0,
+            "y": 20.0,
+            "width": 32.0,
+            "height": 64.0,
+            "unit": "px"
+          },
+          "track_id": "1",
+          "timestamp": 1790000000000.0,
+          "source_camera": "head_stereo_left",
+          "extensions": {}
+        }
+      ],
+      "frame_sequence": 42
+    }
+  },
+  "segmentation": {
+    "key": "segmentation",
+    "label": "Segmentation",
+    "supported": false,
+    "available": false,
+    "state": "NOT_REPORTED",
+    "freshness": null,
+    "timestamp": null,
+    "source": null,
+    "origin": "NONE",
+    "reason": "fixture:/perception/frame does not publish segmentation",
+    "devices": [],
+    "extensions": {},
+    "values": null
+  },
+  "point_cloud": {
+    "key": "point_cloud",
+    "label": "Point cloud",
+    "supported": false,
+    "available": false,
+    "state": "NOT_REPORTED",
+    "freshness": null,
+    "timestamp": null,
+    "source": null,
+    "origin": "NONE",
+    "reason": "fixture:/perception/frame does not publish point cloud",
+    "devices": [],
+    "extensions": {},
+    "values": null
+  },
+  "tracked_objects": {
+    "key": "tracked_objects",
+    "label": "Tracked objects",
+    "supported": true,
+    "available": true,
+    "state": "STALE",
+    "freshness": {
+      "received": true,
+      "last_update": 1791064046135.373,
+      "age_ms": 4999,
+      "stale": true,
+      "stale_after_ms": 1000
+    },
+    "timestamp": 1791064046135.373,
+    "source": "fixture:/perception/frame",
+    "origin": "MOCK",
+    "reason": "fixture:/perception/frame: last frame 4999 ms ago (stale after 1000 ms)",
+    "devices": [],
+    "extensions": {},
+    "values": {
+      "objects": []
+    }
+  },
+  "sources": [
+    {
+      "key": "perception",
+      "name": "fixture:/perception/frame",
+      "state": "STALE",
+      "rate_hz": null,
+      "freshness": {
+        "received": true,
+        "last_update": 1791064046135.373,
+        "age_ms": 4999,
+        "stale": true,
+        "stale_after_ms": 1000
+      },
+      "error": null
+    }
+  ],
+  "extensions": {}
+}
