@@ -24,8 +24,11 @@ Rules:
 * Command execution is disabled by default and cannot be enabled from the
   environment. A disabled command is refused before any runtime exists.
 * ``R1Robot.start()`` is a robot command (locomotion start), not a lifecycle
-  hook, and the runtime has no shutdown; it is therefore never handed to the
-  app lifespan as a ``RuntimeHandle``.
+  hook, and is never called. The runtime manager (Stage 10) loads the runtime
+  with ``load_runtime()`` and starts only state reception
+  (``lifecycle.UnitreeStateReception`` -> ``start_state_reader()``), and only
+  when this process owns DDS. There is no shutdown: once DDS is initialized or
+  the reader started, ``release_runtime()`` refuses (``RuntimeNotReleasable``).
 
 Unitree stays ``integration_pending``: ``attach()`` refuses, so no Unitree
 dashboard path exists and every Unitree data or command request is answered
@@ -39,12 +42,14 @@ from types import MappingProxyType
 from typing import Any, Optional
 
 from app.models.robot_api import RobotRuntimeStatus
+from app.models.runtime import RuntimeEvidence
 from app.models.robots import (
     RobotDescriptor,
 )
 from app.robots.base import RobotAdapter
 from app.robots.capabilities import summary_from_support
-from app.robots.paths import AdapterAttachError, AdapterContext, RobotPaths
+from app.robots.paths import NO_PATHS, AdapterAttachError, AdapterContext, RobotPaths, RuntimeNotReleasable
+from app.robots.unitree_r1.lifecycle import NO_SHUTDOWN_DETAIL, UnitreeStateReception, unitree_evidence
 from app.robots.unitree_r1.runtime import UnitreeR1RuntimeFactory
 
 
@@ -136,19 +141,66 @@ class UnitreeR1Adapter(RobotAdapter):
                 )
             return self._runtime
 
+    def _holds_process_resources(self) -> bool:
+        """DDS initialized by this runtime's constructor, or the reader started."""
+        runtime = self._runtime
+        if runtime is None:
+            return False
+        return bool(getattr(runtime, "initialize_dds", False) or getattr(runtime, "state_started", False))
+
     def runtime_status(self) -> RobotRuntimeStatus:
         """Typed status from adapter state and configuration only; never constructs R1Robot."""
         loaded = self.runtime_loaded
-        config = self._runtime_factory.config().describe()
+        config = self._runtime_factory.config()
+        held = self._holds_process_resources()
         return RobotRuntimeStatus(
             loaded=loaded,
             attached=False,
             physical_commands_enabled=self.command_execution_enabled,
             detail=(
-                f"R1Robot runtime loaded ({config})"
+                f"R1Robot runtime loaded ({config.describe()})"
                 if loaded
-                else f"R1Robot runtime not loaded (lazy; {config})"
+                else f"R1Robot runtime not loaded (lazy; {config.describe()})"
             ),
+            releasable=not held,
+            release_detail=NO_SHUTDOWN_DETAIL if held else None,
+            unavailable_reason=None if loaded else config.unavailable_reason(),
+        )
+
+    # ---- lifecycle (Stage 10; driven by RobotRuntimeManager only) ----------
+
+    def load_runtime(self, context: AdapterContext) -> RobotPaths:
+        """Build R1Robot once (factory, real signature) and expose state reception.
+
+        No dashboard data or command path: telemetry, teleop and motions stay
+        None (integration pending). ``paths.runtime`` starts state reception only.
+
+        An injected data source (``context.feed``) asks for dashboard paths,
+        which Unitree does not have: refused like ``attach()``, before any
+        R1Robot is built.
+        """
+        if context.feed is not None:
+            return self.attach(context)
+        runtime = self.get_runtime()
+        self._paths = RobotPaths(runtime=UnitreeStateReception(runtime, self._runtime_factory.config()))
+        return self._paths
+
+    def release_runtime(self) -> None:
+        """Drop an R1Robot that holds no DDS resources; refuse otherwise (G18)."""
+        with self._runtime_lock:
+            if self._runtime is None:
+                return
+            if self._holds_process_resources():
+                raise RuntimeNotReleasable(NO_SHUTDOWN_DETAIL)
+            self._runtime = None
+            self._paths = NO_PATHS
+
+    def runtime_evidence(self) -> RuntimeEvidence:
+        """From the loaded runtime's own stream health, or configuration; never builds R1Robot."""
+        return unitree_evidence(
+            self._runtime,
+            self._runtime_factory.config(),
+            integration_pending=self.descriptor.integration_state == "integration_pending",
         )
 
     def get_runtime_status(self) -> dict[str, Any]:

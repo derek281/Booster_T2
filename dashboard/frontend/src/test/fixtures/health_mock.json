@@ -1,0 +1,325 @@
+{
+  "status": "ok",
+  "version": "0.1.0",
+  "mode": "MOCK",
+  "uptime_s": 0.0,
+  "ros_link": "MOCK",
+  "server_time": 1791040623254.1099,
+  "backend": {
+    "level": "HEALTHY",
+    "version": "0.1.0",
+    "uptime_s": 0.0,
+    "detail": "Serving API"
+  },
+  "active_robot_id": "booster_t2",
+  "runtime_owner_robot_id": "booster_t2",
+  "level": "HEALTHY",
+  "robots": [
+    {
+      "robot_id": "booster_t2",
+      "server_time": 1791040623253.8147,
+      "name": "Booster T2",
+      "integration_state": "active",
+      "selectable": true,
+      "selected": true,
+      "status": "CONNECTED",
+      "level": "HEALTHY",
+      "detail": "Mock feed: simulated robot data",
+      "runtime": {
+        "robot_id": "booster_t2",
+        "server_time": 1791040623253.7686,
+        "selected": true,
+        "runtime_owner": true,
+        "adapter_attached": true,
+        "runtime_state": "RUNNING",
+        "runtime_loaded": true,
+        "transport_initialized": null,
+        "state_reception_started": null,
+        "connection_state": "CONNECTED",
+        "hops": [
+          {
+            "key": "feed",
+            "label": "Mock feed",
+            "state": "CONNECTED",
+            "detail": "Simulated bridge and robot topics; ROS 2 and the robot are not used"
+          }
+        ],
+        "telemetry": {
+          "received": true,
+          "last_update": 1791040623240.6853,
+          "age_ms": 12,
+          "stale": false,
+          "stale_after_ms": 1000
+        },
+        "commands_enabled": true,
+        "command_block_code": null,
+        "command_block_reason": null,
+        "physical_commands_enabled": false,
+        "data_source": "MOCK",
+        "execution_mode": "MOCK",
+        "releasable": false,
+        "release_detail": "The Booster feed can be stopped, but this backend's services are bound to its paths; restart the backend to host another robot's runtime",
+        "detail": "Mock feed: simulated robot data",
+        "last_transition": 1791040623239.2834,
+        "error": null
+      },
+      "capabilities": [
+        {
+          "key": "telemetry",
+          "support": "supported",
+          "available": true,
+          "detail": "MOCK telemetry path"
+        },
+        {
+          "key": "teleop",
+          "support": "supported",
+          "available": true,
+          "detail": "MOCK teleop path"
+        },
+        {
+          "key": "motions",
+          "support": "supported",
+          "available": true,
+          "detail": "MOCK motions path"
+        },
+        {
+          "key": "sensors",
+          "support": "supported",
+          "available": null,
+          "detail": "Supported; no dashboard path yet"
+        },
+        {
+          "key": "perception",
+          "support": "unsupported",
+          "available": null,
+          "detail": "Not provided by this robot"
+        },
+        {
+          "key": "navigation",
+          "support": "unsupported",
+          "available": null,
+          "detail": "Not provided by this robot"
+        },
+        {
+          "key": "manipulation",
+          "support": "supported",
+          "available": null,
+          "detail": "Supported; no dashboard path yet"
+        },
+        {
+          "key": "audio",
+          "support": "unsupported",
+          "available": null,
+          "detail": "Not provided by this robot"
+        },
+        {
+          "key": "ai",
+          "support": "unsupported",
+          "available": null,
+          "detail": "Not provided by this robot"
+        }
+      ],
+      "issues": [
+        {
+          "code": "DATA_SIMULATED",
+          "severity": "INFO",
+          "message": "Mock mode: all robot data is simulated",
+          "subsystem": "dashboard",
+          "retryable": false,
+          "timestamp": 1791040623253.551
+        }
+      ],
+      "extensions": {
+        "subsystems": [
+          {
+            "key": "robot",
+            "label": "Robot",
+            "state": "MOCK",
+            "detail": "Simulated robot topics"
+          },
+          {
+            "key": "ros",
+            "label": "ROS 2",
+            "state": "MOCK",
+            "detail": "Simulated topics"
+          },
+          {
+            "key": "backend",
+            "label": "Backend",
+            "state": "OK",
+            "detail": "Serving API"
+          },
+          {
+            "key": "network",
+            "label": "Network",
+            "state": "MOCK",
+            "detail": "Simulated"
+          },
+          {
+            "key": "sensors",
+            "label": "Sensors",
+            "state": "MOCK",
+            "detail": "Simulated IMU and joints"
+          },
+          {
+            "key": "perception",
+            "label": "Perception",
+            "state": "NOT_CONFIGURED",
+            "detail": "Not integrated yet"
+          },
+          {
+            "key": "navigation",
+            "label": "Navigation",
+            "state": "NOT_CONFIGURED",
+            "detail": "Not integrated yet"
+          },
+          {
+            "key": "ai",
+            "label": "AI",
+            "state": "NOT_CONFIGURED",
+            "detail": "Not integrated yet"
+          }
+        ],
+        "application_state": "ACTIVE",
+        "execution": "DRY_RUN"
+      }
+    },
+    {
+      "robot_id": "unitree_r1",
+      "server_time": 1791040623254.0269,
+      "name": "Unitree R1",
+      "integration_state": "integration_pending",
+      "selectable": false,
+      "selected": false,
+      "status": "INTEGRATION_PENDING",
+      "level": "UNKNOWN",
+      "detail": "no network interface configured (DASHBOARD_UNITREE_R1_INTERFACE)",
+      "runtime": {
+        "robot_id": "unitree_r1",
+        "server_time": 1791040623254.001,
+        "selected": false,
+        "runtime_owner": false,
+        "adapter_attached": false,
+        "runtime_state": "UNAVAILABLE",
+        "runtime_loaded": false,
+        "transport_initialized": false,
+        "state_reception_started": false,
+        "connection_state": "OFFLINE",
+        "hops": [
+          {
+            "key": "runtime",
+            "label": "R1 runtime",
+            "state": "OFFLINE",
+            "detail": "Not loaded"
+          },
+          {
+            "key": "dds",
+            "label": "DDS",
+            "state": "OFFLINE",
+            "detail": "Not initialized by this process"
+          }
+        ],
+        "telemetry": null,
+        "commands_enabled": false,
+        "command_block_code": "ROBOT_INTEGRATION_PENDING",
+        "command_block_reason": "Unitree R1 is integration_pending: registered, but the dashboard cannot use this robot yet",
+        "physical_commands_enabled": false,
+        "data_source": null,
+        "execution_mode": null,
+        "releasable": true,
+        "release_detail": null,
+        "detail": "no network interface configured (DASHBOARD_UNITREE_R1_INTERFACE)",
+        "last_transition": null,
+        "error": null
+      },
+      "capabilities": [
+        {
+          "key": "telemetry",
+          "support": "integration_pending",
+          "available": false,
+          "detail": "Unitree R1 is integration_pending: registered, but the dashboard cannot use this robot yet"
+        },
+        {
+          "key": "teleop",
+          "support": "integration_pending",
+          "available": false,
+          "detail": "Unitree R1 is integration_pending: registered, but the dashboard cannot use this robot yet"
+        },
+        {
+          "key": "motions",
+          "support": "integration_pending",
+          "available": false,
+          "detail": "Unitree R1 is integration_pending: registered, but the dashboard cannot use this robot yet"
+        },
+        {
+          "key": "sensors",
+          "support": "integration_pending",
+          "available": null,
+          "detail": "The robot has it; the dashboard does not integrate it yet"
+        },
+        {
+          "key": "perception",
+          "support": "unsupported",
+          "available": null,
+          "detail": "Not provided by this robot"
+        },
+        {
+          "key": "navigation",
+          "support": "unsupported",
+          "available": null,
+          "detail": "Not provided by this robot"
+        },
+        {
+          "key": "manipulation",
+          "support": "unsupported",
+          "available": null,
+          "detail": "Not provided by this robot"
+        },
+        {
+          "key": "audio",
+          "support": "unsupported",
+          "available": null,
+          "detail": "Not provided by this robot"
+        },
+        {
+          "key": "ai",
+          "support": "unsupported",
+          "available": null,
+          "detail": "Not provided by this robot"
+        }
+      ],
+      "issues": [
+        {
+          "code": "INTEGRATION_PENDING",
+          "severity": "INFO",
+          "message": "Unitree R1 has no dashboard telemetry or command paths yet",
+          "subsystem": "dashboard",
+          "retryable": false,
+          "timestamp": 1791040623253.955
+        },
+        {
+          "code": "INTERFACE_NOT_CONFIGURED",
+          "severity": "INFO",
+          "message": "R1 runtime unavailable: no network interface configured (DASHBOARD_UNITREE_R1_INTERFACE)",
+          "subsystem": "runtime",
+          "retryable": false,
+          "timestamp": 1791040623253.955
+        },
+        {
+          "code": "RUNTIME_NOT_LOADED",
+          "severity": "INFO",
+          "message": "R1Robot runtime not loaded in this backend process",
+          "subsystem": "runtime",
+          "retryable": false,
+          "timestamp": 1791040623253.955
+        }
+      ],
+      "extensions": {
+        "network_interface": null,
+        "initialize_dds": false,
+        "hardware_tested": false,
+        "physical_state_reception": "test_later"
+      }
+    }
+  ]
+}

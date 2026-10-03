@@ -5,6 +5,7 @@
 
 // 2: robot-specific payloads carry the source robot_id (Stage 05).
 import type { CommandOutcome } from "./common";
+import type { BackendHealth, HealthLevel, RobotHealthSnapshot } from "./health";
 import type { RobotId } from "./robots";
 
 export const SCHEMA_VERSION = 2;
@@ -248,12 +249,22 @@ export interface LogEntry {
   message: string;
 }
 
+/** GET /api/health: backend plus every robot's health (Stage 11). Global: no `robot_id`. */
 export interface HealthResponse {
   status: string;
   version: string;
+  /** Legacy: data source and ROS link of the runtime owner's feed. */
   mode: DataSource;
   uptime_s: number;
   ros_link: LinkState;
+  /** Unix epoch milliseconds. */
+  server_time: number;
+  backend: BackendHealth;
+  active_robot_id: RobotId;
+  runtime_owner_robot_id: RobotId | null;
+  /** The active robot's health level (the top-bar level). */
+  level: HealthLevel;
+  robots: RobotHealthSnapshot[];
 }
 
 /** Teleop command outcome: forwarded to the teleop core (which decides). */

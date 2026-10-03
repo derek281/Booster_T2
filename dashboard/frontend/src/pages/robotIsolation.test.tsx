@@ -8,11 +8,13 @@ import type { ComponentType } from "react";
 import { renderToString } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it } from "vitest";
+import { useHealthStore } from "@/stores/healthStore";
 import { useRobotStore } from "@/stores/robotStore";
 import { useTelemetryStore } from "@/stores/telemetryStore";
 import registered from "@/test/fixtures/robots.json";
 import rosRobot from "@/test/fixtures/snapshot_ros_robot.json";
 import { CONFIG } from "@/test/fixtures/config";
+import { boosterRos, healthWith } from "@/test/healthFixtures";
 import type { DashboardSnapshot, JointState } from "@/types/api";
 import type { RobotDescriptor } from "@/types/robots";
 import { NavigationPage } from "./NavigationPage";
@@ -38,6 +40,12 @@ const config = CONFIG;
 
 function render(Page: ComponentType, snapshot: DashboardSnapshot | null, active: RobotDescriptor | null) {
   useRobotStore.setState({ robots: [booster, unitree], active, status: active ? "ready" : "loading" });
+  // Stage 11 health of the active robot (Overview reads it; other pages ignore it).
+  useHealthStore.setState({
+    health: healthWith(active?.id ?? "booster_t2", { booster_t2: boosterRos() }),
+    receivedAt: performance.now(),
+    error: null,
+  });
   useTelemetryStore.setState({
     snapshot,
     snapshotReceivedAt: snapshot ? performance.now() : null,
@@ -53,7 +61,7 @@ function render(Page: ComponentType, snapshot: DashboardSnapshot | null, active:
 
 /** A value each page shows only from Booster's live snapshot. */
 const PAGES: [string, ComponentType, string][] = [
-  ["Overview", OverviewPage, "HUMANLIKE GAIT"],
+  ["Overview", OverviewPage, "max 45 °C"],
   ["Sensors", SensorsPage, "head_yaw"],
   ["Navigation", NavigationPage, "0.50 m"],
 ];
@@ -81,8 +89,8 @@ describe("robot-scoped pages", () => {
   });
 
   it("matching data shows again once the active robot matches", () => {
-    expect(render(OverviewPage, boosterSnapshot(), unitree)).not.toContain("HUMANLIKE GAIT");
-    expect(render(OverviewPage, boosterSnapshot(), booster)).toContain("HUMANLIKE GAIT");
+    expect(render(OverviewPage, boosterSnapshot(), unitree)).not.toContain("max 45 °C");
+    expect(render(OverviewPage, boosterSnapshot(), booster)).toContain("max 45 °C");
   });
 
   it("Teleop refuses to send and says whose data it is", () => {
@@ -90,9 +98,12 @@ describe("robot-scoped pages", () => {
     expect(html).toContain("Data belongs to Booster T2, not the active robot Unitree R1");
   });
 
-  it("Overview hides the Booster identity card config for another robot", () => {
-    expect(render(OverviewPage, boosterSnapshot(), booster)).toContain("T2 · 31 DoF");
-    expect(render(OverviewPage, boosterSnapshot(), unitree)).not.toContain("T2 · 31 DoF");
+  it("Overview names the active robot from the registry, never the feed's robot", () => {
+    expect(render(OverviewPage, boosterSnapshot(), booster)).toContain(">Booster T2</h3>");
+    const other = render(OverviewPage, boosterSnapshot(), unitree);
+    expect(other).toContain(">Unitree R1</h3>");
+    expect(other).not.toContain(">Booster T2</h3>");
+    expect(other).not.toContain("T2 · 31 DoF"); // Booster feed config never shown for another robot
   });
 
   it("Settings shows global settings but not another robot's feed config", () => {

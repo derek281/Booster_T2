@@ -8,10 +8,13 @@ for its robot's:
 * capabilities    ``capability_support()``, ``capabilities()``
 * paths           ``attach()``, ``paths``, ``availability()``
 * status          ``runtime_status()``, ``data_source``, ``execution_mode``
+* lifecycle       ``load_runtime()``, ``release_runtime()``, ``runtime_evidence()``
+                  (Stage 10; driven only by ``RobotRuntimeManager``)
 
-Identity, capability, availability and status queries never create a robot
-runtime, connect, or open a transport. Only ``attach()`` may do that, and the
-backend calls it once, for the robot whose runtime it hosts.
+Identity, capability, availability, status and evidence queries never create
+a robot runtime, connect, or open a transport. Only ``attach()`` /
+``load_runtime()`` may do that, and only the runtime manager calls them, for
+the one robot whose runtime this process owns.
 
 There is no generic command dispatcher here: commands go through the typed
 paths (``app.robots.paths``) into the robot's existing command authority.
@@ -30,9 +33,17 @@ from typing import ClassVar, Optional
 from app.models.common import ErrorCode, ExecutionMode, execution_mode_for
 from app.models.robot_api import RobotCapabilityEntry, RobotPathStatus, RobotRuntimeStatus
 from app.models.robots import CAPABILITY_KEYS, CapabilitySupport, RobotDescriptor, RobotId
+from app.models.runtime import ConnectionState, RuntimeEvidence
 from app.models.status import DataSource
 from app.robots.capabilities import capability_support, check_key, integration_block
-from app.robots.paths import NO_PATHS, AdapterAttachError, AdapterContext, PathKey, RobotPaths
+from app.robots.paths import (
+    NO_PATHS,
+    AdapterAttachError,
+    AdapterContext,
+    PathKey,
+    RobotPaths,
+    RuntimeNotReleasable,
+)
 
 
 class RobotAdapter(ABC):
@@ -139,4 +150,32 @@ class RobotAdapter(ABC):
             attached=attached,
             physical_commands_enabled=False,
             detail="Dashboard paths attached" if attached else "No dashboard runtime in this backend",
+            releasable=not attached,
+            release_detail="Attached paths are wired into this backend; restart it to change the runtime owner"
+            if attached else None,
         )
+
+    # ---- lifecycle (Stage 10) ----------------------------------------------
+
+    def load_runtime(self, context: AdapterContext) -> RobotPaths:
+        """Build this robot's runtime in this process; returns its paths.
+
+        Default: ``attach()``. An adapter whose runtime exists without
+        dashboard paths overrides it. The returned ``paths.runtime`` (if any)
+        is what the manager starts and stops.
+        """
+        return self.attach(context)
+
+    def release_runtime(self) -> None:
+        """Give the runtime up inside this process (after it was stopped).
+
+        Raises ``RuntimeNotReleasable`` when that is impossible; the default
+        refuses once paths are attached, because the backend's services are
+        bound to them.
+        """
+        if self._paths is not NO_PATHS:
+            raise RuntimeNotReleasable(self.runtime_status().release_detail or "runtime cannot be released")
+
+    def runtime_evidence(self) -> RuntimeEvidence:
+        """What this robot's runtime shows now; never creates or connects one."""
+        return RuntimeEvidence(connection=ConnectionState.OFFLINE, detail="No runtime in this backend process")

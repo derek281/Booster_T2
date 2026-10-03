@@ -45,6 +45,17 @@ const TONES: Record<string, Tone> = {
   INTEGRATION_PENDING: "pending",
   NO_DATA: "neutral",
   MOCK: "mock",
+  // health level (Stage 11) and runtime lifecycle (Stage 10)
+  HEALTHY: "ok",
+  UNHEALTHY: "error",
+  RUNNING: "ok",
+  LOADED: "neutral",
+  UNLOADED: "neutral",
+  LOADING: "info",
+  STARTING: "info",
+  STOPPING: "info",
+  FAILED: "error",
+  DISABLED: "neutral",
   // execution / teleop
   DRY_RUN: "dryrun",
   EXEC_REQUESTED: "active",

@@ -1,6 +1,8 @@
 import { StatusBadge } from "@/components/StatusBadge";
+import { robotHealth, useHealthStore } from "@/stores/healthStore";
 import { integrationLabel, selectionBlockReason, useRobotStore } from "@/stores/robotStore";
-import type { RobotId } from "@/types/robots";
+import type { RobotDescriptor, RobotId } from "@/types/robots";
+import { titleLabel } from "@/utils/status";
 
 import "@/styles/robot-selector.css";
 
@@ -10,6 +12,9 @@ const SCOPE_NOTE =
 /**
  * Active-robot selector, mounted in the top-bar robot area (Stage 04).
  * Reads and changes the shared robot store; it holds no robot state itself.
+ * Stage 11: each selectable robot's option also names its status from the
+ * shared health store (no polling of its own). Blocked robots keep their
+ * integration label and stay disabled.
  */
 export function RobotSelector() {
   const robots = useRobotStore((s) => s.robots);
@@ -20,6 +25,7 @@ export function RobotSelector() {
   const selectError = useRobotStore((s) => s.selectError);
   const load = useRobotStore((s) => s.load);
   const select = useRobotStore((s) => s.select);
+  const health = useHealthStore((s) => s.health);
 
   if (status === "error" || (status === "ready" && !active)) {
     return (
@@ -45,6 +51,17 @@ export function RobotSelector() {
   }
 
   const blocked = robots.map(selectionBlockReason).filter((r): r is string => r !== null);
+  const optionLabel = (robot: RobotDescriptor) => {
+    if (!robot.selectable) return `${robot.name} (${integrationLabel(robot.integration_state)})`;
+    const status = robotHealth(health, robot.id)?.status;
+    return status ? `${robot.name} · ${titleLabel(status)}` : robot.name;
+  };
+  const optionTitle = (robot: RobotDescriptor) => {
+    const blockedBy = selectionBlockReason(robot);
+    if (blockedBy) return blockedBy;
+    const entry = robotHealth(health, robot.id);
+    return entry ? `${entry.name}: ${titleLabel(entry.status)}. ${entry.detail}` : undefined;
+  };
   const pendingCount = robots.filter((r) => r.integration_state === "integration_pending").length;
 
   return (
@@ -62,9 +79,8 @@ export function RobotSelector() {
           onChange={(event) => void select(event.target.value as RobotId)}
         >
           {robots.map((robot) => (
-            <option key={robot.id} value={robot.id} disabled={!robot.selectable} title={selectionBlockReason(robot) ?? undefined}>
-              {robot.name}
-              {robot.selectable ? "" : ` (${integrationLabel(robot.integration_state)})`}
+            <option key={robot.id} value={robot.id} disabled={!robot.selectable} title={optionTitle(robot)}>
+              {optionLabel(robot)}
             </option>
           ))}
         </select>

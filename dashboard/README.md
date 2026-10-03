@@ -106,13 +106,15 @@ ros2 run booster_t2_ros_bridge booster_t2_teleop_node &
 | `UNITREE_R1_ROOT` | `~/robot_project/unitree_r1` | Unitree R1 workspace (Unitree project convention) |
 
 Settings are read-only from the browser. No setting can widen limits or enable execution. The Unitree
-R1 settings only describe how its runtime would be built; the dashboard does not build it yet (Stage 09).
+R1 settings only describe how its runtime would be built. A backend process owns one robot runtime
+(Booster), so the dashboard never builds the R1 runtime; `GET /api/robots/unitree_r1/runtime` and
+`/health` report what these settings would do (Stages 10–11).
 
 ## Tests
 
 ```bash
-cd backend && python3 -m pytest      # 255 tests: translation, robot topics and joints, AI subtitles, motion catalog, mock core, API, WebSocket, ROS mode, local-only guard, robot registry and selection, Unitree R1 adapter, architecture rules, robot identity and command target guards, common API contract (robot-scoped routes, errors, capability checks), adapter framework (capability and path ownership), Booster adapter integration (ownership, isolation, ROS laziness), Unitree R1 runtime contract (real R1Robot signature, lazy factory, command chain)
-cd frontend && npm test              # 153 tests: utils, keyboard teleop rules, telemetry history, chart gaps, page rendering, design tokens, shell, robot selector, robot identity and cache isolation, architecture, API error model
+cd backend && python3 -m pytest      # 295 tests: translation, robot topics and joints, AI subtitles, motion catalog, mock core, API, WebSocket, ROS mode, local-only guard, robot registry and selection, Unitree R1 adapter, architecture rules, robot identity and command target guards, common API contract (robot-scoped routes, errors, capability checks), adapter framework (capability and path ownership), Booster adapter integration (ownership, isolation, ROS laziness), Unitree R1 runtime contract (real R1Robot signature, lazy factory, command chain), runtime manager (lifecycle, one-runtime policy, switching, command isolation, R1 state-reader boundary and no-shutdown), robot-neutral health (stale/degraded/offline/error, shell rule)
+cd frontend && npm test              # 174 tests: utils, keyboard teleop rules, telemetry history, chart gaps, page rendering, design tokens, shell, robot selector, robot identity and cache isolation, architecture, API error model, health store and global status, robot-neutral Overview
 cd frontend && npm run typecheck
 ```
 

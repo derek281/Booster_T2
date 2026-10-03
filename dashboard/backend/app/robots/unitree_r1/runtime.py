@@ -21,7 +21,8 @@ The one place where the dashboard constructs the existing ``R1Robot``
 * The workspace follows the Unitree convention ``UNITREE_R1_ROOT``
   (``config/unitree_r1_env.sh``), default ``~/robot_project/unitree_r1``.
 
-Importing this module imports nothing from the Unitree project or its SDK.
+Importing this module imports nothing from the Unitree project or its SDK
+(only the dashboard's common ``app.robots.paths``).
 ``R1Robot`` (and with it ``unitree_sdk2py``) is imported only when a runtime
 is actually built.
 """
@@ -36,6 +37,8 @@ from importlib import import_module
 from pathlib import Path
 from typing import Any, Callable, Optional
 
+from app.robots.paths import RuntimeUnavailable
+
 INTERFACE_ENV = "DASHBOARD_UNITREE_R1_INTERFACE"
 INITIALIZE_DDS_ENV = "DASHBOARD_UNITREE_R1_INITIALIZE_DDS"
 WORKSPACE_ENV = "UNITREE_R1_ROOT"
@@ -43,7 +46,7 @@ WORKSPACE_ENV = "UNITREE_R1_ROOT"
 DEFAULT_WORKSPACE = Path.home() / "robot_project" / "unitree_r1"
 
 
-class UnitreeRuntimeUnavailable(RuntimeError):
+class UnitreeRuntimeUnavailable(RuntimeUnavailable):
     """The R1 runtime cannot be built here (e.g. no network interface configured)."""
 
 

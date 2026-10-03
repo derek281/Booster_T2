@@ -7,7 +7,8 @@ the dashboard serves today:
     teleop     teleop commands                       (Booster: TeleopService)
     motions    catalog, dry runs, log                (Booster: MotionService)
 
-plus the ``RuntimeHandle`` the backend starts and stops with the app.
+plus the ``RuntimeHandle`` the runtime manager (``RobotRuntimeManager``, Stage
+10) starts and stops.
 
 The common backend sees only these protocols. Which object implements them,
 and how it reaches the robot (ROS topics, DDS, an SDK), is the adapter's
@@ -76,7 +77,11 @@ class MotionPath(Protocol):
 
 
 class RuntimeHandle(Protocol):
-    """The attached runtime's lifecycle, driven by the app lifespan.
+    """A loaded runtime's lifecycle, driven by ``RobotRuntimeManager`` (Stage 10).
+
+    ``start`` begins the transport / state reception; it never commands the
+    robot. ``stop`` raises ``RuntimeNotReleasable`` when the runtime cannot be
+    stopped inside this process.
 
     Nothing else about the runtime (transport, topics, feed class) is visible
     to the common backend.
@@ -94,7 +99,7 @@ class RobotPaths:
     telemetry: Optional[TelemetryPath] = None
     teleop: Optional[TeleopPath] = None
     motions: Optional[MotionPath] = None
-    # Started and stopped by the app lifespan; None = nothing to run.
+    # Started and stopped by the runtime manager; None = nothing to run.
     runtime: Optional[RuntimeHandle] = None
 
     def get(self, key: str) -> object | None:
@@ -121,3 +126,18 @@ class AdapterContext:
 
 class AdapterAttachError(RuntimeError):
     """An adapter cannot attach its runtime in this backend (yet)."""
+
+
+# ---- runtime lifecycle (Stage 10) ---------------------------------------------------------------
+
+
+class RuntimeUnavailable(RuntimeError):
+    """The runtime cannot be loaded or started here: configuration or ownership is
+    missing (e.g. no network interface, DDS not owned by this process). A refusal,
+    not a fault: nothing was built or started."""
+
+
+class RuntimeNotReleasable(RuntimeError):
+    """The runtime cannot be stopped or unloaded inside this process (e.g. a
+    process-global DDS participant without a shutdown). It lives until the
+    process exits."""

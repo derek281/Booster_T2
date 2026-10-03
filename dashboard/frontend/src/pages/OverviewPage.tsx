@@ -1,63 +1,98 @@
 import { EmptyState } from "@/components/EmptyState";
 import { PageHeader } from "@/components/PageHeader";
-import { CapabilitiesPanel } from "@/components/overview/CapabilitiesPanel";
+import { ActiveRobotPanel } from "@/components/overview/ActiveRobotPanel";
+import { AttentionPanel } from "@/components/overview/AttentionPanel";
+import { CapabilitySummary } from "@/components/overview/CapabilitySummary";
 import { LiveTelemetryPanel } from "@/components/overview/LiveTelemetryPanel";
-import { MotionStatusPanel } from "@/components/overview/MotionStatusPanel";
 import { RecentLogsPanel } from "@/components/overview/RecentLogsPanel";
-import { RobotIdentityPanel } from "@/components/overview/RobotIdentityPanel";
-import { RobotStatusPanel } from "@/components/overview/RobotStatusPanel";
-import { SystemHealthPanel } from "@/components/overview/SystemHealthPanel";
+import { RobotDataPanel } from "@/components/overview/RobotDataPanel";
+import { StatusCards } from "@/components/overview/StatusCards";
+import { SubsystemsPanel } from "@/components/overview/SubsystemsPanel";
+import { useActiveRobotHealth } from "@/hooks/useActiveRobotHealth";
 import { useLiveView } from "@/hooks/useLiveView";
-import { useTelemetryStore } from "@/stores/telemetryStore";
+import { useRobotStore } from "@/stores/robotStore";
+import { telemetrySummary } from "@/utils/overview";
 
+/**
+ * Overview (Stage 12): the robot-neutral operational summary of the active
+ * robot. Status comes from the shared Stage 10/11 health store (one App-level
+ * poller); live values from the identity-gated telemetry snapshot. The page
+ * is informational only: no command controls.
+ */
 export function OverviewPage() {
+  const { robot, health, stale, error, receivedAt, now } = useActiveRobotHealth();
+  const registry = useRobotStore((s) => s.status);
+  const registryError = useRobotStore((s) => s.error);
   const view = useLiveView();
-  const connection = useTelemetryStore((s) => s.connection);
   const snap = view.snapshot;
+  const mock = health?.runtime.data_source === "MOCK";
+
+  const header = (
+    <PageHeader
+      title="Overview"
+      subtitle={robot ? `Operational summary of the active robot, ${robot.name}` : "Operational summary of the active robot"}
+      badges={
+        mock && (
+          <span className="source-badge tone-mock" title="All robot data on this page is simulated">
+            MOCK DATA · NOT A REAL ROBOT
+          </span>
+        )
+      }
+    />
+  );
+
+  if (!robot) {
+    return (
+      <div className="page">
+        {header}
+        {registry === "error" ? (
+          <EmptyState tone="error" title="Active robot unknown" description={registryError ?? "The robot registry could not be loaded."} />
+        ) : (
+          <EmptyState title="Loading robots…" description="Reading the robot registry from the backend." />
+        )}
+      </div>
+    );
+  }
+
+  if (!health) {
+    return (
+      <div className="page">
+        {header}
+        <div className="overview">
+          <ActiveRobotPanel robot={robot} health={null} stale={stale} />
+          {error ? (
+            <EmptyState tone="error" title="Robot status unavailable" description={`The backend status could not be read: ${error}. Retrying.`} />
+          ) : (
+            <EmptyState title="Loading robot status…" description="Waiting for the first status from the backend." />
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  const sinceReadMs = receivedAt === null ? 0 : now - receivedAt;
+  const telemetryStale = telemetrySummary(health.runtime, sinceReadMs).state === "STALE";
+  const teleop = health.capabilities.find((c) => c.key === "teleop");
 
   return (
     <div className="page">
-      <PageHeader
-        title="Overview"
-        subtitle="Robot status, system health and live telemetry"
-        badges={
-          snap?.source === "MOCK" && (
-            <span className="source-badge tone-mock" title="All robot data on this page is simulated">
-              MOCK DATA · NOT A REAL ROBOT
-            </span>
-          )
-        }
-      />
-
-      {!snap ? (
-        <EmptyState
-          tone={connection.socket === "CONNECTING" ? "neutral" : "error"}
-          title={connection.socket === "CONNECTING" ? "Connecting to dashboard backend…" : "No telemetry from backend"}
-          description={
-            <>
-              Waiting for the first snapshot on <span className="mono">/ws/telemetry</span>.
-              {connection.lastError && <> Last error: {connection.lastError}.</>} Is the backend running
-              (scripts/start_dashboard.sh)?
-            </>
-          }
-        />
-      ) : (
-        <div className="overview">
-          <div className="ov-row ov-row--top">
-            <RobotStatusPanel snap={snap} view={view} />
-            <RobotIdentityPanel snap={snap} view={view} />
-            <MotionStatusPanel snap={snap} view={view} />
-          </div>
-          <div className="ov-row ov-row--mid">
-            <SystemHealthPanel snap={snap} view={view} />
-            <CapabilitiesPanel snap={snap} view={view} />
-          </div>
-          <div className="ov-row ov-row--bottom">
-            <RecentLogsPanel />
-            <LiveTelemetryPanel snap={snap} view={view} />
-          </div>
+      {header}
+      <div className="overview">
+        <ActiveRobotPanel robot={robot} health={health} stale={stale} />
+        <StatusCards health={health} stale={stale} sinceReadMs={sinceReadMs} />
+        <div className="ov-row ov-row--mid">
+          <AttentionPanel issues={health.issues} stale={stale} />
+          <CapabilitySummary health={health} runtimeCapabilities={snap ? snap.capabilities : null} stale={stale} />
         </div>
-      )}
+        <div className="ov-row ov-row--data">
+          <RobotDataPanel view={view} health={health} telemetryStale={telemetryStale} />
+          <SubsystemsPanel health={health} stale={stale} />
+        </div>
+        <div className="ov-row ov-row--bottom">
+          {snap && teleop?.available ? <LiveTelemetryPanel snap={snap} view={view} /> : null}
+          <RecentLogsPanel />
+        </div>
+      </div>
     </div>
   );
 }

@@ -8,7 +8,7 @@ package; it adds no command logic:
     telemetry  StatusService  ─┐
     teleop     TeleopService  ─┼─ TelemetryFeed: RosManager (ROS 2 → teleop core,
     motions    MotionService  ─┘                  dry run) or MockFeed
-    runtime    the feed (started / stopped by the app lifespan)
+    runtime    the feed (started / stopped by RobotRuntimeManager, Stage 10)
 
 Physical execution stays disabled: the ROS teleop core forces dry run and
 motions are validated only.
@@ -19,6 +19,7 @@ from __future__ import annotations
 from types import MappingProxyType
 
 from app.models.robot_api import RobotRuntimeStatus
+from app.models.runtime import RuntimeEvidence
 from app.models.robots import (
     RobotDescriptor,
 )
@@ -28,6 +29,13 @@ from app.robots.paths import AdapterAttachError, AdapterContext, RobotPaths
 
 # Robot id of every Booster data source and command path in this backend.
 BOOSTER_T2_ID = "booster_t2"
+
+# Stage 10: the feed can be stopped, but the backend's services are bound to
+# the attached paths, so ownership cannot move to another robot in-process.
+RELEASE_DETAIL = (
+    "The Booster feed can be stopped, but this backend's services are bound to its paths; "
+    "restart the backend to host another robot's runtime"
+)
 
 BOOSTER_T2_SUPPORT = MappingProxyType({
     "telemetry": "supported",
@@ -110,4 +118,15 @@ class BoosterT2Adapter(RobotAdapter):
             attached=True,
             physical_commands_enabled=False,
             detail=f"Booster T2 {source.value} feed attached; teleop ends in the dry-run teleop core, motions are validated only",
+            releasable=False,
+            release_detail=RELEASE_DETAIL,
         )
+
+    def runtime_evidence(self) -> RuntimeEvidence:
+        """Connection, freshness and issues from the attached feed's snapshot."""
+        telemetry = self._paths.telemetry
+        if telemetry is None:
+            return super().runtime_evidence()
+        from app.robots.booster_t2.evidence import booster_evidence
+
+        return booster_evidence(telemetry.snapshot())
