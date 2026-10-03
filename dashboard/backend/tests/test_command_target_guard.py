@@ -16,7 +16,7 @@ from app.models.api import CmdVelRequest
 from app.robots.registry import RobotRegistry
 from app.services.command_guard import MISMATCH_CODE, CommandTargetMismatch
 from app.services.log_service import LogService
-from app.services.teleop_service import TeleopService
+from app.robots.booster_t2.teleop_service import TeleopService
 from tests.conftest import FakeRosFeed, FixedActiveRegistry
 
 TELEOP_COMMANDS = [

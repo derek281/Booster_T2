@@ -107,7 +107,7 @@ Settings are read-only from the browser. No setting can widen limits or enable e
 ## Tests
 
 ```bash
-cd backend && python3 -m pytest      # 218 tests: translation, robot topics and joints, AI subtitles, motion catalog, mock core, API, WebSocket, ROS mode, local-only guard, robot registry and selection, Unitree R1 adapter, architecture rules, robot identity and command target guards, common API contract (robot-scoped routes, errors, capability checks), adapter framework (capability and path ownership)
+cd backend && python3 -m pytest      # 239 tests: translation, robot topics and joints, AI subtitles, motion catalog, mock core, API, WebSocket, ROS mode, local-only guard, robot registry and selection, Unitree R1 adapter, architecture rules, robot identity and command target guards, common API contract (robot-scoped routes, errors, capability checks), adapter framework (capability and path ownership), Booster adapter integration (ownership, isolation, ROS laziness)
 cd frontend && npm test              # 153 tests: utils, keyboard teleop rules, telemetry history, chart gaps, page rendering, design tokens, shell, robot selector, robot identity and cache isolation, architecture, API error model
 cd frontend && npm run typecheck
 ```

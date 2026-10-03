@@ -8,11 +8,11 @@ import pytest
 
 from app.config.settings import Settings
 from app.models.status import DataSource, Link, LinkState, Severity, SubsystemState
-from app.ros import robot_msg_convert as conv
-from app.ros.robot_state_bridge import _Throttle
-from app.ros.topic_cache import CachedMessage, TopicCache
-from app.services.robot_translator import translate_robot_state
-from app.services.status_service import derive_alerts, derive_health
+from app.robots.booster_t2.ros import robot_msg_convert as conv
+from app.robots.booster_t2.ros.robot_state_bridge import _Throttle
+from app.robots.booster_t2.ros.topic_cache import CachedMessage, TopicCache
+from app.robots.booster_t2.robot_translator import translate_robot_state
+from app.robots.booster_t2.status_service import derive_alerts, derive_health
 
 SETTINGS = Settings(mock_mode=False)
 T = SETTINGS.robot_topics
@@ -179,7 +179,7 @@ def test_feed_error_and_mock_pass_through():
 
 @pytest.fixture
 def bridge_teleop():
-    from app.services.translator import translate_bridge_status, translate_teleop_status
+    from app.robots.booster_t2.translator import translate_bridge_status, translate_teleop_status
 
     now = time.monotonic()
     return translate_bridge_status(None, 2000, now), translate_teleop_status(None, 1000, now)

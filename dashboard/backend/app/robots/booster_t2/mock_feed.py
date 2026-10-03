@@ -22,9 +22,9 @@ from typing import Any, Optional
 
 from app.config.settings import Settings
 from app.models.status import DataSource, Link, LinkState
-from app.ros.topic_cache import TopicCache
-from app.services.subtitle_log import ROBOT_USER_ID, SubtitleLog
-from app.robots.booster_t2 import BOOSTER_T2_ID
+from app.robots.booster_t2.ros.topic_cache import TopicCache
+from app.robots.booster_t2.subtitle_log import ROBOT_USER_ID, SubtitleLog
+from app.robots.booster_t2.adapter import BOOSTER_T2_ID
 
 MOCK_BACKEND_NAME = "MOCK-dashboard-feed"
 MOCK_JOINTS = 29  # T2 layout in the SDK (kJointCnt7DofArm)

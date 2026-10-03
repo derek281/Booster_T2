@@ -15,8 +15,8 @@ from app.main import create_app  # noqa: E402
 from app.models.status import DataSource, Link, LinkState  # noqa: E402
 from app.robots.base import RobotAdapter  # noqa: E402
 from app.robots.registry import RobotRegistry  # noqa: E402
-from app.ros.topic_cache import TopicCache  # noqa: E402
-from app.services.subtitle_log import SubtitleLog  # noqa: E402
+from app.robots.booster_t2.ros.topic_cache import TopicCache  # noqa: E402
+from app.robots.booster_t2.subtitle_log import SubtitleLog  # noqa: E402
 
 
 class FakeRosFeed:

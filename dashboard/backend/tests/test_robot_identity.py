@@ -12,7 +12,7 @@ from pydantic import ValidationError
 from app.config.settings import Settings
 from app.models.status import SCHEMA_VERSION, DashboardSnapshot
 from app.robots.identity import RobotIdentityError, source_robot_id
-from app.services.status_service import StatusService
+from app.robots.booster_t2.status_service import StatusService
 
 WS = "ws://127.0.0.1:8000/ws/telemetry"
 

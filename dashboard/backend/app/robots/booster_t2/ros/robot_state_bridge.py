@@ -16,9 +16,9 @@ import time
 from typing import Any, Callable
 
 from app.config.settings import RobotTopicNames
-from app.ros import robot_msg_convert as conv
-from app.ros.topic_cache import TopicCache
-from app.services.subtitle_log import SubtitleLog
+from app.robots.booster_t2.ros import robot_msg_convert as conv
+from app.robots.booster_t2.ros.topic_cache import TopicCache
+from app.robots.booster_t2.subtitle_log import SubtitleLog
 
 RATE_WINDOW_S = 1.0
 

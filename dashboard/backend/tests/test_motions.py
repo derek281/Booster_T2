@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from app.catalog.motion_catalog import CATEGORIES, CPP_STATE_TO_SUPPORT, MOTION_CATALOG
+from app.robots.booster_t2.motion_catalog import CATEGORIES, CPP_STATE_TO_SUPPORT, MOTION_CATALOG
 
 CPP_CATALOG_TOOL = Path(__file__).resolve().parents[3] / "build" / "booster_extended_action_catalog"
 

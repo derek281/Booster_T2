@@ -35,7 +35,7 @@ async def telemetry(websocket: WebSocket) -> None:
             {"type": "hello",
              "data": {
                  "schema_version": SCHEMA_VERSION,
-                 "source": services.feed.source.value,
+                 "source": services.status.source.value,
                  # Robot the feed serves (source identity), not the active selection.
                  "robot_id": services.status.robot_id,
              }}

@@ -3,7 +3,7 @@
 import time
 
 from app.config.settings import Settings
-from app.services.mock_feed import MockFeed, MockTeleopCore
+from app.robots.booster_t2.mock_feed import MockFeed, MockTeleopCore
 
 
 def core() -> MockTeleopCore:

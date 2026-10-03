@@ -130,7 +130,7 @@ def test_attached_booster_owns_the_paths_the_backend_serves(ros_client):
     assert services.status is booster.paths.telemetry
     assert services.teleop is booster.paths.teleop
     assert services.motions is booster.paths.motions
-    assert services.feed is booster.paths.feed
+    assert services.runtime is booster.paths.runtime
     for key in PATH_KEYS:
         assert booster.availability(key).available is True
         assert booster.paths.get(key).robot_id == "booster_t2"
@@ -255,7 +255,7 @@ def test_robot_scope_and_container_know_no_concrete_robot():
             if isinstance(node, ast.Constant):
                 assert node.value not in KNOWN_ROBOT_IDS, (relative, node.value)
     imported = {n.module for n in ast.walk(_tree("services/robot_scope.py")) if isinstance(n, ast.ImportFrom)}
-    assert not imported & {"app.services.status_service", "app.services.teleop_service", "app.services.motion_service"}
+    assert not imported & {"app.robots.booster_t2.status_service", "app.robots.booster_t2.teleop_service", "app.robots.booster_t2.motion_service"}
 
 
 ROBOT_CONSTRUCTORS = {"StatusService", "TeleopService", "MotionService", "MockFeed", "RosManager", "R1Robot"}
@@ -270,9 +270,9 @@ def test_only_the_booster_adapter_constructs_booster_paths_and_feeds():
                 if name in ROBOT_CONSTRUCTORS:
                     found.append((path.relative_to(APP_DIR).as_posix(), name))
     assert sorted(found) == sorted([
-        ("robots/booster_t2.py", "MockFeed"),
-        ("robots/booster_t2.py", "RosManager"),
-        ("robots/booster_t2.py", "StatusService"),
-        ("robots/booster_t2.py", "TeleopService"),
-        ("robots/booster_t2.py", "MotionService"),
+        ("robots/booster_t2/adapter.py", "MockFeed"),
+        ("robots/booster_t2/adapter.py", "RosManager"),
+        ("robots/booster_t2/adapter.py", "StatusService"),
+        ("robots/booster_t2/adapter.py", "TeleopService"),
+        ("robots/booster_t2/adapter.py", "MotionService"),
     ])

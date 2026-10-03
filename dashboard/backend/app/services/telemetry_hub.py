@@ -13,9 +13,8 @@ import logging
 from typing import Optional
 
 from app.models.status import DashboardSnapshot, Severity
+from app.robots.paths import TelemetryPath, TeleopPath
 from app.services.log_service import LogService
-from app.services.status_service import StatusService
-from app.services.teleop_service import TeleopService
 
 logger = logging.getLogger(__name__)
 
@@ -67,8 +66,8 @@ class EventMonitor:
 class TelemetryHub:
     def __init__(
         self,
-        status: StatusService,
-        teleop: TeleopService,
+        status: TelemetryPath,
+        teleop: Optional[TeleopPath],
         logs: LogService,
         rate_hz: float,
     ) -> None:
@@ -90,7 +89,8 @@ class TelemetryHub:
                 await self._task
 
     def tick(self) -> DashboardSnapshot:
-        self._teleop.enforce_deadman_lease()
+        if self._teleop is not None:
+            self._teleop.enforce_deadman_lease()
         snap = self._status.snapshot()
         self._monitor.observe(snap)
         self.latest = snap

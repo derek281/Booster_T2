@@ -1,8 +1,8 @@
 import json
 
 from app.models.status import ApplicationState, CapabilityState, TeleopState
-from app.ros.topic_cache import CachedMessage
-from app.services.translator import (
+from app.robots.booster_t2.ros.topic_cache import CachedMessage
+from app.robots.booster_t2.translator import (
     translate_bridge_status,
     translate_capabilities,
     translate_teleop_status,

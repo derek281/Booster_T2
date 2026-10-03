@@ -6,13 +6,18 @@
 frontend (React)          pages → panels → components; Zustand store; one WebSocket
    │  REST /api/*  +  WebSocket /ws/telemetry
 backend (FastAPI)
-   api/          thin route handlers, no ROS code
+   api/          thin route handlers; robots reached only through services.robots
    websocket/    /ws/telemetry, pushes snapshot + new log entries
-   services/     StatusService (snapshot), translator (ROS JSON → models),
-                 TeleopService (forward + deadman lease), TelemetryHub (one loop
-                 for all clients), LogService (in-memory ring buffer), MockFeed
-   ros/          RosManager (rclpy node + executor thread), StatusBridge (subs),
+   services/     robot-neutral: container (registry + attach), RobotScope (robot
+                 lookup), TelemetryHub (one loop for all clients), LogService,
+                 command guard, common errors
+   robots/       RobotAdapter contract (base, paths, capabilities), RobotRegistry
+     booster_t2/ BoosterT2Adapter + everything Booster (Stage 08): StatusService
+                 (snapshot), translator (ROS JSON → models), TeleopService (forward
+                 + deadman lease), MotionService + T2 catalog, MockFeed,
+       ros/      RosManager (rclpy node + executor thread), StatusBridge (subs),
                  TeleopBridge (pubs), TopicCache (latest raw msg + timestamps)
+     unitree_r1.py  UnitreeR1Adapter (integration pending, no runtime)
    models/       Pydantic models = the stable public contract (SCHEMA_VERSION)
    │  ROS 2 topics
 booster_t2_ros_bridge (Section 34/35) → C++ core → Booster SDK
@@ -49,8 +54,9 @@ booster_t2_ros_bridge (Section 34/35) → C++ core → Booster SDK
 
 ## Adding a module
 
-1. Backend: add models in `models/`, translation in `services/`, a router in `api/` and
-   register it in `api/router.py`. If it is live data, add it to `DashboardSnapshot` with a
-   `Freshness`.
+1. Backend: add models in `models/`, robot-specific code in that robot's package behind its
+   adapter (`robots/<robot>/`), a router in `api/` that reaches it through `services.robots`,
+   and register it in `api/router.py`. If it is live data, add it to `DashboardSnapshot` with a
+   `Freshness`. See `docs/stage06_common_backend_api.md` – `stage08_booster_t2_adapter_integration.md`.
 2. Frontend: add the types to `types/api.ts`, a page in `pages/`, and one entry in
    `app/routes.tsx` (the sidebar and router pick it up automatically).

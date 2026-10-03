@@ -1,16 +1,17 @@
-"""Booster T2 dashboard adapter (Stage 07: owns the Booster paths).
+"""Booster T2 dashboard adapter (Stage 07 contract, Stage 08 integration).
 
-The adapter is the authority for Booster's capabilities and paths. It
-delegates to the existing Booster services and runtime; it does not replace
-them and adds no command logic:
+The adapter is the single owner of Booster in the dashboard backend: its
+capabilities, its feed, and its paths. ``attach()`` is the one place that
+assembles them, once per app, from the existing Booster services of this
+package; it adds no command logic:
 
     telemetry  StatusService  ─┐
     teleop     TeleopService  ─┼─ TelemetryFeed: RosManager (ROS 2 → teleop core,
     motions    MotionService  ─┘                  dry run) or MockFeed
+    runtime    the feed (started / stopped by the app lifespan)
 
-Moving that code into a Booster package is Stage 08. Physical execution
-stays disabled: the ROS teleop core forces dry run and motions are
-validated only.
+Physical execution stays disabled: the ROS teleop core forces dry run and
+motions are validated only.
 """
 
 from __future__ import annotations
@@ -42,12 +43,16 @@ BOOSTER_T2_SUPPORT = MappingProxyType({
 
 
 def create_booster_feed(settings):  # type: ignore[no-untyped-def]
-    """Booster's data source. Imported lazily: rclpy loads only in ROS mode."""
+    """Booster's data source, chosen by the existing ``mock_mode`` setting.
+
+    Imported lazily: the ROS modules load only in ROS mode, and rclpy only
+    when the RosManager starts.
+    """
     if settings.mock_mode:
-        from app.services.mock_feed import MockFeed
+        from app.robots.booster_t2.mock_feed import MockFeed
 
         return MockFeed(settings)
-    from app.ros.ros_manager import RosManager
+    from app.robots.booster_t2.ros.ros_manager import RosManager
 
     return RosManager(settings)
 
@@ -72,9 +77,9 @@ class BoosterT2Adapter(RobotAdapter):
     def attach(self, context: AdapterContext) -> RobotPaths:
         """Create the Booster feed (unless injected) and bind the existing services."""
         from app.robots.identity import RobotIdentityError, source_robot_id
-        from app.services.motion_service import MotionService
-        from app.services.status_service import StatusService
-        from app.services.teleop_service import TeleopService
+        from app.robots.booster_t2.motion_service import MotionService
+        from app.robots.booster_t2.status_service import StatusService
+        from app.robots.booster_t2.teleop_service import TeleopService
 
         if self._paths.telemetry is not None:
             raise AdapterAttachError("Booster T2 is already attached")
@@ -87,7 +92,7 @@ class BoosterT2Adapter(RobotAdapter):
             telemetry=status,
             teleop=TeleopService(context.settings, feed, context.logs, context.active),
             motions=MotionService(status, context.logs, context.active),
-            feed=feed,
+            runtime=feed,
         )
         return self._paths
 

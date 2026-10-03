@@ -23,9 +23,9 @@ from app.models.status import (
     RobotLiveState,
     RobotTopicStatus,
 )
-from app.ros import robot_msg_convert as conv
-from app.ros.topic_cache import CachedMessage, TopicCache
-from app.services.translator import freshness
+from app.robots.booster_t2.ros import robot_msg_convert as conv
+from app.robots.booster_t2.ros.topic_cache import CachedMessage, TopicCache
+from app.robots.booster_t2.translator import freshness
 
 
 def _event_freshness(cached: Optional[CachedMessage], now_mono: float) -> Freshness:

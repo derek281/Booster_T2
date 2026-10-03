@@ -13,7 +13,7 @@ from __future__ import annotations
 import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import AsyncIterator, Optional
+from typing import Any, AsyncIterator, Optional
 
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
@@ -27,7 +27,6 @@ from app.local_only import LocalOnlyMiddleware
 from app.models.status import Severity
 from app.robots.registry import RobotRegistry
 from app.services.container import build_services
-from app.services.feed import TelemetryFeed
 from app.services.log_service import LogServiceHandler
 from app.websocket.telemetry import router as ws_router
 
@@ -50,7 +49,7 @@ class SpaStaticFiles(StaticFiles):
 
 def create_app(
     settings: Optional[Settings] = None,
-    feed: Optional[TelemetryFeed] = None,
+    feed: Optional[Any] = None,
     run_background: bool = True,
     registry: Optional[RobotRegistry] = None,
 ) -> FastAPI:
@@ -67,7 +66,7 @@ def create_app(
             f"Backend {__version__} started in {settings.mode} mode"
             + (f" (scenario: {settings.mock_scenario})" if settings.mock_mode else ""),
         )
-        await services.feed.start()
+        await services.runtime.start()
         if run_background:
             await services.hub.start()
         else:
@@ -76,7 +75,7 @@ def create_app(
             yield
         finally:
             await services.hub.stop()
-            await services.feed.stop()
+            await services.runtime.stop()
             logging.getLogger("app").removeHandler(handler)
 
     app = FastAPI(title="Robot Dashboard API", version=__version__, lifespan=lifespan)

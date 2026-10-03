@@ -7,10 +7,19 @@ from typing import Optional
 
 from pydantic import BaseModel, Field
 
-from app.catalog.motion_catalog import T2Support
 from app.models.common import CommandOutcome, CommandRequestBase
 from app.models.robots import RobotId
 from app.models.status import CapabilityState, DataSource
+
+
+class T2Support(str, Enum):
+    """T2 support class of a catalog action (Booster T2 motion catalog)."""
+
+    SUPPORTED = "SUPPORTED"
+    NOT_T2_SUPPORTED = "NOT_T2_SUPPORTED"
+    CONFIGURATION_DEPENDENT = "CONFIGURATION_DEPENDENT"
+    REQUIRES_ARTIFACT = "REQUIRES_ARTIFACT"
+    EXCLUDED_BY_POLICY = "EXCLUDED_BY_POLICY"
 
 
 class MotionActionModel(BaseModel):

@@ -24,7 +24,7 @@ from app.models.status import (
     TeleopStatus,
     Velocity,
 )
-from app.ros.topic_cache import CachedMessage
+from app.robots.booster_t2.ros.topic_cache import CachedMessage
 
 
 class TranslationError(ValueError):

@@ -3,9 +3,11 @@
 A *path* is the robot-specific implementation of one common capability that
 the dashboard serves today:
 
-    telemetry  live snapshot           (Booster: StatusService)
-    teleop     teleop commands         (Booster: TeleopService)
-    motions    catalog, dry runs, log  (Booster: MotionService)
+    telemetry  live snapshot, robot AI conversation  (Booster: StatusService)
+    teleop     teleop commands                       (Booster: TeleopService)
+    motions    catalog, dry runs, log                (Booster: MotionService)
+
+plus the ``RuntimeHandle`` the backend starts and stops with the app.
 
 The common backend sees only these protocols. Which object implements them,
 and how it reaches the robot (ROS topics, DDS, an SDK), is the adapter's
@@ -16,8 +18,9 @@ only ever exposes paths of its own robot.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Literal, Optional, Protocol, get_args
+from typing import TYPE_CHECKING, Any, Literal, Optional, Protocol, get_args
 
+from app.models.ai import AiState
 from app.models.api import CmdVelRequest, CommandResult
 from app.models.motions import MotionCatalogResponse, MotionMode, MotionRequestRecord
 from app.models.status import DashboardSnapshot, DataSource
@@ -25,7 +28,6 @@ from app.models.status import DashboardSnapshot, DataSource
 if TYPE_CHECKING:
     from app.config.settings import Settings
     from app.services.command_guard import ActiveRobotSource
-    from app.services.feed import TelemetryFeed
     from app.services.log_service import LogService
 
 # Capabilities with a backend path today (a subset of the nine capability areas).
@@ -41,6 +43,10 @@ class TelemetryPath(Protocol):
     def source(self) -> DataSource: ...
 
     def snapshot(self) -> DashboardSnapshot: ...
+
+    def ai_state(self, limit: int = 100) -> AiState:
+        """The robot's AI conversation as seen in its telemetry (read-only)."""
+        ...
 
 
 class TeleopPath(Protocol):
@@ -69,6 +75,18 @@ class MotionPath(Protocol):
     ) -> MotionRequestRecord: ...
 
 
+class RuntimeHandle(Protocol):
+    """The attached runtime's lifecycle, driven by the app lifespan.
+
+    Nothing else about the runtime (transport, topics, feed class) is visible
+    to the common backend.
+    """
+
+    async def start(self) -> None: ...
+
+    async def stop(self) -> None: ...
+
+
 @dataclass(frozen=True)
 class RobotPaths:
     """The paths an attached adapter serves; None = no such path."""
@@ -76,9 +94,8 @@ class RobotPaths:
     telemetry: Optional[TelemetryPath] = None
     teleop: Optional[TeleopPath] = None
     motions: Optional[MotionPath] = None
-    # The data source behind the paths. Read by the global endpoints that
-    # still report on the backend feed (health, WS hello, AI subtitles).
-    feed: Optional["TelemetryFeed"] = None
+    # Started and stopped by the app lifespan; None = nothing to run.
+    runtime: Optional[RuntimeHandle] = None
 
     def get(self, key: str) -> object | None:
         if key not in PATH_KEYS:
@@ -97,8 +114,9 @@ class AdapterContext:
     logs: "LogService"
     # Active-robot source for the Stage 05 command target guard (the registry).
     active: "ActiveRobotSource"
-    # Injected data source (tests); None = the adapter creates its own.
-    feed: Optional["TelemetryFeed"] = None
+    # Injected data source (tests). Its type is the adapter's business; it must
+    # declare the robot it serves (``robot_id``). None = the adapter creates its own.
+    feed: Optional[Any] = None
 
 
 class AdapterAttachError(RuntimeError):

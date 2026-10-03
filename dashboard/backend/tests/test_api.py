@@ -1,4 +1,4 @@
-from app.services.mock_feed import MOCK_BACKEND_NAME
+from app.robots.booster_t2.mock_feed import MOCK_BACKEND_NAME
 
 
 def test_health(mock_client):

@@ -25,7 +25,7 @@ from app.models.status import Severity
 from app.robots.identity import source_robot_id
 from app.services.command_guard import ActiveRobotSource, ensure_command_target
 from app.services.errors import ApiProblem
-from app.services.feed import TelemetryFeed
+from app.robots.booster_t2.feed import TelemetryFeed
 from app.services.log_service import LogService
 
 

@@ -2,8 +2,8 @@
 
 from types import SimpleNamespace as NS
 
-from app.ros import robot_msg_convert as conv
-from app.services.subtitle_log import ROBOT_USER_ID, SubtitleLog
+from app.robots.booster_t2.ros import robot_msg_convert as conv
+from app.robots.booster_t2.subtitle_log import ROBOT_USER_ID, SubtitleLog
 
 
 def sub(text, user="u1", round_id=1, definite=True):

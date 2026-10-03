@@ -13,9 +13,9 @@ from typing import Any, Optional
 
 from app.config.settings import Settings
 from app.models.status import DataSource, Link, LinkState
-from app.robots.booster_t2 import BOOSTER_T2_ID
-from app.ros.topic_cache import TopicCache
-from app.services.subtitle_log import SubtitleLog
+from app.robots.booster_t2.adapter import BOOSTER_T2_ID
+from app.robots.booster_t2.ros.topic_cache import TopicCache
+from app.robots.booster_t2.subtitle_log import SubtitleLog
 
 logger = logging.getLogger(__name__)
 
@@ -49,8 +49,8 @@ class RosManager:
             from rclpy.context import Context
             from rclpy.executors import SingleThreadedExecutor
 
-            from app.ros.status_bridge import StatusBridge
-            from app.ros.teleop_bridge import TeleopBridge
+            from app.robots.booster_t2.ros.status_bridge import StatusBridge
+            from app.robots.booster_t2.ros.teleop_bridge import TeleopBridge
         except ImportError as exc:
             self._start_error = (
                 f"rclpy unavailable ({exc}). Source /opt/ros/humble/setup.bash "
@@ -71,7 +71,7 @@ class RosManager:
             self._status_bridge = StatusBridge(self._node, self.cache, topics)
             self._teleop = TeleopBridge(self._node, topics)
             try:
-                from app.ros.robot_state_bridge import RobotStateBridge
+                from app.robots.booster_t2.ros.robot_state_bridge import RobotStateBridge
 
                 self._robot_bridge = RobotStateBridge(
                     self._node,

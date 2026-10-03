@@ -1,5 +1,5 @@
 from app.models.status import BridgeStatus, ExecutionState, Freshness, TeleopState, TeleopStatus
-from app.services.status_service import derive_execution
+from app.robots.booster_t2.status_service import derive_execution
 
 
 def fresh(stale=False, received=True):
@@ -43,10 +43,10 @@ def _alerts_for(deadman):
     import time
 
     from app.models.status import DataSource, Link, LinkState
-    from app.ros.topic_cache import TopicCache
+    from app.robots.booster_t2.ros.topic_cache import TopicCache
     from app.config.settings import Settings
-    from app.services.robot_translator import translate_robot_state
-    from app.services.status_service import derive_alerts
+    from app.robots.booster_t2.robot_translator import translate_robot_state
+    from app.robots.booster_t2.status_service import derive_alerts
 
     teleop_status = TeleopStatus(
         state=TeleopState.STOP_REQUIRED, reason="WATCHDOG_TIMEOUT", deadman=deadman,

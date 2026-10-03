@@ -12,11 +12,16 @@ router = APIRouter(tags=["health"])
 
 @router.get("/health", response_model=HealthResponse)
 def health(services: Services = Depends(get_services)) -> HealthResponse:
-    """Backend liveness. ``status`` is about the backend process only."""
+    """Backend liveness. ``status`` is about the backend process only.
+
+    ``mode`` and ``ros_link`` come from the attached robot's telemetry
+    snapshot (common model), not from its feed.
+    """
+    snap = services.status.snapshot()
     return HealthResponse(
         status="ok",
         version=__version__,
-        mode=services.feed.source,
-        uptime_s=round(services.status.uptime_s, 1),
-        ros_link=services.feed.backend_ros_link().state,
+        mode=snap.source,
+        uptime_s=round(services.uptime_s, 1),
+        ros_link=snap.connections.backend_ros.state,
     )

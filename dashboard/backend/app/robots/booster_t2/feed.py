@@ -2,8 +2,8 @@
 
 Two implementations exist:
 
-* ``RosManager`` (app.ros.ros_manager): real ROS 2 topics via rclpy.
-* ``MockFeed`` (app.services.mock_feed): simulated bridge output, no ROS.
+* ``RosManager`` (app.robots.booster_t2.ros.ros_manager): real ROS 2 topics via rclpy.
+* ``MockFeed`` (app.robots.booster_t2.mock_feed): simulated bridge output, no ROS.
 
 Both write raw bridge JSON into a ``TopicCache`` so the translation path is
 identical in mock and ROS mode. Route handlers only ever see this protocol.
@@ -15,8 +15,8 @@ from typing import Protocol
 
 from app.models.robots import RobotId
 from app.models.status import DataSource, Link
-from app.ros.topic_cache import TopicCache
-from app.services.subtitle_log import SubtitleLog
+from app.robots.booster_t2.ros.topic_cache import TopicCache
+from app.robots.booster_t2.subtitle_log import SubtitleLog
 
 
 class TelemetryFeed(Protocol):

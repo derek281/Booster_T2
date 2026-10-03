@@ -232,8 +232,8 @@ Break checks run during the stage: disabling the path identity check fails
 | G3 | **RESOLVED**: registry per app inside `Services`; no module singleton |
 | G5 | **RESOLVED** for the current API: adapter contract covers identity, capabilities, paths, status |
 | G7 | **REDUCED**: adapter declares support per area (incl. `test_later`); descriptor bools derived; frontend type still bool |
-| G4 | **REDUCED**: Booster paths are owned and attached by `BoosterT2Adapter`; the code still lives in `services/` and `ros/` (Stage 08) |
-| G34 (new) | `Services.status` is the attached robot's `StatusService` and also carries backend uptime used by `/api/health`; `/api/health`, `/api/config`, `/api/ai/state` and the WebSocket still read the attached robot's feed directly (global/legacy endpoints). Split in Stage 08 (Booster package) / 10 (connection manager) / 40 (WebSocket) |
+| G4 | **REDUCED**: Booster paths are owned and attached by `BoosterT2Adapter`; the code still lives in `services/` and `ros/` (Stage 08). Resolved in Stage 08 |
+| G34 (new; reduced in Stage 08) | `Services.status` is the attached robot's `StatusService` and also carries backend uptime used by `/api/health`; `/api/health`, `/api/config`, `/api/ai/state` and the WebSocket still read the attached robot's feed directly (global/legacy endpoints). Split in Stage 08 (Booster package) / 10 (connection manager) / 40 (WebSocket) |
 | G35 (new) | One attached robot per process; a second attached runtime needs the Stage 10 load/unload policy (G18) |
 | G1, G2, G21, G14, G25, G27, G29–G33 | unchanged |
 

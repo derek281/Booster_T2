@@ -1,7 +1,7 @@
 """Stable frontend-facing status models.
 
 These models are the dashboard's public contract. ROS message formats are
-translated into them in ``app.services.translator`` so the frontend never
+translated into them in ``app.robots.booster_t2.translator`` so the frontend never
 depends on raw ROS JSON. Bump ``SCHEMA_VERSION`` on breaking changes.
 """
 

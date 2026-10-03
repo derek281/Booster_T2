@@ -1,7 +1,7 @@
 """Subscribes to the bridge/teleop status topics and fills the TopicCache.
 
 Callbacks only store the raw payload; translation into API models happens in
-``app.services.translator`` so a malformed message can never crash the
+``app.robots.booster_t2.translator`` so a malformed message can never crash the
 executor thread.
 """
 
@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import Any
 
 from app.config.settings import TopicNames
-from app.ros.topic_cache import TopicCache
+from app.robots.booster_t2.ros.topic_cache import TopicCache
 
 
 class StatusBridge:

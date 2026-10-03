@@ -18,7 +18,6 @@ from app.models.api import (
 )
 from app.models.status import LocomotionLimitsModel
 from app.services.container import Services
-from app.services.motion_service import EXECUTION_PATH_DETAIL
 
 router = APIRouter(tags=["config"])
 
@@ -29,19 +28,25 @@ def config(services: Services = Depends(get_services)) -> DashboardConfig:
     settings cannot alter limits or execution gates from the browser."""
     s = services.settings
     t = s.topics
+    # Robot-specific facts come from the attached robot's adapter and paths.
+    # The topic, limit and variant fields below are still the Booster feed's
+    # settings (mixed scope, gap G25: split per robot in Stage 39).
+    adapter = services.robots.resolve(services.feed_robot_id)
+    descriptor = adapter.descriptor
+    catalog = services.robots.motions(services.feed_robot_id).catalog()
     return DashboardConfig(
         version=__version__,
         # Robot of the configured feed: scopes the robot-specific fields only.
         feed_robot_id=services.status.robot_id,
         identity=SystemIdentity(
-            robot_model="Booster T2",
+            robot_model=descriptor.name,
             robot_variant="T2 · 31 DoF",
-            sdk="Booster Robotics",
+            sdk=descriptor.manufacturer,
             # ROS_DISTRO is set when ROS 2 is sourced; Humble is the project target.
             ros_distro=f"ROS 2 {os.environ.get('ROS_DISTRO', 'humble').capitalize()}",
             workstation=socket.gethostname(),
         ),
-        mode=services.feed.source,
+        mode=services.status.source,
         mock_scenario=s.mock_scenario if s.mock_mode else None,
         telemetry_hz=s.telemetry_hz,
         ros_domain_id=s.ros_domain_id,
@@ -85,8 +90,8 @@ def config(services: Services = Depends(get_services)) -> DashboardConfig:
             rmw_implementation=os.environ.get("RMW_IMPLEMENTATION") or None,
         ),
         execution=ExecutionConfig(
-            physical_execution_enabled=False,
-            motion_execution_path=False,
-            detail=EXECUTION_PATH_DETAIL,
+            physical_execution_enabled=adapter.runtime_status().physical_commands_enabled,
+            motion_execution_path=catalog.execution_path,
+            detail=catalog.execution_path_detail,
         ),
     )

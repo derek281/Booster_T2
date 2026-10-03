@@ -14,7 +14,7 @@ import time
 from typing import Optional
 from collections import deque
 
-from app.catalog.motion_catalog import BY_ID, CATALOG_ROBOT_ID, CATEGORIES, MOTION_CATALOG, MotionAction, T2Support
+from app.robots.booster_t2.motion_catalog import BY_ID, CATALOG_ROBOT_ID, CATEGORIES, MOTION_CATALOG, MotionAction, T2Support
 from app.models.motions import (
     MotionActionModel,
     MotionCatalogResponse,
@@ -30,7 +30,7 @@ from app.robots.identity import RobotIdentityError
 from app.services.command_guard import ActiveRobotSource, ensure_command_target
 from app.services.errors import ApiProblem
 from app.services.log_service import LogService
-from app.services.status_service import StatusService
+from app.robots.booster_t2.status_service import StatusService
 
 EXECUTION_PATH_DETAIL = (
     "No action execution interface to the robot yet (the ROS bridge exposes "

@@ -8,10 +8,12 @@ dashboard never decides that motion is authorized.
 from __future__ import annotations
 
 import time
+from dataclasses import asdict
 from typing import Optional
 
 from app import __version__
 from app.config.settings import Settings
+from app.models.ai import AiState, SubtitleEntryModel
 from app.models.robots import RobotId
 from app.models.status import (
     Alert,
@@ -34,9 +36,9 @@ from app.models.status import (
     TeleopStatus,
 )
 from app.robots.identity import source_robot_id
-from app.services.feed import TelemetryFeed
-from app.services.robot_translator import translate_robot_state
-from app.services.translator import (
+from app.robots.booster_t2.feed import TelemetryFeed
+from app.robots.booster_t2.robot_translator import translate_robot_state
+from app.robots.booster_t2.translator import (
     translate_bridge_status,
     translate_capabilities,
     translate_teleop_status,
@@ -248,6 +250,13 @@ def derive_alerts(
     return alerts
 
 
+# Why the AI page is read-only for Booster (moved from api/ai.py in Stage 08).
+AI_CONTROL_DETAIL = (
+    "The Booster AI service (SDK AiClient: StartAiChat / Speak, ASR, TTS) runs on the robot. "
+    "The ROS bridge exposes no interface for it, so the dashboard only reads its subtitles."
+)
+
+
 class StatusService:
     def __init__(self, settings: Settings, feed: TelemetryFeed) -> None:
         self._settings = settings
@@ -269,6 +278,25 @@ class StatusService:
     @property
     def uptime_s(self) -> float:
         return time.monotonic() - self._started_mono
+
+    def ai_state(self, limit: int = 100) -> AiState:
+        """The robot's AI conversation from its subtitle topic (read-only)."""
+        subtitles = self._feed.subtitles
+        messages, age = subtitles.stats()
+        entries = [
+            SubtitleEntryModel(**{k: v for k, v in asdict(e).items() if k != "user_id"})
+            for e in subtitles.entries(limit)
+        ]
+        return AiState(
+            # The subtitles come from the feed's robot (source identity).
+            robot_id=self._robot_id,
+            source=self._feed.source,
+            subtitle_topic=self._settings.robot_topics.ai_subtitle,
+            messages=messages,
+            last_message_age_s=round(age, 2) if age is not None else None,
+            entries=entries,
+            control_detail=AI_CONTROL_DETAIL,
+        )
 
     def snapshot(self) -> DashboardSnapshot:
         s = self._settings
