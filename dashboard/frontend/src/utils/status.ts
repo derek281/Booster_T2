@@ -33,7 +33,8 @@ const TONES: Record<string, Tone> = {
   STALE: "stale",
   ERROR: "error",
   CRITICAL: "error",
-  OFFLINE: "error",
+  // Not connected is not a fault by itself; ERROR stays red.
+  OFFLINE: "neutral",
   DISCONNECTED: "error",
   SHUTDOWN: "warn",
   UNKNOWN: "neutral",

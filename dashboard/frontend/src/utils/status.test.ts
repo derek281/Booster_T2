@@ -11,6 +11,10 @@ describe("toneFor", () => {
     expect(toneFor("DISCONNECTED")).toBe("error");
     expect(toneFor("CONNECTED")).toBe("ok");
   });
+  it("shows OFFLINE as muted grey, distinct from red ERROR", () => {
+    expect(toneFor("OFFLINE")).toBe("neutral");
+    expect(toneFor("ERROR")).toBe("error");
+  });
   it("falls back to neutral for unknown or missing states", () => {
     expect(toneFor("SOMETHING_NEW")).toBe("neutral");
     expect(toneFor(null)).toBe("neutral");

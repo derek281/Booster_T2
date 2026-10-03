@@ -94,7 +94,7 @@
   --tone-mock: #9333a8;
   --tone-dryrun: #a16207;
   --tone-active: #c2410c;
-  --tone-neutral: #6e7781;
+  --tone-neutral: #646d78; /* ≥ 4.5:1 on panel, inset and page */
   --tone-pending: #4f46e5;
 
   --pill-ok: #16a34a;
@@ -177,16 +177,16 @@
 
   /*
    * Robot / system state colours (Stage 01 sections 9 and 11). Components
-   * get these through toneFor(); utils/status.test.ts checks they agree.
-   * A link that is down is a fault for a supervised robot, so OFFLINE shares
-   * the error hue; the text label always tells them apart.
+   * get these through toneFor(); styles/designTokens.test.ts checks they
+   * agree. OFFLINE is muted grey, distinct from ERROR (red); the text label
+   * always names the state.
    */
   --state-connected: var(--tone-ok);
   --state-connecting: var(--tone-info);
   --state-reconnecting: var(--tone-warn);
   --state-degraded: var(--tone-warn);
   --state-stale: var(--tone-stale);
-  --state-offline: var(--tone-error);
+  --state-offline: var(--tone-neutral);
   --state-error: var(--tone-error);
   --state-available: var(--tone-ok);
   --state-dry-run: var(--tone-dryrun);

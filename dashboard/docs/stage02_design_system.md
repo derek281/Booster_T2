@@ -75,7 +75,7 @@ Each tone has a text/dot colour `--tone-*` and a solid fill `--pill-*`. The `.to
 | `mock` | simulated data |
 | `dryrun` | evaluated, not executed |
 | `active` | operator intent to execute (deliberately loud) |
-| `neutral` | unknown, unavailable, not configured, unsupported |
+| `neutral` | unknown, unavailable, not configured, unsupported, offline |
 | `pending` | integration pending (new in Stage 02) |
 
 ### 2.3 Robot / system state tokens
@@ -89,7 +89,7 @@ These are CSS counterparts of `toneFor()`. The guard test checks that the two ag
 | Reconnecting | `--state-reconnecting` | warn |
 | Degraded | `--state-degraded` | warn |
 | Stale | `--state-stale` | stale |
-| Offline | `--state-offline` | error |
+| Offline | `--state-offline` | neutral |
 | Error | `--state-error` | error |
 | Available | `--state-available` | ok |
 | Dry run | `--state-dry-run` | dryrun |
@@ -98,9 +98,10 @@ These are CSS counterparts of `toneFor()`. The guard test checks that the two ag
 | Integration pending | `--state-integration-pending` | pending |
 | Test later | `--state-test-later` | info |
 
-Offline shares the error hue on purpose: for a supervised robot a link that is down is a fault,
-and the existing pages already show `OFFLINE` and `DISCONNECTED` in red. The label tells offline
-and error apart. Unsupported and unavailable are both neutral; the label tells them apart.
+Offline is muted grey and error is red (Stage 03 correction). Not being connected is not a fault
+by itself; a failed connection reports `ERROR`. Offline, unavailable and unsupported share the
+neutral grey, and the text label tells them apart. `DISCONNECTED` (backend socket and link enums)
+still maps to error, because it means a link that was up has dropped.
 
 ### 2.4 Typography
 
