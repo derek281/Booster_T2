@@ -17,7 +17,8 @@ backend (FastAPI)
                  + deadman lease), MotionService + T2 catalog, MockFeed,
        ros/      RosManager (rclpy node + executor thread), StatusBridge (subs),
                  TeleopBridge (pubs), TopicCache (latest raw msg + timestamps)
-     unitree_r1.py  UnitreeR1Adapter (integration pending, no runtime)
+     unitree_r1/ UnitreeR1Adapter + runtime factory for the existing R1Robot
+                 (Stage 09; integration pending, nothing built at startup)
    models/       Pydantic models = the stable public contract (SCHEMA_VERSION)
    │  ROS 2 topics
 booster_t2_ros_bridge (Section 34/35) → C++ core → Booster SDK

@@ -232,6 +232,28 @@ def _without_time(payload):
     return payload
 
 
+def _shape(payload):
+    """Keys and types only: for simulated live measurements that move between two reads."""
+    if isinstance(payload, dict):
+        return {k: _shape(v) for k, v in payload.items()}
+    if isinstance(payload, list):
+        return [_shape(v) for v in payload]
+    return type(payload).__name__ if not isinstance(payload, (int, float)) else "number"
+
+
+def _comparable(payload):
+    """Exact everywhere except the mock's moving IMU and joint values (compared by shape)."""
+    payload = _without_time(payload)
+    state = payload.get("robot_state") if isinstance(payload, dict) else None
+    if isinstance(state, dict):
+        state = dict(state)
+        for live in ("imu", "joints"):
+            if live in state:
+                state[live] = _shape(state[live])
+        payload = {**payload, "robot_state": state}
+    return payload
+
+
 @pytest.mark.parametrize(
     "canonical,legacy",
     [
@@ -246,7 +268,7 @@ def test_canonical_reads_match_the_legacy_aliases(mock_client, canonical, legacy
     mock_client.post("/api/motions/wave_hand/request")
     response = mock_client.get(f"/api/robots/{robot}/{canonical}")
     assert response.status_code == 200
-    assert _without_time(response.json()) == _without_time(mock_client.get(legacy).json())
+    assert _comparable(response.json()) == _comparable(mock_client.get(legacy).json())
 
 
 def test_robot_scoped_reads_name_their_robot(mock_client):

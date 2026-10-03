@@ -26,8 +26,9 @@ from app.config.settings import Settings
 from app.main import create_app
 from app.robots.booster_t2 import BoosterT2Adapter
 from app.robots.paths import PATH_KEYS
-from app.robots.unitree_r1 import UnitreeR1Adapter
+from app.robots.unitree_r1 import UnitreeR1Adapter, UnitreeR1RuntimeConfig, UnitreeR1RuntimeFactory
 from tests.conftest import LOCAL, FakeRosFeed, FixedActiveRegistry, robot_variant
+from tests.unitree_contract import RecordingLoader
 
 BACKEND = Path(__file__).resolve().parents[1]
 APP_DIR = BACKEND / "app"
@@ -103,8 +104,9 @@ def test_booster_and_unitree_packages_do_not_import_each_other():
     for path in sorted(BOOSTER_PACKAGE.rglob("*.py")):
         imported = _modules(ast.parse(path.read_text(encoding="utf-8")))
         assert not any(m.startswith(("app.robots.unitree_r1", "unitree")) for m in imported), path
-    unitree = _modules(ast.parse((APP_DIR / "robots" / "unitree_r1.py").read_text(encoding="utf-8")))
-    assert not any(m.startswith("app.robots.booster_t2") for m in unitree)
+    for path in sorted((APP_DIR / "robots" / "unitree_r1").rglob("*.py")):
+        unitree = _modules(ast.parse(path.read_text(encoding="utf-8")))
+        assert not any(m.startswith("app.robots.booster_t2") for m in unitree), path
 
 
 def test_booster_paths_are_booster_services_that_name_booster(ros_client):
@@ -182,14 +184,15 @@ def test_lifespan_starts_and_stops_the_attached_runtime_once():
 
 
 def test_booster_attach_leaves_unitree_untouched():
-    calls = []
-    unitree = UnitreeR1Adapter(runtime_factory=lambda **kw: calls.append(kw))
+    loader = RecordingLoader()  # configured interface, spied loader: nothing may be built
+    unitree = UnitreeR1Adapter(runtime_factory=UnitreeR1RuntimeFactory(
+        config=UnitreeR1RuntimeConfig(network_interface="r1test0", initialize_dds=True), robot_class_loader=loader))
     registry = FixedActiveRegistry("booster_t2", adapters=[BoosterT2Adapter(), unitree])
     app = create_app(Settings(mock_mode=True, mock_scenario="idle"), run_background=False, registry=registry)
     with TestClient(app, **LOCAL) as client:
         client.get("/api/robots/unitree_r1/status")
         client.post("/api/robots/unitree_r1/teleop/stop")
-    assert calls == [] and unitree.runtime_loaded is False and unitree.paths.runtime is None
+    assert loader.calls == [] and unitree.runtime_loaded is False and unitree.paths.runtime is None
     assert unitree.command_execution_enabled is False
 
 

@@ -26,11 +26,12 @@ from app.robots.capabilities import capability_support, summary_from_support
 from app.robots.identity import KNOWN_ROBOT_IDS, RobotIdentityError
 from app.robots.paths import NO_PATHS, PATH_KEYS, AdapterAttachError, AdapterContext, RobotPaths
 from app.robots.registry import RobotRegistry
-from app.robots.unitree_r1 import UnitreeR1Adapter
+from app.robots.unitree_r1 import UnitreeR1Adapter, UnitreeR1RuntimeConfig, UnitreeR1RuntimeFactory
 from app.services.command_guard import ensure_command_target
 from app.services.log_service import LogService
 from app.services.robot_scope import RobotScope
 from tests.conftest import LOCAL, FakeRosFeed, FixedActiveRegistry
+from tests.unitree_contract import RecordingLoader
 
 APP_DIR = Path(__file__).resolve().parents[1] / "app"
 
@@ -50,13 +51,10 @@ def _context(feed=None):
     return AdapterContext(settings=Settings(mock_mode=feed is None), logs=LogService(50), active=FixedActiveRegistry("booster_t2"), feed=feed)
 
 
-class SpyFactory:
-    def __init__(self):
-        self.calls = []
-
-    def __call__(self, **kwargs):
-        self.calls.append(kwargs)
-        raise AssertionError("R1Robot must not be constructed")
+def _unitree_with_spy(loader):
+    """Unitree adapter whose runtime factory is configured (an interface is set) but spied."""
+    config = UnitreeR1RuntimeConfig(network_interface="r1test0", initialize_dds=True)
+    return UnitreeR1Adapter(runtime_factory=UnitreeR1RuntimeFactory(config=config, robot_class_loader=loader))
 
 
 # ---- contract ---------------------------------------------------------------------------------
@@ -158,7 +156,7 @@ def test_booster_attaches_once_and_only_its_own_feed():
 def test_a_unitree_feed_never_falls_into_booster_logic():
     feed = FakeRosFeed()
     feed.robot_id = "unitree_r1"
-    with pytest.raises(AdapterAttachError, match="G1"):
+    with pytest.raises(AdapterAttachError, match="cannot be attached"):
         create_app(Settings(mock_mode=False), feed=feed, run_background=False)
     assert feed.published == []
 
@@ -191,8 +189,8 @@ def test_legacy_routes_ask_the_adapter(ros_client, ros_feed):
 
 
 def test_unitree_answers_metadata_capability_path_and_status_without_a_runtime():
-    factory = SpyFactory()
-    adapter = UnitreeR1Adapter(runtime_factory=factory)
+    loader = RecordingLoader()
+    adapter = _unitree_with_spy(loader)
     adapter.descriptor
     adapter.capabilities()
     for key in CAPABILITY_KEYS:
@@ -204,7 +202,7 @@ def test_unitree_answers_metadata_capability_path_and_status_without_a_runtime()
     assert (runtime.loaded, runtime.attached, runtime.physical_commands_enabled) == (False, False, False)
     with pytest.raises(AdapterAttachError):
         adapter.attach(_context())
-    assert factory.calls == [] and adapter.runtime_loaded is False
+    assert loader.calls == [] and adapter.runtime_loaded is False
     assert "unitree_r1.robot" not in sys.modules
     assert not any(name.split(".")[0] == "unitree_sdk2py" for name in sys.modules)
 
@@ -213,12 +211,8 @@ def test_robot_status_reports_the_adapter_runtime(ros_client):
     booster = ros_client.get("/api/robots/booster_t2/status").json()["runtime"]
     unitree = ros_client.get("/api/robots/unitree_r1/status").json()["runtime"]
     assert booster["loaded"] and booster["attached"] and not booster["physical_commands_enabled"]
-    assert unitree == {
-        "loaded": False,
-        "attached": False,
-        "physical_commands_enabled": False,
-        "detail": "R1Robot runtime not loaded (lazy; G1 open until Stage 09)",
-    }
+    assert (unitree["loaded"], unitree["attached"], unitree["physical_commands_enabled"]) == (False, False, False)
+    assert unitree["detail"].startswith("R1Robot runtime not loaded (lazy; ")
     assert ros_client.app.state.services.registry.adapter("unitree_r1").runtime_loaded is False
 
 

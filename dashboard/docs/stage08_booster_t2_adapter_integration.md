@@ -214,7 +214,7 @@ package paths (coverage assertion updated) and still passes.
 | G6 | **OPEN**: Booster/ROS-shaped snapshot unchanged |
 | G13 | **OPEN** (out of process, §13) |
 | G35 | **OPEN**: one attached robot per process (Stage 10) |
-| G1 | **OPEN**: Unitree runtime (Stage 09) |
+| G1 | **OPEN**: Unitree runtime (Stage 09). Resolved in Stage 09 |
 | G29 | **OPEN** (Stages 10/43) |
 | G21, G27, G30–G33 | unchanged |
 

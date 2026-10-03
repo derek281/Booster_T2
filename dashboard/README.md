@@ -101,13 +101,17 @@ ros2 run booster_t2_ros_bridge booster_t2_teleop_node &
 | `DASHBOARD_ROBOT_ODOMETER_TOPIC` | `/odometer_state` | odometry x, y, θ |
 | `DASHBOARD_ROBOT_FALL_DOWN_TOPIC` | `/fall_down` | fall state (event topic, never marked stale) |
 | `DASHBOARD_ROBOT_STALE_MS` / `DASHBOARD_ROBOT_STATES_STALE_MS` | `1000` / `3000` | robot topic stale thresholds |
+| `DASHBOARD_UNITREE_R1_INTERFACE` | empty | Unitree R1: network interface connected to the robot. Empty = R1 runtime unavailable (never guessed) |
+| `DASHBOARD_UNITREE_R1_INITIALIZE_DDS` | `false` | Unitree R1: this process initializes DDS on that interface (as the Unitree CLI's `--initialize-dds`) |
+| `UNITREE_R1_ROOT` | `~/robot_project/unitree_r1` | Unitree R1 workspace (Unitree project convention) |
 
-Settings are read-only from the browser. No setting can widen limits or enable execution.
+Settings are read-only from the browser. No setting can widen limits or enable execution. The Unitree
+R1 settings only describe how its runtime would be built; the dashboard does not build it yet (Stage 09).
 
 ## Tests
 
 ```bash
-cd backend && python3 -m pytest      # 239 tests: translation, robot topics and joints, AI subtitles, motion catalog, mock core, API, WebSocket, ROS mode, local-only guard, robot registry and selection, Unitree R1 adapter, architecture rules, robot identity and command target guards, common API contract (robot-scoped routes, errors, capability checks), adapter framework (capability and path ownership), Booster adapter integration (ownership, isolation, ROS laziness)
+cd backend && python3 -m pytest      # 255 tests: translation, robot topics and joints, AI subtitles, motion catalog, mock core, API, WebSocket, ROS mode, local-only guard, robot registry and selection, Unitree R1 adapter, architecture rules, robot identity and command target guards, common API contract (robot-scoped routes, errors, capability checks), adapter framework (capability and path ownership), Booster adapter integration (ownership, isolation, ROS laziness), Unitree R1 runtime contract (real R1Robot signature, lazy factory, command chain)
 cd frontend && npm test              # 153 tests: utils, keyboard teleop rules, telemetry history, chart gaps, page rendering, design tokens, shell, robot selector, robot identity and cache isolation, architecture, API error model
 cd frontend && npm run typecheck
 ```

@@ -85,7 +85,7 @@ def _violations(path: Path) -> list[str]:
 
 def test_scan_covers_the_backend() -> None:
     names = {p.relative_to(APP).as_posix() for p in _modules()}
-    assert {"main.py", "robots/unitree_r1.py", "robots/booster_t2/adapter.py", "robots/booster_t2/ros/teleop_bridge.py"} <= names
+    assert {"main.py", "robots/unitree_r1/adapter.py", "robots/unitree_r1/runtime.py", "robots/booster_t2/adapter.py", "robots/booster_t2/ros/teleop_bridge.py"} <= names
     # Stage 06 common API modules
     assert {"api/errors.py", "api/robot_scoped.py", "services/robot_scope.py", "models/common.py"} <= names
 

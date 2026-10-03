@@ -114,7 +114,7 @@ locked architecture and must change before it can be extended.
 | 7 | Common Robot model | PARTIAL | `RobotDescriptor`, `RobotCapabilitySummary`, `RobotId` mirrored in backend and frontend. Capabilities are bools only (see §9) |
 | 8 | `RobotAdapter` abstraction | DONE (Stage 07) | Identity, capability map/support, `attach()` + typed paths (telemetry, teleop, motions), `availability()`, typed `runtime_status()`; see [stage07_robot_adapter_framework.md](stage07_robot_adapter_framework.md). Connection and lifecycle: Stage 10 |
 | 9 | `BoosterT2Adapter` | DONE (Stage 08) | Owns the Booster package `app/robots/booster_t2/` (feed, `StatusService`, `TeleopService`, `MotionService`, translators, T2 catalog, `ros/`); `attach()` assembles it once per app; no common module imports it; see [stage08_booster_t2_adapter_integration.md](stage08_booster_t2_adapter_integration.md) |
-| 10 | `UnitreeR1Adapter` | PARTIAL | Lazy runtime load; execution disabled by default; delegates to `R1Robot.command.execute()`; 8 tests with fakes. Defects G1 and G2 (§14). No telemetry mapping. Not selectable. Stage 07: declares its capability map, typed `runtime_status()`, `attach()` refuses until Stage 09 (G1) |
+| 10 | `UnitreeR1Adapter` | PARTIAL | Stage 09: package `app/robots/unitree_r1/`; one lazy `UnitreeR1RuntimeFactory` builds the real `R1Robot` with its real signature, an explicit interface (`DASHBOARD_UNITREE_R1_INTERFACE`) and explicit DDS ownership; contract tests use the real source; commands route to `R1Robot.command` (`R1CommandManager`) and stay disabled. Still integration pending: no dashboard paths, `attach()` refuses; see [stage09_unitree_r1_adapter_integration.md](stage09_unitree_r1_adapter_integration.md) |
 | 11 | REST API | PARTIAL | Stage 06 common contract: canonical `/api/robots/{robot_id}/...` routes (status, capabilities, telemetry, teleop, motions), one error body (`ApiErrorBody`), capability checks; legacy Booster routes kept as deprecated aliases; see [stage06_common_backend_api.md](stage06_common_backend_api.md). R1 routes answer metadata and refuse data/commands (integration pending) |
 | 12 | WebSocket infrastructure | DONE | Hub loop, newest-only queues, `schema_version` hello, log streaming; client backoff and liveness. Payload is Booster-shaped (row 13) |
 | 13 | Telemetry model | NEEDS REFACTOR | `DashboardSnapshot` is Booster/ROS-shaped (`bridge`, `teleop`, `robot_state` from `booster_interface`, `connections.backend_ros`) and has no `robot_id` |
@@ -456,8 +456,8 @@ AI (planner / LLM / perception, Stage 31+)
 
 | Id | Gap | Resolve in |
 |---|---|---|
-| G1 | `UnitreeR1Adapter.get_runtime()` calls `R1Robot(enable_commands=…)`, but `R1Robot` requires `network_interface`, so the real call raises `TypeError`. Its default `initialize_dds=True` would also run `ChannelFactoryInitialize(0, iface)` inside the backend process. Tests pass only because `FakeRuntime` has a different signature | 09 (configurable interface, explicit DDS ownership, fakes matching the real signature) |
-| G2 | `initialize` and `arm` are not reachable through `R1CommandManager.execute()`, and the adapter exposes only `execute_command()` | 09 / 14 (adapter calls `R1Robot.initialize_commands()` / `arm()` / `disarm()`) |
+| G1 | `UnitreeR1Adapter.get_runtime()` calls `R1Robot(enable_commands=…)`, but `R1Robot` requires `network_interface`, so the real call raises `TypeError`. Its default `initialize_dds=True` would also run `ChannelFactoryInitialize(0, iface)` inside the backend process. Tests pass only because `FakeRuntime` has a different signature | 09 (configurable interface, explicit DDS ownership, fakes matching the real signature); fixed in Stage 09 (real-signature factory, configured interface, opt-in DDS, contract tests against the real source) |
+| G2 | `initialize` and `arm` are not reachable through `R1CommandManager.execute()`, and the adapter exposes only `execute_command()` | 09 / 14 (adapter calls `R1Robot.initialize_commands()` / `arm()` / `disarm()`); still open after Stage 09 (Stage 14) |
 | G3 | `RobotRegistry` is a module-level singleton outside `Services`; the active robot drives nothing | fixed in Stage 07 (one registry per app in `Services`) |
 | G4 | `BoosterT2Adapter` is descriptor-only; Booster services bypass it | fixed in Stage 08 (Booster package behind the adapter; common code does not import it) |
 | G5 | `RobotAdapter` defines only `descriptor` and `selectable` | fixed in Stage 07 for the current API (identity, capabilities, paths, status) |
@@ -467,13 +467,13 @@ AI (planner / LLM / perception, Stage 31+)
 | G9 | `robots.ts` uses raw `fetch` (no timeout, no `ApiError`, ignores `VITE_BACKEND_URL`); switching reloads the page | fixed in Stage 04 |
 | G10 | `robot-selector.css` uses undefined tokens and hard-coded colours (wrong in light theme) | fixed in Stage 02 |
 | G11 | No tests for `RobotSelector` / `robots.ts` | fixed in Stage 04 |
-| G12 | Absolute `/home/member1/...` paths in both adapters, although `unitree_r1` made its own paths portable (phase 06J) | 07 / 09 |
+| G12 | Absolute `/home/member1/...` paths in both adapters, although `unitree_r1` made its own paths portable (phase 06J) | 07 / 09; Unitree reduced in Stage 09 (`UNITREE_R1_ROOT` / home-relative); Booster literal remains |
 | G13 | Booster: the bridge node and the teleop node each own a `BoosterT2Wrapper`; no physical backend is bound; teleop forces `execute = false`. Exactly one process may own physical backends | 08 / 14 |
 | G14 | No page is capability-aware; all assume Booster | 12 onward, per page |
 | G15 | Safety, Replay and Logs pages are placeholders | 22, 36, 37 |
 | G16 | No camera, LiDAR, audio, battery or compute data for either robot | 17–21 |
 | G17 | `R1CommandManager.execute()` exposes `zero_torque`, `damp`, `stand_to_lie`; these need protection before any UI exposure | 43 |
-| G18 | One backend process with both runtimes would host rclpy (Booster) and `unitree_sdk2py` DDS (R1). `R1Robot` has no stop or close for its state reader or DDS, so robot switching needs a load/unload policy | 10 / 48 |
+| G18 | One backend process with both runtimes would host rclpy (Booster) and `unitree_sdk2py` DDS (R1). `R1Robot` has no stop or close for its state reader or DDS, so robot switching needs a load/unload policy | 10 / 48; confirmed in Stage 09: no stop/close exists in the R1 runtime |
 | G19 | README status table was stale | fixed in Stage 01 |
 | G21 | Active robot is backend process memory: resets to Booster on restart, and other open tabs learn of a change only on reload (no push) | 06 / 10 |
 | G22 | The "pages are not robot-aware" banner identifies the data-feed robot from `/api/config` `identity.robot_model` (Booster-only) because the snapshot has no `robot_id` | fixed in Stage 05 (banner uses `snapshot.robot_id`, no config fallback) |
@@ -482,6 +482,7 @@ AI (planner / LLM / perception, Stage 31+)
 | G25 | `/api/config` mixes global and Booster feed settings | labelled in Stage 05.03 (`feed_robot_id`); split per robot in Stage 39 |
 | G27–G33 | Stage 06 API gaps: AI route without a canonical form and capability, path ownership per service, explicit commands still need the active robot, `request_id` echo only, plain 500 / no WS error frames, validation before lookup, logs without `robot_id` | see [stage06_common_backend_api.md](stage06_common_backend_api.md) §17 |
 | G34–G35 | Stage 07: global endpoints still read the attached robot's feed / `StatusService`; one attached robot per process | G34 reduced in Stage 08 (no common code reads the feed; health/config/AI/WS use the attached robot's paths), rest in 10/11/40; G35 open (10); see [stage08_booster_t2_adapter_integration.md](stage08_booster_t2_adapter_integration.md) §16 |
+| G36–G37 | Stage 09: building `R1Robot` writes an audit session into the Unitree project's `logs/`; Unitree has no dashboard paths yet | see [stage09_unitree_r1_adapter_integration.md](stage09_unitree_r1_adapter_integration.md) §10 |
 | G20 | Page-local control families (`.mbtn`, `.navctl__btn`, `.acard__btn`, …), `.imu__table`, varied breakpoints (Stage 02 doc §5) | 44 |
 
 ## 15. Stage 02 entry criteria
