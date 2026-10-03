@@ -129,7 +129,7 @@ locked architecture and must change before it can be extended.
 
 | # | Page | Booster T2 | Unitree R1 | Evidence |
 |---|---|---|---|---|
-| 17 | Overview | DONE | NOT STARTED | Identity, status, health, live telemetry, motion status, logs |
+| 17 | Overview | DONE (Stage 12) | DONE (Stage 12, neutral state) | Robot-neutral summary of the active robot from the Stage 10/11 health store: identity, six status cards, attention issues, nine capability areas, live values (identity-gated snapshot), adapter subsystems, command chart, logs; Unitree shows integration pending / unavailable honestly with no fake data; see [stage12_overview_page.md](stage12_overview_page.md) |
 | 18 | Teleop | PARTIAL | NOT STARTED | Keyboard teleop complete; path ends at the dry-run teleop core; camera panels are placeholders |
 | 19 | Motions | PARTIAL | NOT STARTED | T2 catalog and dry-run validation; no execution path |
 | 20 | Sensors | PARTIAL | NOT STARTED | IMU, joints, temperatures, odometry, topics; battery and cameras N/A |
@@ -483,6 +483,7 @@ AI (planner / LLM / perception, Stage 31+)
 | G27–G33 | Stage 06 API gaps: AI route without a canonical form and capability, path ownership per service, explicit commands still need the active robot, `request_id` echo only, plain 500 / no WS error frames, validation before lookup, logs without `robot_id` | see [stage06_common_backend_api.md](stage06_common_backend_api.md) §17 |
 | G34–G35 | Stage 07: global endpoints still read the attached robot's feed / `StatusService`; one attached robot per process | G34 reduced in Stage 08 and 11 (health is robot-neutral), rest in 40; G35 resolved as policy in Stage 10 (one runtime per process); see [stage10_runtime_connection_manager.md](stage10_runtime_connection_manager.md) §5 |
 | G36–G37 | Stage 09: building `R1Robot` writes an audit session into the Unitree project's `logs/`; Unitree has no dashboard paths yet | see [stage09_unitree_r1_adapter_integration.md](stage09_unitree_r1_adapter_integration.md) §10 |
+| G41–G42 | Stage 12: Overview live values still read the Booster-shaped snapshot (robot mode, application state, SDK, fall state) and have no battery source; Overview responsive and theme rendering not visually validated (no browser) | see [stage12_overview_page.md](stage12_overview_page.md) §16 |
 | G38–G40 | Stages 10–11: changing the runtime owner needs a restart and has no setting; Booster alert issue codes are per subsystem; visual validation not performed (no browser) | see [stage10_runtime_connection_manager.md](stage10_runtime_connection_manager.md) §15, [stage11_global_health_status.md](stage11_global_health_status.md) §16 |
 | G20 | Page-local control families (`.mbtn`, `.navctl__btn`, `.acard__btn`, …), `.imu__table`, varied breakpoints (Stage 02 doc §5) | 44 |
 
