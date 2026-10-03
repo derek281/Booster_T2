@@ -1,0 +1,119 @@
+/*
+ * Safety page (Stage 24): observation and policy presentation.
+ *   summary (12)
+ *   commands (6)    | connection (6)
+ *   physical (6)    | acceptance (6) / prerequisites (6)
+ *   reported (6)    | issues (6)
+ *   hazardous actions (12)
+ */
+.safety__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-areas:
+    "summary  summary"
+    "commands connection"
+    "physical acceptance"
+    "physical prereq"
+    "reported issues"
+    "hazards  hazards";
+  gap: var(--space-3);
+  align-items: start;
+}
+.sf-summary { grid-area: summary; }
+.sf-commands { grid-area: commands; }
+.sf-connection { grid-area: connection; }
+.sf-physical { grid-area: physical; }
+.sf-acceptance { grid-area: acceptance; }
+.sf-prereq { grid-area: prereq; }
+.sf-reported { grid-area: reported; }
+.sf-issues { grid-area: issues; }
+.sf-hazards { grid-area: hazards; }
+
+.safety__statement {
+  margin: 0 0 var(--space-3);
+  font-size: var(--fs-sm);
+  color: var(--text);
+}
+.safety__tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-3);
+}
+.safety__tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-inset);
+}
+.safety__tile-label {
+  font-size: var(--fs-sm);
+  color: var(--text-strong);
+  font-weight: 600;
+}
+.safety__tile-value {
+  font-size: var(--fs-sm);
+}
+.safety__tile-note {
+  font-size: var(--fs-xs);
+}
+.safety__counts {
+  list-style: none;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+.safety__counts strong {
+  color: var(--text-strong);
+}
+.safety__facts td {
+  vertical-align: top;
+}
+.safety__fact {
+  color: var(--text-strong);
+  white-space: nowrap;
+}
+.safety__source {
+  white-space: nowrap;
+}
+.safety__source--unavailable {
+  color: var(--text-muted);
+  font-style: italic;
+}
+.safety__sim {
+  color: var(--tone-mock);
+}
+.safety__empty,
+.safety__note {
+  margin: 0 0 var(--space-2);
+  font-size: var(--fs-sm);
+}
+.safety__issues {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: var(--fs-sm);
+}
+.safety__issues li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+@media (max-width: 1100px) {
+  .safety__grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "summary" "commands" "connection" "physical" "acceptance" "prereq" "reported" "issues" "hazards";
+  }
+}

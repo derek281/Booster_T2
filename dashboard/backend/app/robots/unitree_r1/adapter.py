@@ -49,6 +49,7 @@ from typing import Any, Optional
 
 from app.models.robot_api import RobotRuntimeStatus
 from app.models.runtime import RuntimeEvidence
+from app.models.safety import SafetyFact
 from app.models.sensors import SensorSnapshot
 from app.models.robots import (
     RobotDescriptor,
@@ -61,6 +62,7 @@ from app.models.motions import PhysicalPrerequisite
 from app.robots.unitree_r1.motions import UnitreeMotionPath
 from app.services.physical_policy import PhysicalFacts
 from app.robots.unitree_r1.runtime import UnitreeR1RuntimeFactory
+from app.robots.unitree_r1.safety import unitree_safety_facts
 from app.robots.unitree_r1.sensors import unitree_sensor_snapshot
 from app.robots.unitree_r1.simulation import SimulatedR1Rpc, UnitreeSimulationConfig
 
@@ -273,6 +275,10 @@ class UnitreeR1Adapter(RobotAdapter):
     def sensor_snapshot(self) -> SensorSnapshot:
         """Sensors of an already loaded runtime with a started reader (Stage 23); never builds or starts one."""
         return unitree_sensor_snapshot(self._runtime, self.capability_support("sensors"))
+
+    def safety_facts(self) -> list[SafetyFact]:
+        """R1 session facts of an already loaded runtime (Stage 24); never builds one."""
+        return unitree_safety_facts(self._runtime)
 
     def get_runtime_status(self) -> dict[str, Any]:
         """Return dashboard-facing Unitree adapter status (dict form).

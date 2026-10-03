@@ -12,8 +12,10 @@ for its robot's:
                   (Stage 10; driven only by ``RobotRuntimeManager``)
 * sensors         ``sensor_snapshot()`` (Stage 23): the robot's sensors in the
                   common model
+* safety          ``safety_facts()`` (Stage 24): safety-related state the robot
+                  or its application reports (observation only)
 
-Identity, capability, availability, status, evidence and sensor queries never create
+Identity, capability, availability, status, evidence, sensor and safety queries never create
 a robot runtime, connect, or open a transport. Only ``attach()`` /
 ``load_runtime()`` may do that, and only the runtime manager calls them, for
 the one robot whose runtime this process owns.
@@ -36,6 +38,7 @@ from app.models.common import ErrorCode, ExecutionMode, execution_mode_for
 from app.models.robot_api import RobotCapabilityEntry, RobotPathStatus, RobotRuntimeStatus
 from app.models.robots import CAPABILITY_KEYS, CapabilitySupport, RobotDescriptor, RobotId
 from app.models.runtime import ConnectionState, RuntimeEvidence
+from app.models.safety import SafetyFact, unknown_fact
 from app.models.sensors import SensorSnapshot
 from app.models.status import DataSource
 from app.robots.capabilities import capability_support, check_key, integration_block
@@ -206,3 +209,14 @@ class RobotAdapter(ABC):
             "integration_pending": f"{self.descriptor.name}: sensor integration is pending",
         }.get(support, f"{self.descriptor.name} reports no sensor data to the dashboard")
         return placeholder_snapshot(self.robot_id, support, detail)
+
+    # ---- safety (Stage 24) ---------------------------------------------------
+
+    def safety_facts(self) -> list[SafetyFact]:
+        """Safety-related state the robot or its application reports; observation only.
+
+        Never creates, connects or starts a runtime. Default: nothing is reported,
+        which is UNKNOWN (never "OK").
+        """
+        return [unknown_fact("robot_safety_state", "Robot-reported safety state",
+                             f"{self.descriptor.name} reports no safety state to the dashboard")]

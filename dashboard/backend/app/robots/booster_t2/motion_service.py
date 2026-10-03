@@ -84,6 +84,7 @@ def to_model(action: MotionAction, port: Any, simulation: bool = False) -> Motio
     modes = [MotionMode.DRY_RUN]
     mode_detail: Optional[str] = None
     spec = port.spec(action.id) if port is not None else None
+    protected = spec is not None and spec.hazard.value == "protected"
     if action.support == T2Support.SUPPORTED:
         if port is None:
             mode_detail = NO_PORT_DETAIL
@@ -106,6 +107,7 @@ def to_model(action: MotionAction, port: Any, simulation: bool = False) -> Motio
         param=action.param,
         modes=modes,
         mode_detail=mode_detail,
+        protected=protected,
         extensions={"t2_support": action.support.value, "sdk_call": action.sdk_call, "section": action.section},
     )
 

@@ -50,6 +50,8 @@ CONTRACT = {
     "bind",
     # sensors in the common model (Stage 23); never creates a runtime
     "sensor_snapshot",
+    # robot-reported safety facts (Stage 24); observation only
+    "safety_facts",
 }
 
 

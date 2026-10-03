@@ -107,6 +107,9 @@ class PhysicalExecutionPolicy:
 
 PRODUCTION_POLICY = PhysicalExecutionPolicy()
 
+# The command guard's checks, in the order it makes them (Stage 21).
+_GUARD_ORDER = ("not_switching", "runtime_ready", "link_connected", "telemetry_fresh")
+
 # Command-policy refusal reasons -> the prerequisite they leave unmet.
 _GUARD_PREREQUISITE = {
     CommandReason.SWITCHING.value: "not_switching",
@@ -146,11 +149,19 @@ class PhysicalExecutionService:
 
     def evaluate(self, robot_id: str, facts: PhysicalFacts, requested: bool = True) -> PhysicalExecutionStatus:
         adapter = self._registry.adapter(robot_id)
-        guard = {name: True for name in ("not_switching", "runtime_ready", "link_connected", "telemetry_fresh")}
+        guard = {name: True for name in _GUARD_ORDER}
+        # What the status shows: the guard stops at its first refusal, so the checks after it
+        # were not evaluated (unknown), never shown as met (Stage 24). The decision is unchanged.
+        shown: dict[str, Optional[bool]] = dict(guard)
         block = self._gate.command_block(robot_id, "physical motion", CommandKind.MOVEMENT)
         if block is not None:
             unmet = _GUARD_PREREQUISITE.get((block.details or {}).get("reason", ""), "runtime_ready")
             guard[unmet] = False
+            shown[unmet] = False
+            for later in _GUARD_ORDER[_GUARD_ORDER.index(unmet) + 1:]:
+                shown[later] = None
+            if unmet == "telemetry_fresh":  # one link state: a stale link is not known to be connected
+                shown["link_connected"] = None
         capability = adapter is not None and adapter.availability("motions").available
         accepted = self.policy.acceptance(robot_id)
         inputs = PhysicalInputs(
@@ -174,7 +185,12 @@ class PhysicalExecutionService:
             "not_switching": block.message if block is not None else "",
         }
         prerequisites = [
-            PhysicalPrerequisite(key=name, name=_LABELS[name], ok=getattr(inputs, name), detail=details.get(name, ""))
+            PhysicalPrerequisite(
+                key=name,
+                name=_LABELS[name],
+                ok=shown[name] if name in shown else getattr(inputs, name),
+                detail="not evaluated: an earlier check refused" if name in shown and shown[name] is None else details.get(name, ""),
+            )
             for name in PREREQUISITE_NAMES if name != "physical_requested"
         ] + list(facts.robot_prerequisites)
         return PhysicalExecutionStatus(

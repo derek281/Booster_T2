@@ -13,6 +13,7 @@ import { MotionsPage } from "@/pages/MotionsPage";
 import { NavigationPage } from "@/pages/NavigationPage";
 import { OverviewPage } from "@/pages/OverviewPage";
 import { PerceptionPage } from "@/pages/PerceptionPage";
+import { SafetyPage } from "@/pages/SafetyPage";
 import { SensorsPage } from "@/pages/SensorsPage";
 import { SettingsPage } from "@/pages/SettingsPage";
 import { TeleopPage } from "@/pages/TeleopPage";
@@ -60,13 +61,8 @@ export const PAGES: PageDefinition[] = [
     path: "/safety",
     label: "Safety",
     icon: "safety",
-    description: "Observation of command authorization, watchdog and limits (not a safety system)",
-    planned: [
-      "Application state and command authorization",
-      "Deadman, watchdog and command freshness",
-      "Locomotion limits",
-      "Stale topics, warnings and errors",
-    ],
+    description: "Command permission, physical execution policy, acceptance and reported safety state (observation only)",
+    component: SafetyPage,
   },
   {
     path: "/perception",

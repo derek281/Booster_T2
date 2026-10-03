@@ -26,6 +26,7 @@ from app.models.motions import MotionCatalogResponse, MotionRequestBody, MotionR
 from app.models.robot_api import RobotCapabilitiesResponse, RobotStatusResponse
 from app.models.health import RobotHealthSnapshot
 from app.models.runtime import RobotRuntimeSnapshot
+from app.models.safety import SafetySnapshot
 from app.models.sensors import SensorSnapshot
 from app.models.status import DashboardSnapshot, TeleopStatusResponse
 from app.services.container import Services
@@ -69,6 +70,12 @@ def robot_telemetry(robot_id: str, services: Services = Depends(get_services)) -
 def robot_sensors(robot_id: str, services: Services = Depends(get_services)) -> SensorSnapshot:
     """This robot's sensors in the common model (Stage 23). Never loads, connects or starts a runtime."""
     return services.sensors.snapshot(robot_id)
+
+
+@router.get("/safety", response_model=SafetySnapshot)
+def robot_safety(robot_id: str, services: Services = Depends(get_services)) -> SafetySnapshot:
+    """Policy decisions and reported facts about this robot (Stage 24). Read-only; not a safety authority."""
+    return services.safety.snapshot(robot_id)
 
 
 @router.get("/teleop/status", response_model=TeleopStatusResponse)

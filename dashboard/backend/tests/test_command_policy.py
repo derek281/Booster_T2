@@ -320,7 +320,9 @@ def test_every_command_path_goes_through_the_guard_with_an_explicit_kind():
 
 def test_no_command_path_decides_on_connection_states_itself():
     """Only the policy (and the evidence / health that report states) compare connection states."""
+    # safety_service (Stage 24) only maps states to display statuses; it decides no command.
     allowed = {"services/command_policy.py", "services/runtime_manager.py", "services/health_service.py", "robots/base.py",
+               "services/safety_service.py",
                "models/runtime.py", "models/health.py", "robots/booster_t2/evidence.py", "robots/unitree_r1/lifecycle.py"}
     for path in sorted(APP.rglob("*.py")):
         rel = path.relative_to(APP).as_posix()

@@ -10,6 +10,7 @@ import "@/styles/overview.css";
 import "@/styles/teleop.css";
 import "@/styles/motions.css";
 import "@/styles/sensors.css";
+import "@/styles/safety.css";
 import "@/styles/perception.css";
 import "@/styles/navigation.css";
 import "@/styles/manipulation.css";

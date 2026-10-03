@@ -1,0 +1,382 @@
+{
+  "robot_id": "unitree_r1",
+  "server_time": 1791063217400.5474,
+  "name": "Unitree R1",
+  "observation_only": true,
+  "summary": {
+    "movement_commands": "DENIED",
+    "stop_command": "DENIED",
+    "physical_execution": "DENIED",
+    "hardware_acceptance": "NOT_ACCEPTED",
+    "unknown_facts": 7,
+    "warnings": 0,
+    "faults": 0,
+    "statement": "Observation only: the dashboard presents its own policies and what the backend and the robot report. It is not a safety system and is not the robot's safety authority."
+  },
+  "command_permissions": [
+    {
+      "key": "command_movement",
+      "label": "Movement commands (teleop motion, physical motions)",
+      "source": "POLICY",
+      "status": "DENIED",
+      "value": "commands_disabled",
+      "detail": "Unitree R1 is not the active robot; its commands are refused",
+      "freshness": null,
+      "simulated": false
+    },
+    {
+      "key": "command_stop",
+      "label": "Teleop STOP",
+      "source": "POLICY",
+      "status": "DENIED",
+      "value": "commands_disabled",
+      "detail": "Unitree R1 is not the active robot; its commands are refused",
+      "freshness": null,
+      "simulated": false
+    },
+    {
+      "key": "command_software",
+      "label": "Software-only requests (dry run, simulation)",
+      "source": "POLICY",
+      "status": "DENIED",
+      "value": "commands_disabled",
+      "detail": "Unitree R1 is not the active robot; its commands are refused",
+      "freshness": null,
+      "simulated": false
+    }
+  ],
+  "stop": {
+    "key": "stop_semantics",
+    "label": "STOP semantics",
+    "source": "POLICY",
+    "status": "INFO",
+    "value": "teleop stop",
+    "detail": "Teleop STOP asks the robot's teleop path to stop teleop motion. Accepted in every link state while the runtime runs, refused while switching or without a running runtime (Stage 21). It is not an emergency stop: the robot's own safety systems remain the authority.",
+    "freshness": null,
+    "simulated": false
+  },
+  "connection": [
+    {
+      "key": "runtime_state",
+      "label": "Runtime",
+      "source": "RUNTIME",
+      "status": "INFO",
+      "value": "UNAVAILABLE",
+      "detail": "no network interface configured (DASHBOARD_UNITREE_R1_INTERFACE)",
+      "freshness": null,
+      "simulated": false
+    },
+    {
+      "key": "connection",
+      "label": "Connection",
+      "source": "RUNTIME",
+      "status": "INFO",
+      "value": "OFFLINE",
+      "detail": "R1 runtime: OFFLINE; DDS: OFFLINE",
+      "freshness": null,
+      "simulated": false
+    },
+    {
+      "key": "telemetry",
+      "label": "Telemetry freshness",
+      "source": "UNAVAILABLE",
+      "status": "UNKNOWN",
+      "value": null,
+      "detail": "No telemetry source in this backend",
+      "freshness": null,
+      "simulated": false
+    }
+  ],
+  "physical_execution": {
+    "key": "physical_execution",
+    "label": "Physical execution",
+    "source": "POLICY",
+    "status": "DENIED",
+    "value": "denied",
+    "detail": "Physical execution disabled: hardware backend configured, physical execution policy enabled, robot is the active robot, runtime running, robot-specific prerequisites met, hardware acceptance complete",
+    "freshness": null,
+    "simulated": false
+  },
+  "physical_prerequisites": [
+    {
+      "key": "supports_physical",
+      "label": "Robot has a hardware adapter",
+      "source": "RUNTIME",
+      "status": "MET",
+      "value": "yes",
+      "detail": "",
+      "freshness": null,
+      "simulated": false
+    },
+    {
+      "key": "backend_configured",
+      "label": "Hardware backend configured",
+      "source": "RUNTIME",
+      "status": "NOT_MET",
+      "value": "no",
+      "detail": "no network interface configured (DASHBOARD_UNITREE_R1_INTERFACE)",
+      "freshness": null,
+      "simulated": false
+    },
+    {
+      "key": "policy_enabled",
+      "label": "Physical execution policy enabled",
+      "source": "POLICY",
+      "status": "NOT_MET",
+      "value": "no",
+      "detail": "",
+      "freshness": null,
+      "simulated": false
+    },
+    {
+      "key": "target_active",
+      "label": "Robot is the active robot",
+      "source": "RUNTIME",
+      "status": "NOT_MET",
+      "value": "no",
+      "detail": "",
+      "freshness": null,
+      "simulated": false
+    },
+    {
+      "key": "not_switching",
+      "label": "No robot switch in progress",
+      "source": "RUNTIME",
+      "status": "MET",
+      "value": "yes",
+      "detail": "physical motion refused: the unitree_r1 runtime is UNLOADED",
+      "freshness": null,
+      "simulated": false
+    },
+    {
+      "key": "runtime_ready",
+      "label": "Runtime running",
+      "source": "RUNTIME",
+      "status": "NOT_MET",
+      "value": "no",
+      "detail": "physical motion refused: the unitree_r1 runtime is UNLOADED",
+      "freshness": null,
+      "simulated": false
+    },
+    {
+      "key": "link_connected",
+      "label": "Command path connected",
+      "source": "UNAVAILABLE",
+      "status": "UNKNOWN",
+      "value": null,
+      "detail": "not evaluated: an earlier check refused",
+      "freshness": null,
+      "simulated": false
+    },
+    {
+      "key": "telemetry_fresh",
+      "label": "Telemetry fresh",
+      "source": "UNAVAILABLE",
+      "status": "UNKNOWN",
+      "value": null,
+      "detail": "not evaluated: an earlier check refused",
+      "freshness": null,
+      "simulated": false
+    },
+    {
+      "key": "capability_available",
+      "label": "Motions capability available",
+      "source": "RUNTIME",
+      "status": "MET",
+      "value": "yes",
+      "detail": "",
+      "freshness": null,
+      "simulated": false
+    },
+    {
+      "key": "robot_prerequisites_met",
+      "label": "Robot-specific prerequisites met",
+      "source": "RUNTIME",
+      "status": "NOT_MET",
+      "value": "no",
+      "detail": "",
+      "freshness": null,
+      "simulated": false
+    }
+  ],
+  "hardware_acceptance": {
+    "key": "hardware_acceptance",
+    "label": "Hardware acceptance",
+    "source": "POLICY",
+    "status": "NOT_MET",
+    "value": "NOT_ACCEPTED",
+    "detail": "Set only in code by a hardware-acceptance stage on the real robot (Stage 22); not changeable from the dashboard, the API or the environment",
+    "freshness": null,
+    "simulated": false
+  },
+  "robot_prerequisites": [
+    {
+      "key": "commands_enabled",
+      "label": "R1 commands enabled",
+      "source": "POLICY",
+      "status": "NOT_MET",
+      "value": "no",
+      "detail": "adapter command_execution_enabled (off in the registry)",
+      "freshness": null,
+      "simulated": false
+    },
+    {
+      "key": "runtime_loaded",
+      "label": "R1Robot runtime loaded",
+      "source": "RUNTIME",
+      "status": "NOT_MET",
+      "value": "no",
+      "detail": "",
+      "freshness": null,
+      "simulated": false
+    },
+    {
+      "key": "initialized",
+      "label": "R1 command client initialized",
+      "source": "UNAVAILABLE",
+      "status": "UNKNOWN",
+      "value": null,
+      "detail": "unknown: runtime not loaded",
+      "freshness": null,
+      "simulated": false
+    },
+    {
+      "key": "armed",
+      "label": "R1 command session armed",
+      "source": "UNAVAILABLE",
+      "status": "UNKNOWN",
+      "value": null,
+      "detail": "unknown: runtime not loaded",
+      "freshness": null,
+      "simulated": false
+    },
+    {
+      "key": "dds_owned",
+      "label": "DDS owned by this process",
+      "source": "RUNTIME",
+      "status": "NOT_MET",
+      "value": "no",
+      "detail": "",
+      "freshness": null,
+      "simulated": false
+    }
+  ],
+  "robot_reported": [
+    {
+      "key": "robot_safety_state",
+      "label": "Robot-reported safety state",
+      "source": "UNAVAILABLE",
+      "status": "UNKNOWN",
+      "value": null,
+      "detail": "The R1 runtime exposes no robot safety state (no fall or fault report)",
+      "freshness": null,
+      "simulated": false
+    },
+    {
+      "key": "r1_session",
+      "label": "R1 command session",
+      "source": "UNAVAILABLE",
+      "status": "UNKNOWN",
+      "value": null,
+      "detail": "R1Robot runtime not loaded in this backend process",
+      "freshness": null,
+      "simulated": false
+    }
+  ],
+  "hazardous_actions": [
+    {
+      "action_id": "zero_torque",
+      "label": "Zero Torque",
+      "hazard": "No motor torque: the robot falls unless supported",
+      "protected": true,
+      "modes": [
+        "dry_run"
+      ],
+      "detail": "Protected: may drop the robot. Dry run only until operator protection exists."
+    },
+    {
+      "action_id": "damp",
+      "label": "Damp",
+      "hazard": "Damped joints: the robot may sag or fall",
+      "protected": true,
+      "modes": [
+        "dry_run"
+      ],
+      "detail": "Protected: may drop the robot. Dry run only until operator protection exists."
+    },
+    {
+      "action_id": "stance",
+      "label": "Stance",
+      "hazard": "Whole-body motion: clear space around the robot",
+      "protected": false,
+      "modes": [
+        "dry_run",
+        "simulate"
+      ],
+      "detail": ""
+    },
+    {
+      "action_id": "start",
+      "label": "Start",
+      "hazard": "Whole-body motion: clear space around the robot",
+      "protected": false,
+      "modes": [
+        "dry_run",
+        "simulate"
+      ],
+      "detail": ""
+    },
+    {
+      "action_id": "lie_to_stand",
+      "label": "Lie to Stand",
+      "hazard": "Whole-body motion: clear space around the robot",
+      "protected": false,
+      "modes": [
+        "dry_run",
+        "simulate"
+      ],
+      "detail": ""
+    },
+    {
+      "action_id": "stand_to_lie",
+      "label": "Stand to Lie",
+      "hazard": "The robot lowers itself to the ground",
+      "protected": true,
+      "modes": [
+        "dry_run"
+      ],
+      "detail": "Protected: may drop the robot. Dry run only until operator protection exists."
+    }
+  ],
+  "hazardous_actions_detail": "From the robot's motion catalog (Stage 19 classification); protected actions are dry run only",
+  "issues": [
+    {
+      "severity": "INFO",
+      "code": "INTERFACE_NOT_CONFIGURED",
+      "message": "R1 runtime unavailable: no network interface configured (DASHBOARD_UNITREE_R1_INTERFACE)",
+      "subsystem": "runtime",
+      "source": "RUNTIME"
+    },
+    {
+      "severity": "INFO",
+      "code": "RUNTIME_NOT_LOADED",
+      "message": "R1Robot runtime not loaded in this backend process",
+      "subsystem": "runtime",
+      "source": "RUNTIME"
+    },
+    {
+      "severity": "INFO",
+      "code": "CAPABILITY_INTEGRATION_PENDING",
+      "message": "Not integrated in the dashboard yet: telemetry, teleop",
+      "subsystem": "capabilities",
+      "source": "RUNTIME"
+    },
+    {
+      "severity": "INFO",
+      "code": "CAPABILITY_TEST_LATER",
+      "message": "Implemented, hardware test later: motions, sensors",
+      "subsystem": "capabilities",
+      "source": "RUNTIME"
+    }
+  ]
+}

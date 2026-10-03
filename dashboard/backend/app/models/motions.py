@@ -48,6 +48,9 @@ class MotionActionModel(BaseModel):
     modes: list[MotionMode] = Field(default_factory=lambda: [MotionMode.DRY_RUN])
     # Why a mode is not offered for this action (e.g. protected, not approved), None = no restriction.
     mode_detail: Optional[str] = None
+    # The robot's own hazard classification protects this action: dry run only until operator
+    # protection exists (Stage 19; reported on the Safety page, Stage 24). Never enabled from here.
+    protected: bool = False
     # Robot-specific facts (e.g. Booster: t2_support, sdk_call, section). Optional, display only.
     extensions: dict[str, Any] = Field(default_factory=dict)
 

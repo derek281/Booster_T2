@@ -39,8 +39,8 @@ describe("frontend architecture (Stage 05)", () => {
   });
 
   it("reads the raw snapshot only in the identity-gated places", () => {
-    // useRobotSensors (Stage 23) gates the sensor store's snapshot on its robot_id.
-    expect(using(/\(s\)\s*=>\s*\(?s\.snapshot\b/)).toEqual(["hooks/useLiveView.ts", "hooks/useRobotSensors.ts", "layouts/DashboardLayout.tsx"]);
+    // useRobotScopedSnapshot (Stages 23–26) gates every robot-scoped REST snapshot on its robot_id.
+    expect(using(/\(s\)\s*=>\s*\(?s\.snapshot\b/)).toEqual(["hooks/useLiveView.ts", "hooks/useRobotScopedSnapshot.ts", "layouts/DashboardLayout.tsx"]);
   });
 
   it("reads robot-specific config only through the identity gate", () => {
@@ -109,6 +109,28 @@ describe("Sensors page (Stage 23, robot-neutral)", () => {
 
   it("sensor data reaches the page only through the robot-scoped sensor route", () => {
     expect(using(/\bapi\.sensors\b/)).toEqual(["hooks/useRobotSensors.ts"]);
-    expect(using(/useSensorStore\(/)).toEqual(["hooks/useRobotSensors.ts"]);
+    expect(using(/\buseSensorStore\b/)).toEqual(["hooks/useRobotSensors.ts", "stores/sensorStore.ts"]);
+  });
+});
+
+describe("Safety page (Stage 24, observation only)", () => {
+  const safetyFiles = files.filter((f) => f.startsWith("components/safety/") || f === "pages/SafetyPage.tsx" || f === "utils/safetyView.ts");
+
+  it("has no control and no handler: nothing can enable, accept, arm or bypass", () => {
+    expect(safetyFiles.length).toBeGreaterThanOrEqual(3);
+    for (const f of safetyFiles) {
+      expect(code(f), f).not.toMatch(/<button|<input|<select|onClick|onChange|role="switch"|\bpost\b|\bfetch\b/);
+    }
+  });
+
+  it("reads the safety status only through the robot-scoped GET client", () => {
+    expect(using(/\bapi\.safety\b/)).toEqual(["hooks/useRobotSafety.ts"]);
+    expect(code("services/apiClient.ts")).toMatch(/safety: \(robotId: RobotId\) => forRobot\(robotId, \(\) => request<SafetySnapshot>\(safetyUrl\(robotId\)\)\)/);
+    expect(using(/post<[^>]*>\(safetyUrl/)).toEqual([]);
+  });
+
+  it("never shows unknown in a healthy tone and never labels STOP an emergency stop", () => {
+    expect(code("utils/safetyView.ts")).toMatch(/UNKNOWN: "neutral"/);
+    for (const f of safetyFiles) expect(code(f), f).not.toMatch(/e-?stop/i);
   });
 });

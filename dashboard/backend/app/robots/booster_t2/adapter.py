@@ -24,6 +24,7 @@ from typing import Any, Callable, Optional
 
 from app.models.robot_api import RobotRuntimeStatus
 from app.models.runtime import RuntimeEvidence
+from app.models.safety import SafetyFact
 from app.models.sensors import SensorSnapshot
 from app.models.robots import (
     RobotDescriptor,
@@ -160,3 +161,10 @@ class BoosterT2Adapter(RobotAdapter):
 
         telemetry = self._paths.telemetry
         return booster_sensor_snapshot(telemetry.snapshot() if telemetry is not None else None, self.capability_support("sensors"))
+
+    def safety_facts(self) -> list[SafetyFact]:
+        """What the robot and its application report about safety (Stage 24); reads only."""
+        from app.robots.booster_t2.safety import booster_safety_facts
+
+        telemetry = self._paths.telemetry
+        return booster_safety_facts(telemetry.snapshot() if telemetry is not None else None)

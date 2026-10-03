@@ -24,6 +24,7 @@ from app.services.log_service import LogService
 from app.services.motion_requests import MotionRequests
 from app.services.physical_policy import PRODUCTION_POLICY, PhysicalExecutionPolicy, PhysicalExecutionService
 from app.services.robot_scope import RobotScope
+from app.services.safety_service import SafetyService
 from app.services.sensor_service import SensorService
 from app.services.runtime_manager import RobotRuntimeManager
 from app.services.telemetry_hub import TelemetryHub
@@ -43,6 +44,8 @@ class Services:
     physical: PhysicalExecutionService
     # Robot-neutral sensor snapshots (Stage 23), through `robots`.
     sensors: SensorService
+    # Robot-neutral safety status (Stage 24): observation and policy presentation only.
+    safety: SafetyService
     # Robot whose runtime this backend attached (legacy routes serve it).
     feed_robot_id: RobotId
     # Owner of every runtime lifecycle and of selection switching (Stage 10);
@@ -89,6 +92,7 @@ def build_services(
     if paths.telemetry is None or paths.runtime is None:
         raise RobotIdentityError(f"{owner.descriptor.name} attached without a telemetry path and runtime")
     scope = RobotScope(registry)
+    health = HealthService(registry, manager)
     return Services(
         settings=settings,
         logs=logs,
@@ -97,9 +101,10 @@ def build_services(
         motion_requests=MotionRequests(scope, manager.physical),
         physical=manager.physical,
         sensors=SensorService(scope),
+        safety=SafetyService(scope, manager, health, manager.physical),
         feed_robot_id=owner.robot_id,
         runtime_manager=manager,
-        health=HealthService(registry, manager),
+        health=health,
         status=paths.telemetry,
         teleop=paths.teleop,
         motions=paths.motions,

@@ -223,7 +223,7 @@ class UnitreeMotionPath:
             actions.append(MotionActionModel(
                 id=a.id, label=a.label, category=a.category, group=a.group, description=a.description,
                 availability=CapabilityState.DRY_RUN, availability_detail=TEST_LATER, hazard=a.hazard,
-                modes=modes, mode_detail=PROTECTED_DETAIL if a.protected else None,
+                modes=modes, mode_detail=PROTECTED_DETAIL if a.protected else None, protected=a.protected,
                 extensions={"command": a.command, **dict(a.kwargs), **dict(a.vendor)},
             ))
         categories = [
