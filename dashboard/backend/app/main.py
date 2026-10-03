@@ -3,8 +3,9 @@
 Run with scripts/start_dashboard.sh, then open http://127.0.0.1:8000.
 The backend serves the built UI and the API on 127.0.0.1 only.
 
-Architecture: browser -> REST/WebSocket -> this backend -> ROS 2 -> C++ core
--> Booster SDK. The browser never talks to ROS or the SDK directly.
+Architecture: browser -> REST/WebSocket -> this backend -> robot registry ->
+robot adapter / runtime -> vendor high-level SDK. The browser never talks to
+ROS, DDS or an SDK directly. API conventions: docs/stage06_common_backend_api.md.
 """
 
 from __future__ import annotations
@@ -14,18 +15,17 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import AsyncIterator, Optional
 
-from fastapi import FastAPI, Request
-from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app import __version__
+from app.api.errors import install_error_handlers
 from app.api.router import api_router
 from app.config.settings import Settings, get_settings
 from app.local_only import LocalOnlyMiddleware
 from app.models.status import Severity
-from app.services.command_guard import ActiveRobotSource
+from app.robots.registry import RobotRegistry
 from app.services.container import build_services
 from app.services.feed import TelemetryFeed
 from app.services.log_service import LogServiceHandler
@@ -52,7 +52,7 @@ def create_app(
     settings: Optional[Settings] = None,
     feed: Optional[TelemetryFeed] = None,
     run_background: bool = True,
-    registry: Optional[ActiveRobotSource] = None,
+    registry: Optional[RobotRegistry] = None,
 ) -> FastAPI:
     settings = settings or get_settings()
     services = build_services(settings, feed, registry)
@@ -79,22 +79,15 @@ def create_app(
             await services.feed.stop()
             logging.getLogger("app").removeHandler(handler)
 
-    app = FastAPI(title="Booster T2 Dashboard API", version=__version__, lifespan=lifespan)
+    app = FastAPI(title="Robot Dashboard API", version=__version__, lifespan=lifespan)
     app.state.services = services
     # Only this computer may use the dashboard (see app/local_only.py). No CORS
     # middleware: the UI is served from the same origin, so cross-origin
     # browser requests are refused by default.
     app.add_middleware(LocalOnlyMiddleware)
 
-    @app.exception_handler(RequestValidationError)
-    async def _validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
-        # The default handler echoes the raw input, which fails to serialize
-        # for NaN/inf payloads and would turn a rejection into a 500.
-        detail = [
-            {"loc": list(err.get("loc", ())), "msg": err.get("msg", ""), "type": err.get("type", "")}
-            for err in exc.errors()
-        ]
-        return JSONResponse(status_code=422, content={"detail": detail})
+    # One error shape for every failure: {"detail": ApiErrorBody} (Stage 06).
+    install_error_handlers(app)
 
     app.include_router(api_router)
     app.include_router(ws_router)

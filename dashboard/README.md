@@ -28,7 +28,8 @@ controller and **not** a safety system. Execution authority stays in the C++ cor
 | Motions page: T2 built-in actions/postures from the project catalog, dry-run validation only | implemented; no action execution path to the robot yet |
 | Sensors, Perception, Navigation, Manipulation, AI, Settings pages | implemented for Booster T2 (read-only or dry-run); see the Stage 01 status matrix |
 | Safety, Replay, Logs pages | placeholders (registered in `frontend/src/app/routes.tsx`) |
-| Multi-robot: `/api/robots`, registry, active-robot selector in the top bar | selector works (Stage 04); Unitree R1 is listed as integration pending and not selectable; pages are not robot-aware yet |
+| Multi-robot: `/api/robots`, registry, active-robot selector in the top bar | selector works (Stage 04); Unitree R1 is listed as integration pending and not selectable; payloads name their robot (Stage 05) |
+| Common API: `/api/robots/{robot_id}/...`, one error body, capability checks | Stage 06, see [docs/stage06_common_backend_api.md](docs/stage06_common_backend_api.md); pages still use the legacy Booster routes |
 
 ## Local-only by design
 
@@ -106,8 +107,8 @@ Settings are read-only from the browser. No setting can widen limits or enable e
 ## Tests
 
 ```bash
-cd backend && python3 -m pytest      # 132 tests: translation, robot topics and joints, AI subtitles, motion catalog, mock core, API, WebSocket, ROS mode, local-only guard, robot registry and selection, Unitree R1 adapter, architecture rules, robot identity and command target guards
-cd frontend && npm test              # 149 tests: utils, keyboard teleop rules, telemetry history, chart gaps, page rendering, design tokens, shell, robot selector, robot identity and cache isolation, architecture
+cd backend && python3 -m pytest      # 198 tests: translation, robot topics and joints, AI subtitles, motion catalog, mock core, API, WebSocket, ROS mode, local-only guard, robot registry and selection, Unitree R1 adapter, architecture rules, robot identity and command target guards, common API contract (robot-scoped routes, errors, capability checks)
+cd frontend && npm test              # 153 tests: utils, keyboard teleop rules, telemetry history, chart gaps, page rendering, design tokens, shell, robot selector, robot identity and cache isolation, architecture, API error model
 cd frontend && npm run typecheck
 ```
 

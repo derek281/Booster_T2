@@ -5,9 +5,10 @@ from __future__ import annotations
 from enum import Enum
 from typing import Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.catalog.motion_catalog import T2Support
+from app.models.common import CommandOutcome, CommandRequestBase
 from app.models.robots import RobotId
 from app.models.status import CapabilityState, DataSource
 
@@ -50,7 +51,7 @@ class MotionMode(str, Enum):
     EXECUTE = "execute"
 
 
-class MotionRequestBody(BaseModel):
+class MotionRequestBody(CommandRequestBase):
     mode: MotionMode = MotionMode.DRY_RUN
     # Hand closure for actions with param "closure": 0 = open, 1 = closed.
     closure: Optional[float] = None
@@ -69,17 +70,20 @@ class MotionCheck(BaseModel):
     blocking: bool = False
 
 
-class MotionRequestRecord(BaseModel):
-    # Robot whose command path validated the request (Stage 05).
-    robot_id: RobotId
+class MotionRequestRecord(CommandOutcome):
+    """One motion request (``command`` = "motion_request").
+
+    ``robot_id`` is the robot whose catalog validated it. ``accepted`` is true
+    when the dry run passed (``result`` DRY_RUN_OK).
+    """
+
     seq: int
-    timestamp: float
+    timestamp: float = Field(description="Unix epoch milliseconds")
     action_id: str
     label: str
     category: str
     mode: MotionMode
     result: MotionResult
-    message: str
     checks: list[MotionCheck]
     source: DataSource
     closure: Optional[float] = None

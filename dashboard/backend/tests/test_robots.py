@@ -49,7 +49,7 @@ def test_unitree_registered_but_not_selectable_yet(
 
     assert (
         "integration_pending"
-        in response.json()["detail"]
+        in response.json()["detail"]["message"]
     )
 
 

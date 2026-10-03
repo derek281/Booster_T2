@@ -1,7 +1,8 @@
 """Stage 05.07 contract guards: robot identity and command target isolation.
 
 These fail when a new route or payload is added without deciding its robot
-scope, so G6 / G23 cannot silently reopen.
+scope, so G6 / G23 cannot silently reopen. Stage 06 adds the canonical
+``/api/robots/{robot_id}/...`` routes to the same inventory.
 """
 
 import ast
@@ -21,15 +22,24 @@ GLOBAL_ROUTES = {
     ("GET", "/api/robots/active"),
     ("POST", "/api/robots/active/{robot_id}"),  # selection, not a robot command
 }
-# Mixed payload: identity is scoped by `feed_robot_id` (Stage 05.03 decision).
-MIXED_ROUTES = {("GET", "/api/config"): "feed_robot_id"}
+# Routes whose identity field is not `robot_id`.
+IDENTITY_FIELDS = {
+    # Mixed payload: identity is scoped by `feed_robot_id` (Stage 05.03 decision).
+    ("GET", "/api/config"): "feed_robot_id",
+    # A registry descriptor: the robot it describes.
+    ("GET", "/api/robots/{robot_id}"): "id",
+}
 # Robot commands and the body that passes validation (so the guard is reached).
+_TELEOP_BODIES = {
+    "teleop/cmd-vel": {"vx": 0.0},
+    "teleop/deadman": {"held": False},
+    "teleop/execute-request": {"requested": False},
+    "teleop/stop": None,
+    "motions/{action_id}/request": {"mode": "dry_run"},
+}
 COMMAND_BODIES = {
-    "/api/teleop/cmd-vel": {"vx": 0.0},
-    "/api/teleop/deadman": {"held": False},
-    "/api/teleop/execute-request": {"requested": False},
-    "/api/teleop/stop": None,
-    "/api/motions/{action_id}/request": {"mode": "dry_run"},
+    **{f"/api/{suffix}": body for suffix, body in _TELEOP_BODIES.items()},  # legacy aliases
+    **{f"/api/robots/{{robot_id}}/{suffix}": body for suffix, body in _TELEOP_BODIES.items()},  # canonical
 }
 
 
@@ -52,7 +62,9 @@ def _api_routes():
 
 def test_route_inventory_is_complete():
     routes = {(m, p) for m, p, _ in _api_routes()}
-    assert len(routes) >= 17
+    assert len(routes) >= 29
+    assert ("GET", "/api/robots/{robot_id}/telemetry") in routes
+    assert ("POST", "/api/robots/{robot_id}/teleop/stop") in routes
     assert ("GET", "/api/status") in routes and ("POST", "/api/teleop/cmd-vel") in routes
 
 
@@ -61,7 +73,7 @@ def test_every_api_route_has_a_declared_robot_scope():
         key = (method, path)
         if key in GLOBAL_ROUTES:
             continue
-        field = MIXED_ROUTES.get(key, "robot_id")
+        field = IDENTITY_FIELDS.get(key, "robot_id")
         assert field in schema.get("properties", {}), f"{method} {path}: response lacks {field}"
         assert field in schema.get("required", []), f"{method} {path}: {field} must be required"
 
@@ -72,7 +84,7 @@ def test_every_robot_command_route_is_guarded(mismatch_client):
     assert set(posts) == set(COMMAND_BODIES), "new POST route: classify it and add it here"
     for path in posts:
         body = COMMAND_BODIES[path]
-        url = path.replace("{action_id}", action)
+        url = path.replace("{action_id}", action).replace("{robot_id}", "booster_t2")
         response = mismatch_client.post(url, json=body) if body is not None else mismatch_client.post(url)
         assert response.status_code == 409, path
         assert response.json()["detail"]["code"] == MISMATCH_CODE, path

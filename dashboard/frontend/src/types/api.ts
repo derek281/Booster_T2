@@ -4,6 +4,7 @@
  */
 
 // 2: robot-specific payloads carry the source robot_id (Stage 05).
+import type { CommandOutcome } from "./common";
 import type { RobotId } from "./robots";
 
 export const SCHEMA_VERSION = 2;
@@ -255,12 +256,10 @@ export interface HealthResponse {
   ros_link: LinkState;
 }
 
-export interface CommandResult {
-  /** Robot whose command path received the request. */
-  robot_id: RobotId;
+/** Teleop command outcome: forwarded to the teleop core (which decides). */
+export interface CommandResult extends CommandOutcome {
   forwarded: boolean;
   source: DataSource;
-  message: string;
 }
 
 export interface SystemIdentity {

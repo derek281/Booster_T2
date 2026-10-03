@@ -11,6 +11,7 @@ import type {
   HealthResponse,
   LogEntry,
 } from "@/types/api";
+import type { ApiErrorBody, ErrorCode } from "@/types/common";
 import type { MotionCatalog, MotionMode, MotionRequestRecord } from "@/types/motions";
 import type { ActiveRobotResponse, RobotDescriptor, RobotId } from "@/types/robots";
 
@@ -19,17 +20,34 @@ const TIMEOUT_MS = 5000;
 
 export class ApiError extends Error {
   readonly status: number | null;
+  /** Common error code (Stage 06), null for network errors and non-API bodies. */
+  readonly code: ErrorCode | null;
+  readonly robotId: ApiErrorBody["robot_id"];
+  readonly retryable: boolean;
 
-  constructor(message: string, status: number | null) {
+  constructor(message: string, status: number | null, body?: ApiErrorBody) {
     super(message);
     this.name = "ApiError";
     this.status = status;
+    this.code = body?.code ?? null;
+    this.robotId = body?.robot_id ?? null;
+    // Network errors and timeouts may succeed on retry.
+    this.retryable = body ? body.retryable : status === null;
   }
+}
+
+/** The common error body `{code, message, ...}` (Stage 06), if `detail` is one. */
+function errorBody(detail: unknown): ApiErrorBody | undefined {
+  if (detail && typeof detail === "object" && !Array.isArray(detail) && "code" in detail && "message" in detail) {
+    const body = detail as ApiErrorBody;
+    if (typeof body.code === "string" && typeof body.message === "string") return body;
+  }
+  return undefined;
 }
 
 function describeDetail(detail: unknown): string {
   if (typeof detail === "string") return detail;
-  // Structured errors, e.g. ROBOT_COMMAND_TARGET_MISMATCH: {code, message, ...}.
+  // Common error body: {code, message, robot_id, retryable, details}.
   if (detail && typeof detail === "object" && "message" in detail && typeof detail.message === "string") {
     return detail.message;
   }
@@ -59,15 +77,18 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
   if (!response.ok) {
     let message = `HTTP ${response.status}`;
+    let common: ApiErrorBody | undefined;
     try {
       const body: unknown = await response.json();
       if (body && typeof body === "object" && "detail" in body) {
-        message = describeDetail((body as { detail: unknown }).detail);
+        const detail = (body as { detail: unknown }).detail;
+        message = describeDetail(detail);
+        common = errorBody(detail);
       }
     } catch {
       /* non-JSON error body */
     }
-    throw new ApiError(message, response.status);
+    throw new ApiError(message, response.status, common);
   }
   return (await response.json()) as T;
 }

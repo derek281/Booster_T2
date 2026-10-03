@@ -1,0 +1,105 @@
+"""Canonical robot-scoped routes: ``/api/robots/{robot_id}/...`` (Stage 06).
+
+The robot is named in the path. ``services.robots`` (``RobotScope``) resolves
+it, checks its capability and integration state, and returns the backend
+path that serves that robot, or raises a common error. The handlers then
+call the same services as the legacy routes; there is no second command
+path.
+
+* Reads accept ``robot_id = "active"`` (the selected robot). The response
+  names the robot it is about.
+* Commands need an explicit robot id. They also pass the Stage 05 command
+  target guard: the robot must be the active robot.
+"""
+
+from __future__ import annotations
+
+from fastapi import APIRouter, Depends, Query
+
+from app.api.deps import get_services
+from app.models.api import CmdVelRequest, CommandResult, DeadmanRequest, ExecuteRequest, StopRequest
+from app.models.motions import MotionCatalogResponse, MotionRequestBody, MotionRequestRecord
+from app.models.robot_api import RobotCapabilitiesResponse, RobotStatusResponse
+from app.models.status import DashboardSnapshot, TeleopStatusResponse
+from app.services.container import Services
+
+router = APIRouter(prefix="/robots/{robot_id}", tags=["robot-scoped"])
+
+
+# ---- reads -------------------------------------------------------------------
+
+
+@router.get("/status", response_model=RobotStatusResponse)
+def robot_status(robot_id: str, services: Services = Depends(get_services)) -> RobotStatusResponse:
+    """What the dashboard can do with this robot now. Metadata only."""
+    return services.robots.status(robot_id)
+
+
+@router.get("/capabilities", response_model=RobotCapabilitiesResponse)
+def robot_capabilities(robot_id: str, services: Services = Depends(get_services)) -> RobotCapabilitiesResponse:
+    return services.robots.capabilities(robot_id)
+
+
+@router.get("/telemetry", response_model=DashboardSnapshot)
+def robot_telemetry(robot_id: str, services: Services = Depends(get_services)) -> DashboardSnapshot:
+    """The live snapshot of this robot (same model as the WebSocket ``snapshot``)."""
+    return services.robots.telemetry(robot_id).snapshot()
+
+
+@router.get("/teleop/status", response_model=TeleopStatusResponse)
+def robot_teleop_status(robot_id: str, services: Services = Depends(get_services)) -> TeleopStatusResponse:
+    services.robots.teleop(robot_id, allow_active=True)
+    snap = services.robots.telemetry(robot_id).snapshot()
+    return TeleopStatusResponse(robot_id=snap.robot_id, **snap.teleop.model_dump())
+
+
+@router.get("/motions/catalog", response_model=MotionCatalogResponse)
+def robot_motion_catalog(robot_id: str, services: Services = Depends(get_services)) -> MotionCatalogResponse:
+    return services.robots.motions(robot_id, allow_active=True).catalog()
+
+
+@router.get("/motions/log", response_model=list[MotionRequestRecord])
+def robot_motion_log(
+    robot_id: str, limit: int = Query(50, ge=1, le=200), services: Services = Depends(get_services)
+) -> list[MotionRequestRecord]:
+    return services.robots.motions(robot_id, allow_active=True).log(limit)
+
+
+# ---- commands (explicit robot id only) ------------------------------------------
+
+
+@router.post("/teleop/cmd-vel", response_model=CommandResult)
+def robot_cmd_vel(robot_id: str, body: CmdVelRequest, services: Services = Depends(get_services)) -> CommandResult:
+    return services.robots.teleop(robot_id).cmd_vel(body)
+
+
+@router.post("/teleop/deadman", response_model=CommandResult)
+def robot_deadman(robot_id: str, body: DeadmanRequest, services: Services = Depends(get_services)) -> CommandResult:
+    return services.robots.teleop(robot_id).deadman(body.held, body.request_id)
+
+
+@router.post("/teleop/execute-request", response_model=CommandResult)
+def robot_execute_request(
+    robot_id: str, body: ExecuteRequest, services: Services = Depends(get_services)
+) -> CommandResult:
+    return services.robots.teleop(robot_id).execute_request(body.requested, body.request_id)
+
+
+@router.post("/teleop/stop", response_model=CommandResult)
+def robot_stop(
+    robot_id: str, body: StopRequest | None = None, services: Services = Depends(get_services)
+) -> CommandResult:
+    return services.robots.teleop(robot_id).stop(body.request_id if body else None)
+
+
+@router.post("/motions/{action_id}/request", response_model=MotionRequestRecord)
+def robot_motion_request(
+    robot_id: str,
+    action_id: str,
+    body: MotionRequestBody | None = None,
+    services: Services = Depends(get_services),
+) -> MotionRequestRecord:
+    body = body or MotionRequestBody()
+    return services.robots.motions(robot_id).request(
+        action_id, body.mode, closure=body.closure, request_id=body.request_id
+    )

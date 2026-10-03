@@ -1,6 +1,7 @@
 /** Mirror of dashboard/backend/app/models/motions.py. */
 import type { RobotId } from "./robots";
 import type { CapabilityState, DataSource } from "./api";
+import type { CommandOutcome } from "./common";
 
 export type T2Support =
   | "SUPPORTED"
@@ -62,17 +63,16 @@ export interface MotionCheck {
   blocking: boolean;
 }
 
-export interface MotionRequestRecord {
-  /** Robot whose command path validated the request. */
-  robot_id: RobotId;
+/** One motion request (`command` "motion_request"); `accepted` = dry run passed. */
+export interface MotionRequestRecord extends CommandOutcome {
   seq: number;
+  /** Unix epoch milliseconds. */
   timestamp: number;
   action_id: string;
   label: string;
   category: MotionCategoryKey;
   mode: MotionMode;
   result: MotionResult;
-  message: string;
   checks: MotionCheck[];
   source: DataSource;
   closure?: number | null;

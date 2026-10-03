@@ -38,7 +38,8 @@ def test_rejected_selection_keeps_the_previous_active_robot(mock_client):
     response = mock_client.post("/api/robots/active/unitree_r1")
 
     assert response.status_code == 409
-    assert "integration_pending" in response.json()["detail"]
+    assert response.json()["detail"]["code"] == "ROBOT_INTEGRATION_PENDING"
+    assert "integration_pending" in response.json()["detail"]["message"]
     assert mock_client.get("/api/robots/active").json()["robot"]["id"] == before
 
 

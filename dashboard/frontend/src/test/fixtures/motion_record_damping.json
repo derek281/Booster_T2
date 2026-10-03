@@ -1,5 +1,10 @@
 {
   "robot_id": "booster_t2",
+  "command": "motion_request",
+  "accepted": true,
+  "execution_mode": "MOCK",
+  "request_id": null,
+  "message": "Validated only. Nothing was sent to the robot.",
   "seq": 1,
   "timestamp": 1790967635933.4802,
   "action_id": "mode_damping",
@@ -7,7 +12,6 @@
   "category": "posture",
   "mode": "dry_run",
   "result": "DRY_RUN_OK",
-  "message": "Validated only. Nothing was sent to the robot.",
   "checks": [
     {
       "name": "T2 support",

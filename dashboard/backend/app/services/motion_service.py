@@ -24,9 +24,11 @@ from app.models.motions import (
     MotionRequestRecord,
     MotionResult,
 )
+from app.models.common import ErrorCode, execution_mode_for
 from app.models.status import CapabilityState, LinkState, Severity
 from app.robots.identity import RobotIdentityError
 from app.services.command_guard import ActiveRobotSource, ensure_command_target
+from app.services.errors import ApiProblem
 from app.services.log_service import LogService
 from app.services.status_service import StatusService
 
@@ -44,12 +46,23 @@ _AVAILABILITY = {
 }
 
 
-class UnknownMotion(KeyError):
-    pass
+class UnknownMotion(ApiProblem, KeyError):
+    """HTTP 404 ``NOT_FOUND``: the action is not in this robot's catalog."""
+
+    def __init__(self, action_id: str, robot_id: str) -> None:
+        super().__init__(
+            ErrorCode.NOT_FOUND, f"Unknown motion '{action_id}'", robot_id=robot_id, details={"action_id": action_id}
+        )
+
+    def __str__(self) -> str:  # KeyError would quote the message
+        return self.message
 
 
-class ExecutionUnavailable(RuntimeError):
-    pass
+class ExecutionUnavailable(ApiProblem, RuntimeError):
+    """HTTP 409 ``COMMAND_DISABLED``: execution is not available from the dashboard."""
+
+    def __init__(self, message: str, robot_id: str) -> None:
+        super().__init__(ErrorCode.COMMAND_DISABLED, message, robot_id=robot_id)
 
 
 def to_model(action: MotionAction) -> MotionActionModel:
@@ -108,7 +121,9 @@ class MotionService:
             execution_path_detail=EXECUTION_PATH_DETAIL,
         )
 
-    def request(self, action_id: str, mode: MotionMode, closure: Optional[float] = None) -> MotionRequestRecord:
+    def request(
+        self, action_id: str, mode: MotionMode, closure: Optional[float] = None, request_id: Optional[str] = None
+    ) -> MotionRequestRecord:
         try:
             ensure_command_target(self._registry, self.robot_id, f"motion request {action_id}")
         except Exception as exc:
@@ -116,10 +131,10 @@ class MotionService:
             raise
         action = BY_ID.get(action_id)
         if action is None:
-            raise UnknownMotion(action_id)
+            raise UnknownMotion(action_id, self.robot_id)
         if mode == MotionMode.EXECUTE:
             self._logs.add(Severity.WARN, "motions", f"Execute request refused for {action.label}: no execution path")
-            raise ExecutionUnavailable(EXECUTION_PATH_DETAIL)
+            raise ExecutionUnavailable(EXECUTION_PATH_DETAIL, self.robot_id)
 
         snap = self._status.snapshot()
         model = to_model(action)
@@ -190,6 +205,10 @@ class MotionService:
             self._seq += 1
             record = MotionRequestRecord(
                 robot_id=self.robot_id,
+                command="motion_request",
+                accepted=result == MotionResult.DRY_RUN_OK,
+                execution_mode=execution_mode_for(snap.source),
+                request_id=request_id,
                 seq=self._seq,
                 timestamp=time.time() * 1000.0,
                 action_id=action.id,

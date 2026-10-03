@@ -76,7 +76,8 @@ def test_hazard_and_requirement_reported(mock_client):
 def test_execute_mode_is_refused(mock_client):
     r = mock_client.post("/api/motions/wave_hand/request", json={"mode": "execute"})
     assert r.status_code == 409
-    assert "dry-run only" in r.json()["detail"]
+    assert r.json()["detail"]["code"] == "COMMAND_DISABLED"
+    assert "dry-run only" in r.json()["detail"]["message"]
 
 
 def test_unknown_action_404(mock_client):

@@ -39,7 +39,8 @@ def test_cmd_vel_rejects_out_of_limit(mock_client):
     assert mock_client.post("/api/teleop/cmd-vel", json={"vx": 1.5, "vy": -0.5, "vyaw": 1.0}).status_code == 200
     r = mock_client.post("/api/teleop/cmd-vel", json={"vx": 1.51})
     assert r.status_code == 422
-    assert "vx" in r.json()["detail"]
+    assert r.json()["detail"]["code"] == "COMMAND_REJECTED"
+    assert "vx" in r.json()["detail"]["message"]
     r = mock_client.post("/api/teleop/cmd-vel", json={"vyaw": -1.01})
     assert r.status_code == 422
 

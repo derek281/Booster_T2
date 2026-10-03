@@ -2,28 +2,36 @@
 
 Only adapters marked selectable may become active.
 Booster remains the default during the conversion.
+
+Lookups return adapters and descriptors only. They never create a robot
+runtime (Stage 01 gap G1 stays open until Stage 09).
 """
+
+from collections.abc import Sequence
 
 from app.models.robots import RobotDescriptor
 from app.robots.base import RobotAdapter
 from app.robots.booster_t2 import BoosterT2Adapter
 from app.robots.unitree_r1 import UnitreeR1Adapter
 
+DEFAULT_ROBOT_ID = "booster_t2"
+
 
 class RobotRegistry:
 
-    def __init__(self) -> None:
-        adapters: list[RobotAdapter] = [
-            BoosterT2Adapter(),
-            UnitreeR1Adapter(),
-        ]
+    def __init__(self, adapters: Sequence[RobotAdapter] | None = None) -> None:
+        if adapters is None:
+            adapters = [
+                BoosterT2Adapter(),
+                UnitreeR1Adapter(),
+            ]
 
         self._adapters = {
             adapter.descriptor.id: adapter
             for adapter in adapters
         }
 
-        self._active_robot_id = "booster_t2"
+        self._active_robot_id = DEFAULT_ROBOT_ID
 
     def list(self) -> list[RobotDescriptor]:
         return [
@@ -35,6 +43,9 @@ class RobotRegistry:
         return self._adapters[
             self._active_robot_id
         ].descriptor
+
+    def adapter(self, robot_id: str) -> RobotAdapter | None:
+        return self._adapters.get(robot_id)
 
     def get(self, robot_id: str) -> RobotDescriptor | None:
         adapter = self._adapters.get(robot_id)

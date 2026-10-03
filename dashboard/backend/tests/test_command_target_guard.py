@@ -61,8 +61,9 @@ def test_teleop_mismatch_is_rejected_without_side_effects(mismatch_client, misma
     assert response.status_code == 409
     detail = response.json()["detail"]
     assert detail["code"] == MISMATCH_CODE
-    assert detail["active_robot_id"] == "unitree_r1"
-    assert detail["command_robot_id"] == "booster_t2"
+    assert detail["robot_id"] == "booster_t2"  # the command's robot (Stage 06 error body)
+    assert detail["details"]["active_robot_id"] == "unitree_r1"
+    assert detail["details"]["command_robot_id"] == "booster_t2"
     assert mismatch_feed.published == []
 
 

@@ -1,6 +1,6 @@
 """Common dashboard robot identity and capability models."""
 
-from typing import Literal
+from typing import Literal, get_args
 
 from pydantic import BaseModel, computed_field
 
@@ -19,6 +19,29 @@ SELECTABLE_STATES: frozenset[str] = frozenset({"active", "available"})
 RobotId = Literal[
     "booster_t2",
     "unitree_r1",
+]
+
+
+# The nine capability areas locked in Stage 01 section 9, in page order.
+CapabilityKey = Literal[
+    "telemetry",
+    "teleop",
+    "motions",
+    "sensors",
+    "perception",
+    "navigation",
+    "manipulation",
+    "audio",
+    "ai",
+]
+CAPABILITY_KEYS: tuple[str, ...] = get_args(CapabilityKey)
+
+# Descriptor-level support of one capability (Stage 01 section 9, gap G7).
+CapabilitySupport = Literal[
+    "supported",
+    "unsupported",
+    "integration_pending",
+    "test_later",
 ]
 
 

@@ -262,6 +262,11 @@ class StatusService:
         return self._robot_id
 
     @property
+    def source(self) -> DataSource:
+        """Data source of the feed (MOCK or ROS)."""
+        return self._feed.source
+
+    @property
     def uptime_s(self) -> float:
         return time.monotonic() - self._started_mono
 

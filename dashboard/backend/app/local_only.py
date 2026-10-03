@@ -15,7 +15,10 @@ Anything else gets 403 (HTTP) or a policy-violation close (WebSocket).
 from __future__ import annotations
 
 import ipaddress
+import json
 from typing import Any, Awaitable, Callable
+
+from app.models.common import ApiErrorBody, ErrorCode
 
 Scope = dict[str, Any]
 Receive = Callable[[], Awaitable[dict[str, Any]]]
@@ -23,6 +26,11 @@ Send = Callable[[dict[str, Any]], Awaitable[None]]
 ASGIApp = Callable[[Scope, Receive, Send], Awaitable[None]]
 
 ALLOWED_HOSTNAMES = {"localhost", "127.0.0.1", "::1"}
+
+# Common error body (Stage 06), code LOCAL_ONLY.
+FORBIDDEN_BODY = json.dumps(
+    {"detail": ApiErrorBody(code=ErrorCode.LOCAL_ONLY, message="Dashboard accepts connections from this computer only").model_dump(mode="json")}
+).encode()
 
 
 def is_loopback(address: str | None) -> bool:
@@ -64,7 +72,7 @@ class LocalOnlyMiddleware:
         if scope["type"] == "websocket":
             await send({"type": "websocket.close", "code": 1008})
             return
-        body = b'{"detail":"Dashboard accepts connections from this computer only"}'
+        body = FORBIDDEN_BODY
         await send(
             {
                 "type": "http.response.start",

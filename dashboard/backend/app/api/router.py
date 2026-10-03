@@ -1,13 +1,19 @@
-"""Aggregates all REST routers under /api. New modules add a router here."""
+"""Aggregates all REST routers under /api. New modules add a router here.
+
+Every /api error response has the common body ``{"detail": ApiErrorBody}``
+(Stage 06, ``app.api.errors``); OpenAPI documents it for every route.
+"""
 
 from fastapi import APIRouter
-from app.api.robots import router as robots_router
 
-from app.api import ai, config, health, logs, motions, status, teleop
+from app.api import ai, config, health, logs, motions, robot_scoped, robots, status, teleop
+from app.api.errors import ERROR_RESPONSES
 
-api_router = APIRouter(prefix="/api")
+api_router = APIRouter(prefix="/api", responses=ERROR_RESPONSES)
 for module in (health, status, teleop, motions, logs, config, ai):
     api_router.include_router(module.router)
 
-# Multi-robot registry
-api_router.include_router(robots_router)
+# Multi-robot registry, then the canonical robot-scoped routes. The registry's
+# static paths (/robots/active) are registered before /robots/{robot_id}.
+api_router.include_router(robots.router)
+api_router.include_router(robot_scoped.router)

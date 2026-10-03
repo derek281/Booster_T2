@@ -11,9 +11,11 @@ from __future__ import annotations
 
 from typing import Protocol
 
+from app.models.common import ErrorCode
 from app.models.robots import RobotDescriptor
+from app.services.errors import ApiProblem
 
-MISMATCH_CODE = "ROBOT_COMMAND_TARGET_MISMATCH"
+MISMATCH_CODE = ErrorCode.ROBOT_COMMAND_TARGET_MISMATCH.value
 
 
 class ActiveRobotSource(Protocol):
@@ -22,24 +24,24 @@ class ActiveRobotSource(Protocol):
     def active(self) -> RobotDescriptor: ...
 
 
-class CommandTargetMismatch(RuntimeError):
+class CommandTargetMismatch(ApiProblem, RuntimeError):
+    """HTTP 409 ``ROBOT_COMMAND_TARGET_MISMATCH``; ``robot_id`` is the command's robot."""
+
     def __init__(self, active_robot_id: str, command_robot_id: str, command: str) -> None:
         self.active_robot_id = active_robot_id
         self.command_robot_id = command_robot_id
         self.command = command
         super().__init__(
+            ErrorCode.ROBOT_COMMAND_TARGET_MISMATCH,
             f"{command} refused: the active robot is {active_robot_id}, "
-            f"but this command path serves {command_robot_id}"
+            f"but this command path serves {command_robot_id}",
+            robot_id=command_robot_id,
+            details={
+                "active_robot_id": active_robot_id,
+                "command_robot_id": command_robot_id,
+                "command": command,
+            },
         )
-
-    def detail(self) -> dict[str, str]:
-        """Body for HTTP 409 (``detail`` follows the FastAPI error convention)."""
-        return {
-            "code": MISMATCH_CODE,
-            "message": str(self),
-            "active_robot_id": self.active_robot_id,
-            "command_robot_id": self.command_robot_id,
-        }
 
 
 def ensure_command_target(registry: ActiveRobotSource, command_robot_id: str, command: str) -> None:

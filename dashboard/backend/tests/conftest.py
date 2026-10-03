@@ -13,6 +13,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app.config.settings import Settings  # noqa: E402
 from app.main import create_app  # noqa: E402
 from app.models.status import DataSource, Link, LinkState  # noqa: E402
+from app.robots.base import RobotAdapter  # noqa: E402
+from app.robots.registry import RobotRegistry  # noqa: E402
 from app.ros.topic_cache import TopicCache  # noqa: E402
 from app.services.subtitle_log import SubtitleLog  # noqa: E402
 
@@ -74,22 +76,37 @@ def ros_client(ros_feed):
         yield client
 
 
-class FixedActiveRegistry:
-    """Test-only active-robot source (Stage 05).
+class FixedActiveRegistry(RobotRegistry):
+    """Test-only registry with a fixed active robot (Stage 05).
 
     Lets tests make a robot "active" that the real registry refuses to
     select (Unitree R1 is integration_pending), without weakening the real
-    registry's rule. Only ``active()`` is used by the services.
+    registry's rule. Lookups behave like the real registry; ``adapters``
+    replaces the registered adapters (Stage 06 tests).
     """
 
-    def __init__(self, robot_id: str) -> None:
-        from app.robots.registry import registry
+    def __init__(self, robot_id: str, adapters=None) -> None:
+        super().__init__(adapters)
+        assert self.get(robot_id) is not None, robot_id
+        self._active_robot_id = robot_id
 
-        self._descriptor = registry.get(robot_id)
-        assert self._descriptor is not None, robot_id
 
-    def active(self):
+class DescriptorAdapter(RobotAdapter):
+    """Test adapter: a fixed descriptor and no runtime at all."""
+
+    def __init__(self, descriptor) -> None:
+        self._descriptor = descriptor
+
+    @property
+    def descriptor(self):
         return self._descriptor
+
+
+def robot_variant(robot_id: str, **changes) -> DescriptorAdapter:
+    """A registered robot's descriptor with changed fields (e.g. integration_state)."""
+    base = RobotRegistry().get(robot_id)
+    capabilities = base.capabilities.model_copy(update=changes.pop("capabilities", {}))
+    return DescriptorAdapter(base.model_copy(update={**changes, "capabilities": capabilities}))
 
 
 @pytest.fixture

@@ -7,6 +7,7 @@ from typing import Optional
 
 from pydantic import BaseModel, Field, field_validator
 
+from app.models.common import CommandOutcome, CommandRequestBase
 from app.models.robots import RobotId
 from app.models.status import DataSource, LinkState, LocomotionLimitsModel, Severity
 
@@ -27,15 +28,19 @@ class LogEntry(BaseModel):
     message: str
 
 
-class DeadmanRequest(BaseModel):
+class DeadmanRequest(CommandRequestBase):
     held: bool
 
 
-class ExecuteRequest(BaseModel):
+class ExecuteRequest(CommandRequestBase):
     requested: bool
 
 
-class CmdVelRequest(BaseModel):
+class StopRequest(CommandRequestBase):
+    """Optional body of a STOP request: STOP needs no parameters."""
+
+
+class CmdVelRequest(CommandRequestBase):
     """Operator velocity request.
 
     Only finiteness is checked here; per-axis limits are checked against the
@@ -55,18 +60,16 @@ class CmdVelRequest(BaseModel):
         return value
 
 
-class CommandResult(BaseModel):
-    """Outcome of forwarding a command to ROS (or the mock feed).
+class CommandResult(CommandOutcome):
+    """Outcome of forwarding a teleop command to ROS (or the mock feed).
 
-    ``forwarded`` only means the request was published. Whether it was
-    accepted is reported by the teleop core via /api/teleop/status.
+    ``accepted`` / ``forwarded`` only mean the backend checks passed and the
+    request was published. Whether the teleop core accepted it is reported
+    in the teleop status.
     """
 
-    # Robot whose command path received the request (Stage 05).
-    robot_id: RobotId
     forwarded: bool
     source: DataSource
-    message: str
 
 
 class TopicConfig(BaseModel):

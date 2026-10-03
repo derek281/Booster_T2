@@ -1,16 +1,20 @@
-"""Motions endpoints: catalog and dry-run requests (no execution path)."""
+"""Motions endpoints: catalog and dry-run requests (legacy aliases, Stage 06).
+
+These serve the robot of the backend's motion catalog (Booster T2) without
+naming it. The canonical routes are ``/api/robots/{robot_id}/motions/...``
+(``app.api.robot_scoped``); both call the same ``MotionService``. There is
+no execution path. Refusals are common error responses (``app.api.errors``).
+"""
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Query
 
 from app.api.deps import get_services
 from app.models.motions import MotionCatalogResponse, MotionRequestBody, MotionRequestRecord
 from app.services.container import Services
-from app.services.motion_service import ExecutionUnavailable, UnknownMotion
-from app.services.command_guard import CommandTargetMismatch
 
-router = APIRouter(prefix="/motions", tags=["motions"])
+router = APIRouter(prefix="/motions", tags=["motions (legacy)"], deprecated=True)
 
 
 @router.get("/catalog", response_model=MotionCatalogResponse)
@@ -25,14 +29,7 @@ def request(
     services: Services = Depends(get_services),
 ) -> MotionRequestRecord:
     body = body or MotionRequestBody()
-    try:
-        return services.motions.request(action_id, body.mode, closure=body.closure)
-    except UnknownMotion as exc:
-        raise HTTPException(404, f"Unknown motion '{action_id}'") from exc
-    except ExecutionUnavailable as exc:
-        raise HTTPException(409, str(exc)) from exc
-    except CommandTargetMismatch as exc:
-        raise HTTPException(409, exc.detail()) from exc
+    return services.motions.request(action_id, body.mode, closure=body.closure, request_id=body.request_id)
 
 
 @router.get("/log", response_model=list[MotionRequestRecord])

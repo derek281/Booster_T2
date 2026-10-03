@@ -20,19 +20,27 @@ from typing import Optional
 
 from app.config.settings import Settings
 from app.models.api import CmdVelRequest, CommandResult
+from app.models.common import ErrorCode, execution_mode_for
 from app.models.status import Severity
 from app.robots.identity import source_robot_id
 from app.services.command_guard import ActiveRobotSource, ensure_command_target
+from app.services.errors import ApiProblem
 from app.services.feed import TelemetryFeed
 from app.services.log_service import LogService
 
 
-class CommandRejected(ValueError):
-    pass
+class CommandRejected(ApiProblem, ValueError):
+    """HTTP 422 ``COMMAND_REJECTED``: the request breaks a backend limit."""
+
+    def __init__(self, message: str, robot_id: str) -> None:
+        super().__init__(ErrorCode.COMMAND_REJECTED, message, robot_id=robot_id)
 
 
-class FeedUnavailable(RuntimeError):
-    pass
+class FeedUnavailable(ApiProblem, RuntimeError):
+    """HTTP 503 ``RUNTIME_UNAVAILABLE`` (retryable): the feed could not publish."""
+
+    def __init__(self, message: str, robot_id: str) -> None:
+        super().__init__(ErrorCode.RUNTIME_UNAVAILABLE, message, robot_id=robot_id)
 
 
 class TeleopService:
@@ -48,8 +56,17 @@ class TeleopService:
         self._lock = threading.Lock()
         self._deadman_refreshed: Optional[float] = None
 
-    def _result(self, message: str) -> CommandResult:
-        return CommandResult(robot_id=self.robot_id, forwarded=True, source=self._feed.source, message=message)
+    def _result(self, command: str, message: str, request_id: Optional[str]) -> CommandResult:
+        return CommandResult(
+            robot_id=self.robot_id,
+            command=command,
+            accepted=True,
+            execution_mode=execution_mode_for(self._feed.source),
+            request_id=request_id,
+            message=message,
+            forwarded=True,
+            source=self._feed.source,
+        )
 
     def _guard(self, command: str) -> None:
         """Reject before any side effect unless this path's robot is active (G23)."""
@@ -64,7 +81,7 @@ class TeleopService:
             action(*args)
         except RuntimeError as exc:
             self._logs.add(Severity.ERROR, "teleop", f"Command not forwarded: {exc}")
-            raise FeedUnavailable(str(exc)) from exc
+            raise FeedUnavailable(str(exc), self.robot_id) from exc
 
     def cmd_vel(self, request: CmdVelRequest) -> CommandResult:
         self._guard("cmd_vel")
@@ -77,18 +94,18 @@ class TeleopService:
             if abs(value) > limit:
                 message = f"{axis}={value} exceeds limit ±{limit}"
                 self._logs.add(Severity.WARN, "teleop", f"cmd_vel rejected: {message}")
-                raise CommandRejected(message)
+                raise CommandRejected(message, self.robot_id)
         self._forward(self._feed.publish_cmd_vel, request.vx, request.vy, request.vyaw)
-        return self._result("cmd_vel forwarded to teleop core")
+        return self._result("cmd_vel", "cmd_vel forwarded to teleop core", request.request_id)
 
-    def deadman(self, held: bool) -> CommandResult:
+    def deadman(self, held: bool, request_id: Optional[str] = None) -> CommandResult:
         self._guard("deadman")
         with self._lock:
             self._deadman_refreshed = time.monotonic() if held else None
         self._forward(self._feed.publish_deadman, held)
-        return self._result(f"deadman={'held' if held else 'released'} forwarded")
+        return self._result("deadman", f"deadman={'held' if held else 'released'} forwarded", request_id)
 
-    def execute_request(self, requested: bool) -> CommandResult:
+    def execute_request(self, requested: bool, request_id: Optional[str] = None) -> CommandResult:
         self._guard("execute_request")
         self._forward(self._feed.publish_execute_request, requested)
         self._logs.add(
@@ -96,9 +113,9 @@ class TeleopService:
             f"Execution {'requested' if requested else 'request withdrawn'} by operator "
             "(core decides; execution remains dry-run)",
         )
-        return self._result(f"execute_request={requested} forwarded")
+        return self._result("execute_request", f"execute_request={requested} forwarded", request_id)
 
-    def stop(self) -> CommandResult:
+    def stop(self, request_id: Optional[str] = None) -> CommandResult:
         """High-level stop: zero velocity, release deadman and execute request.
 
         Uses the same teleop topics as every other request; it never issues
@@ -112,7 +129,7 @@ class TeleopService:
         self._forward(self._feed.publish_deadman, False)
         self._forward(self._feed.publish_execute_request, False)
         self._logs.add(Severity.WARN, "teleop", "STOP requested from dashboard")
-        return self._result("stop forwarded: zero cmd_vel, deadman released")
+        return self._result("stop", "stop forwarded: zero cmd_vel, deadman released", request_id)
 
     def enforce_deadman_lease(self) -> None:
         with self._lock:

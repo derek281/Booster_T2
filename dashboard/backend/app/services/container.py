@@ -5,10 +5,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from app.config.settings import Settings
-from app.services.command_guard import ActiveRobotSource
+from app.robots.registry import RobotRegistry
 from app.services.feed import TelemetryFeed
 from app.services.log_service import LogService
 from app.services.motion_service import MotionService
+from app.services.robot_scope import RobotScope
 from app.services.status_service import StatusService
 from app.services.telemetry_hub import TelemetryHub
 from app.services.teleop_service import TeleopService
@@ -23,8 +24,10 @@ class Services:
     teleop: TeleopService
     hub: TelemetryHub
     motions: MotionService
-    # Active-robot source for command target checks (the robot registry).
-    registry: ActiveRobotSource
+    # The robot registry: robot lookup and the active robot (command target checks).
+    registry: RobotRegistry
+    # robot_id -> robot, capability checks, path ownership (Stage 06).
+    robots: RobotScope
 
 
 def create_feed(settings: Settings) -> TelemetryFeed:
@@ -40,7 +43,7 @@ def create_feed(settings: Settings) -> TelemetryFeed:
 def build_services(
     settings: Settings,
     feed: TelemetryFeed | None = None,
-    registry: ActiveRobotSource | None = None,
+    registry: RobotRegistry | None = None,
 ) -> Services:
     if registry is None:
         from app.robots.registry import registry as default_registry
@@ -52,4 +55,5 @@ def build_services(
     teleop = TeleopService(settings, feed, logs, registry)
     hub = TelemetryHub(status, teleop, logs, settings.telemetry_hz)
     motions = MotionService(status, logs, registry)
-    return Services(settings, feed, logs, status, teleop, hub, motions, registry)
+    robots = RobotScope(registry, status, teleop, motions)
+    return Services(settings, feed, logs, status, teleop, hub, motions, registry, robots)
