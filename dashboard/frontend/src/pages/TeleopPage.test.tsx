@@ -184,6 +184,7 @@ describe("Teleop page (Stage 13)", () => {
   it("never shows a fake camera feed", () => {
     const html = load();
     expect(html).toContain("Head stereo camera (color)");
+    expect(html).toContain("Abdominal / waist stereo camera (depth)");
     expect(html).toContain("NO SOURCE");
     expect(html).toContain("No camera stream in the dashboard yet");
     expect(html).not.toMatch(/cam__badge[^>]*>[^<]*<span[^>]*><\/span> LIVE/);

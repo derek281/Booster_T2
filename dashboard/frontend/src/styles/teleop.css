@@ -1,9 +1,9 @@
 /*
  * Teleop page (Stage 13; two-column console layout 2026-10-04):
  *   availability summary (full width) · attention (when any)
- *   head camera | keyboard controls | current command
- *   waist camera | teleop path status
- *   presets | limits | help
+ *   head camera (color) | keyboard controls | current command
+ *   waist camera (depth) | teleop path status | presets
+ *   limits | help
  * A robot without a teleop path gets the unavailable panel instead of the grid.
  */
 .mode-badge {
@@ -60,27 +60,42 @@
 }
 
 /*
- * 12-column console grid:
- *   head camera (3)  | keyboard controls (5) | current command (4)
- *   waist camera (3) | teleop path status (9, two columns of flags)
- *   presets (6)      | limits (3)            | help (3)
+ * Quarter-column console grid:
+ *   head camera 50% (16:9)  | keyboard controls 25% | current command 25%
+ *   waist camera 50% (16:9) | teleop path status 25% | presets 25%
+ *   speed limits 50%        | help 50%
  */
 .teleop__grid {
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   grid-template-areas:
-    "head    head    head    kb      kb      kb      kb      kb      cmd    cmd    cmd    cmd"
-    "waist   waist   waist   status  status  status  status  status  status status status status"
-    "presets presets presets presets presets presets limits  limits  limits help   help   help";
+    "head   head   kb     cmd"
+    "waist  waist  status presets"
+    "limits limits help   help";
   gap: var(--space-3);
   align-items: stretch;
 }
-/* The wide status cell lists its flags in two columns. */
-.teleop__grid .tstat .panel__body {
-  display: grid;
+/* Quarter-width cells: the key pad stacks over the modifier keys ... */
+.teleop__grid .kb__body {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+.teleop__grid .kb__mods {
+  padding: var(--space-3) 0 0;
+  border-left: 0;
+  border-top: 1px solid var(--border);
+}
+/* ... the command axes drop the limit column (the scale ends show ±limit) ... */
+.teleop__grid .cmd-axis {
+  grid-template-columns: 118px minmax(0, 1fr);
+  gap: var(--space-3);
+}
+.teleop__grid .cmd-axis__limit {
+  display: none;
+}
+/* ... and the presets sit in two rows of two. */
+.teleop__grid .presets__grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: var(--space-7);
-  align-content: start;
 }
 .ta-head { grid-area: head; }
 .ta-waist { grid-area: waist; }
@@ -117,15 +132,10 @@
 .cam .panel__body {
   padding-top: 2px;
 }
-/*
- * Wide console: a camera frame fills its cell, so it lines up with the
- * panel beside it (a stream is letterboxed with object-fit: contain).
- * Narrower layouts use exact 16:9 frames (media queries below).
- */
+/* Camera frames are exactly 16:9 at the full panel width. */
 .cam__frame {
   position: relative;
-  flex: 1;
-  min-height: 220px;
+  aspect-ratio: 16 / 9;
   width: 100%;
   border-radius: var(--radius);
   overflow: hidden;
@@ -540,13 +550,25 @@
       "limits  help";
   }
   .ta-cam-wide { grid-row: 1; grid-column: 1 / -1; }
-  .teleop__grid .tstat .panel__body {
-    display: flex;
+  /* Full-width cells again: keys beside the modifiers, four presets, limit column. */
+  .teleop__grid .kb__body {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: var(--space-4);
   }
-  .cam__frame {
-    flex: none;
-    min-height: 0;
-    aspect-ratio: 16 / 9;
+  .teleop__grid .kb__mods {
+    padding: 0 0 0 var(--space-4);
+    border-top: 0;
+    border-left: 1px solid var(--border);
+  }
+  .teleop__grid .presets__grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .teleop__grid .cmd-axis {
+    grid-template-columns: 150px minmax(0, 1fr) 56px;
+    gap: var(--space-4);
+  }
+  .teleop__grid .cmd-axis__limit {
+    display: flex;
   }
 }
 /* Narrow: one column */
@@ -558,20 +580,21 @@
   .teleop__grid .kb__body {
     grid-template-columns: minmax(0, 1fr);
   }
-  .kb__mods {
-    padding-left: 0;
+  .teleop__grid .kb__mods {
+    padding: var(--space-3) 0 0;
     border-left: 0;
+    border-top: 1px solid var(--border);
   }
-  .presets__grid {
+  .teleop__grid .presets__grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .help__list {
     grid-template-columns: minmax(0, 1fr);
   }
-  .cmd-axis {
+  .teleop__grid .cmd-axis {
     grid-template-columns: 110px minmax(0, 1fr);
   }
-  .cmd-axis__limit {
+  .teleop__grid .cmd-axis__limit {
     display: none;
   }
 }

@@ -16,7 +16,7 @@ export function robotImage(robotId: string): { src: string; alt: string } | null
 
 /** Camera slots per robot id (names only; no stream is integrated yet). */
 const CAMERAS: Record<string, string[]> = {
-  booster_t2: ["Head stereo camera (color)", "Abdominal / waist stereo camera (color)"],
+  booster_t2: ["Head stereo camera (color)", "Abdominal / waist stereo camera (depth)"],
 };
 
 export function robotCameras(robotId: string): string[] {
