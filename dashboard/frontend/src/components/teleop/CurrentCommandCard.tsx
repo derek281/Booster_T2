@@ -22,6 +22,12 @@ function CommandAxis({ label, value, unit, limit, color }: { label: string; valu
           {Array.from({ length: 11 }, (_, i) => (
             <span key={i} className={`metric__tick ${i === 5 ? "metric__tick--zero" : ""}`} style={{ left: `${i * 10}%` }} />
           ))}
+          {supported && (
+            <span
+              className="cmd-axis__fill"
+              style={{ left: `${50 + Math.min(ratio, 0) * 50}%`, width: `${Math.abs(ratio) * 50}%` }}
+            />
+          )}
           {supported && <span className="metric__marker" style={{ left: `${50 + ratio * 50}%` }} />}
         </div>
         <div className="cmd-axis__ends mono">

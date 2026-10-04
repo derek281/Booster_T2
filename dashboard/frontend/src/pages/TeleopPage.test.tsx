@@ -181,6 +181,12 @@ describe("Teleop page (Stage 13)", () => {
     expect(html).toContain("±1.00 rad/s");
   });
 
+  it("draws no command fill while no key is held", () => {
+    const fills = load().match(/cmd-axis__fill" style="[^"]*"/g) ?? [];
+    expect(fills).toHaveLength(3);
+    for (const f of fills) expect(f).toContain("left:50%;width:0%");
+  });
+
   it("never shows a fake camera feed", () => {
     const html = load();
     expect(html).toContain("Head stereo camera (color)");
