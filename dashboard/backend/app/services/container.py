@@ -21,6 +21,7 @@ from app.robots.paths import MotionPath, TelemetryPath, TeleopPath
 from app.robots.registry import RobotRegistry
 from app.services.health_service import HealthService
 from app.services.log_service import LogService
+from app.services.manipulation_service import ManipulationService
 from app.services.motion_requests import MotionRequests
 from app.services.physical_policy import PRODUCTION_POLICY, PhysicalExecutionPolicy, PhysicalExecutionService
 from app.services.navigation_service import NavigationService
@@ -52,6 +53,8 @@ class Services:
     perception: PerceptionService
     # Robot-scoped navigation state and commands (Stage 26), through the guard and physical policy.
     navigation: NavigationService
+    # Robot-scoped manipulation state and requests (Stage 27), through the robot's motion path.
+    manipulation: ManipulationService
     # Robot whose runtime this backend attached (legacy routes serve it).
     feed_robot_id: RobotId
     # Owner of every runtime lifecycle and of selection switching (Stage 10);
@@ -99,17 +102,20 @@ def build_services(
         raise RobotIdentityError(f"{owner.descriptor.name} attached without a telemetry path and runtime")
     scope = RobotScope(registry)
     health = HealthService(registry, manager)
+    motion_requests = MotionRequests(scope, manager.physical)
+    perception = PerceptionService(scope)
     return Services(
         settings=settings,
         logs=logs,
         registry=registry,
         robots=scope,
-        motion_requests=MotionRequests(scope, manager.physical),
+        motion_requests=motion_requests,
         physical=manager.physical,
         sensors=SensorService(scope),
         safety=SafetyService(scope, manager, health, manager.physical),
-        perception=PerceptionService(scope),
+        perception=perception,
         navigation=NavigationService(scope, manager, manager.physical),
+        manipulation=ManipulationService(scope, motion_requests, perception),
         feed_robot_id=owner.robot_id,
         runtime_manager=manager,
         health=health,

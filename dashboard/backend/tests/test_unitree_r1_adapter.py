@@ -202,7 +202,9 @@ def test_descriptor_is_selectable_for_motions():
 def test_descriptor_reports_implemented_runtime_capabilities():
     capabilities = UnitreeR1Adapter().descriptor.capabilities
     assert (capabilities.telemetry, capabilities.teleop, capabilities.motions, capabilities.sensors) == (True,) * 4
-    assert (capabilities.perception, capabilities.navigation, capabilities.manipulation) == (False,) * 3
+    assert (capabilities.perception, capabilities.navigation) == (False,) * 2
+    # Stage 27: arm action service in the R1 project, integration pending (registered, no dashboard path).
+    assert capabilities.manipulation is True and UnitreeR1Adapter().capability_support("manipulation") == "integration_pending"
     assert (capabilities.audio, capabilities.ai) == (False, False)
 
 

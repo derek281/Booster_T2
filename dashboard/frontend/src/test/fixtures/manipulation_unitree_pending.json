@@ -1,0 +1,73 @@
+{
+  "robot_id": "unitree_r1",
+  "server_time": 1790000000000.0,
+  "capability": "integration_pending",
+  "supported": false,
+  "available": false,
+  "origin": "NONE",
+  "reason": "R1 arm actions run through the Unitree R1 project's arm action service (its own gates); the dashboard has no path to it yet: integration pending",
+  "execution": null,
+  "arms": [],
+  "arms_reason": "No per-arm state is integrated; the R1's joints are on the Sensors page",
+  "hands": [],
+  "hands_reason": "R1 arm actions run through the Unitree R1 project's arm action service (its own gates); the dashboard has no path to it yet: integration pending",
+  "activity": {
+    "key": "activity",
+    "label": "Manipulation activity",
+    "supported": false,
+    "available": false,
+    "state": "INTEGRATION_PENDING",
+    "freshness": null,
+    "timestamp": null,
+    "source": null,
+    "origin": "NONE",
+    "reason": "R1 arm action state (rt/arm/action/state: holding, id, name) is documented by the Unitree R1 project; its DDS type is unresolved and no subscriber is allowed yet",
+    "devices": [],
+    "extensions": {},
+    "side": null,
+    "values": null
+  },
+  "targets": {
+    "key": "targets",
+    "label": "Object targets",
+    "supported": false,
+    "available": false,
+    "state": "UNSUPPORTED",
+    "freshness": null,
+    "timestamp": null,
+    "source": null,
+    "origin": "NONE",
+    "reason": "No object source: Unitree R1 has no perception capability in the dashboard",
+    "devices": [],
+    "extensions": {},
+    "side": null,
+    "values": null
+  },
+  "perception": {
+    "state": "UNSUPPORTED",
+    "available": false,
+    "source": null,
+    "reason": "Unitree R1 has no perception capability in the dashboard"
+  },
+  "actions": [],
+  "actions_reason": "The R1 arm action list is reported by the robot's arm service (GetActionList); not read by the dashboard",
+  "commands": {
+    "supported": false,
+    "modes": [],
+    "detail": "R1 arm actions run through the Unitree R1 project's arm action service (its own gates); the dashboard has no path to it yet: integration pending"
+  },
+  "last_request": null,
+  "issues": [
+    {
+      "code": "arm_action_integration_pending",
+      "severity": "info",
+      "message": "R1 arm actions run through the Unitree R1 project's arm action service (its own gates); the dashboard has no path to it yet: integration pending"
+    }
+  ],
+  "extensions": {
+    "unitree_r1": {
+      "arm_action_service": "integration_pending",
+      "hardware_tested": false
+    }
+  }
+}

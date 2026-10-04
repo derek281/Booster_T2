@@ -1,182 +1,72 @@
 /*
- * Manipulation page, 24-column grid matching the mockup's proportions:
- *   camera (9)        | detections + target (6) | 3D view (9)
- *   arm & hand (10)   | end effector (5) | arm motion (5) | target & grasp (4)
- *   sequence (10)     | execution (6)    | recent actions (8)
+ * Manipulation page (Stage 27, robot-neutral), 12-column grid:
+ *   availability (4) | execution mode (4) | object targets (4)
+ *   arm & hand state (7)                  | high-level actions (5)
+ *   current / last request (5)            | issues (7)
  */
-.manipulation__tools .seg {
-  padding: 8px 18px;
-}
-.manipulation__tools .seg:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-.manipulation__select {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-left: var(--space-3);
-}
-.manipulation__select select {
-  min-width: 150px;
-  padding: 7px 8px;
-  background: var(--bg-inset);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  color: var(--text);
-  font: inherit;
-  font-size: var(--fs-sm);
-}
-
 .manipulation__grid {
   display: grid;
-  grid-template-columns: repeat(24, minmax(0, 1fr));
+  grid-template-columns: repeat(12, minmax(0, 1fr));
   grid-template-areas:
-    "cam cam cam cam cam cam cam cam cam det det det det det det view view view view view view view view view"
-    "arms arms arms arms arms arms arms arms arms arms ee ee ee ee ee armctl armctl armctl armctl armctl grasp grasp grasp grasp"
-    "seq seq seq seq seq seq seq seq seq seq exec exec exec exec exec exec recent recent recent recent recent recent recent recent";
+    "avail   avail   avail   avail   mode    mode    mode    mode    target  target  target  target"
+    "arms    arms    arms    arms    arms    arms    arms    actions actions actions actions actions"
+    "request request request request request issues  issues  issues  issues  issues  issues  issues";
   gap: var(--space-3);
   align-items: stretch;
 }
-.mp-cam { grid-area: cam; }
-.mp-detcol { grid-area: det; }
-.mp-view { grid-area: view; }
+.mp-avail { grid-area: avail; }
+.mp-mode { grid-area: mode; }
+.mp-target { grid-area: target; }
 .mp-arms { grid-area: arms; }
-.mp-ee { grid-area: ee; }
-.mp-armctl { grid-area: armctl; }
-.mp-grasp { grid-area: grasp; }
-.mp-seq { grid-area: seq; }
-.mp-exec { grid-area: exec; }
-.mp-recent { grid-area: recent; }
-.mp-cam .navcam__frame {
-  height: 232px;
-}
-.manipulation__stack {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  min-width: 0;
-}
-.manipulation__stack .mp-det {
-  flex: 1;
-}
+.mp-actions { grid-area: actions; }
+.mp-request { grid-area: request; }
+.mp-issues { grid-area: issues; }
+
 .mempty {
   margin: 0;
   font-size: var(--fs-xs);
   text-align: left !important;
   white-space: normal !important;
 }
-
-/* Selected target */
-.mtarget {
-  display: grid;
-  grid-template-columns: 56px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-3);
+.mavail__reason,
+.mmode__note,
+.mtarget__dep {
+  margin: 0 0 var(--space-2);
+  font-size: var(--fs-sm);
 }
-.mtarget__thumb {
-  display: grid;
-  place-items: center;
-  width: 56px;
-  height: 56px;
-  border: 1px dashed var(--border-strong);
-  border-radius: var(--radius-sm);
-  color: var(--text-faint);
-}
-.mtarget__info {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+.mmode__note {
+  margin: var(--space-2) 0 0;
   font-size: var(--fs-xs);
 }
-.mtarget__info strong {
-  font-size: var(--fs-sm);
-  color: var(--text-strong);
-}
 
-/* 3D view */
-.mview {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--space-3);
-}
-.mview__figure {
-  position: relative;
-  margin: 0;
-  display: grid;
-  place-items: center;
-  height: 232px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background:
-    linear-gradient(transparent 95%, color-mix(in srgb, var(--accent) 22%, transparent) 95%) 0 0 / 100% 24px,
-    linear-gradient(90deg, transparent 95%, color-mix(in srgb, var(--accent) 22%, transparent) 95%) 0 0 / 24px 100%,
-    var(--bg-inset);
-}
-.mview__figure img {
-  max-height: 220px;
-  max-width: 100%;
-}
-.mview__zoom {
-  right: 8px;
-  bottom: 8px;
-}
-.mview__layers {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  font-size: var(--fs-sm);
-}
-.mview__layers label {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.mview__layers input {
-  accent-color: var(--accent);
-}
-.mview__layer--na {
-  color: var(--text-faint);
-  cursor: not-allowed !important;
-}
-
-/* Arm & hand state */
+/* Arm & hand state: any number of arms, joints as the robot names them */
 .marms {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: var(--space-4);
+  align-content: start;
+}
+.marm {
+  min-width: 0;
 }
 .marm__head {
   display: flex;
   align-items: baseline;
   gap: var(--space-3);
+  margin-bottom: var(--space-1);
 }
 .marm__head h3 {
   margin: 0;
   font-size: var(--fs-md);
   color: var(--text-strong);
 }
-.marm__body {
-  display: grid;
-  grid-template-columns: 130px minmax(0, 1fr);
-  gap: var(--space-2);
-  align-items: center;
+.marm dt {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.marm__img {
-  max-width: 100%;
-  max-height: 210px;
-  justify-self: center;
-}
-.marm__caption {
-  display: block;
-  margin-bottom: 2px;
-  font-size: var(--fs-xs);
-  color: var(--text-muted);
+.mhands {
+  grid-column: 1 / -1;
 }
 .mrows {
   margin: 0;
@@ -197,6 +87,7 @@
 }
 .mrows dt {
   color: var(--text);
+  min-width: 0;
 }
 .mrows dd {
   margin: 0;
@@ -204,40 +95,55 @@
   text-align: right;
 }
 
-/* Forms and buttons */
-.mform {
+/* High-level actions */
+.mactions {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: var(--space-3);
+}
+.mactions__group h3 {
+  margin: 0 0 var(--space-1);
+}
+.mactions__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.mactions__item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 30px;
+  font-size: var(--fs-sm);
+}
+.mactions__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mactions__why {
+  font-size: var(--fs-xs);
+  text-align: right;
 }
 .mform__label {
   font-size: var(--fs-xs);
   font-weight: 600;
   color: var(--text-strong);
 }
-.mform__note {
-  margin: 0;
-  font-size: var(--fs-xs);
-}
-.mtoggle {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 2px;
-}
-.mtoggle__btn,
 .mbtn {
-  padding: 7px 6px;
+  padding: 5px 12px;
   background: var(--bg-inset);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   color: var(--text);
   font-size: var(--fs-sm);
   cursor: pointer;
-}
-.mtoggle__btn--on {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--on-accent);
+  white-space: nowrap;
 }
 .mbtn:hover:not(:disabled) {
   background: var(--bg-hover);
@@ -254,27 +160,16 @@
 .mbtn--accent:hover:not(:disabled) {
   background: var(--accent);
 }
-.mbtn--primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--on-accent);
-  padding: 9px;
-}
-.mbtns {
-  display: grid;
-  gap: 5px;
-}
-.mbtns--3 {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
 .mslider {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
   font-size: var(--fs-sm);
 }
 .mslider input {
   flex: 1;
+  min-width: 120px;
   accent-color: var(--accent);
 }
 .mslider__value {
@@ -285,133 +180,20 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
 }
-.mslider__ends {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  gap: var(--space-2);
-  align-items: center;
-  font-size: var(--fs-xs);
-}
-.mslider__ends span:nth-child(2) {
-  text-align: right;
-}
-.mslider__ends .mbtn {
-  padding: 4px 14px;
-}
-.mfield {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: var(--space-2);
-  align-items: center;
-  font-size: var(--fs-sm);
-}
-.mfield__box {
-  padding: 5px 8px;
-  background: var(--bg-inset);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  color: var(--text-muted);
-  font-size: var(--fs-xs);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.mfield__box--select {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-2);
-  cursor: not-allowed;
-}
-.mcart {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 64px;
-  gap: var(--space-2);
-}
-.mcart__fields {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
 
-/* Sequence */
-.mseq {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  margin: var(--space-3) 0 0;
-  padding: 0;
-  list-style: none;
-}
-.mseq::before {
-  content: "";
-  position: absolute;
-  top: 15px;
-  left: 8%;
-  right: 8%;
-  height: 2px;
-  background: var(--border-strong);
-}
-.mseq li {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  text-align: center;
-}
-.mseq__dot {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  border: 2px solid var(--border-strong);
-  background: var(--bg-panel);
-  color: var(--text-muted);
-  font-weight: 700;
-  font-size: var(--fs-sm);
-}
-.mseq__label {
-  font-size: var(--fs-xs);
-  color: var(--text-muted);
-}
-
-/* Execution + recent */
-.mprogress {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--space-2);
-  align-items: center;
-  margin-top: var(--space-2);
-  font-size: var(--fs-xs);
-}
-.mrecent {
-  max-height: 150px;
-  overflow-y: auto;
-}
-.mrecent__res {
-  color: var(--tone) !important;
-}
-
-/* Responsive */
-@media (max-width: 1500px) {
+@media (max-width: 1400px) {
   .manipulation__grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-areas:
-      "cam    view"
-      "det    arms"
-      "ee     armctl"
-      "grasp  exec"
-      "seq    seq"
-      "recent recent";
+      "avail   mode"
+      "arms    arms"
+      "actions target"
+      "request issues";
   }
 }
 @media (max-width: 900px) {
   .manipulation__grid {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "cam" "det" "view" "arms" "ee" "armctl" "grasp" "seq" "exec" "recent";
-  }
-  .marms {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "avail" "mode" "arms" "actions" "target" "request" "issues";
   }
 }

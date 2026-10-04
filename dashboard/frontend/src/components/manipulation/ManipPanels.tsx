@@ -1,47 +1,32 @@
-import { useState, type ReactNode } from "react";
-import armLeft from "@/assets/t2_arm_left.png";
-import armRight from "@/assets/t2_arm_right.png";
-import robotFront from "@/assets/booster_t2.png";
-import { Icon } from "@/components/Icon";
+import { useRef, useState, type ReactNode } from "react";
 import { Panel } from "@/components/Panel";
 import { StatusBadge } from "@/components/StatusBadge";
 import { StatusDot } from "@/components/StatusDot";
-import type { TopicHealth } from "@/hooks/useSensorView";
-import type { Motions } from "@/hooks/useMotions";
-import type { DashboardSnapshot, JointState } from "@/types/api";
-import type { MotionAction, MotionCategoryKey, MotionRequestRecord } from "@/types/motions";
+import type { RobotManipulationView } from "@/hooks/useRobotManipulation";
+import { api } from "@/services/apiClient";
+import { isManipulationMode, sendManipulation, type ManipulationMode, type ManipulationTarget } from "@/services/robotManipulation";
+import { newRequestId } from "@/services/robotMotions";
+import { useRobotStore } from "@/stores/robotStore";
+import type { ArmValues, Effector, HandValues, ManipulationAction, ManipulationSection, ManipulationSnapshot } from "@/types/manipulation";
+import type { MotionMode, MotionRequestRecord } from "@/types/motions";
 import { EMPTY, fixed } from "@/utils/format";
-import { actionNotes, motionStateView } from "@/utils/motionView";
+import { motionStateView } from "@/utils/motionView";
 
-export type Side = "left" | "right";
-export type EndEffector = "dexterous_hand" | "gripper";
-
-export const NO_PIPELINE = "Perception and grasp planning not integrated yet";
-export const MANIP_CATEGORIES: MotionCategoryKey[] = ["gripper", "dexterous_hand", "arms"];
-
-const action = (motions: Motions, id: string): MotionAction | undefined => motions.catalog?.actions.find((a) => a.id === id);
-
-function SideTabs({ side, onSide }: { side: Side; onSide: (s: Side) => void }) {
-  return (
-    <div className="mtoggle" role="group" aria-label="Arm">
-      {(["left", "right"] as const).map((s) => (
-        <button key={s} type="button" className={`mtoggle__btn ${side === s ? "mtoggle__btn--on" : ""}`} aria-pressed={side === s} onClick={() => onSide(s)}>
-          {s === "left" ? "Left Arm" : "Right Arm"}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-/** Read-only value styled like the mockup's selects; disabled with a reason. */
-function SelectBox({ value, title }: { value: string; title: string }) {
-  return (
-    <span className="mfield__box mfield__box--select" title={title} aria-disabled="true">
-      {value}
-      <span aria-hidden>▾</span>
-    </span>
-  );
-}
+const CAPABILITY_TONE = { available: "ok", test_later: "info", integration_pending: "neutral", unavailable: "neutral", unsupported: "neutral" } as const;
+const CAPABILITY_LABEL = {
+  available: "AVAILABLE",
+  test_later: "TEST LATER",
+  integration_pending: "INTEGRATION PENDING",
+  unavailable: "UNAVAILABLE",
+  unsupported: "UNSUPPORTED",
+} as const;
+const MODE_LABEL: Record<MotionMode, string> = { dry_run: "Dry run", simulate: "Simulate", physical: "Physical" };
+const MODE_NOTE: Record<MotionMode, string> = {
+  dry_run: "Validated by the robot's path only: nothing is sent to the robot",
+  simulate: "Run by the robot's action authority in simulation: nothing reaches the robot",
+  physical: "Physical execution is disabled by policy",
+};
+const EFFECTOR_LABEL: Record<Effector, string> = { arm: "Arm", gripper: "Gripper", dexterous_hand: "Dexterous hand", hand: "Hand" };
 
 function Rows({ rows }: { rows: [string, ReactNode][] }) {
   return (
@@ -56,400 +41,290 @@ function Rows({ rows }: { rows: [string, ReactNode][] }) {
   );
 }
 
-const dryRunBadge = <StatusBadge state="DRY_RUN" tone="dryrun" label="DRY RUN" size="sm" title="Requests are validated only; nothing is sent to the robot" />;
+function SectionDot({ view, section }: { view: RobotManipulationView; section: ManipulationSection<unknown> }) {
+  const h = view.health(section);
+  return <StatusDot state={null} tone={h.tone} label={h.label} title={h.detail} />;
+}
 
-/* ---- Row 1 ------------------------------------------------------------ */
-
-export function DetectionsPanel() {
+/** Whether the dashboard can request this robot's manipulation, and why (never inferred from it having arms). */
+export function ManipulationAvailabilityPanel({ snapshot }: { snapshot: ManipulationSnapshot }) {
   return (
-    <Panel title="Detections (Head Camera)" className="mp-det" meta={<StatusDot state={null} tone="neutral" label="N/A" title={NO_PIPELINE} />}>
-      <div className="table-wrap">
-        <table className="data-table data-table--dense">
-          <thead>
-            <tr>
-              <th>ID</th>
-              <th>Class</th>
-              <th>Confidence</th>
-              <th>Position (m)</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td colSpan={4} className="mempty muted">
-                No detections: {NO_PIPELINE.toLowerCase()}.
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+    <Panel
+      title="Manipulation Availability"
+      className="mp-avail"
+      meta={
+        <>
+          <StatusBadge state={snapshot.capability} tone={CAPABILITY_TONE[snapshot.capability]} label={CAPABILITY_LABEL[snapshot.capability]} size="sm" />
+          {snapshot.origin === "MOCK" && <StatusBadge state="MOCK" label="MOCK DATA" size="sm" />}
+        </>
+      }
+    >
+      <p className="muted mavail__reason">{snapshot.reason}</p>
+      <Rows
+        rows={[
+          ["Requests", snapshot.commands.supported ? `offered: ${snapshot.commands.modes.map((m) => MODE_LABEL[m]).join(", ")}` : "not offered"],
+          ["Actions", snapshot.actions.length ? `${snapshot.actions.filter((a) => a.modes.length).length} of ${snapshot.actions.length} requestable` : "none"],
+        ]}
+      />
     </Panel>
   );
 }
 
-export function SelectedTargetPanel() {
+/** The request mode: only modes the robot's actions offer; physical stays with the Stage 22 policy. */
+export function ExecutionModePanel({ snapshot, mode, onMode }: { snapshot: ManipulationSnapshot; mode: ManipulationMode | null; onMode: (m: ManipulationMode) => void }) {
+  const offered = snapshot.commands.supported ? snapshot.commands.modes.filter(isManipulationMode) : [];
   return (
-    <Panel title="Selected Target" className="mp-target-sel" bodyClassName="mtarget">
-      <div className="mtarget__thumb" aria-hidden>
-        <Icon name="detection" size={28} strokeWidth={1.4} />
-      </div>
-      <div className="mtarget__info">
-        <strong>No target selected</strong>
-        <span className="muted">Needs object detection on the head camera.</span>
-      </div>
-      <button type="button" className="btn" disabled title={NO_PIPELINE}>
-        Set as Grasp Target
-      </button>
-    </Panel>
-  );
-}
-
-const VIEW_LAYERS = ["Target Object", "Grasp Pose", "Workspace", "Collision Objects", "Coordinate Axes"];
-
-/** Robot render from the URDF. Target, grasp and workspace layers need a planner. */
-export function RobotViewPanel() {
-  const [model, setModel] = useState(true);
-  const [zoomed, setZoomed] = useState(false);
-  return (
-    <Panel title="3D View (Robot + Target)" className="mp-view" bodyClassName="mview">
-      <figure className="mview__figure">
-        {model ? <img src={robotFront} alt="Booster T2 rendered from URDF" /> : <span className="muted">Robot model hidden</span>}
-        <button type="button" className="model__zoom-btn mview__zoom" onClick={() => setZoomed(true)} aria-label="Enlarge view" title="Enlarge">
-          <Icon name="maximize" size={16} />
-        </button>
-      </figure>
-      {zoomed && (
-        <div className="model__zoom" role="dialog" aria-label="Robot model" onClick={() => setZoomed(false)}>
-          <img src={robotFront} alt="Booster T2" />
+    <Panel title="Execution Mode" className="mp-mode">
+      {offered.length ? (
+        <div className="segs" role="group" aria-label="Request mode">
+          {offered.map((m) => (
+            <button key={m} type="button" className={`seg ${mode === m ? "seg--on" : ""}`} aria-pressed={mode === m} onClick={() => onMode(m)} title={MODE_NOTE[m]}>
+              {MODE_LABEL[m]}
+            </button>
+          ))}
         </div>
+      ) : (
+        <p className="muted">No manipulation requests for this robot: {snapshot.commands.detail}</p>
       )}
-      <ul className="mview__layers">
+      <p className="muted mmode__note">{mode ? MODE_NOTE[mode] : EMPTY}</p>
+      <p className="muted mmode__note">Physical: not offered. {snapshot.execution?.physical_execution ? "" : MODE_NOTE.physical}.</p>
+    </Panel>
+  );
+}
+
+function ArmBlock({ section, view }: { section: ManipulationSection<ArmValues>; view: RobotManipulationView }) {
+  const live = view.health(section);
+  return (
+    <div className="marm">
+      <div className="marm__head">
+        <h3>{section.label}</h3>
+        <SectionDot view={view} section={section} />
+      </div>
+      {section.values ? (
+        <dl className="mrows mrows--tight">
+          {section.values.joints.map((j) => (
+            <div key={j.name} title={j.name}>
+              <dt>{j.name}</dt>
+              <dd className="mono">{j.position !== null && live.state !== "NO_DATA" ? `${fixed(j.position)} rad` : EMPTY}</dd>
+            </div>
+          ))}
+          {section.values.joints.length === 0 && <p className="muted mempty">No joints reported.</p>}
+        </dl>
+      ) : (
+        <p className="muted mempty">{live.detail}</p>
+      )}
+    </div>
+  );
+}
+
+function HandRow({ section, view }: { section: ManipulationSection<HandValues>; view: RobotManipulationView }) {
+  const v = section.values;
+  return (
+    <li>
+      <SectionDot view={view} section={section} />
+      <span>
+        {section.label}: {v ? `${EFFECTOR_LABEL[v.kind]}, closure ${v.closure === null ? EMPTY : fixed(v.closure)}${v.holding ? ", holding" : ""}` : view.health(section).detail}
+      </span>
+    </li>
+  );
+}
+
+/** Arm and hand / gripper state as the robot reports it; any number of arms and joints, no values invented. */
+export function ArmHandPanel({ snapshot, view }: { snapshot: ManipulationSnapshot; view: RobotManipulationView }) {
+  return (
+    <Panel title="Arm & Hand State" className="mp-arms" bodyClassName="marms">
+      {snapshot.arms.length ? (
+        snapshot.arms.map((a) => <ArmBlock key={a.key} section={a} view={view} />)
+      ) : (
+        <p className="muted mempty">No arm state: {snapshot.arms_reason}</p>
+      )}
+      <ul className="safety__issues mhands">
+        {snapshot.hands.length ? (
+          snapshot.hands.map((h) => <HandRow key={h.key} section={h} view={view} />)
+        ) : (
+          <li className="muted">No hand / gripper state: {snapshot.hands_reason}</li>
+        )}
         <li>
-          <label>
-            <input type="checkbox" checked={model} onChange={(e) => setModel(e.target.checked)} /> Robot Model
-          </label>
+          <SectionDot view={view} section={snapshot.activity} />
+          <span>
+            {snapshot.activity.label}: {snapshot.activity.values ? snapshot.activity.values.action ?? "idle" : view.health(snapshot.activity).detail}
+          </span>
         </li>
-        {VIEW_LAYERS.map((l) => (
-          <li key={l} title={NO_PIPELINE}>
-            <label className="mview__layer--na">
-              <input type="checkbox" disabled /> {l}
-            </label>
-          </li>
-        ))}
       </ul>
     </Panel>
   );
 }
 
-/* ---- Row 2 ------------------------------------------------------------ */
-
-// Arm joints in the SDK T2 layout (JointIndexWith7DofArm).
-const ARM_RANGE: Record<Side, [number, number]> = { left: [2, 8], right: [9, 15] };
-const SHORT: Record<string, string> = {
-  shoulder_pitch: "Shoulder P",
-  shoulder_roll: "Shoulder R",
-  elbow_pitch: "Elbow P",
-  elbow_yaw: "Elbow Y",
-  wrist_pitch: "Wrist P",
-  wrist_yaw: "Wrist Y",
-  hand_roll: "Hand Roll",
-};
-
-function ArmColumn({ side, joints, health }: { side: Side; joints: JointState[] | null; health: TopicHealth }) {
-  const label = side === "left" ? "Left Arm" : "Right Arm";
-  return (
-    <div className="marm">
-      <div className="marm__head">
-        <h3>{label}</h3>
-        <StatusDot state={null} tone={health.tone} label={health.label} title={health.detail} />
-      </div>
-      <div className="marm__body">
-        <img src={side === "left" ? armLeft : armRight} alt={`${label} rendered from URDF`} className="marm__img" />
-        <div className="marm__joints">
-          <span className="marm__caption">Joints (7 DOF)</span>
-          {joints ? (
-            <dl className="mrows mrows--tight">
-              {joints.map((j) => {
-                const key = (j.name ?? "").replace(/^(left|right)_/, "");
-                return (
-                  <div key={j.index} title={j.name ?? undefined}>
-                    <dt>{SHORT[key] ?? key}</dt>
-                    <dd className="mono">{health.live ? `${fixed(j.q)} rad` : EMPTY}</dd>
-                  </div>
-                );
-              })}
-              <div title="Hand / gripper state is not bridged to ROS 2 (rt/booster_hand_data)">
-                <dt>Hand State</dt>
-                <dd className="muted">N/A</dd>
-              </div>
-            </dl>
-          ) : (
-            <p className="muted mempty">No arm joint data (needs /low_state in the SDK T2 layout).</p>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/** Arm joint positions from /low_state; hand state is not available. */
-export function ArmStatePanel({ snap, health }: { snap: DashboardSnapshot | null; health: TopicHealth }) {
-  const rs = snap?.robot_state;
-  const named = !!rs?.joint_layout && (rs.joints?.length ?? 0) > 15;
-  const arm = (side: Side) => (named ? rs!.joints!.filter((j) => j.index >= ARM_RANGE[side][0] && j.index <= ARM_RANGE[side][1]) : null);
-  return (
-    <Panel title="Arm & Hand State" className="mp-arms" bodyClassName="marms">
-      <ArmColumn side="left" joints={arm("left")} health={health} />
-      <ArmColumn side="right" joints={arm("right")} health={health} />
-    </Panel>
-  );
-}
-
-const GRASP_PRESETS = ["Power Grasp", "Pinch", "Tripod", "Lateral", "Hook", "Point"];
-
 /**
- * Open / Close dry-run the real SDK catalog actions for the selected end
- * effector (gripper_* or hand_*); Custom Grasp dry-runs ControlDexterousHand
- * with one closure for every finger. The SDK has no hand stop or named grasp
- * presets, so those stay disabled.
+ * The robot's own high-level manipulation actions (from its adapter). A
+ * control exists only for an action the robot offers in the selected mode;
+ * requests name the robot explicitly and a result for a robot that is no
+ * longer shown is dropped.
  */
-export function EndEffectorPanel({ motions, effector }: { motions: Motions; effector: EndEffector }) {
-  const [side, setSide] = useState<Side>("left");
-  const [closure, setClosure] = useState(0);
-  const prefix = effector === "gripper" ? "gripper" : "hand";
-  const grasp = effector === "dexterous_hand" ? action(motions, `hand_grasp_${side}`) : undefined;
-  const graspOk = grasp?.availability === "DRY_RUN";
-  const buttons = (["open", "close"] as const).map((verb) => ({ verb, a: action(motions, `${prefix}_${verb}_${side}`) }));
+export function ActionsPanel({
+  snapshot,
+  mode,
+  onResult,
+}: {
+  snapshot: ManipulationSnapshot;
+  mode: ManipulationMode | null;
+  onResult: (r: MotionRequestRecord | null, error: string | null) => void;
+}) {
+  const robotId = useRobotStore((s) => s.active?.id ?? null);
+  const current = useRef(robotId);
+  current.current = robotId;
+  const [pending, setPending] = useState<string | null>(null);
+  const [closure, setClosure] = useState(0.5);
+  const commandRobot = snapshot.robot_id;
+
+  const target = (): ManipulationTarget | null =>
+    robotId && robotId === commandRobot ? { client: api.manipulation(commandRobot), isCurrent: () => current.current === commandRobot } : null;
+  const send = (a: ManipulationAction) => {
+    const t = target();
+    if (!t || !mode) return;
+    void sendManipulation(
+      t,
+      { result: (r) => onResult(r, null), error: (e) => e && onResult(null, e), pending: setPending },
+      a.id,
+      mode,
+      a.param === "closure" ? closure : undefined,
+      newRequestId(),
+    );
+  };
+  const groups = (["gripper", "dexterous_hand", "hand", "arm"] as const)
+    .map((e) => ({ effector: e, actions: snapshot.actions.filter((a) => a.effector === e) }))
+    .filter((g) => g.actions.length);
+  const canRequest = (a: ManipulationAction) => snapshot.commands.supported && mode !== null && a.modes.includes(mode);
+
   return (
-    <Panel title="End Effector Control" className="mp-ee" bodyClassName="mform" meta={dryRunBadge}>
-      <SideTabs side={side} onSide={setSide} />
-      <span className="mform__label">{effector === "gripper" ? "Gripper Control" : "Hand Control"}</span>
-      <div className="mbtns mbtns--3">
-        {buttons.map(({ verb, a }) => {
-          const ok = a?.availability === "DRY_RUN";
-          return (
-            <button
-              key={verb}
-              type="button"
-              className={`mbtn ${ok ? "mbtn--accent" : ""}`}
-              disabled={!ok || motions.pending !== null}
-              onClick={() => a && void motions.dryRun(a.id)}
-              title={a ? actionNotes(a) : "Catalog not loaded"}
-            >
-              {motions.pending === a?.id ? "…" : verb === "open" ? "Open" : "Close"}
-            </button>
-          );
-        })}
-        <button type="button" className="mbtn" disabled title="No hand / gripper stop in the T2 SDK catalog">
-          Stop
-        </button>
-      </div>
-      <span className="mform__label">Grasp Presets</span>
-      <div className="mbtns mbtns--3">
-        {GRASP_PRESETS.map((p) => (
-          <button key={p} type="button" className="mbtn" disabled title="Not in the T2 SDK: grasp presets would need project-defined finger angles">
-            {p}
-          </button>
-        ))}
-      </div>
-      <span className="mform__label">Custom Grasp</span>
-      <div className="mslider" title={grasp ? `${grasp.label}: every finger at this closure` : "Partial close is only available for the dexterous hand"}>
-        <input
-          type="range"
-          min={0}
-          max={1}
-          step={0.05}
-          value={closure}
-          onChange={(e) => setClosure(Number(e.target.value))}
-          disabled={!graspOk}
-          aria-label="Custom grasp closure"
+    <Panel title="High-Level Actions" className="mp-actions" bodyClassName="mactions">
+      {groups.length === 0 && <p className="muted mempty">No manipulation actions: {snapshot.actions_reason}</p>}
+      {groups.map((g) => (
+        <section key={g.effector} className="mactions__group">
+          <h3 className="mform__label">{EFFECTOR_LABEL[g.effector]}</h3>
+          <ul className="mactions__list">
+            {g.actions.map((a) => (
+              <li key={a.id} className="mactions__item">
+                <span className="mactions__label" title={a.description}>
+                  {a.label}
+                </span>
+                {canRequest(a) ? (
+                  <button type="button" className="mbtn mbtn--accent" disabled={pending !== null} onClick={() => send(a)} title={MODE_NOTE[mode!]}>
+                    {pending === a.id ? "…" : MODE_LABEL[mode!]}
+                  </button>
+                ) : (
+                  <span className="muted mactions__why">{a.modes.length ? `not offered as ${mode ? MODE_LABEL[mode].toLowerCase() : EMPTY}` : a.mode_detail ?? a.availability_detail}</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+      {snapshot.actions.some((a) => a.param === "closure" && canRequest(a)) && (
+        <label className="mslider">
+          <span className="mform__label">Grasp closure (0 open, 1 closed)</span>
+          <input type="range" min={0} max={1} step={0.05} value={closure} onChange={(e) => setClosure(Number(e.target.value))} aria-label="Grasp closure" />
+          <span className="mslider__value mono">{closure.toFixed(2)}</span>
+        </label>
+      )}
+    </Panel>
+  );
+}
+
+/** Object targets from the robot's perception outputs (common model), or why there are none. */
+export function TargetPanel({ snapshot, view }: { snapshot: ManipulationSnapshot; view: RobotManipulationView }) {
+  const t = snapshot.targets;
+  return (
+    <Panel title="Object Targets" className="mp-target" meta={<SectionDot view={view} section={t} />}>
+      <p className="muted mtarget__dep">
+        Perception: {snapshot.perception.available ? `${snapshot.perception.source ?? "perception"} (${snapshot.perception.state})` : snapshot.perception.reason || snapshot.perception.state}
+      </p>
+      {t.values ? (
+        t.values.targets.length ? (
+          <div className="table-wrap">
+            <table className="data-table data-table--dense">
+              <thead>
+                <tr>
+                  <th>Target</th>
+                  <th>Label</th>
+                  <th>Confidence</th>
+                  <th>Pose</th>
+                </tr>
+              </thead>
+              <tbody>
+                {t.values.targets.map((o) => (
+                  <tr key={o.id}>
+                    <td className="mono">{o.id}</td>
+                    <td>{o.label}</td>
+                    <td className="mono">{o.confidence === null ? EMPTY : `${Math.round(o.confidence * 100)} %`}</td>
+                    <td className="mono">{o.pose ? `${fixed(o.pose.x)}, ${fixed(o.pose.y)} m (${o.pose.frame})` : EMPTY}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="muted mempty">No objects detected.</p>
+        )
+      ) : (
+        <p className="muted mempty">{view.health(t).detail}</p>
+      )}
+    </Panel>
+  );
+}
+
+/** The robot's current / last manipulation request (its own record, never another robot's). */
+export function RequestPanel({ snapshot, local, error }: { snapshot: ManipulationSnapshot; local: MotionRequestRecord | null; error: string | null }) {
+  const mine = local && local.robot_id === snapshot.robot_id ? local : null;
+  const record = mine ?? snapshot.last_request;
+  const v = record ? motionStateView(record.state) : null;
+  return (
+    <Panel title="Current / Last Request" className="mp-request">
+      {record && v ? (
+        <Rows
+          rows={[
+            ["Action", record.label],
+            ["Result", <StatusBadge key="r" state={record.state} tone={v.tone} label={v.label} size="sm" title={record.message} />],
+            ["Mode", <span key="m" className="mono">{record.mode}</span>],
+            ["Handled by", record.backend],
+            ["Reached hardware", record.physical ? "yes" : "no"],
+            ["Request id", <span key="i" className="mono">{record.request_id ?? EMPTY}</span>],
+          ]}
         />
-        <span className="mslider__value mono">{closure.toFixed(2)}</span>
-      </div>
-      <div className="mslider__ends">
-        <span className="muted">0.0 (Open)</span>
-        <span className="muted">1.0 (Close)</span>
-        <button
-          type="button"
-          className={`mbtn ${graspOk ? "mbtn--accent" : ""}`}
-          disabled={!graspOk || motions.pending !== null}
-          onClick={() => grasp && void motions.dryRun(grasp.id, closure)}
-          title={graspOk ? "Dry run: validates the closure request, nothing is sent to the robot" : "Partial close is only available for the dexterous hand"}
-        >
-          {motions.pending === grasp?.id ? "…" : "Execute"}
-        </button>
-      </div>
-    </Panel>
-  );
-}
-
-/** Arm motion: T2 has no Cartesian or preset arm control in SDK 1.7.3 (from the catalog). */
-export function ArmMotionPanel({ motions }: { motions: Motions }) {
-  const [side, setSide] = useState<Side>("left");
-  const move = action(motions, "hand_ee_move");
-  const custom = action(motions, "upper_body_custom");
-  const why = move?.availability_detail ?? "Catalog not loaded";
-  return (
-    <Panel title="Arm Motion Control" className="mp-armctl" bodyClassName="mform">
-      <SideTabs side={side} onSide={setSide} />
-      <div className="mfield">
-        <span>Control Mode</span>
-        <SelectBox value="Not available" title={custom?.availability_detail ?? why} />
-      </div>
-      <span className="mform__label">Preset Poses</span>
-      <div className="mbtns mbtns--3">
-        {["Home", "Ready", "Pick", "Place", "Extend", "Retract"].map((p) => (
-          <button key={p} type="button" className="mbtn" disabled title="No arm pose presets in the T2 SDK catalog">
-            {p}
-          </button>
-        ))}
-      </div>
-      <span className="mform__label">Cartesian Control (Δ Position)</span>
-      <div className="mcart">
-        <div className="mcart__fields">
-          {["X Δ (m)", "Y Δ (m)", "Z Δ (m)"].map((f) => (
-            <div key={f} className="mfield" title={why}>
-              <span>{f}</span>
-              <span className="mfield__box mono">0.00</span>
-            </div>
-          ))}
-        </div>
-        <button type="button" className="mbtn mcart__move" disabled title={`${move?.label ?? "Move hand end effector"}: ${why}`}>
-          Move
-        </button>
-      </div>
-    </Panel>
-  );
-}
-
-export function TargetGraspPanel() {
-  return (
-    <Panel title="Target & Grasp" className="mp-grasp" bodyClassName="mform">
-      {["Target Source", "Grasp Type"].map((f) => (
-        <div key={f} className="mfield">
-          <span>{f}</span>
-          <SelectBox value="Not available" title={NO_PIPELINE} />
-        </div>
-      ))}
-      {["Approach Offset (m)", "Grasp Height (m)"].map((f) => (
-        <div key={f} className="mfield" title={NO_PIPELINE}>
-          <span>{f}</span>
-          <span className="mfield__box mono">{EMPTY}</span>
-        </div>
-      ))}
-      <button type="button" className="mbtn mbtn--primary" disabled title={NO_PIPELINE}>
-        Plan Grasp &amp; Execute
-      </button>
-      <button type="button" className="mbtn" disabled title="Nothing is executing">
-        Stop Execution
-      </button>
-    </Panel>
-  );
-}
-
-/* ---- Row 3 ------------------------------------------------------------ */
-
-const STEPS = ["Select Object", "Plan Grasp", "Move to Pre-Grasp", "Execute Grasp", "Lift", "Place"];
-
-export function SequencePanel() {
-  return (
-    <Panel title="Manipulation Sequence" className="mp-seq" meta={<StatusBadge state="NOT_CONFIGURED" label="NOT INTEGRATED" size="sm" title={NO_PIPELINE} />}>
-      <ol className="mseq" title={NO_PIPELINE}>
-        {STEPS.map((s, i) => (
-          <li key={s}>
-            <span className="mseq__dot">{i + 1}</span>
-            <span className="mseq__label">{s}</span>
-          </li>
-        ))}
-      </ol>
-    </Panel>
-  );
-}
-
-const isManip = (r: MotionRequestRecord) => MANIP_CATEGORIES.includes(r.category);
-
-/** Nothing executes (dry-run only); shows the last manipulation dry run. */
-export function ManipExecutionPanel({ motions }: { motions: Motions }) {
-  const last = motions.last && isManip(motions.last) ? motions.last : null;
-  return (
-    <Panel title="Execution Status" className="mp-exec">
-      <Rows
-        rows={[
-          ["Current Step", "Idle"],
-          ["Last Request", last?.label ?? EMPTY],
-          ["Progress", <span key="p" className="mono" title="Nothing executes: requests are dry-run only">0 %</span>],
-          [
-            "Result",
-            last ? (
-              <StatusBadge
-                state={last.state}
-                tone={motionStateView(last.state).tone}
-                label={motionStateView(last.state).label}
-                size="sm"
-                title={last.message}
-              />
-            ) : (
-              EMPTY
-            ),
-          ],
-        ]}
-      />
-      {motions.requestError && (
+      ) : (
+        <p className="muted mempty">No manipulation request for this robot.</p>
+      )}
+      {error && (
         <p className="inline-error tone-error" role="alert">
-          {motions.requestError}
+          {error}
         </p>
       )}
-      <div className="mprogress" title="No manipulation is executing">
-        <span className="bar" aria-hidden>
-          <span className="bar__fill" style={{ width: 0 }} />
-        </span>
-        <span className="mono">0 %</span>
-      </div>
     </Panel>
   );
 }
 
-/** Dry-run history for gripper, hand and arm actions. Clear only hides rows here. */
-export function RecentActionsPanel({ motions }: { motions: Motions }) {
-  const [clearedAfter, setClearedAfter] = useState(0);
-  const rows = motions.log.filter((r) => isManip(r) && r.seq > clearedAfter);
+/** What limits this robot's manipulation now, with the backend's reasons. */
+export function ManipulationIssuesPanel({ snapshot, view }: { snapshot: ManipulationSnapshot; view: RobotManipulationView }) {
+  const sections = [...snapshot.arms, snapshot.targets].filter((s) => s.state === "STALE" || s.state === "ERROR" || s.state === "NO_DATA");
   return (
-    <Panel
-      title="Recent Actions"
-      className="mp-recent"
-      meta={
-        <button type="button" className="btn btn--sm" onClick={() => setClearedAfter(motions.log[0]?.seq ?? clearedAfter)} title="Hide current rows in this view">
-          Clear
-        </button>
-      }
-    >
-      {rows.length === 0 ? (
-        <p className="muted mempty">No manipulation requests yet.</p>
-      ) : (
-        <div className="table-wrap mrecent">
-          <table className="data-table data-table--dense">
-            <thead>
-              <tr>
-                <th>Time</th>
-                <th>Action</th>
-                <th>Target / Value</th>
-                <th>Result</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.seq}>
-                  <td className="mono">{new Date(r.requested_at).toLocaleTimeString(undefined, { hour12: false })}</td>
-                  <td>{r.label}</td>
-                  <td>{r.closure != null ? `closure ${r.closure.toFixed(2)}` : EMPTY}</td>
-                  <td className={`tone-${motionStateView(r.state).tone} mrecent__res`} title={r.message}>
-                    {motionStateView(r.state).text}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+    <Panel title="Issues" className="mp-issues">
+      <ul className="safety__issues">
+        {snapshot.issues.map((i) => (
+          <li key={i.code}>
+            <StatusDot state={null} tone={i.severity === "error" ? "error" : i.severity === "warning" ? "warn" : "neutral"} label={i.severity.toUpperCase()} />
+            <span>{i.message}</span>
+          </li>
+        ))}
+        {sections.map((s) => (
+          <li key={s.key}>
+            <SectionDot view={view} section={s} />
+            <span>
+              {s.label}: {view.health(s).detail}
+            </span>
+          </li>
+        ))}
+        {snapshot.issues.length + sections.length === 0 && <li className="muted">No issues reported.</li>}
+      </ul>
     </Panel>
   );
 }

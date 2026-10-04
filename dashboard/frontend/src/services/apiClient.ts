@@ -13,6 +13,7 @@ import type {
 } from "@/types/api";
 import type { ApiErrorBody, ErrorCode } from "@/types/common";
 import type { MotionCatalog, MotionMode, MotionRequestRecord, MotionStatus } from "@/types/motions";
+import type { ManipulationSnapshot } from "@/types/manipulation";
 import type { NavigationGoalRecord, NavigationSnapshot, Pose } from "@/types/navigation";
 import type { PerceptionSnapshot } from "@/types/perception";
 import type { SafetySnapshot } from "@/types/safety";
@@ -185,6 +186,20 @@ export interface NavigationClient {
   cancel: (goalId?: string, requestId?: string) => Promise<NavigationGoalRecord>;
 }
 
+/** The canonical robot-scoped manipulation routes (Stage 27). */
+export const manipulationUrls = {
+  state: (robotId: RobotId) => robotUrl(robotId, "manipulation"),
+  request: (robotId: RobotId) => robotUrl(robotId, "manipulation/request"),
+};
+
+/** Manipulation of one robot (`api.manipulation(robotId)`, Stage 27): the id is fixed, never `active`. */
+export interface ManipulationClient {
+  readonly robotId: RobotId;
+  state: () => Promise<ManipulationSnapshot>;
+  /** One action of that robot's manipulation catalog, in an explicit mode. */
+  request: (actionId: string, mode: MotionMode, closure?: number, requestId?: string) => Promise<MotionRequestRecord>;
+}
+
 export const api = {
   ai: { state: () => request<AiState>("/api/ai/state") },
   health: () => request<HealthResponse>("/api/health"),
@@ -242,6 +257,20 @@ export const api = {
         post<NavigationGoalRecord>(navigationUrls.cancel(robotId), {
           ...(goalId ? { goal_id: goalId } : {}),
           ...(requestId ? { request_id: requestId } : {}),
+        }),
+      ),
+  }),
+  /** Manipulation state and high-level requests of one explicitly named robot (Stage 27). */
+  manipulation: (robotId: RobotId): ManipulationClient => ({
+    robotId,
+    state: () => forRobot(robotId, () => request<ManipulationSnapshot>(manipulationUrls.state(robotId))),
+    request: (actionId: string, mode: MotionMode, closure?: number, requestId?: string) =>
+      forRobot(robotId, () =>
+        post<MotionRequestRecord>(manipulationUrls.request(robotId), {
+          action_id: actionId,
+          mode,
+          ...(closure === undefined ? {} : { closure }),
+          ...(requestId === undefined ? {} : { request_id: requestId }),
         }),
       ),
   }),

@@ -24,6 +24,7 @@ from typing import Any, Callable, Optional
 
 from app.models.robot_api import RobotRuntimeStatus
 from app.models.runtime import RuntimeEvidence
+from app.models.manipulation import ManipulationSnapshot
 from app.models.navigation import NavigationSnapshot
 from app.models.perception import PerceptionSnapshot
 from app.models.safety import SafetyFact
@@ -188,3 +189,15 @@ class BoosterT2Adapter(RobotAdapter):
 
         telemetry = self._paths.telemetry
         return booster_navigation_snapshot(telemetry.snapshot() if telemetry is not None else None, self.capability_support("navigation"))
+
+    def manipulation_snapshot(self, perception: Optional[PerceptionSnapshot] = None) -> ManipulationSnapshot:
+        """Booster SDK end-effector actions and arm joint state in the common model (Stage 27); reads only."""
+        from app.robots.booster_t2.manipulation import booster_manipulation_snapshot
+
+        motions = self._paths.motions if self.availability("motions").available else None
+        return booster_manipulation_snapshot(
+            self.sensor_snapshot(),
+            motions.catalog() if motions is not None else None,
+            self.capability_support("manipulation"),
+            perception if perception is not None else self.perception_snapshot(),
+        )

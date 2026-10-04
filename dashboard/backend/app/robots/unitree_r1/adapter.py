@@ -39,6 +39,9 @@ Stage 23: sensors are read from a loaded runtime's state reader
 are still integration pending; ``attach()`` still refuses
 (no telemetry path), so a Booster-owned process never runs the Unitree
 runtime and the Stage 10 guard refuses Unitree commands there.
+Stage 27: manipulation is integration pending: the R1 project's arm action
+service is reached only through its own gates; the dashboard has no path to
+it (``manipulation.py``, no catalog, no requests).
 """
 
 from __future__ import annotations
@@ -47,6 +50,8 @@ import threading
 from types import MappingProxyType
 from typing import Any, Optional
 
+from app.models.manipulation import ManipulationSnapshot
+from app.models.perception import PerceptionSnapshot
 from app.models.robot_api import RobotRuntimeStatus
 from app.models.runtime import RuntimeEvidence
 from app.models.safety import SafetyFact
@@ -77,7 +82,8 @@ UNITREE_R1_SUPPORT = MappingProxyType({
     "sensors": "test_later",
     "perception": "unsupported",
     "navigation": "unsupported",
-    "manipulation": "unsupported",
+    # Stage 27: the R1 project has an arm action service (its own gates); no dashboard path yet.
+    "manipulation": "integration_pending",
     "audio": "unsupported",
     "ai": "unsupported",
 })
@@ -279,6 +285,13 @@ class UnitreeR1Adapter(RobotAdapter):
     def safety_facts(self) -> list[SafetyFact]:
         """R1 session facts of an already loaded runtime (Stage 24); never builds one."""
         return unitree_safety_facts(self._runtime)
+
+    def manipulation_snapshot(self, perception: Optional[PerceptionSnapshot] = None) -> ManipulationSnapshot:
+        """R1 arm actions: integration pending (Stage 27); touches no runtime, DDS or arm action gate."""
+        from app.robots.unitree_r1.manipulation import unitree_manipulation_snapshot
+
+        return unitree_manipulation_snapshot(self.capability_support("manipulation"),
+                                             perception if perception is not None else self.perception_snapshot())
 
     def get_runtime_status(self) -> dict[str, Any]:
         """Return dashboard-facing Unitree adapter status (dict form).

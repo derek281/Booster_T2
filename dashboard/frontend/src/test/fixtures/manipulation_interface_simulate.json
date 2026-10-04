@@ -1,0 +1,452 @@
+{
+  "robot_id": "booster_t2",
+  "server_time": 1790000000000.0,
+  "capability": "available",
+  "supported": true,
+  "available": true,
+  "origin": "ROBOT",
+  "reason": "Booster SDK end-effector actions through the Booster motion path: dry_run, simulate",
+  "execution": {
+    "dry_run": true,
+    "software_execution": true,
+    "simulation": true,
+    "real_adapter": false,
+    "physical_execution": false,
+    "cancel": false,
+    "detail": "fake action authority (simulation only)"
+  },
+  "arms": [
+    {
+      "key": "arm:left",
+      "label": "Left Arm",
+      "supported": true,
+      "available": true,
+      "state": "LIVE",
+      "freshness": {
+        "received": true,
+        "last_update": 1789999999798.0,
+        "age_ms": 202,
+        "stale": false,
+        "stale_after_ms": 1000
+      },
+      "timestamp": 1789999999798.0,
+      "source": "/low_state",
+      "origin": "ROBOT",
+      "reason": "",
+      "devices": [],
+      "extensions": {},
+      "side": "left",
+      "values": {
+        "side": "left",
+        "joints": [
+          {
+            "name": "left_shoulder_pitch",
+            "index": 2,
+            "group": "Left Arm",
+            "reported": true,
+            "position": 0.0,
+            "velocity": 0.0,
+            "effort": 0.0,
+            "temperature_c": 40.0,
+            "extensions": {
+              "lost": 1
+            }
+          },
+          {
+            "name": "left_shoulder_roll",
+            "index": 3,
+            "group": "Left Arm",
+            "reported": true,
+            "position": 0.0,
+            "velocity": 0.0,
+            "effort": 0.0,
+            "temperature_c": 40.0,
+            "extensions": {
+              "lost": 1
+            }
+          },
+          {
+            "name": "left_elbow_pitch",
+            "index": 4,
+            "group": "Left Arm",
+            "reported": true,
+            "position": 0.0,
+            "velocity": 0.0,
+            "effort": 0.0,
+            "temperature_c": 40.0,
+            "extensions": {
+              "lost": 1
+            }
+          },
+          {
+            "name": "left_elbow_yaw",
+            "index": 5,
+            "group": "Left Arm",
+            "reported": true,
+            "position": 0.0,
+            "velocity": 0.0,
+            "effort": 0.0,
+            "temperature_c": 40.0,
+            "extensions": {
+              "lost": 1
+            }
+          },
+          {
+            "name": "left_wrist_pitch",
+            "index": 6,
+            "group": "Left Arm",
+            "reported": true,
+            "position": 0.0,
+            "velocity": 0.0,
+            "effort": 0.0,
+            "temperature_c": 40.0,
+            "extensions": {
+              "lost": 1
+            }
+          },
+          {
+            "name": "left_wrist_yaw",
+            "index": 7,
+            "group": "Left Arm",
+            "reported": true,
+            "position": 0.0,
+            "velocity": 0.0,
+            "effort": 0.0,
+            "temperature_c": 40.0,
+            "extensions": {
+              "lost": 1
+            }
+          },
+          {
+            "name": "left_hand_roll",
+            "index": 8,
+            "group": "Left Arm",
+            "reported": true,
+            "position": 0.0,
+            "velocity": 0.0,
+            "effort": 0.0,
+            "temperature_c": 40.0,
+            "extensions": {
+              "lost": 1
+            }
+          }
+        ],
+        "end_effector": null
+      }
+    },
+    {
+      "key": "arm:right",
+      "label": "Right Arm",
+      "supported": true,
+      "available": true,
+      "state": "LIVE",
+      "freshness": {
+        "received": true,
+        "last_update": 1789999999798.0,
+        "age_ms": 202,
+        "stale": false,
+        "stale_after_ms": 1000
+      },
+      "timestamp": 1789999999798.0,
+      "source": "/low_state",
+      "origin": "ROBOT",
+      "reason": "",
+      "devices": [],
+      "extensions": {},
+      "side": "right",
+      "values": {
+        "side": "right",
+        "joints": [
+          {
+            "name": "right_shoulder_pitch",
+            "index": 9,
+            "group": "Right Arm",
+            "reported": true,
+            "position": 0.0,
+            "velocity": 0.0,
+            "effort": 0.0,
+            "temperature_c": 40.0,
+            "extensions": {
+              "lost": 1
+            }
+          },
+          {
+            "name": "right_shoulder_roll",
+            "index": 10,
+            "group": "Right Arm",
+            "reported": true,
+            "position": 0.0,
+            "velocity": 0.0,
+            "effort": 0.0,
+            "temperature_c": 40.0,
+            "extensions": {
+              "lost": 1
+            }
+          },
+          {
+            "name": "right_elbow_pitch",
+            "index": 11,
+            "group": "Right Arm",
+            "reported": true,
+            "position": 0.0,
+            "velocity": 0.0,
+            "effort": 0.0,
+            "temperature_c": 40.0,
+            "extensions": {
+              "lost": 1
+            }
+          },
+          {
+            "name": "right_elbow_yaw",
+            "index": 12,
+            "group": "Right Arm",
+            "reported": true,
+            "position": 0.0,
+            "velocity": 0.0,
+            "effort": 0.0,
+            "temperature_c": 40.0,
+            "extensions": {
+              "lost": 1
+            }
+          },
+          {
+            "name": "right_wrist_pitch",
+            "index": 13,
+            "group": "Right Arm",
+            "reported": true,
+            "position": 0.0,
+            "velocity": 0.0,
+            "effort": 0.0,
+            "temperature_c": 40.0,
+            "extensions": {
+              "lost": 1
+            }
+          },
+          {
+            "name": "right_wrist_yaw",
+            "index": 14,
+            "group": "Right Arm",
+            "reported": true,
+            "position": 0.0,
+            "velocity": 0.0,
+            "effort": 0.0,
+            "temperature_c": 40.0,
+            "extensions": {
+              "lost": 1
+            }
+          },
+          {
+            "name": "right_hand_roll",
+            "index": 15,
+            "group": "Right Arm",
+            "reported": true,
+            "position": 0.0,
+            "velocity": 0.0,
+            "effort": 0.0,
+            "temperature_c": 40.0,
+            "extensions": {
+              "lost": 1
+            }
+          }
+        ],
+        "end_effector": null
+      }
+    }
+  ],
+  "arms_reason": "",
+  "hands": [
+    {
+      "key": "hand:left",
+      "label": "Left hand / gripper",
+      "supported": false,
+      "available": false,
+      "state": "NOT_REPORTED",
+      "freshness": null,
+      "timestamp": null,
+      "source": null,
+      "origin": "NONE",
+      "reason": "Hand / gripper state (rt/booster_hand_data) is not bridged to ROS 2: not published to the dashboard",
+      "devices": [],
+      "extensions": {},
+      "side": "left",
+      "values": null
+    },
+    {
+      "key": "hand:right",
+      "label": "Right hand / gripper",
+      "supported": false,
+      "available": false,
+      "state": "NOT_REPORTED",
+      "freshness": null,
+      "timestamp": null,
+      "source": null,
+      "origin": "NONE",
+      "reason": "Hand / gripper state (rt/booster_hand_data) is not bridged to ROS 2: not published to the dashboard",
+      "devices": [],
+      "extensions": {},
+      "side": "right",
+      "values": null
+    }
+  ],
+  "hands_reason": "",
+  "activity": {
+    "key": "activity",
+    "label": "Manipulation activity",
+    "supported": false,
+    "available": false,
+    "state": "NOT_REPORTED",
+    "freshness": null,
+    "timestamp": null,
+    "source": null,
+    "origin": "NONE",
+    "reason": "The Booster ROS 2 interface reports no manipulation task state",
+    "devices": [],
+    "extensions": {},
+    "side": null,
+    "values": null
+  },
+  "targets": {
+    "key": "targets",
+    "label": "Object targets",
+    "supported": false,
+    "available": false,
+    "state": "NOT_REPORTED",
+    "freshness": null,
+    "timestamp": null,
+    "source": null,
+    "origin": "NONE",
+    "reason": "No object source: No perception pipeline publishes results: the Booster SDK VisionClient (object / face detection) supports K1 and T1 only, not T2; a project pipeline is not built yet",
+    "devices": [],
+    "extensions": {},
+    "side": null,
+    "values": null
+  },
+  "perception": {
+    "state": "NOT_REPORTED",
+    "available": false,
+    "source": null,
+    "reason": "No perception pipeline publishes results: the Booster SDK VisionClient (object / face detection) supports K1 and T1 only, not T2; a project pipeline is not built yet"
+  },
+  "actions": [
+    {
+      "id": "hand_open_left",
+      "label": "Hand Open Left",
+      "kind": "open",
+      "effector": "dexterous_hand",
+      "side": "left",
+      "group": "Dexterous Hand",
+      "description": "fake hand action",
+      "availability": "DRY_RUN",
+      "availability_detail": "fake",
+      "modes": [
+        "dry_run",
+        "simulate"
+      ],
+      "mode_detail": null,
+      "param": null,
+      "requirement": null,
+      "hazard": null,
+      "protected": false,
+      "extensions": {}
+    },
+    {
+      "id": "hand_close_left",
+      "label": "Hand Close Left",
+      "kind": "close",
+      "effector": "dexterous_hand",
+      "side": "left",
+      "group": "Dexterous Hand",
+      "description": "fake hand action",
+      "availability": "DRY_RUN",
+      "availability_detail": "fake",
+      "modes": [
+        "dry_run",
+        "simulate"
+      ],
+      "mode_detail": null,
+      "param": null,
+      "requirement": null,
+      "hazard": null,
+      "protected": false,
+      "extensions": {}
+    },
+    {
+      "id": "hand_grasp_left",
+      "label": "Hand Grasp Left",
+      "kind": "grasp",
+      "effector": "dexterous_hand",
+      "side": "left",
+      "group": "Dexterous Hand",
+      "description": "fake hand action",
+      "availability": "DRY_RUN",
+      "availability_detail": "fake",
+      "modes": [
+        "dry_run",
+        "simulate"
+      ],
+      "mode_detail": null,
+      "param": "closure",
+      "requirement": null,
+      "hazard": null,
+      "protected": false,
+      "extensions": {}
+    }
+  ],
+  "actions_reason": "",
+  "commands": {
+    "supported": true,
+    "modes": [
+      "dry_run",
+      "simulate"
+    ],
+    "detail": "Booster SDK end-effector actions through the Booster motion path: dry_run, simulate"
+  },
+  "last_request": {
+    "robot_id": "booster_t2",
+    "command": "motion_request",
+    "accepted": true,
+    "execution_mode": "MOCK",
+    "request_id": "sim-1",
+    "message": "fake",
+    "seq": 1,
+    "requested_at": 1790000000000.0,
+    "started_at": null,
+    "updated_at": 1790000000000.0,
+    "finished_at": null,
+    "action_id": "hand_open_left",
+    "label": "hand_open_left",
+    "category": "dexterous_hand",
+    "mode": "simulate",
+    "state": "ACCEPTED",
+    "checks": [],
+    "source": "MOCK",
+    "closure": null,
+    "backend": "simulation",
+    "physical": false,
+    "events": [
+      {
+        "state": "ACCEPTED",
+        "at": 1790000000000.0,
+        "reason": "fake"
+      }
+    ]
+  },
+  "issues": [
+    {
+      "code": "end_effector_unverified",
+      "severity": "info",
+      "message": "Which end effector is installed (gripper or dexterous hand) is not verified by the dashboard"
+    },
+    {
+      "code": "hand_state_not_reported",
+      "severity": "info",
+      "message": "Hand / gripper state (rt/booster_hand_data) is not bridged to ROS 2: not published to the dashboard"
+    },
+    {
+      "code": "no_object_source",
+      "severity": "info",
+      "message": "No object targets: No object source: No perception pipeline publishes results: the Booster SDK VisionClient (object / face detection) supports K1 and T1 only, not T2; a project pipeline is not built yet"
+    }
+  ],
+  "extensions": {}
+}

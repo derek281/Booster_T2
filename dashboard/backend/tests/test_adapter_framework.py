@@ -56,6 +56,7 @@ CONTRACT = {
     "perception_snapshot",
     # navigation state (Stage 26); commands go through paths.navigation
     "navigation_snapshot",
+    "manipulation_snapshot",
 }
 
 

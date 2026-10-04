@@ -77,8 +77,9 @@ describe("frontend architecture (Stage 05)", () => {
   it("needs no robot-specific motion field and never requests physical execution (Stages 16-18)", () => {
     // Booster facts (t2_support, sdk_call, section) are optional extensions, never read by name.
     expect(using(/\b(sdk_call|t2_support|T2Support|DRY_RUN_OK|execution_path)\b/)).toEqual([]);
-    // One place sends motion requests, with the page's modes only: dry run and simulate.
-    expect(using(/\.request\(\s*actionId/)).toEqual(["services/robotMotions.ts"]);
+    // One place sends motion requests (and one manipulation requests, Stage 27), with software modes only.
+    expect(using(/\.request\(\s*actionId/)).toEqual(["services/robotManipulation.ts", "services/robotMotions.ts"]);
+    expect(code("services/robotManipulation.ts")).toMatch(/type ManipulationMode = "dry_run" \| "simulate";/);
     expect(code("services/robotMotions.ts")).toMatch(/client\.request\(actionId, mode, closure, requestId\)/);
     expect(code("services/robotMotions.ts")).toMatch(/type PageMotionMode = "dry_run" \| "simulate";/);
     expect(using(/["']physical["']/)).toEqual(["types/motions.ts"]); // the mode type mirror only
@@ -176,3 +177,33 @@ describe("Navigation page (Stage 26)", () => {
     }
   });
 });
+
+describe("Manipulation page (Stage 27)", () => {
+  const manipFiles = files.filter(
+    (f) => f.startsWith("components/manipulation/") || ["pages/ManipulationPage.tsx", "services/robotManipulation.ts", "hooks/useRobotManipulation.ts", "stores/manipulationStore.ts"].includes(f),
+  );
+
+  it("reads only the common manipulation model and knows no robot, layout or SDK call", () => {
+    expect(manipFiles.length).toBeGreaterThanOrEqual(5);
+    for (const f of manipFiles) {
+      expect(code(f), f).not.toMatch(/useSensorView|useLiveView|DashboardSnapshot|robot_state|low_state|useMotions|api\.motions|motionUrls/);
+      expect(code(f), f).not.toMatch(/booster|unitree|\bT2\b|\bR1\b|JointIndexWith7DofArm|ControlDexterousHand|ControlGripper|sdk_call|t2_support|GetActionList|\.png/i);
+    }
+  });
+
+  it("has no low-level arm control: no joint, motor, Cartesian or trajectory command", () => {
+    for (const f of manipFiles) expect(code(f), f).not.toMatch(/lowcmd|joint_command|setJoint|motor_cmd|cartesian\s*\(|trajectory|inverseKinematics|\bik\(/i);
+    expect(using(/manipulation\/request/)).toEqual(["services/apiClient.ts"]);
+  });
+
+  it("sends manipulation requests only for an explicit robot through the robot-scoped client", () => {
+    expect(using(/\bapi\.manipulation\(/).sort()).toEqual(["components/manipulation/ManipPanels.tsx", "hooks/useRobotManipulation.ts"]);
+    expect(code("components/manipulation/ManipPanels.tsx")).toMatch(/api\.manipulation\(commandRobot\)/);
+    expect(code("components/manipulation/ManipPanels.tsx")).not.toMatch(/api\.manipulation\(\s*["'`]/);
+  });
+
+  it("offers a request control only for an action the robot offers in the selected mode", () => {
+    expect(code("components/manipulation/ManipPanels.tsx")).toMatch(/snapshot\.commands\.supported && mode !== null && a\.modes\.includes\(mode\)/);
+  });
+});
+

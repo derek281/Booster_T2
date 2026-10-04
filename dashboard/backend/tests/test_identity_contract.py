@@ -47,6 +47,10 @@ NAVIGATION_BODIES = {
     "/api/robots/{robot_id}/navigation/goal": {"pose": {"frame": "map", "x": 1.0, "y": 0.0}, "mode": "dry_run"},
     "/api/robots/{robot_id}/navigation/cancel": None,
 }
+# Stage 27: a manipulation request goes through the robot's motion path, so it reaches the same guard.
+MANIPULATION_BODIES = {
+    "/api/robots/{robot_id}/manipulation/request": {"action_id": "hand_open_left", "mode": "dry_run"},
+}
 
 
 def _api_routes():
@@ -87,13 +91,12 @@ def test_every_api_route_has_a_declared_robot_scope():
 def test_every_robot_command_route_is_guarded(mismatch_client):
     action = mismatch_client.get("/api/motions/catalog").json()["actions"][0]["id"]
     posts = [p for m, p, _ in _api_routes() if m == "POST" and (m, p) not in GLOBAL_ROUTES]
-    assert set(posts) == set(COMMAND_BODIES) | set(NAVIGATION_BODIES), "new POST route: classify it and add it here"
+    assert set(posts) == set(COMMAND_BODIES) | set(NAVIGATION_BODIES) | set(MANIPULATION_BODIES), "new POST route: classify it and add it here"
     for path, body in NAVIGATION_BODIES.items():
         url = path.replace("{robot_id}", "booster_t2")
         response = mismatch_client.post(url, json=body) if body is not None else mismatch_client.post(url)
         assert response.status_code == 501 and response.json()["detail"]["code"] == "CAPABILITY_UNSUPPORTED", path
-    for path in COMMAND_BODIES:
-        body = COMMAND_BODIES[path]
+    for path, body in {**COMMAND_BODIES, **MANIPULATION_BODIES}.items():
         url = path.replace("{action_id}", action).replace("{robot_id}", "booster_t2")
         response = mismatch_client.post(url, json=body) if body is not None else mismatch_client.post(url)
         assert response.status_code == 409, path

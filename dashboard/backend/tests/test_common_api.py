@@ -118,7 +118,8 @@ def test_unitree_metadata_routes_work_without_a_runtime(ros_client):
     assert caps["robot_id"] == "unitree_r1" and caps["runtime"] is None
     support = {c["key"]: c["support"] for c in caps["capabilities"]}
     assert support["telemetry"] == support["teleop"] == "integration_pending"
-    assert support["manipulation"] == "unsupported"
+    # Stage 27: the R1 project's arm action service exists; the dashboard has no path to it yet.
+    assert support["manipulation"] == "integration_pending"
     _no_unitree_runtime(ros_client)
 
 

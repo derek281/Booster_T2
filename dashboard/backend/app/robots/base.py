@@ -18,8 +18,11 @@ for its robot's:
                   perception system in the common model
 * navigation      ``navigation_snapshot()`` (Stage 26): navigation state; commands
                   go through ``paths.navigation`` and the common NavigationService
+* manipulation    ``manipulation_snapshot()`` (Stage 27): the robot's manipulation
+                  catalog and state; requests go through its motion path
 
-Identity, capability, availability, status, evidence, sensor, safety, perception and navigation queries never create
+Identity, capability, availability, status, evidence, sensor, safety, perception, navigation and manipulation
+queries never create
 a robot runtime, connect, or open a transport. Only ``attach()`` /
 ``load_runtime()`` may do that, and only the runtime manager calls them, for
 the one robot whose runtime this process owns.
@@ -42,12 +45,14 @@ from app.models.common import ErrorCode, ExecutionMode, execution_mode_for
 from app.models.robot_api import RobotCapabilityEntry, RobotPathStatus, RobotRuntimeStatus
 from app.models.robots import CAPABILITY_KEYS, CapabilitySupport, RobotDescriptor, RobotId
 from app.models.runtime import ConnectionState, RuntimeEvidence
+from app.models.manipulation import ManipulationSnapshot
 from app.models.navigation import NavigationSnapshot
 from app.models.perception import PerceptionSnapshot
 from app.models.safety import SafetyFact, unknown_fact
 from app.models.sensors import SensorSnapshot
 from app.models.status import DataSource
 from app.robots.capabilities import capability_support, check_key, integration_block
+from app.robots.manipulation import no_manipulation_snapshot
 from app.robots.navigation import no_navigation_snapshot
 from app.robots.perception import placeholder_perception
 from app.robots.sensors import placeholder_snapshot
@@ -260,3 +265,20 @@ class RobotAdapter(ABC):
             "integration_pending": f"{self.descriptor.name}: navigation integration is pending",
         }.get(support, f"{self.descriptor.name}: no navigation interface reachable in this backend")
         return no_navigation_snapshot(self.robot_id, support, detail)
+
+    # ---- manipulation (Stage 27) ----------------------------------------------
+
+    def manipulation_snapshot(self, perception: Optional[PerceptionSnapshot] = None) -> ManipulationSnapshot:
+        """Manipulation catalog and state; never creates, connects or starts anything.
+
+        ``perception`` is this robot's common perception snapshot (object
+        targets); None = read it from ``perception_snapshot()``. Default: the
+        dashboard does not use this robot's manipulation; no actions, no requests.
+        """
+        support = self.capability_support("manipulation")
+        detail = {
+            "unsupported": f"{self.descriptor.name} has no manipulation interface in the dashboard",
+            "integration_pending": f"{self.descriptor.name}: manipulation integration is pending",
+        }.get(support, f"{self.descriptor.name}: no manipulation path in this backend")
+        return no_manipulation_snapshot(self.robot_id, support, detail,
+                                        perception if perception is not None else self.perception_snapshot())

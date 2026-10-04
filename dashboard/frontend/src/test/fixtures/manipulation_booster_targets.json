@@ -1,0 +1,711 @@
+{
+  "robot_id": "booster_t2",
+  "server_time": 1790000000000.0,
+  "capability": "available",
+  "supported": true,
+  "available": true,
+  "origin": "ROBOT",
+  "reason": "Booster SDK end-effector actions through the Booster motion path: dry_run",
+  "execution": {
+    "dry_run": true,
+    "software_execution": true,
+    "simulation": true,
+    "real_adapter": true,
+    "physical_execution": false,
+    "cancel": false,
+    "detail": "Requests go to the Booster action interface. Simulation runs the action lifecycle without the robot. Hardware adapter: no Booster RPC service is configured for this process; physical execution is disabled by policy. Physical execution is disabled by policy. No cancel: the Booster SDK has none."
+  },
+  "arms": [
+    {
+      "key": "arm:left",
+      "label": "Left Arm",
+      "supported": true,
+      "available": true,
+      "state": "LIVE",
+      "freshness": {
+        "received": true,
+        "last_update": 1789999999818.0,
+        "age_ms": 182,
+        "stale": false,
+        "stale_after_ms": 1000
+      },
+      "timestamp": 1789999999818.0,
+      "source": "/low_state",
+      "origin": "ROBOT",
+      "reason": "",
+      "devices": [],
+      "extensions": {},
+      "side": "left",
+      "values": {
+        "side": "left",
+        "joints": [
+          {
+            "name": "left_shoulder_pitch",
+            "index": 2,
+            "group": "Left Arm",
+            "reported": true,
+            "position": 0.0,
+            "velocity": 0.0,
+            "effort": 0.0,
+            "temperature_c": 40.0,
+            "extensions": {
+              "lost": 1
+            }
+          },
+          {
+            "name": "left_shoulder_roll",
+            "index": 3,
+            "group": "Left Arm",
+            "reported": true,
+            "position": 0.0,
+            "velocity": 0.0,
+            "effort": 0.0,
+            "temperature_c": 40.0,
+            "extensions": {
+              "lost": 1
+            }
+          },
+          {
+            "name": "left_elbow_pitch",
+            "index": 4,
+            "group": "Left Arm",
+            "reported": true,
+            "position": 0.0,
+            "velocity": 0.0,
+            "effort": 0.0,
+            "temperature_c": 40.0,
+            "extensions": {
+              "lost": 1
+            }
+          },
+          {
+            "name": "left_elbow_yaw",
+            "index": 5,
+            "group": "Left Arm",
+            "reported": true,
+            "position": 0.0,
+            "velocity": 0.0,
+            "effort": 0.0,
+            "temperature_c": 40.0,
+            "extensions": {
+              "lost": 1
+            }
+          },
+          {
+            "name": "left_wrist_pitch",
+            "index": 6,
+            "group": "Left Arm",
+            "reported": true,
+            "position": 0.0,
+            "velocity": 0.0,
+            "effort": 0.0,
+            "temperature_c": 40.0,
+            "extensions": {
+              "lost": 1
+            }
+          },
+          {
+            "name": "left_wrist_yaw",
+            "index": 7,
+            "group": "Left Arm",
+            "reported": true,
+            "position": 0.0,
+            "velocity": 0.0,
+            "effort": 0.0,
+            "temperature_c": 40.0,
+            "extensions": {
+              "lost": 1
+            }
+          },
+          {
+            "name": "left_hand_roll",
+            "index": 8,
+            "group": "Left Arm",
+            "reported": true,
+            "position": 0.0,
+            "velocity": 0.0,
+            "effort": 0.0,
+            "temperature_c": 40.0,
+            "extensions": {
+              "lost": 1
+            }
+          }
+        ],
+        "end_effector": null
+      }
+    },
+    {
+      "key": "arm:right",
+      "label": "Right Arm",
+      "supported": true,
+      "available": true,
+      "state": "LIVE",
+      "freshness": {
+        "received": true,
+        "last_update": 1789999999818.0,
+        "age_ms": 182,
+        "stale": false,
+        "stale_after_ms": 1000
+      },
+      "timestamp": 1789999999818.0,
+      "source": "/low_state",
+      "origin": "ROBOT",
+      "reason": "",
+      "devices": [],
+      "extensions": {},
+      "side": "right",
+      "values": {
+        "side": "right",
+        "joints": [
+          {
+            "name": "right_shoulder_pitch",
+            "index": 9,
+            "group": "Right Arm",
+            "reported": true,
+            "position": 0.0,
+            "velocity": 0.0,
+            "effort": 0.0,
+            "temperature_c": 40.0,
+            "extensions": {
+              "lost": 1
+            }
+          },
+          {
+            "name": "right_shoulder_roll",
+            "index": 10,
+            "group": "Right Arm",
+            "reported": true,
+            "position": 0.0,
+            "velocity": 0.0,
+            "effort": 0.0,
+            "temperature_c": 40.0,
+            "extensions": {
+              "lost": 1
+            }
+          },
+          {
+            "name": "right_elbow_pitch",
+            "index": 11,
+            "group": "Right Arm",
+            "reported": true,
+            "position": 0.0,
+            "velocity": 0.0,
+            "effort": 0.0,
+            "temperature_c": 40.0,
+            "extensions": {
+              "lost": 1
+            }
+          },
+          {
+            "name": "right_elbow_yaw",
+            "index": 12,
+            "group": "Right Arm",
+            "reported": true,
+            "position": 0.0,
+            "velocity": 0.0,
+            "effort": 0.0,
+            "temperature_c": 40.0,
+            "extensions": {
+              "lost": 1
+            }
+          },
+          {
+            "name": "right_wrist_pitch",
+            "index": 13,
+            "group": "Right Arm",
+            "reported": true,
+            "position": 0.0,
+            "velocity": 0.0,
+            "effort": 0.0,
+            "temperature_c": 40.0,
+            "extensions": {
+              "lost": 1
+            }
+          },
+          {
+            "name": "right_wrist_yaw",
+            "index": 14,
+            "group": "Right Arm",
+            "reported": true,
+            "position": 0.0,
+            "velocity": 0.0,
+            "effort": 0.0,
+            "temperature_c": 40.0,
+            "extensions": {
+              "lost": 1
+            }
+          },
+          {
+            "name": "right_hand_roll",
+            "index": 15,
+            "group": "Right Arm",
+            "reported": true,
+            "position": 0.0,
+            "velocity": 0.0,
+            "effort": 0.0,
+            "temperature_c": 40.0,
+            "extensions": {
+              "lost": 1
+            }
+          }
+        ],
+        "end_effector": null
+      }
+    }
+  ],
+  "arms_reason": "",
+  "hands": [
+    {
+      "key": "hand:left",
+      "label": "Left hand / gripper",
+      "supported": false,
+      "available": false,
+      "state": "NOT_REPORTED",
+      "freshness": null,
+      "timestamp": null,
+      "source": null,
+      "origin": "NONE",
+      "reason": "Hand / gripper state (rt/booster_hand_data) is not bridged to ROS 2: not published to the dashboard",
+      "devices": [],
+      "extensions": {},
+      "side": "left",
+      "values": null
+    },
+    {
+      "key": "hand:right",
+      "label": "Right hand / gripper",
+      "supported": false,
+      "available": false,
+      "state": "NOT_REPORTED",
+      "freshness": null,
+      "timestamp": null,
+      "source": null,
+      "origin": "NONE",
+      "reason": "Hand / gripper state (rt/booster_hand_data) is not bridged to ROS 2: not published to the dashboard",
+      "devices": [],
+      "extensions": {},
+      "side": "right",
+      "values": null
+    }
+  ],
+  "hands_reason": "",
+  "activity": {
+    "key": "activity",
+    "label": "Manipulation activity",
+    "supported": false,
+    "available": false,
+    "state": "NOT_REPORTED",
+    "freshness": null,
+    "timestamp": null,
+    "source": null,
+    "origin": "NONE",
+    "reason": "The Booster ROS 2 interface reports no manipulation task state",
+    "devices": [],
+    "extensions": {},
+    "side": null,
+    "values": null
+  },
+  "targets": {
+    "key": "targets",
+    "label": "Object targets",
+    "supported": true,
+    "available": true,
+    "state": "LIVE",
+    "freshness": {
+      "received": true,
+      "last_update": 1790000000000.0,
+      "age_ms": 0,
+      "stale": false,
+      "stale_after_ms": 1000
+    },
+    "timestamp": 1790000000000.0,
+    "source": "fixture:/perception/frame",
+    "origin": "MOCK",
+    "reason": "",
+    "devices": [],
+    "extensions": {},
+    "side": null,
+    "values": {
+      "targets": [
+        {
+          "id": "1",
+          "label": "person",
+          "source": "fixture:/perception/frame",
+          "confidence": 0.5,
+          "pose": null,
+          "bbox": {
+            "x": 10.0,
+            "y": 20.0,
+            "width": 32.0,
+            "height": 64.0,
+            "unit": "px"
+          },
+          "timestamp": 1790000000000.0
+        }
+      ]
+    }
+  },
+  "perception": {
+    "state": "LIVE",
+    "available": true,
+    "source": "fixture:/perception/frame",
+    "reason": ""
+  },
+  "actions": [
+    {
+      "id": "hand_ee_move",
+      "label": "Hand End-Effector Move",
+      "kind": "cartesian",
+      "effector": "arm",
+      "side": null,
+      "group": "Cartesian Control",
+      "description": "Cartesian single-hand motion",
+      "availability": "UNAVAILABLE",
+      "availability_detail": "Not supported on T2 (SDK 1.7.3)",
+      "modes": [],
+      "mode_detail": null,
+      "param": null,
+      "requirement": null,
+      "hazard": null,
+      "protected": false,
+      "extensions": {
+        "t2_support": "NOT_T2_SUPPORTED",
+        "sdk_call": "MoveHandEndEffector / V2",
+        "section": "Section 21"
+      }
+    },
+    {
+      "id": "dual_hand_ee_move",
+      "label": "Dual-Hand End-Effector Move",
+      "kind": "cartesian",
+      "effector": "arm",
+      "side": null,
+      "group": "Cartesian Control",
+      "description": "Cartesian dual-hand motion",
+      "availability": "UNAVAILABLE",
+      "availability_detail": "Not supported on T2 (SDK 1.7.3)",
+      "modes": [],
+      "mode_detail": null,
+      "param": null,
+      "requirement": null,
+      "hazard": null,
+      "protected": false,
+      "extensions": {
+        "t2_support": "NOT_T2_SUPPORTED",
+        "sdk_call": "MoveDualHandEndEffector",
+        "section": "Section 21"
+      }
+    },
+    {
+      "id": "hand_ee_stop",
+      "label": "Stop Hand End-Effector",
+      "kind": "stop",
+      "effector": "arm",
+      "side": null,
+      "group": "Cartesian Control",
+      "description": "Stop the K1/T1 Cartesian planner",
+      "availability": "UNAVAILABLE",
+      "availability_detail": "Not supported on T2 (SDK 1.7.3)",
+      "modes": [],
+      "mode_detail": null,
+      "param": null,
+      "requirement": null,
+      "hazard": null,
+      "protected": false,
+      "extensions": {
+        "t2_support": "NOT_T2_SUPPORTED",
+        "sdk_call": "StopHandEndEffector",
+        "section": "Section 21"
+      }
+    },
+    {
+      "id": "upper_body_custom",
+      "label": "Upper-Body Custom Control",
+      "kind": "custom",
+      "effector": "arm",
+      "side": null,
+      "group": "Custom Control",
+      "description": "Direct upper-body control",
+      "availability": "UNAVAILABLE",
+      "availability_detail": "Excluded by project policy",
+      "modes": [],
+      "mode_detail": null,
+      "param": null,
+      "requirement": null,
+      "hazard": null,
+      "protected": false,
+      "extensions": {
+        "t2_support": "EXCLUDED_BY_POLICY",
+        "sdk_call": "UpperBodyCustomControl",
+        "section": "Section 24"
+      }
+    },
+    {
+      "id": "gripper_open_left",
+      "label": "Open Left",
+      "kind": "open",
+      "effector": "gripper",
+      "side": "left",
+      "group": "Gripper",
+      "description": "Open the left gripper (position mode)",
+      "availability": "DRY_RUN",
+      "availability_detail": "T2-supported: dry-run validation only",
+      "modes": [
+        "dry_run"
+      ],
+      "mode_detail": "Not an approved Booster action: dry run only.",
+      "param": null,
+      "requirement": "Gripper end effector installed (JZ / YS gripper variant)",
+      "hazard": null,
+      "protected": false,
+      "extensions": {
+        "t2_support": "SUPPORTED",
+        "sdk_call": "ControlGripper(LEFT, POSITION)",
+        "section": "Section 22"
+      }
+    },
+    {
+      "id": "gripper_close_left",
+      "label": "Close Left",
+      "kind": "close",
+      "effector": "gripper",
+      "side": "left",
+      "group": "Gripper",
+      "description": "Close the left gripper (position mode)",
+      "availability": "DRY_RUN",
+      "availability_detail": "T2-supported: dry-run validation only",
+      "modes": [
+        "dry_run"
+      ],
+      "mode_detail": "Not an approved Booster action: dry run only.",
+      "param": null,
+      "requirement": "Gripper end effector installed (JZ / YS gripper variant)",
+      "hazard": null,
+      "protected": false,
+      "extensions": {
+        "t2_support": "SUPPORTED",
+        "sdk_call": "ControlGripper(LEFT, POSITION)",
+        "section": "Section 22"
+      }
+    },
+    {
+      "id": "gripper_open_right",
+      "label": "Open Right",
+      "kind": "open",
+      "effector": "gripper",
+      "side": "right",
+      "group": "Gripper",
+      "description": "Open the right gripper (position mode)",
+      "availability": "DRY_RUN",
+      "availability_detail": "T2-supported: dry-run validation only",
+      "modes": [
+        "dry_run"
+      ],
+      "mode_detail": "Not an approved Booster action: dry run only.",
+      "param": null,
+      "requirement": "Gripper end effector installed (JZ / YS gripper variant)",
+      "hazard": null,
+      "protected": false,
+      "extensions": {
+        "t2_support": "SUPPORTED",
+        "sdk_call": "ControlGripper(RIGHT, POSITION)",
+        "section": "Section 22"
+      }
+    },
+    {
+      "id": "gripper_close_right",
+      "label": "Close Right",
+      "kind": "close",
+      "effector": "gripper",
+      "side": "right",
+      "group": "Gripper",
+      "description": "Close the right gripper (position mode)",
+      "availability": "DRY_RUN",
+      "availability_detail": "T2-supported: dry-run validation only",
+      "modes": [
+        "dry_run"
+      ],
+      "mode_detail": "Not an approved Booster action: dry run only.",
+      "param": null,
+      "requirement": "Gripper end effector installed (JZ / YS gripper variant)",
+      "hazard": null,
+      "protected": false,
+      "extensions": {
+        "t2_support": "SUPPORTED",
+        "sdk_call": "ControlGripper(RIGHT, POSITION)",
+        "section": "Section 22"
+      }
+    },
+    {
+      "id": "hand_open_left",
+      "label": "Open Left Hand",
+      "kind": "open",
+      "effector": "dexterous_hand",
+      "side": "left",
+      "group": "Dexterous Hand",
+      "description": "Open the left hand (all axes)",
+      "availability": "DRY_RUN",
+      "availability_detail": "T2-supported: dry-run validation only",
+      "modes": [
+        "dry_run"
+      ],
+      "mode_detail": "Not an approved Booster action: dry run only.",
+      "param": null,
+      "requirement": "Dexterous hand installed and hand type verified (Section 23)",
+      "hazard": null,
+      "protected": false,
+      "extensions": {
+        "t2_support": "SUPPORTED",
+        "sdk_call": "ControlDexterousHand(LEFT, ...)",
+        "section": "Section 23"
+      }
+    },
+    {
+      "id": "hand_close_left",
+      "label": "Close Left Hand",
+      "kind": "close",
+      "effector": "dexterous_hand",
+      "side": "left",
+      "group": "Dexterous Hand",
+      "description": "Close the left hand (all axes)",
+      "availability": "DRY_RUN",
+      "availability_detail": "T2-supported: dry-run validation only",
+      "modes": [
+        "dry_run"
+      ],
+      "mode_detail": "Not an approved Booster action: dry run only.",
+      "param": null,
+      "requirement": "Dexterous hand installed and hand type verified (Section 23)",
+      "hazard": null,
+      "protected": false,
+      "extensions": {
+        "t2_support": "SUPPORTED",
+        "sdk_call": "ControlDexterousHand(LEFT, ...)",
+        "section": "Section 23"
+      }
+    },
+    {
+      "id": "hand_open_right",
+      "label": "Open Right Hand",
+      "kind": "open",
+      "effector": "dexterous_hand",
+      "side": "right",
+      "group": "Dexterous Hand",
+      "description": "Open the right hand (all axes)",
+      "availability": "DRY_RUN",
+      "availability_detail": "T2-supported: dry-run validation only",
+      "modes": [
+        "dry_run"
+      ],
+      "mode_detail": "Not an approved Booster action: dry run only.",
+      "param": null,
+      "requirement": "Dexterous hand installed and hand type verified (Section 23)",
+      "hazard": null,
+      "protected": false,
+      "extensions": {
+        "t2_support": "SUPPORTED",
+        "sdk_call": "ControlDexterousHand(RIGHT, ...)",
+        "section": "Section 23"
+      }
+    },
+    {
+      "id": "hand_close_right",
+      "label": "Close Right Hand",
+      "kind": "close",
+      "effector": "dexterous_hand",
+      "side": "right",
+      "group": "Dexterous Hand",
+      "description": "Close the right hand (all axes)",
+      "availability": "DRY_RUN",
+      "availability_detail": "T2-supported: dry-run validation only",
+      "modes": [
+        "dry_run"
+      ],
+      "mode_detail": "Not an approved Booster action: dry run only.",
+      "param": null,
+      "requirement": "Dexterous hand installed and hand type verified (Section 23)",
+      "hazard": null,
+      "protected": false,
+      "extensions": {
+        "t2_support": "SUPPORTED",
+        "sdk_call": "ControlDexterousHand(RIGHT, ...)",
+        "section": "Section 23"
+      }
+    },
+    {
+      "id": "hand_grasp_left",
+      "label": "Custom Grasp Left Hand",
+      "kind": "grasp",
+      "effector": "dexterous_hand",
+      "side": "left",
+      "group": "Dexterous Hand",
+      "description": "Close all axes of the left hand to a set closure (0 open, 1 closed)",
+      "availability": "DRY_RUN",
+      "availability_detail": "T2-supported: dry-run validation only",
+      "modes": [
+        "dry_run"
+      ],
+      "mode_detail": "Not an approved Booster action: dry run only.",
+      "param": "closure",
+      "requirement": "Dexterous hand installed and hand type verified (Section 23)",
+      "hazard": null,
+      "protected": false,
+      "extensions": {
+        "t2_support": "SUPPORTED",
+        "sdk_call": "ControlDexterousHand(LEFT, finger angles)",
+        "section": "Section 23"
+      }
+    },
+    {
+      "id": "hand_grasp_right",
+      "label": "Custom Grasp Right Hand",
+      "kind": "grasp",
+      "effector": "dexterous_hand",
+      "side": "right",
+      "group": "Dexterous Hand",
+      "description": "Close all axes of the right hand to a set closure (0 open, 1 closed)",
+      "availability": "DRY_RUN",
+      "availability_detail": "T2-supported: dry-run validation only",
+      "modes": [
+        "dry_run"
+      ],
+      "mode_detail": "Not an approved Booster action: dry run only.",
+      "param": "closure",
+      "requirement": "Dexterous hand installed and hand type verified (Section 23)",
+      "hazard": null,
+      "protected": false,
+      "extensions": {
+        "t2_support": "SUPPORTED",
+        "sdk_call": "ControlDexterousHand(RIGHT, finger angles)",
+        "section": "Section 23"
+      }
+    }
+  ],
+  "actions_reason": "",
+  "commands": {
+    "supported": true,
+    "modes": [
+      "dry_run"
+    ],
+    "detail": "Booster SDK end-effector actions through the Booster motion path: dry_run"
+  },
+  "last_request": null,
+  "issues": [
+    {
+      "code": "end_effector_unverified",
+      "severity": "info",
+      "message": "Which end effector is installed (gripper or dexterous hand) is not verified by the dashboard"
+    },
+    {
+      "code": "hand_state_not_reported",
+      "severity": "info",
+      "message": "Hand / gripper state (rt/booster_hand_data) is not bridged to ROS 2: not published to the dashboard"
+    },
+    {
+      "code": "no_simulation",
+      "severity": "info",
+      "message": "Simulation is not offered: hand and gripper actions are not approved in the Booster action port"
+    }
+  ],
+  "extensions": {}
+}

@@ -26,6 +26,7 @@ from app.models.motions import MotionCatalogResponse, MotionRequestBody, MotionR
 from app.models.robot_api import RobotCapabilitiesResponse, RobotStatusResponse
 from app.models.health import RobotHealthSnapshot
 from app.models.runtime import RobotRuntimeSnapshot
+from app.models.manipulation import ManipulationRequest, ManipulationSnapshot
 from app.models.navigation import NavigationCancelRequest, NavigationGoalRecord, NavigationGoalRequest, NavigationSnapshot
 from app.models.perception import PerceptionSnapshot
 from app.models.safety import SafetySnapshot
@@ -90,6 +91,12 @@ def robot_perception(robot_id: str, services: Services = Depends(get_services)) 
 def robot_navigation(robot_id: str, services: Services = Depends(get_services)) -> NavigationSnapshot:
     """Navigation state of this robot (Stage 26): map, localization, pose, path, goal, offered commands."""
     return services.navigation.snapshot(robot_id)
+
+
+@router.get("/manipulation", response_model=ManipulationSnapshot)
+def robot_manipulation(robot_id: str, services: Services = Depends(get_services)) -> ManipulationSnapshot:
+    """Manipulation catalog and state of this robot (Stage 27): arms, hands, targets, offered actions."""
+    return services.manipulation.snapshot(robot_id)
 
 
 @router.get("/teleop/status", response_model=TeleopStatusResponse)
@@ -158,6 +165,14 @@ def robot_navigation_cancel(
 ) -> NavigationGoalRecord:
     """Navigation stop: cancel this robot's navigation goal. Never the teleop STOP (Stage 26)."""
     return services.navigation.cancel(robot_id, body)
+
+
+@router.post("/manipulation/request", response_model=MotionRequestRecord)
+def robot_manipulation_request(
+    robot_id: str, body: ManipulationRequest, services: Services = Depends(get_services)
+) -> MotionRequestRecord:
+    """One high-level action of this robot's manipulation catalog (Stage 27), through its motion path's guards."""
+    return services.manipulation.request(robot_id, body)
 
 
 @router.post("/motions/{action_id}/request", response_model=MotionRequestRecord)
