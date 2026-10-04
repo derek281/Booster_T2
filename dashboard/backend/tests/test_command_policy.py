@@ -175,17 +175,39 @@ def test_recovery_offline_connecting_connected_changes_permission_each_step():
         assert s.client.post("/api/robots/booster_t2/teleop/cmd-vel", json={"vx": 0.05}).status_code == 200
 
 
-def test_stale_boundaries_follow_the_stage11_thresholds():
+def _frozen_status_clock(monkeypatch) -> list[float]:
+    """Pin the clock the Booster status service reads freshness with (no real-time margin in the test)."""
+    from types import SimpleNamespace
+
+    from app.robots.booster_t2 import status_service
+
+    clock = [time.monotonic()]
+    monkeypatch.setattr(status_service, "time", SimpleNamespace(monotonic=lambda: clock[0], time=time.time))
+    return clock
+
+
+def _age_at(feed: FakeRosFeed, now: float, seconds: float):
+    """As ``_age``, measured from the pinned clock ``now``."""
+    feed.robot_live(False)
+    for topic in list(feed.cache._entries):
+        if topic in ("/low_state", "/robot_states"):
+            m = feed.cache._entries[topic]
+            feed.cache._entries[topic] = dataclasses.replace(m, received_mono=now - seconds)
+
+
+def test_stale_boundaries_follow_the_stage11_thresholds(monkeypatch):
     low_state, robot_states = 1.0, 3.0  # Settings.robot_stale_ms, robot_states_stale_ms
     with Sim() as s:
-        _age(s.feed, low_state - 0.2)
+        clock = _frozen_status_clock(monkeypatch)
+        _age_at(s.feed, clock[0], low_state - 0.2)
         assert _permissions(s)["movement"] == (True, None)
-        _age(s.feed, low_state + 0.2)  # low_state stale, /robot_states still fresh: the robot hop is DEGRADED
+        _age_at(s.feed, clock[0], low_state + 0.2)  # low_state stale, /robot_states still fresh: the robot hop is DEGRADED
         assert _permissions(s)["movement"] == (False, "command_path_degraded")
-        _age(s.feed, robot_states + 0.2)  # all robot data stopped: STALE
+        _age_at(s.feed, clock[0], robot_states + 0.2)  # all robot data stopped: STALE
         assert _permissions(s)["movement"] == (False, "telemetry_stale")
         assert _permissions(s)["stop"] == (True, None) and _permissions(s)["software"] == (True, None)
         s.feed.robot_live()  # data again: connected
+        clock[0] = time.monotonic()
         assert _permissions(s)["movement"] == (True, None)
 
 
