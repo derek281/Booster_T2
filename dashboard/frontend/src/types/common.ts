@@ -23,7 +23,8 @@ export type ErrorCode =
   | "ROBOT_COMMAND_TARGET_MISMATCH"
   | "RUNTIME_UNAVAILABLE"
   | "MOTION_CONFLICT"
-  | "REQUEST_ID_CONFLICT";
+  | "REQUEST_ID_CONFLICT"
+  | "REVISION_CONFLICT";
 
 export interface ApiErrorBody {
   code: ErrorCode;

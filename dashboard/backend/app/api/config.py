@@ -16,6 +16,7 @@ from app.models.api import (
     TeleopDefaultsModel,
     TopicConfig,
 )
+from app.models.config import ConfigChangeResult, ConfigPatch, ConfigView
 from app.models.status import LocomotionLimitsModel
 from app.services.container import Services
 
@@ -24,8 +25,8 @@ router = APIRouter(tags=["config"])
 
 @router.get("/config", response_model=DashboardConfig)
 def config(services: Services = Depends(get_services)) -> DashboardConfig:
-    """Read-only view of backend configuration. There is no write endpoint:
-    settings cannot alter limits or execution gates from the browser."""
+    """Legacy read-only view (Stage 03 / 05; mixed scope, G25). The robot-neutral model is
+    ``GET /api/config/schema`` (Stage 31); limits and execution gates are never writable."""
     s = services.settings
     t = s.topics
     # Robot-specific facts come from the attached robot's adapter and paths.
@@ -48,7 +49,7 @@ def config(services: Services = Depends(get_services)) -> DashboardConfig:
         ),
         mode=services.status.source,
         mock_scenario=s.mock_scenario if s.mock_mode else None,
-        telemetry_hz=s.telemetry_hz,
+        telemetry_hz=services.config.effective("dashboard.telemetry_hz"),
         ros_domain_id=s.ros_domain_id,
         ros_namespace=s.ros_namespace,
         topics=TopicConfig(
@@ -62,9 +63,9 @@ def config(services: Services = Depends(get_services)) -> DashboardConfig:
         limits=LocomotionLimitsModel(
             vx_max=s.limits.vx_max, vy_max=s.limits.vy_max, vyaw_max=s.limits.vyaw_max
         ),
-        teleop_defaults=TeleopDefaultsModel(
-            vx=s.teleop_defaults.vx, vy=s.teleop_defaults.vy, vyaw=s.teleop_defaults.vyaw
-        ),
+        # Live-editable Booster teleop step defaults (Stage 31): the effective values.
+        teleop_defaults=TeleopDefaultsModel(**{a: services.config.effective(f"{services.feed_robot_id}.teleop_defaults.{a}")
+                                               for a in ("vx", "vy", "vyaw")}),
         teleop_watchdog_ms=s.teleop_watchdog_ms,
         deadman_lease_ms=s.deadman_lease_ms,
         stale_thresholds_ms={
@@ -95,3 +96,15 @@ def config(services: Services = Depends(get_services)) -> DashboardConfig:
             detail=catalog.execution.detail,
         ),
     )
+
+
+@router.get("/config/schema", response_model=ConfigView)
+def config_schema(services: Services = Depends(get_services)) -> ConfigView:
+    """Every configuration field by domain (dashboard, common, each robot, protected) with source and mutability."""
+    return services.config.view()
+
+
+@router.patch("/config/values", response_model=ConfigChangeResult)
+def config_change(body: ConfigPatch, services: Services = Depends(get_services)) -> ConfigChangeResult:
+    """Change editable fields from a named revision; all or nothing; protected facts are never accepted."""
+    return services.config.patch(body)

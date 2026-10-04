@@ -44,8 +44,8 @@ describe("frontend architecture (Stage 05)", () => {
   });
 
   it("reads robot-specific config only through the identity gate", () => {
-    // Sidebar and SettingsPage use global config fields (version, mode, network).
-    expect(using(/\(s\)\s*=>\s*s\.config\b/)).toEqual(["hooks/useRobotIdentity.ts", "layouts/Sidebar.tsx", "pages/SettingsPage.tsx"]);
+    // Sidebar uses global config fields (version, mode). Stage 31: Settings reads the robot-neutral schema instead.
+    expect(using(/\(s\)\s*=>\s*s\.config\b/)).toEqual(["hooks/useRobotIdentity.ts", "layouts/Sidebar.tsx"]);
   });
 
   it("sends teleop commands only through the robot-scoped client (Stage 14)", () => {
@@ -279,3 +279,26 @@ describe("Logs page (Stage 30)", () => {
     }
   });
 });
+
+describe("Settings page (Stage 31)", () => {
+  const settingsFiles = files.filter(
+    (f) => f.startsWith("components/settings/") || ["pages/SettingsPage.tsx", "services/configActions.ts", "hooks/useConfigSchema.ts", "stores/configStore.ts"].includes(f),
+  );
+
+  it("is schema-driven: no robot identity, topic or limit written into the page", () => {
+    expect(settingsFiles.length).toBeGreaterThanOrEqual(5);
+    for (const f of settingsFiles) {
+      expect(code(f), f).not.toMatch(/T2 · 31 DoF|booster|unitree|\/low_state|vx_max|robot_variant|useRobotConfig|s\.config\b/i);
+    }
+  });
+
+  it("offers no physical-enable, acceptance, arming or safety-bypass control", () => {
+    for (const f of settingsFiles) expect(code(f), f).not.toMatch(/enable physical|physical_enable|hardware accepted|arm robot|initiali[sz]e robot|bypass/i);
+  });
+
+  it("changes configuration only through the configuration client", () => {
+    expect(using(/\bapi\.configChange\(/)).toEqual(["services/configActions.ts"]);
+    expect(using(/\/api\/config\/values/)).toEqual(["services/apiClient.ts"]);
+  });
+});
+

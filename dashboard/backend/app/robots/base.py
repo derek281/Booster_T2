@@ -24,6 +24,8 @@ for its robot's:
                   are (read-only roots); never a runtime
 * audit           ``native_audit()`` (Stage 30): the robot project's own command audit,
                   normalized read-only; never a runtime
+* configuration   ``config_fields()`` (Stage 31): the robot's own settings (never common);
+                  reading them never builds a runtime
 
 Identity, capability, availability, status, evidence, sensor, safety, perception, navigation and manipulation
 queries never create
@@ -49,6 +51,7 @@ from app.models.common import ErrorCode, ExecutionMode, execution_mode_for
 from app.models.robot_api import RobotCapabilityEntry, RobotPathStatus, RobotRuntimeStatus
 from app.models.robots import CAPABILITY_KEYS, CapabilitySupport, RobotDescriptor, RobotId
 from app.models.runtime import ConnectionState, RuntimeEvidence
+from app.config.schema import FieldSpec
 from app.models.logs import NativeAudit
 from app.models.manipulation import ManipulationSnapshot
 from app.models.navigation import NavigationSnapshot
@@ -301,3 +304,9 @@ class RobotAdapter(ABC):
         """The robot project's own audit records, read-only; default: none (commands are in the dashboard log)."""
         return NativeAudit(robot_id=self.robot_id, available=False,
                            detail=f"{self.descriptor.name} has no native audit outside the dashboard log")
+
+    # ---- configuration (Stage 31) ------------------------------------------------------
+
+    def config_fields(self) -> list[FieldSpec]:
+        """This robot's own configuration fields; default: none. Reading never builds a runtime."""
+        return []

@@ -35,6 +35,7 @@ from app.models.robots import (
 )
 from app.robots.base import RobotAdapter
 from app.robots.capabilities import summary_from_support
+from app.config.schema import FieldSpec
 from app.replay.source import ReplaySource
 from app.robots.paths import AdapterAttachError, AdapterContext, RobotPaths
 
@@ -215,3 +216,10 @@ class BoosterT2Adapter(RobotAdapter):
         return [ReplaySource(name="Booster T2 telemetry (Section 30 JSONL)", root=root, pattern="*.jsonl",
                              source_type="booster_section30", robot_id=BOOSTER_T2_ID, normalize=section30_frame,
                              session_prefix=f"{BOOSTER_T2_ID}-")]
+
+    def config_fields(self) -> list[FieldSpec]:
+        """Booster-only configuration (Stage 31): its topics, thresholds, teleop defaults and limits."""
+        from app.robots.booster_t2.config import booster_config_fields
+
+        source = self.replay_sources()[0]
+        return booster_config_fields(self.descriptor.workspace, str(source.root))

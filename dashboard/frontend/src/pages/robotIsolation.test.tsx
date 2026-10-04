@@ -11,6 +11,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { useHealthStore } from "@/stores/healthStore";
 import { useRobotStore } from "@/stores/robotStore";
 import { useAiContextStore, useAiTasksStore } from "@/stores/aiStore";
+import { useConfigStore } from "@/stores/configStore";
 import { useManipulationStore } from "@/stores/manipulationStore";
 import { useNavigationStore } from "@/stores/navigationStore";
 import { useSensorStore } from "@/stores/sensorStore";
@@ -18,6 +19,7 @@ import { useTelemetryStore } from "@/stores/telemetryStore";
 import registered from "@/test/fixtures/robots.json";
 import rosRobot from "@/test/fixtures/snapshot_ros_robot.json";
 import boosterAiContext from "@/test/fixtures/ai_context_booster.json";
+import configSchema from "@/test/fixtures/config_schema.json";
 import boosterAiTasks from "@/test/fixtures/ai_tasks_booster.json";
 import boosterManipulation from "@/test/fixtures/manipulation_booster_dry_run.json";
 import boosterNavigation from "@/test/fixtures/navigation_booster_odometry.json";
@@ -27,6 +29,7 @@ import { boosterRos, healthWith } from "@/test/healthFixtures";
 import type { DashboardSnapshot, JointState } from "@/types/api";
 import type { RobotDescriptor } from "@/types/robots";
 import type { AiContext, TaskList } from "@/types/aiTasks";
+import type { ConfigView } from "@/types/config";
 import type { ManipulationSnapshot } from "@/types/manipulation";
 import type { NavigationSnapshot } from "@/types/navigation";
 import type { SensorSnapshot } from "@/types/sensors";
@@ -138,11 +141,15 @@ describe("robot-scoped pages", () => {
     expect(other).not.toContain("T2 · 31 DoF"); // Booster feed config never shown for another robot
   });
 
-  it("Settings shows global settings but not another robot's feed config", () => {
-    const own = render(SettingsPage, boosterSnapshot(), booster);
-    const other = render(SettingsPage, boosterSnapshot(), unitree);
-    expect(own).toContain("Booster T2 (T2 · 31 DoF)");
-    expect(other).not.toContain("Booster T2 (T2 · 31 DoF)");
-    expect(other).toContain("0.1.0"); // global: dashboard version
+  it("Settings labels every section with its own robot, whichever robot is active (Stage 31)", () => {
+    useConfigStore.setState({ view: structuredClone(configSchema) as ConfigView, drafts: {}, rejected: [], result: null, error: null });
+    for (const active of [booster, unitree]) {
+      const html = render(SettingsPage, boosterSnapshot(), active);
+      expect(html).toContain(">Booster T2</h2>");
+      expect(html).toContain(">Unitree R1</h2>");
+      expect(html).toContain("T2 · 31 DoF"); // only inside the Booster T2 section
+      expect(html.indexOf("T2 · 31 DoF")).toBeGreaterThan(html.indexOf(">Booster T2</h2>"));
+      expect(html.indexOf("T2 · 31 DoF")).toBeLessThan(html.indexOf(">Unitree R1</h2>"));
+    }
   });
 });

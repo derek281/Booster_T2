@@ -59,6 +59,7 @@ CONTRACT = {
     "manipulation_snapshot",
     "replay_sources",
     "native_audit",
+    "config_fields",
 }
 
 

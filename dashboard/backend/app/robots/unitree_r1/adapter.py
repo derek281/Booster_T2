@@ -50,6 +50,7 @@ import threading
 from types import MappingProxyType
 from typing import Any, Optional
 
+from app.config.schema import FieldSpec
 from app.models.logs import NativeAudit
 from app.models.manipulation import ManipulationSnapshot
 from app.models.perception import PerceptionSnapshot
@@ -286,6 +287,12 @@ class UnitreeR1Adapter(RobotAdapter):
     def safety_facts(self) -> list[SafetyFact]:
         """R1 session facts of an already loaded runtime (Stage 24); never builds one."""
         return unitree_safety_facts(self._runtime)
+
+    def config_fields(self) -> list[FieldSpec]:
+        """Unitree-only configuration (Stage 31): environment-owned, read from the factory config; builds nothing."""
+        from app.robots.unitree_r1.config import unitree_config_fields
+
+        return unitree_config_fields(self._runtime_factory.config)
 
     def native_audit(self, limit: int = 200) -> NativeAudit:
         """The R1 project's own command audit files, read-only (Stage 30); no runtime, no DDS, nothing written."""

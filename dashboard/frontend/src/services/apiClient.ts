@@ -17,6 +17,7 @@ import type {
 import type { ApiErrorBody, ErrorCode } from "@/types/common";
 import type { MotionCatalog, MotionMode, MotionRequestRecord, MotionStatus } from "@/types/motions";
 import type { AiContext, Task, TaskList } from "@/types/aiTasks";
+import type { ConfigChangeResult, ConfigValue, ConfigView } from "@/types/config";
 import type { ManipulationSnapshot } from "@/types/manipulation";
 import type { ReplayImportResult, ReplaySessionList, ReplayState } from "@/types/replay";
 import type { NavigationGoalRecord, NavigationSnapshot, Pose } from "@/types/navigation";
@@ -34,6 +35,8 @@ export class ApiError extends Error {
   readonly code: ErrorCode | null;
   readonly robotId: ApiErrorBody["robot_id"];
   readonly retryable: boolean;
+  /** Structured details of the common error body (e.g. rejected configuration values), null when none. */
+  readonly details: Record<string, unknown> | null;
 
   constructor(message: string, status: number | null, body?: ApiErrorBody) {
     super(message);
@@ -41,6 +44,7 @@ export class ApiError extends Error {
     this.status = status;
     this.code = body?.code ?? null;
     this.robotId = body?.robot_id ?? null;
+    this.details = (body?.details as Record<string, unknown> | undefined) ?? null;
     // Network errors and timeouts may succeed on retry.
     this.retryable = body ? body.retryable : status === null;
   }
@@ -276,6 +280,11 @@ export const api = {
   health: () => request<HealthResponse>("/api/health"),
   status: () => request<DashboardSnapshot>("/api/status"),
   config: () => request<DashboardConfig>("/api/config"),
+  /** Robot-neutral configuration (Stage 31): schema with sources, mutability and protected facts. */
+  configSchema: () => request<ConfigView>("/api/config/schema"),
+  /** Change editable fields from a named revision (all or nothing; a stale revision is 409). */
+  configChange: (expectedRevision: number, values: Record<string, ConfigValue>) =>
+    request<ConfigChangeResult>("/api/config/values", { method: "PATCH", body: JSON.stringify({ expected_revision: expectedRevision, values }) }),
   logs: (afterSeq = 0) => request<LogEntry[]>(`/api/logs?after_seq=${afterSeq}`),
   /** Filtered, bounded log query (Stage 30): `seq` ascending, the newest `limit` matches. */
   logQuery: (query: LogQuery) => request<LogEntry[]>(logQueryUrl(query)),

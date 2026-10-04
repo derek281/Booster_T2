@@ -87,6 +87,14 @@ class TelemetryHub:
         self._task: Optional[asyncio.Task[None]] = None
         self.latest: Optional[DashboardSnapshot] = None
 
+    def set_rate(self, rate_hz: float) -> None:
+        """Snapshot rate, applied from the next tick (Stage 31 live configuration; 0.5..20 Hz validated before)."""
+        self._period = 1.0 / rate_hz
+
+    @property
+    def rate_hz(self) -> float:
+        return 1.0 / self._period
+
     async def start(self) -> None:
         self._task = asyncio.create_task(self._run(), name="telemetry-hub")
 

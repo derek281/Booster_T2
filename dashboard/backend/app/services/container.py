@@ -21,7 +21,10 @@ from app.robots.paths import MotionPath, TelemetryPath, TeleopPath
 from app.robots.registry import RobotRegistry
 from app.services.health_service import HealthService
 from app.services.log_service import LogService
+import os
+
 from app.services.ai_planner import MockPlanner
+from app.services.config_service import ConfigService, MemoryConfigStore
 from app.services.manipulation_service import ManipulationService
 from app.services.motion_requests import MotionRequests
 from app.services.physical_policy import PRODUCTION_POLICY, PhysicalExecutionPolicy, PhysicalExecutionService
@@ -62,6 +65,8 @@ class Services:
     tasks: TaskService
     # Recorded-session replay (Stage 29): files only, isolated from every live store and command path.
     replay: ReplayService
+    # Robot-neutral configuration schema and validated changes (Stage 31).
+    config: ConfigService
     # Robot whose runtime this backend attached (legacy routes serve it).
     feed_robot_id: RobotId
     # Owner of every runtime lifecycle and of selection switching (Stage 10);
@@ -114,6 +119,9 @@ def build_services(
     sensors = SensorService(scope)
     navigation = NavigationService(scope, manager, manager.physical, logs)
     manipulation = ManipulationService(scope, motion_requests, perception, logs)
+    config = ConfigService(settings, registry, health, motion_requests, MemoryConfigStore(), os.environ, logs)
+    hub = TelemetryHub(paths.telemetry, paths.teleop, logs, settings.telemetry_hz)
+    config.on_change("dashboard.telemetry_hz", hub.set_rate)
     return Services(
         settings=settings,
         logs=logs,
@@ -134,5 +142,6 @@ def build_services(
         status=paths.telemetry,
         teleop=paths.teleop,
         motions=paths.motions,
-        hub=TelemetryHub(paths.telemetry, paths.teleop, logs, settings.telemetry_hz),
+        hub=hub,
+        config=config,
     )

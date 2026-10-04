@@ -24,6 +24,9 @@ GLOBAL_ROUTES = {
     # Stage 29: replay sessions of every robot (each names its recording robot); import stores data, commands nothing.
     ("GET", "/api/replay/sessions"),
     ("POST", "/api/replay/import"),
+    # Stage 31: the configuration schema covers every domain (each robot section names its robot_id).
+    ("GET", "/api/config/schema"),
+    ("PATCH", "/api/config/values"),
 }
 # Routes whose identity field is not `robot_id`.
 IDENTITY_FIELDS = {

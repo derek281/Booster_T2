@@ -45,6 +45,8 @@ class ErrorCode(str, Enum):
     # Motions (Stage 18)
     MOTION_CONFLICT = "MOTION_CONFLICT"
     REQUEST_ID_CONFLICT = "REQUEST_ID_CONFLICT"
+    # Configuration (Stage 31): the change names an older revision than the current one.
+    REVISION_CONFLICT = "REVISION_CONFLICT"
 
 
 # One HTTP status per code. HTTP_ERROR is the fallback for other statuses.
@@ -65,6 +67,7 @@ ERROR_STATUS: dict[ErrorCode, int] = {
     ErrorCode.RUNTIME_UNAVAILABLE: 503,
     ErrorCode.MOTION_CONFLICT: 409,
     ErrorCode.REQUEST_ID_CONFLICT: 409,
+    ErrorCode.REVISION_CONFLICT: 409,
 }
 
 # Codes where the same request may succeed later without any change.

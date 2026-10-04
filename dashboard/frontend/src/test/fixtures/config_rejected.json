@@ -1,0 +1,22 @@
+{
+  "detail": {
+    "code": "INVALID_REQUEST",
+    "message": "Configuration change refused: nothing was applied",
+    "robot_id": null,
+    "retryable": false,
+    "details": {
+      "rejected": [
+        {
+          "key": "booster_t2.limits.vx_max",
+          "reason": "read_only",
+          "detail": "Safety-relevant: changed only in code review, never from the browser"
+        },
+        {
+          "key": "protected.booster_t2.hardware_acceptance",
+          "reason": "protected",
+          "detail": "Runtime and safety facts cannot be configured"
+        }
+      ]
+    }
+  }
+}
