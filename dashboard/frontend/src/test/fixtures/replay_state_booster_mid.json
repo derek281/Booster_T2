@@ -1,0 +1,71 @@
+{
+  "session_id": "booster_t2-telemetry",
+  "robot_id": "booster_t2",
+  "source": "REPLAY",
+  "at_ns": 1790000000450000000,
+  "offset_ns": 450000000,
+  "started_at_ns": 1790000000000000000,
+  "ended_at_ns": 1790000001000000000,
+  "duration_ns": 1000000000,
+  "frame_index": 4,
+  "frames_seen": 5,
+  "streams": [
+    {
+      "sequence": 1,
+      "timestamp_ns": 1790000000000000000,
+      "offset_ns": 0,
+      "robot_id": "booster_t2",
+      "stream": "imu",
+      "kind": "telemetry",
+      "payload": {
+        "roll": 0.01,
+        "pitch": 0.02,
+        "yaw": 0.0
+      },
+      "source": "REPLAY"
+    },
+    {
+      "sequence": 3,
+      "timestamp_ns": 1790000000200000000,
+      "offset_ns": 200000000,
+      "robot_id": "booster_t2",
+      "stream": "mode_status",
+      "kind": "telemetry",
+      "payload": {
+        "mode": "PREPARE"
+      },
+      "source": "REPLAY"
+    },
+    {
+      "sequence": 5,
+      "timestamp_ns": 1790000000400000000,
+      "offset_ns": 400000000,
+      "robot_id": "booster_t2",
+      "stream": "odometry",
+      "kind": "telemetry",
+      "payload": {
+        "x": 0.05,
+        "y": 0.0,
+        "theta": 0.0
+      },
+      "source": "REPLAY"
+    }
+  ],
+  "events": [
+    {
+      "sequence": 4,
+      "timestamp_ns": 1790000000300000000,
+      "offset_ns": 300000000,
+      "robot_id": "booster_t2",
+      "stream": "keyboard_teleop",
+      "kind": "command_event",
+      "payload": {
+        "vx": 0.2,
+        "vy": 0.0,
+        "vyaw": 0.0,
+        "deadman": true
+      },
+      "source": "REPLAY"
+    }
+  ]
+}

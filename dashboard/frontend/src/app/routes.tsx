@@ -15,6 +15,7 @@ import { OverviewPage } from "@/pages/OverviewPage";
 import { PerceptionPage } from "@/pages/PerceptionPage";
 import { SafetyPage } from "@/pages/SafetyPage";
 import { SensorsPage } from "@/pages/SensorsPage";
+import { ReplayPage } from "@/pages/ReplayPage";
 import { SettingsPage } from "@/pages/SettingsPage";
 import { TeleopPage } from "@/pages/TeleopPage";
 
@@ -96,8 +97,8 @@ export const PAGES: PageDefinition[] = [
     path: "/replay",
     label: "Replay",
     icon: "replay",
-    description: "Integration with the project replay framework (Section 31)",
-    planned: ["Replay file selection", "Source, sequence, timestamp and frame", "Play / pause / step / speed", "Progress and replay state"],
+    description: "Recorded sessions played back on screen (Section 30/31 recordings and dashboard sessions)",
+    component: ReplayPage,
   },
   {
     path: "/logs",

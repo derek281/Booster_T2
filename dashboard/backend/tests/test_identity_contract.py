@@ -21,6 +21,9 @@ GLOBAL_ROUTES = {
     ("GET", "/api/robots"),
     ("GET", "/api/robots/active"),
     ("POST", "/api/robots/active/{robot_id}"),  # selection, not a robot command
+    # Stage 29: replay sessions of every robot (each names its recording robot); import stores data, commands nothing.
+    ("GET", "/api/replay/sessions"),
+    ("POST", "/api/replay/import"),
 }
 # Routes whose identity field is not `robot_id`.
 IDENTITY_FIELDS = {

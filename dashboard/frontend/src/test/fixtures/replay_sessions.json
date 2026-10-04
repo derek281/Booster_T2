@@ -1,0 +1,373 @@
+{
+  "source": "REPLAY",
+  "sessions": [
+    {
+      "session_id": "booster_t2-telemetry",
+      "robot_id": "booster_t2",
+      "robot_display_name": "Booster T2",
+      "robot_model": "T2",
+      "schema_version": 1,
+      "source_type": "booster_section30",
+      "source": "REPLAY",
+      "file_name": "telemetry.jsonl",
+      "status": "valid",
+      "started_at_ns": 1790000000000000000,
+      "ended_at_ns": 1790000001000000000,
+      "duration_ns": 1000000000,
+      "frame_count": 7,
+      "available_streams": [
+        {
+          "name": "action_validation",
+          "kind": "command_event",
+          "frames": 1
+        },
+        {
+          "name": "imu",
+          "kind": "telemetry",
+          "frames": 1
+        },
+        {
+          "name": "keyboard_teleop",
+          "kind": "command_event",
+          "frames": 1
+        },
+        {
+          "name": "mode_status",
+          "kind": "telemetry",
+          "frames": 1
+        },
+        {
+          "name": "odometry",
+          "kind": "telemetry",
+          "frames": 3
+        }
+      ],
+      "created_at": 1790000000000.0,
+      "notes": null,
+      "issues": []
+    },
+    {
+      "session_id": "booster-commands",
+      "robot_id": "booster_t2",
+      "robot_display_name": "Booster T2",
+      "robot_model": "T2",
+      "schema_version": 1,
+      "source_type": "dashboard",
+      "source": "REPLAY",
+      "file_name": "command_events.replay.jsonl",
+      "status": "valid",
+      "started_at_ns": 1790000000000000000,
+      "ended_at_ns": 1790000000500000000,
+      "duration_ns": 500000000,
+      "frame_count": 6,
+      "available_streams": [
+        {
+          "name": "ai_task",
+          "kind": "command_event",
+          "frames": 1
+        },
+        {
+          "name": "manipulation",
+          "kind": "command_event",
+          "frames": 1
+        },
+        {
+          "name": "motion",
+          "kind": "command_event",
+          "frames": 1
+        },
+        {
+          "name": "navigation",
+          "kind": "command_event",
+          "frames": 1
+        },
+        {
+          "name": "odometry",
+          "kind": "telemetry",
+          "frames": 1
+        },
+        {
+          "name": "teleop",
+          "kind": "command_event",
+          "frames": 1
+        }
+      ],
+      "created_at": 1790000000000.0,
+      "notes": null,
+      "issues": []
+    },
+    {
+      "session_id": "dup-seq",
+      "robot_id": "booster_t2",
+      "robot_display_name": "Booster T2",
+      "robot_model": "T2",
+      "schema_version": 1,
+      "source_type": "dashboard",
+      "source": "REPLAY",
+      "file_name": "duplicate_sequence.replay.jsonl",
+      "status": "invalid",
+      "started_at_ns": null,
+      "ended_at_ns": null,
+      "duration_ns": null,
+      "frame_count": 0,
+      "available_streams": [],
+      "created_at": 1790000000000.0,
+      "notes": null,
+      "issues": [
+        {
+          "severity": "error",
+          "code": "duplicate_sequence",
+          "message": "sequence 1 repeats",
+          "line": 3
+        }
+      ]
+    },
+    {
+      "session_id": "empty-session",
+      "robot_id": "booster_t2",
+      "robot_display_name": "Booster T2",
+      "robot_model": "T2",
+      "schema_version": 1,
+      "source_type": "dashboard",
+      "source": "REPLAY",
+      "file_name": "empty.replay.jsonl",
+      "status": "empty",
+      "started_at_ns": null,
+      "ended_at_ns": null,
+      "duration_ns": null,
+      "frame_count": 0,
+      "available_streams": [],
+      "created_at": 1790000000000.0,
+      "notes": null,
+      "issues": [
+        {
+          "severity": "info",
+          "code": "empty_session",
+          "message": "the session contains no frames",
+          "line": null
+        }
+      ]
+    },
+    {
+      "session_id": "future_schema",
+      "robot_id": null,
+      "robot_display_name": null,
+      "robot_model": null,
+      "schema_version": 2,
+      "source_type": "dashboard",
+      "source": "REPLAY",
+      "file_name": "future_schema.replay.jsonl",
+      "status": "unsupported_schema",
+      "started_at_ns": null,
+      "ended_at_ns": null,
+      "duration_ns": null,
+      "frame_count": 0,
+      "available_streams": [],
+      "created_at": 1790000000000.0,
+      "notes": null,
+      "issues": [
+        {
+          "severity": "error",
+          "code": "unsupported_schema",
+          "message": "schema_version 2 is not supported (supported: [1])",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "session_id": "malformed",
+      "robot_id": "booster_t2",
+      "robot_display_name": "Booster T2",
+      "robot_model": "T2",
+      "schema_version": 1,
+      "source_type": "dashboard",
+      "source": "REPLAY",
+      "file_name": "malformed.replay.jsonl",
+      "status": "invalid",
+      "started_at_ns": null,
+      "ended_at_ns": null,
+      "duration_ns": null,
+      "frame_count": 0,
+      "available_streams": [],
+      "created_at": 1790000000000.0,
+      "notes": null,
+      "issues": [
+        {
+          "severity": "error",
+          "code": "malformed_frame",
+          "message": "not valid JSON: NaN is not valid JSON data",
+          "line": 3
+        }
+      ]
+    },
+    {
+      "session_id": "out-of-order",
+      "robot_id": "booster_t2",
+      "robot_display_name": "Booster T2",
+      "robot_model": "T2",
+      "schema_version": 1,
+      "source_type": "dashboard",
+      "source": "REPLAY",
+      "file_name": "out_of_order.replay.jsonl",
+      "status": "invalid",
+      "started_at_ns": null,
+      "ended_at_ns": null,
+      "duration_ns": null,
+      "frame_count": 0,
+      "available_streams": [],
+      "created_at": 1790000000000.0,
+      "notes": null,
+      "issues": [
+        {
+          "severity": "error",
+          "code": "timestamp_regression",
+          "message": "timestamp 1790000000050000000 is before 1790000000100000000",
+          "line": 3
+        }
+      ]
+    },
+    {
+      "session_id": "partial-imu",
+      "robot_id": "booster_t2",
+      "robot_display_name": "Booster T2",
+      "robot_model": "T2",
+      "schema_version": 1,
+      "source_type": "dashboard",
+      "source": "REPLAY",
+      "file_name": "partial_streams.replay.jsonl",
+      "status": "valid",
+      "started_at_ns": 1790000000000000000,
+      "ended_at_ns": 1790000000010000000,
+      "duration_ns": 10000000,
+      "frame_count": 2,
+      "available_streams": [
+        {
+          "name": "imu",
+          "kind": "telemetry",
+          "frames": 2
+        }
+      ],
+      "created_at": 1790000000000.0,
+      "notes": null,
+      "issues": []
+    },
+    {
+      "session_id": "stale-sensor",
+      "robot_id": "booster_t2",
+      "robot_display_name": "Booster T2",
+      "robot_model": "T2",
+      "schema_version": 1,
+      "source_type": "dashboard",
+      "source": "REPLAY",
+      "file_name": "stale_sensor.replay.jsonl",
+      "status": "valid",
+      "started_at_ns": 1790000000000000000,
+      "ended_at_ns": 1790000000900000000,
+      "duration_ns": 900000000,
+      "frame_count": 2,
+      "available_streams": [
+        {
+          "name": "sensors",
+          "kind": "telemetry",
+          "frames": 2
+        }
+      ],
+      "created_at": 1790000000000.0,
+      "notes": null,
+      "issues": []
+    },
+    {
+      "session_id": "unitree-walk-1",
+      "robot_id": "unitree_r1",
+      "robot_display_name": "Unitree R1",
+      "robot_model": "R1",
+      "schema_version": 1,
+      "source_type": "dashboard",
+      "source": "REPLAY",
+      "file_name": "unitree_generic.replay.jsonl",
+      "status": "valid",
+      "started_at_ns": 1790000000000000000,
+      "ended_at_ns": 1790000002000000000,
+      "duration_ns": 2000000000,
+      "frame_count": 7,
+      "available_streams": [
+        {
+          "name": "health",
+          "kind": "telemetry",
+          "frames": 2
+        },
+        {
+          "name": "imu",
+          "kind": "telemetry",
+          "frames": 2
+        },
+        {
+          "name": "joint_state",
+          "kind": "telemetry",
+          "frames": 1
+        },
+        {
+          "name": "log",
+          "kind": "log",
+          "frames": 1
+        },
+        {
+          "name": "motion",
+          "kind": "command_event",
+          "frames": 1
+        }
+      ],
+      "created_at": 1790000000000.0,
+      "notes": "generic dashboard-format session",
+      "issues": []
+    },
+    {
+      "session_id": "unknown-stream",
+      "robot_id": "unitree_r1",
+      "robot_display_name": "Unitree R1",
+      "robot_model": "R1",
+      "schema_version": 1,
+      "source_type": "dashboard",
+      "source": "REPLAY",
+      "file_name": "unknown_stream.replay.jsonl",
+      "status": "valid",
+      "started_at_ns": 1790000000000000000,
+      "ended_at_ns": 1790000000010000000,
+      "duration_ns": 10000000,
+      "frame_count": 2,
+      "available_streams": [
+        {
+          "name": "imu",
+          "kind": "telemetry",
+          "frames": 1
+        },
+        {
+          "name": "thermal_camera_x",
+          "kind": "unknown",
+          "frames": 1
+        }
+      ],
+      "created_at": 1790000000000.0,
+      "notes": null,
+      "issues": [
+        {
+          "severity": "warning",
+          "code": "sequence_gap",
+          "message": "1 sequence gap(s): frames missing from the recording",
+          "line": null
+        },
+        {
+          "severity": "warning",
+          "code": "unknown_stream",
+          "message": "stream 'thermal_camera_x' is not a known stream; shown as recorded",
+          "line": null
+        }
+      ]
+    }
+  ],
+  "roots": [
+    "Booster T2 telemetry (Section 30 JSONL)",
+    "Dashboard replay sessions"
+  ],
+  "issues": []
+}

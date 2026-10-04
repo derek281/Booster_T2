@@ -20,6 +20,8 @@ for its robot's:
                   go through ``paths.navigation`` and the common NavigationService
 * manipulation    ``manipulation_snapshot()`` (Stage 27): the robot's manipulation
                   catalog and state; requests go through its motion path
+* replay          ``replay_sources()`` (Stage 29): where the robot's own recordings
+                  are (read-only roots); never a runtime
 
 Identity, capability, availability, status, evidence, sensor, safety, perception, navigation and manipulation
 queries never create
@@ -52,6 +54,7 @@ from app.models.safety import SafetyFact, unknown_fact
 from app.models.sensors import SensorSnapshot
 from app.models.status import DataSource
 from app.robots.capabilities import capability_support, check_key, integration_block
+from app.replay.source import ReplaySource
 from app.robots.manipulation import no_manipulation_snapshot
 from app.robots.navigation import no_navigation_snapshot
 from app.robots.perception import placeholder_perception
@@ -282,3 +285,9 @@ class RobotAdapter(ABC):
         }.get(support, f"{self.descriptor.name}: no manipulation path in this backend")
         return no_manipulation_snapshot(self.robot_id, support, detail,
                                         perception if perception is not None else self.perception_snapshot())
+
+    # ---- replay (Stage 29) -------------------------------------------------------
+
+    def replay_sources(self) -> list[ReplaySource]:
+        """Directories of this robot's own recordings (read-only); default: none. Never a runtime."""
+        return []

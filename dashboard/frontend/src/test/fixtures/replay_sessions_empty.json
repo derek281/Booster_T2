@@ -1,0 +1,22 @@
+{
+  "source": "REPLAY",
+  "sessions": [],
+  "roots": [
+    "Booster T2 telemetry (Section 30 JSONL)",
+    "Dashboard replay sessions"
+  ],
+  "issues": [
+    {
+      "severity": "info",
+      "code": "root_missing",
+      "message": "Booster T2 telemetry (Section 30 JSONL): no recordings directory",
+      "line": null
+    },
+    {
+      "severity": "info",
+      "code": "root_missing",
+      "message": "Dashboard replay sessions: no recordings directory",
+      "line": null
+    }
+  ]
+}

@@ -27,6 +27,7 @@ from app.services.motion_requests import MotionRequests
 from app.services.physical_policy import PRODUCTION_POLICY, PhysicalExecutionPolicy, PhysicalExecutionService
 from app.services.navigation_service import NavigationService
 from app.services.perception_service import PerceptionService
+from app.services.replay_service import ReplayService
 from app.services.robot_scope import RobotScope
 from app.services.safety_service import SafetyService
 from app.services.sensor_service import SensorService
@@ -59,6 +60,8 @@ class Services:
     manipulation: ManipulationService
     # AI task orchestration (Stage 28): plans validated against common catalogs, run through the services above.
     tasks: TaskService
+    # Recorded-session replay (Stage 29): files only, isolated from every live store and command path.
+    replay: ReplayService
     # Robot whose runtime this backend attached (legacy routes serve it).
     feed_robot_id: RobotId
     # Owner of every runtime lifecycle and of selection switching (Stage 10);
@@ -123,6 +126,7 @@ def build_services(
         perception=perception,
         navigation=navigation,
         manipulation=manipulation,
+        replay=ReplayService(registry, settings.data_dir),
         tasks=TaskService(scope, health, sensors, perception, navigation, manipulation, motion_requests, MockPlanner()),
         feed_robot_id=owner.robot_id,
         runtime_manager=manager,

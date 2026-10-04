@@ -15,6 +15,7 @@ import type { ApiErrorBody, ErrorCode } from "@/types/common";
 import type { MotionCatalog, MotionMode, MotionRequestRecord, MotionStatus } from "@/types/motions";
 import type { AiContext, Task, TaskList } from "@/types/aiTasks";
 import type { ManipulationSnapshot } from "@/types/manipulation";
+import type { ReplayImportResult, ReplaySessionList, ReplayState } from "@/types/replay";
 import type { NavigationGoalRecord, NavigationSnapshot, Pose } from "@/types/navigation";
 import type { PerceptionSnapshot } from "@/types/perception";
 import type { SafetySnapshot } from "@/types/safety";
@@ -222,7 +223,22 @@ export interface AiClient {
   cancel: (taskId: string) => Promise<Task>;
 }
 
+/** Recorded-session replay routes (Stage 29): reads plus a data-only import; never a command. */
+export const replayUrls = {
+  sessions: () => "/api/replay/sessions",
+  state: (sessionId: string, offsetNs: number) =>
+    `/api/replay/sessions/${encodeURIComponent(sessionId)}/state?offset_ns=${Math.max(0, Math.round(offsetNs))}`,
+  import: () => "/api/replay/import",
+};
+
 export const api = {
+  /** Recorded sessions (Stage 29). Sessions belong to the robot that recorded them, never the active one. */
+  replay: {
+    sessions: () => request<ReplaySessionList>(replayUrls.sessions()),
+    state: (sessionId: string, offsetNs: number) => request<ReplayState>(replayUrls.state(sessionId, offsetNs)),
+    import: (fileName: string, content: string, robotId?: RobotId) =>
+      post<ReplayImportResult>(replayUrls.import(), { file_name: fileName, content, ...(robotId ? { robot_id: robotId } : {}) }),
+  },
   /** AI context, conversation and tasks of one explicitly named robot (Stage 28). */
   ai: (robotId: RobotId): AiClient => ({
     robotId,

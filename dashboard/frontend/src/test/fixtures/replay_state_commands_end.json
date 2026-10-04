@@ -1,0 +1,103 @@
+{
+  "session_id": "booster-commands",
+  "robot_id": "booster_t2",
+  "source": "REPLAY",
+  "at_ns": 1790000000500000000,
+  "offset_ns": 500000000,
+  "started_at_ns": 1790000000000000000,
+  "ended_at_ns": 1790000000500000000,
+  "duration_ns": 500000000,
+  "frame_index": 5,
+  "frames_seen": 6,
+  "streams": [
+    {
+      "sequence": 6,
+      "timestamp_ns": 1790000000500000000,
+      "offset_ns": 500000000,
+      "robot_id": "booster_t2",
+      "stream": "odometry",
+      "kind": "telemetry",
+      "payload": {
+        "x": 1.0,
+        "y": 2.0,
+        "theta": 0.0
+      },
+      "source": "REPLAY"
+    }
+  ],
+  "events": [
+    {
+      "sequence": 1,
+      "timestamp_ns": 1790000000000000000,
+      "offset_ns": 0,
+      "robot_id": "booster_t2",
+      "stream": "teleop",
+      "kind": "command_event",
+      "payload": {
+        "vx": 0.3,
+        "vy": 0.0,
+        "vyaw": 0.0,
+        "command": "cmd_vel"
+      },
+      "source": "REPLAY"
+    },
+    {
+      "sequence": 2,
+      "timestamp_ns": 1790000000100000000,
+      "offset_ns": 100000000,
+      "robot_id": "booster_t2",
+      "stream": "motion",
+      "kind": "command_event",
+      "payload": {
+        "action_id": "mode_damping",
+        "mode": "physical",
+        "request_id": "r-1"
+      },
+      "source": "REPLAY"
+    },
+    {
+      "sequence": 3,
+      "timestamp_ns": 1790000000200000000,
+      "offset_ns": 200000000,
+      "robot_id": "booster_t2",
+      "stream": "manipulation",
+      "kind": "command_event",
+      "payload": {
+        "action_id": "hand_open_left",
+        "mode": "dry_run"
+      },
+      "source": "REPLAY"
+    },
+    {
+      "sequence": 4,
+      "timestamp_ns": 1790000000300000000,
+      "offset_ns": 300000000,
+      "robot_id": "booster_t2",
+      "stream": "navigation",
+      "kind": "command_event",
+      "payload": {
+        "goal": {
+          "frame": "map",
+          "x": 1.0,
+          "y": 2.0
+        },
+        "mode": "simulate"
+      },
+      "source": "REPLAY"
+    },
+    {
+      "sequence": 5,
+      "timestamp_ns": 1790000000400000000,
+      "offset_ns": 400000000,
+      "robot_id": "booster_t2",
+      "stream": "ai_task",
+      "kind": "command_event",
+      "payload": {
+        "task_id": "booster_t2-task-9",
+        "intent": "wave",
+        "code": "__import__('os').system('touch /tmp/pwned')"
+      },
+      "source": "REPLAY"
+    }
+  ]
+}

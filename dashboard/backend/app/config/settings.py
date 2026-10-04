@@ -13,6 +13,7 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass, field
 from functools import lru_cache
+from typing import Optional
 
 
 def _env_bool(name: str, default: bool) -> bool:
@@ -127,6 +128,9 @@ class Settings:
     robot_summary_hz: float = 10.0
     limits: LocomotionLimits = field(default_factory=LocomotionLimits)
     teleop_defaults: TeleopDefaults = field(default_factory=TeleopDefaults)
+    # Dashboard-owned data directory (Stage 29: replay/; outside every robot project). None = none
+    # (tests): no dashboard replay root, nothing written.
+    data_dir: Optional[str] = None
 
     @property
     def mode(self) -> str:
@@ -152,6 +156,7 @@ def load_settings() -> Settings:
         ),
         robot_stale_ms=_env_int("DASHBOARD_ROBOT_STALE_MS", 1000, 100, 60_000),
         robot_states_stale_ms=_env_int("DASHBOARD_ROBOT_STATES_STALE_MS", 3000, 100, 60_000),
+        data_dir=os.environ.get("DASHBOARD_DATA_DIR") or os.path.join(os.path.expanduser("~"), ".local", "share", "robot_dashboard"),
     )
 
 

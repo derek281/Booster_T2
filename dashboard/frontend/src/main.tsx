@@ -15,6 +15,7 @@ import "@/styles/perception.css";
 import "@/styles/navigation.css";
 import "@/styles/manipulation.css";
 import "@/styles/ai.css";
+import "@/styles/replay.css";
 import "@/styles/settings.css";
 
 applyTheme(loadTheme());

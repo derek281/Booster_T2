@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import logging
 from types import MappingProxyType
+from pathlib import Path
 from typing import Any, Callable, Optional
 
 from app.models.robot_api import RobotRuntimeStatus
@@ -34,6 +35,7 @@ from app.models.robots import (
 )
 from app.robots.base import RobotAdapter
 from app.robots.capabilities import summary_from_support
+from app.replay.source import ReplaySource
 from app.robots.paths import AdapterAttachError, AdapterContext, RobotPaths
 
 # Robot id of every Booster data source and command path in this backend.
@@ -92,12 +94,15 @@ class BoosterT2Adapter(RobotAdapter):
 
     capability_map = BOOSTER_T2_SUPPORT
 
-    def __init__(self, *, action_port_factory: Optional[Callable[[], Any]] = None, perception_source: Any = None) -> None:
+    def __init__(self, *, action_port_factory: Optional[Callable[[], Any]] = None, perception_source: Any = None,
+                 replay_root: Optional[Path] = None) -> None:
         # Builds the Booster action port at attach (tests inject one with a fake clock).
         self._action_port_factory = action_port_factory if action_port_factory is not None else default_action_port
         # Perception outputs (Stage 25). None in production: no Booster perception source exists yet;
         # tests inject deterministic fixtures.
         self._perception_source = perception_source
+        # Section 30 telemetry recordings (Stage 29); tests point it at fixtures.
+        self._replay_root = replay_root
 
     @property
     def descriptor(self) -> RobotDescriptor:
@@ -201,3 +206,12 @@ class BoosterT2Adapter(RobotAdapter):
             self.capability_support("manipulation"),
             perception if perception is not None else self.perception_snapshot(),
         )
+
+    def replay_sources(self) -> list[ReplaySource]:
+        """The Booster core's Section 30 telemetry JSONL directory (read-only; Stage 29)."""
+        from app.robots.booster_t2.replay import section30_frame
+
+        root = self._replay_root or Path(self.descriptor.workspace) / "logs" / "telemetry"
+        return [ReplaySource(name="Booster T2 telemetry (Section 30 JSONL)", root=root, pattern="*.jsonl",
+                             source_type="booster_section30", robot_id=BOOSTER_T2_ID, normalize=section30_frame,
+                             session_prefix=f"{BOOSTER_T2_ID}-")]

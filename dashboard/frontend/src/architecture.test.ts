@@ -234,3 +234,30 @@ describe("AI page (Stage 28)", () => {
   });
 });
 
+
+describe("Replay page (Stage 29)", () => {
+  const replayFiles = files.filter(
+    (f) => f.startsWith("components/replay/") || ["pages/ReplayPage.tsx", "services/replayPlayer.ts", "hooks/useReplay.ts", "stores/replayStore.ts", "utils/replayTimeline.ts"].includes(f),
+  );
+
+  it("has no command path: no teleop, motion, manipulation, navigation or AI client", () => {
+    expect(replayFiles.length).toBeGreaterThanOrEqual(6);
+    for (const f of replayFiles) {
+      expect(code(f), f).not.toMatch(/api\.(teleop|motions|manipulation|navigation|ai)\b|useKeyboardTeleop|sendGoal|sendManipulation|runTask|proposeTask|requestMotion/);
+    }
+  });
+
+  it("never writes or reads live state: no live, health, runtime or robot-scoped store, no telemetry socket", () => {
+    for (const f of replayFiles) {
+      expect(code(f), f).not.toMatch(/useTelemetryStore|useHealthStore|useSensorStore|useNavigationStore|useManipulationStore|useAi\w*Store|createRobotScopedStore|telemetrySocket|useLiveView|useSensorView/);
+      // A session belongs to the robot that recorded it: the active selection is never read.
+      expect(code(f), f).not.toMatch(/useActiveRobotId|useRobotIdentity|s\.active\b/);
+    }
+  });
+
+  it("reads replay data only through the replay client", () => {
+    expect(using(/\bapi\.replay\./).sort()).toEqual(["components/replay/ReplayPanels.tsx", "services/replayPlayer.ts"]);
+    expect(using(/\/api\/replay\//)).toEqual(["services/apiClient.ts"]);
+    expect(code("services/replayPlayer.ts")).not.toMatch(/\bpost\b|method:/);
+  });
+});
