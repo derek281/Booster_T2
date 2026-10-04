@@ -1,7 +1,9 @@
 /*
  * Teleop page (Stage 13; two-column console layout 2026-10-04):
  *   availability summary (full width) · attention (when any)
- *   left: cameras stacked, keyboard pad · right: command, path status, presets, limits + help
+ *   head camera | keyboard controls | current command
+ *   waist camera | teleop path status
+ *   presets | limits | help
  * A robot without a teleop path gets the unavailable panel instead of the grid.
  */
 .mode-badge {
@@ -58,22 +60,27 @@
 }
 
 /*
- * 12-column console grid (left 7 | right 5):
- *   head camera            | current command
- *   waist camera           | teleop path status
- *   keyboard controls      | presets
- *   keyboard controls      | limits (2) | help (3)
+ * 12-column console grid:
+ *   head camera (3)  | keyboard controls (5) | current command (4)
+ *   waist camera (3) | teleop path status (9, two columns of flags)
+ *   presets (6)      | limits (3)            | help (3)
  */
 .teleop__grid {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   grid-template-areas:
-    "head  head  head  head  head  head  head  cmd     cmd     cmd     cmd     cmd"
-    "waist waist waist waist waist waist waist status  status  status  status  status"
-    "kb    kb    kb    kb    kb    kb    kb    presets presets presets presets presets"
-    "kb    kb    kb    kb    kb    kb    kb    limits  limits  help    help    help";
+    "head    head    head    kb      kb      kb      kb      kb      cmd    cmd    cmd    cmd"
+    "waist   waist   waist   status  status  status  status  status  status status status status"
+    "presets presets presets presets presets presets limits  limits  limits help   help   help";
   gap: var(--space-3);
   align-items: stretch;
+}
+/* The wide status cell lists its flags in two columns. */
+.teleop__grid .tstat .panel__body {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--space-7);
+  align-content: start;
 }
 .ta-head { grid-area: head; }
 .ta-waist { grid-area: waist; }
@@ -533,6 +540,9 @@
       "limits  help";
   }
   .ta-cam-wide { grid-row: 1; grid-column: 1 / -1; }
+  .teleop__grid .tstat .panel__body {
+    display: flex;
+  }
   .cam__frame {
     flex: none;
     min-height: 0;
