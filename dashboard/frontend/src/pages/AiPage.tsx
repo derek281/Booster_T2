@@ -1,62 +1,76 @@
+import { useState } from "react";
 import {
-  AiChips,
-  AiSettingsPanel,
-  AiStatusPanel,
+  AiAvailabilityPanel,
+  AiContextPanel,
+  AiIssuesPanel,
   ConversationPanel,
-  MemoryPanel,
-  MultimodalPanel,
-  NO_LLM,
-  TaskPlanningPanel,
-  VoicePanel,
+  PlanPanel,
+  TaskHistoryPanel,
+  TaskInputPanel,
+  TaskStatusPanel,
 } from "@/components/ai/AiPanels";
-import { useAiState } from "@/hooks/useAiState";
+import { EmptyState } from "@/components/EmptyState";
 import { PageHeader } from "@/components/PageHeader";
+import { useRobotAi, type RobotAiView } from "@/hooks/useRobotAi";
+import { useRobotStore } from "@/stores/robotStore";
+import type { AiContext, Task } from "@/types/aiTasks";
+
+/** One robot's AI view; remounted per robot so no selection, result or error carries over. */
+function RobotAi({ context, ai }: { context: AiContext; ai: RobotAiView }) {
+  const [selected, setSelected] = useState<string | null>(null);
+  const [local, setLocal] = useState<Task | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const tasks = ai.tasks.snapshot;
+  const listed = tasks?.tasks ?? [];
+  const id = selected ?? local?.task_id ?? listed[0]?.task_id ?? null;
+  // The polled list is newer than a command's reply unless the reply is newer.
+  const fromList = listed.find((t) => t.task_id === id) ?? null;
+  const fromReply = local && local.task_id === id && local.robot_id === context.robot_id ? local : null;
+  const task = fromList && fromReply ? (fromReply.updated_at > fromList.updated_at ? fromReply : fromList) : (fromList ?? fromReply);
+  const onTask = (t: Task | null, e: string | null) => {
+    if (t) {
+      setLocal(t);
+      setSelected(t.task_id);
+    }
+    setError(e);
+  };
+  return (
+    <div className="aipage__grid">
+      <AiContextPanel context={context} />
+      <AiAvailabilityPanel tasks={tasks} conversation={ai.conversation} />
+      <TaskInputPanel context={context} onTask={onTask} />
+      <PlanPanel task={task} />
+      <TaskStatusPanel task={task} onTask={onTask} error={error} />
+      <AiIssuesPanel context={context} task={task} />
+      <TaskHistoryPanel tasks={tasks} selected={id} onSelect={setSelected} />
+      <ConversationPanel conversation={ai.conversation} />
+    </div>
+  );
+}
 
 /**
- * Voice, vision, language and task planning. The only live AI data is the
- * robot's own AI chat, read from its subtitle topic; no dashboard LLM, VLM
- * or planner exists yet, and the AI service cannot be controlled from here.
+ * AI task orchestration for the active robot (Stage 28). The planner reads the
+ * robot's common state and proposes plans of approved high-level actions; every
+ * command step runs through that robot's own guarded paths. The AI layer has no
+ * robot authority: it cannot enable physical execution or run protected actions.
  */
 export function AiPage() {
-  const ai = useAiState();
+  const robot = useRobotStore((s) => s.active);
+  const ai = useRobotAi();
+  const context = ai.context.snapshot;
   return (
     <div className="page aipage">
-      <PageHeader
-        title="AI"
-        subtitle="Multimodal AI: voice, vision, language and task planning for Booster T2"
-        className="aipage__header"
-        actionsClassName="aipage__tools"
-        actions={
-          <>
-            <span className="sensors__tool-label">AI Mode</span>
-            <div className="segs" role="group" aria-label="AI mode">
-              <button type="button" className="seg" disabled title={NO_LLM}>
-                Local LLM
-              </button>
-              <button type="button" className="seg" disabled title={`${NO_LLM}; the dashboard is local-only`}>
-                Cloud LLM
-              </button>
-            </div>
-            <span className="sensors__tool-label">AI Model</span>
-            <span className="mfield__box mfield__box--select aipage__model" title={NO_LLM}>
-              Not configured <span aria-hidden>▾</span>
-            </span>
-            <AiChips ai={ai} />
-          </>
-        }
-      />
-
-      <div className="aipage__grid">
-        <MultimodalPanel />
-        <VoicePanel ai={ai} />
-        <ConversationPanel ai={ai} />
-        <TaskPlanningPanel />
-        <MemoryPanel ai={ai} />
-        <div className="aipage__stack ai-side">
-          <AiStatusPanel ai={ai} />
-          <AiSettingsPanel />
+      <PageHeader title="AI" subtitle={`Task planning over the common state of ${robot?.name ?? "the active robot"}: proposals, validation and software-only runs`} />
+      {ai.context.frozen && (
+        <div className="sensors__paused" role="status">
+          {ai.context.frozen}
         </div>
-      </div>
+      )}
+      {!context ? (
+        <EmptyState title={robot ? `No AI context for ${robot.name}` : "No active robot"} description={ai.context.missing ?? "Reading AI context…"} />
+      ) : (
+        <RobotAi key={context.robot_id} context={context} ai={ai} />
+      )}
     </div>
   );
 }

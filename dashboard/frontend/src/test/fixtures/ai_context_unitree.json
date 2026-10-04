@@ -1,0 +1,192 @@
+{
+  "robot_id": "unitree_r1",
+  "server_time": 1790000000000.0,
+  "name": "Unitree R1",
+  "selected": false,
+  "capabilities": {
+    "telemetry": "integration_pending",
+    "teleop": "integration_pending",
+    "motions": "test_later",
+    "sensors": "test_later",
+    "perception": "unsupported",
+    "navigation": "unsupported",
+    "manipulation": "integration_pending",
+    "audio": "unsupported",
+    "ai": "unsupported"
+  },
+  "health": {
+    "key": "health",
+    "state": "OFFLINE",
+    "available": false,
+    "detail": "no network interface configured (DASHBOARD_UNITREE_R1_INTERFACE)"
+  },
+  "software_commands_allowed": false,
+  "software_commands_reason": "Unitree R1 is not the active robot; its commands are refused",
+  "software_commands_code": "ROBOT_COMMAND_TARGET_MISMATCH",
+  "movement_commands_allowed": false,
+  "simulation_available": true,
+  "simulation_detail": "Requests go to the Unitree R1CommandManager. Simulation runs the real R1 command chain (execution gate, posture and task policies) with a simulated RPC; the R1 controller acknowledges commands and reports no completion. Hardware: R1Robot.command, physical execution disabled by policy. No cancel: the R1 runtime has none.",
+  "sections": [
+    {
+      "key": "health",
+      "state": "OFFLINE",
+      "available": false,
+      "detail": "no network interface configured (DASHBOARD_UNITREE_R1_INTERFACE)"
+    },
+    {
+      "key": "sensors",
+      "state": "UNAVAILABLE",
+      "available": false,
+      "detail": "0 of 12 sensor groups with data; joints unavailable"
+    },
+    {
+      "key": "safety",
+      "state": "OBSERVED",
+      "available": true,
+      "detail": "Policy and robot facts (observation only)"
+    },
+    {
+      "key": "perception",
+      "state": "UNSUPPORTED",
+      "available": false,
+      "detail": "Unitree R1 has no perception capability in the dashboard"
+    },
+    {
+      "key": "navigation",
+      "state": "UNSUPPORTED",
+      "available": false,
+      "detail": "Unitree R1 has no navigation interface in the dashboard"
+    },
+    {
+      "key": "manipulation",
+      "state": "integration_pending",
+      "available": false,
+      "detail": "R1 arm actions run through the Unitree R1 project's arm action service (its own gates); the dashboard has no path to it yet: integration pending"
+    }
+  ],
+  "actions": [
+    {
+      "domain": "motion",
+      "action_id": "zero_torque",
+      "label": "Zero Torque",
+      "modes": [
+        "dry_run"
+      ],
+      "protected": true,
+      "hazard": "No motor torque: the robot falls unless supported"
+    },
+    {
+      "domain": "motion",
+      "action_id": "damp",
+      "label": "Damp",
+      "modes": [
+        "dry_run"
+      ],
+      "protected": true,
+      "hazard": "Damped joints: the robot may sag or fall"
+    },
+    {
+      "domain": "motion",
+      "action_id": "stance",
+      "label": "Stance",
+      "modes": [
+        "dry_run",
+        "simulate"
+      ],
+      "protected": false,
+      "hazard": "Whole-body motion: clear space around the robot"
+    },
+    {
+      "domain": "motion",
+      "action_id": "start",
+      "label": "Start",
+      "modes": [
+        "dry_run",
+        "simulate"
+      ],
+      "protected": false,
+      "hazard": "Whole-body motion: clear space around the robot"
+    },
+    {
+      "domain": "motion",
+      "action_id": "lie_to_stand",
+      "label": "Lie to Stand",
+      "modes": [
+        "dry_run",
+        "simulate"
+      ],
+      "protected": false,
+      "hazard": "Whole-body motion: clear space around the robot"
+    },
+    {
+      "domain": "motion",
+      "action_id": "stand_to_lie",
+      "label": "Stand to Lie",
+      "modes": [
+        "dry_run"
+      ],
+      "protected": true,
+      "hazard": "The robot lowers itself to the ground"
+    },
+    {
+      "domain": "motion",
+      "action_id": "wave_hand_continuous",
+      "label": "Wave Hand (continuous)",
+      "modes": [
+        "dry_run",
+        "simulate"
+      ],
+      "protected": false,
+      "hazard": null
+    },
+    {
+      "domain": "motion",
+      "action_id": "wave_hand_stop",
+      "label": "Wave Hand Stop",
+      "modes": [
+        "dry_run",
+        "simulate"
+      ],
+      "protected": false,
+      "hazard": null
+    },
+    {
+      "domain": "motion",
+      "action_id": "shake_hand_stage_2",
+      "label": "Shake Hand (stage 2)",
+      "modes": [
+        "dry_run",
+        "simulate"
+      ],
+      "protected": false,
+      "hazard": null
+    },
+    {
+      "domain": "motion",
+      "action_id": "shake_hand_stage_3",
+      "label": "Shake Hand (stage 3)",
+      "modes": [
+        "dry_run",
+        "simulate"
+      ],
+      "protected": false,
+      "hazard": null
+    }
+  ],
+  "physical_execution_allowed": false,
+  "physical_reasons": [
+    "backend_configured",
+    "policy_enabled",
+    "target_active",
+    "runtime_ready",
+    "robot_prerequisites_met",
+    "hardware_accepted"
+  ],
+  "issues": [
+    "R1 runtime unavailable: no network interface configured (DASHBOARD_UNITREE_R1_INTERFACE)",
+    "R1Robot runtime not loaded in this backend process",
+    "Not integrated in the dashboard yet: telemetry, teleop, manipulation",
+    "Implemented, hardware test later: motions, sensors"
+  ],
+  "current_task": null
+}

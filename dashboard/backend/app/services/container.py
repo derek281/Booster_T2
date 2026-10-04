@@ -21,6 +21,7 @@ from app.robots.paths import MotionPath, TelemetryPath, TeleopPath
 from app.robots.registry import RobotRegistry
 from app.services.health_service import HealthService
 from app.services.log_service import LogService
+from app.services.ai_planner import MockPlanner
 from app.services.manipulation_service import ManipulationService
 from app.services.motion_requests import MotionRequests
 from app.services.physical_policy import PRODUCTION_POLICY, PhysicalExecutionPolicy, PhysicalExecutionService
@@ -30,6 +31,7 @@ from app.services.robot_scope import RobotScope
 from app.services.safety_service import SafetyService
 from app.services.sensor_service import SensorService
 from app.services.runtime_manager import RobotRuntimeManager
+from app.services.task_service import TaskService
 from app.services.telemetry_hub import TelemetryHub
 
 
@@ -55,6 +57,8 @@ class Services:
     navigation: NavigationService
     # Robot-scoped manipulation state and requests (Stage 27), through the robot's motion path.
     manipulation: ManipulationService
+    # AI task orchestration (Stage 28): plans validated against common catalogs, run through the services above.
+    tasks: TaskService
     # Robot whose runtime this backend attached (legacy routes serve it).
     feed_robot_id: RobotId
     # Owner of every runtime lifecycle and of selection switching (Stage 10);
@@ -104,6 +108,9 @@ def build_services(
     health = HealthService(registry, manager)
     motion_requests = MotionRequests(scope, manager.physical)
     perception = PerceptionService(scope)
+    sensors = SensorService(scope)
+    navigation = NavigationService(scope, manager, manager.physical)
+    manipulation = ManipulationService(scope, motion_requests, perception)
     return Services(
         settings=settings,
         logs=logs,
@@ -111,11 +118,12 @@ def build_services(
         robots=scope,
         motion_requests=motion_requests,
         physical=manager.physical,
-        sensors=SensorService(scope),
+        sensors=sensors,
         safety=SafetyService(scope, manager, health, manager.physical),
         perception=perception,
-        navigation=NavigationService(scope, manager, manager.physical),
-        manipulation=ManipulationService(scope, motion_requests, perception),
+        navigation=navigation,
+        manipulation=manipulation,
+        tasks=TaskService(scope, health, sensors, perception, navigation, manipulation, motion_requests, MockPlanner()),
         feed_robot_id=owner.robot_id,
         runtime_manager=manager,
         health=health,

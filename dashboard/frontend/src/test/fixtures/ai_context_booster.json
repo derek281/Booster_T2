@@ -1,0 +1,469 @@
+{
+  "robot_id": "booster_t2",
+  "server_time": 1790000000000.0,
+  "name": "Booster T2",
+  "selected": true,
+  "capabilities": {
+    "telemetry": "supported",
+    "teleop": "supported",
+    "motions": "supported",
+    "sensors": "supported",
+    "perception": "unsupported",
+    "navigation": "unsupported",
+    "manipulation": "supported",
+    "audio": "unsupported",
+    "ai": "unsupported"
+  },
+  "health": {
+    "key": "health",
+    "state": "CONNECTED",
+    "available": true,
+    "detail": "ROS 2: test"
+  },
+  "software_commands_allowed": true,
+  "software_commands_reason": null,
+  "software_commands_code": null,
+  "movement_commands_allowed": true,
+  "simulation_available": true,
+  "simulation_detail": "Requests go to the Booster action interface. Simulation runs the action lifecycle without the robot. Hardware adapter: no Booster RPC service is configured for this process; physical execution is disabled by policy. Physical execution is disabled by policy. No cancel: the Booster SDK has none.",
+  "sections": [
+    {
+      "key": "health",
+      "state": "CONNECTED",
+      "available": true,
+      "detail": "ROS 2: test"
+    },
+    {
+      "key": "sensors",
+      "state": "LIVE",
+      "available": true,
+      "detail": "5 of 12 sensor groups with data; joints live"
+    },
+    {
+      "key": "safety",
+      "state": "OBSERVED",
+      "available": true,
+      "detail": "Policy and robot facts (observation only)"
+    },
+    {
+      "key": "perception",
+      "state": "NOT_REPORTED",
+      "available": false,
+      "detail": "No perception pipeline publishes results: the Booster SDK VisionClient (object / face detection) supports K1 and T1 only, not T2; a project pipeline is not built yet"
+    },
+    {
+      "key": "navigation",
+      "state": "UNSUPPORTED",
+      "available": false,
+      "detail": "Booster T2 has no navigation interface in this project (no map server, localization, planner or goal interface)"
+    },
+    {
+      "key": "manipulation",
+      "state": "available",
+      "available": true,
+      "detail": "Booster SDK end-effector actions through the Booster motion path: dry_run"
+    }
+  ],
+  "actions": [
+    {
+      "domain": "motion",
+      "action_id": "mode_prepare",
+      "label": "Prepare (Stand)",
+      "modes": [
+        "dry_run",
+        "simulate"
+      ],
+      "protected": false,
+      "hazard": null
+    },
+    {
+      "domain": "motion",
+      "action_id": "mode_walking",
+      "label": "Walking Mode",
+      "modes": [
+        "dry_run",
+        "simulate"
+      ],
+      "protected": false,
+      "hazard": null
+    },
+    {
+      "domain": "motion",
+      "action_id": "mode_damping",
+      "label": "Damping",
+      "modes": [
+        "dry_run"
+      ],
+      "protected": true,
+      "hazard": "Motors go limp: the robot may fall unless supported"
+    },
+    {
+      "domain": "motion",
+      "action_id": "get_up",
+      "label": "Get Up",
+      "modes": [
+        "dry_run",
+        "simulate"
+      ],
+      "protected": false,
+      "hazard": null
+    },
+    {
+      "domain": "motion",
+      "action_id": "get_up_walking",
+      "label": "Get Up \u2192 Walking",
+      "modes": [
+        "dry_run",
+        "simulate"
+      ],
+      "protected": false,
+      "hazard": null
+    },
+    {
+      "domain": "motion",
+      "action_id": "lie_down",
+      "label": "Lie Down",
+      "modes": [
+        "dry_run"
+      ],
+      "protected": true,
+      "hazard": null
+    },
+    {
+      "domain": "motion",
+      "action_id": "get_up_soccer",
+      "label": "Get Up \u2192 Soccer",
+      "modes": [],
+      "protected": false,
+      "hazard": null
+    },
+    {
+      "domain": "motion",
+      "action_id": "wave_hand",
+      "label": "Wave Hand",
+      "modes": [
+        "dry_run",
+        "simulate"
+      ],
+      "protected": false,
+      "hazard": null
+    },
+    {
+      "domain": "motion",
+      "action_id": "handshake",
+      "label": "Handshake",
+      "modes": [
+        "dry_run",
+        "simulate"
+      ],
+      "protected": false,
+      "hazard": null
+    },
+    {
+      "domain": "motion",
+      "action_id": "hand_on_chest",
+      "label": "Hand on Chest Greeting",
+      "modes": [
+        "dry_run",
+        "simulate"
+      ],
+      "protected": false,
+      "hazard": null
+    },
+    {
+      "domain": "motion",
+      "action_id": "dance_bow_and_arrow",
+      "label": "Bow and Arrow",
+      "modes": [
+        "dry_run",
+        "simulate"
+      ],
+      "protected": false,
+      "hazard": "Whole-body motion: clear space around the robot"
+    },
+    {
+      "domain": "motion",
+      "action_id": "dance_charleston",
+      "label": "Charleston",
+      "modes": [
+        "dry_run",
+        "simulate"
+      ],
+      "protected": false,
+      "hazard": "Whole-body motion: clear space around the robot"
+    },
+    {
+      "domain": "motion",
+      "action_id": "dance",
+      "label": "Dance (gesture set)",
+      "modes": [],
+      "protected": false,
+      "hazard": null
+    },
+    {
+      "domain": "motion",
+      "action_id": "lion_dance",
+      "label": "Lion Dance",
+      "modes": [],
+      "protected": false,
+      "hazard": null
+    },
+    {
+      "domain": "motion",
+      "action_id": "shoot",
+      "label": "Shoot",
+      "modes": [
+        "dry_run"
+      ],
+      "protected": false,
+      "hazard": null
+    },
+    {
+      "domain": "motion",
+      "action_id": "visual_kick",
+      "label": "Visual Kick",
+      "modes": [
+        "dry_run"
+      ],
+      "protected": false,
+      "hazard": null
+    },
+    {
+      "domain": "motion",
+      "action_id": "wbc_gait_enter",
+      "label": "Enter WBC Gait",
+      "modes": [
+        "dry_run"
+      ],
+      "protected": false,
+      "hazard": null
+    },
+    {
+      "domain": "motion",
+      "action_id": "wbc_gait_exit",
+      "label": "Exit WBC Gait",
+      "modes": [
+        "dry_run"
+      ],
+      "protected": false,
+      "hazard": null
+    },
+    {
+      "domain": "motion",
+      "action_id": "head_center",
+      "label": "Center",
+      "modes": [
+        "dry_run",
+        "simulate"
+      ],
+      "protected": false,
+      "hazard": null
+    },
+    {
+      "domain": "motion",
+      "action_id": "head_yaw_pos",
+      "label": "Yaw +0.30",
+      "modes": [
+        "dry_run",
+        "simulate"
+      ],
+      "protected": false,
+      "hazard": null
+    },
+    {
+      "domain": "motion",
+      "action_id": "head_yaw_neg",
+      "label": "Yaw \u22120.30",
+      "modes": [
+        "dry_run",
+        "simulate"
+      ],
+      "protected": false,
+      "hazard": null
+    },
+    {
+      "domain": "motion",
+      "action_id": "head_pitch_pos",
+      "label": "Pitch +0.30",
+      "modes": [
+        "dry_run",
+        "simulate"
+      ],
+      "protected": false,
+      "hazard": null
+    },
+    {
+      "domain": "motion",
+      "action_id": "head_pitch_neg",
+      "label": "Pitch \u22120.30",
+      "modes": [
+        "dry_run",
+        "simulate"
+      ],
+      "protected": false,
+      "hazard": null
+    },
+    {
+      "domain": "motion",
+      "action_id": "traj_load",
+      "label": "Load Trajectory",
+      "modes": [],
+      "protected": false,
+      "hazard": null
+    },
+    {
+      "domain": "motion",
+      "action_id": "traj_activate",
+      "label": "Activate Trajectory",
+      "modes": [],
+      "protected": false,
+      "hazard": null
+    },
+    {
+      "domain": "motion",
+      "action_id": "traj_unload",
+      "label": "Unload Trajectory",
+      "modes": [],
+      "protected": false,
+      "hazard": null
+    },
+    {
+      "domain": "motion",
+      "action_id": "traj_status",
+      "label": "Trajectory Status",
+      "modes": [
+        "dry_run"
+      ],
+      "protected": false,
+      "hazard": null
+    },
+    {
+      "domain": "motion",
+      "action_id": "traj_record",
+      "label": "Record Trajectory",
+      "modes": [],
+      "protected": false,
+      "hazard": null
+    },
+    {
+      "domain": "motion",
+      "action_id": "traj_replay",
+      "label": "Replay Trajectory",
+      "modes": [],
+      "protected": false,
+      "hazard": null
+    },
+    {
+      "domain": "manipulation",
+      "action_id": "gripper_open_left",
+      "label": "Open Left",
+      "modes": [
+        "dry_run"
+      ],
+      "protected": false,
+      "hazard": null
+    },
+    {
+      "domain": "manipulation",
+      "action_id": "gripper_close_left",
+      "label": "Close Left",
+      "modes": [
+        "dry_run"
+      ],
+      "protected": false,
+      "hazard": null
+    },
+    {
+      "domain": "manipulation",
+      "action_id": "gripper_open_right",
+      "label": "Open Right",
+      "modes": [
+        "dry_run"
+      ],
+      "protected": false,
+      "hazard": null
+    },
+    {
+      "domain": "manipulation",
+      "action_id": "gripper_close_right",
+      "label": "Close Right",
+      "modes": [
+        "dry_run"
+      ],
+      "protected": false,
+      "hazard": null
+    },
+    {
+      "domain": "manipulation",
+      "action_id": "hand_open_left",
+      "label": "Open Left Hand",
+      "modes": [
+        "dry_run"
+      ],
+      "protected": false,
+      "hazard": null
+    },
+    {
+      "domain": "manipulation",
+      "action_id": "hand_close_left",
+      "label": "Close Left Hand",
+      "modes": [
+        "dry_run"
+      ],
+      "protected": false,
+      "hazard": null
+    },
+    {
+      "domain": "manipulation",
+      "action_id": "hand_open_right",
+      "label": "Open Right Hand",
+      "modes": [
+        "dry_run"
+      ],
+      "protected": false,
+      "hazard": null
+    },
+    {
+      "domain": "manipulation",
+      "action_id": "hand_close_right",
+      "label": "Close Right Hand",
+      "modes": [
+        "dry_run"
+      ],
+      "protected": false,
+      "hazard": null
+    },
+    {
+      "domain": "manipulation",
+      "action_id": "hand_grasp_left",
+      "label": "Custom Grasp Left Hand",
+      "modes": [
+        "dry_run"
+      ],
+      "protected": false,
+      "hazard": null
+    },
+    {
+      "domain": "manipulation",
+      "action_id": "hand_grasp_right",
+      "label": "Custom Grasp Right Hand",
+      "modes": [
+        "dry_run"
+      ],
+      "protected": false,
+      "hazard": null
+    }
+  ],
+  "physical_execution_allowed": false,
+  "physical_reasons": [
+    "backend_configured",
+    "policy_enabled",
+    "robot_prerequisites_met",
+    "hardware_accepted"
+  ],
+  "issues": [
+    "No bridge status received",
+    "No teleop status received"
+  ],
+  "current_task": null
+}

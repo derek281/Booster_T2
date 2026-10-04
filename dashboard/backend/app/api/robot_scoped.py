@@ -26,6 +26,8 @@ from app.models.motions import MotionCatalogResponse, MotionRequestBody, MotionR
 from app.models.robot_api import RobotCapabilitiesResponse, RobotStatusResponse
 from app.models.health import RobotHealthSnapshot
 from app.models.runtime import RobotRuntimeSnapshot
+from app.models.ai import AiState
+from app.models.ai_tasks import AiContext, Task, TaskList, TaskProposalRequest
 from app.models.manipulation import ManipulationRequest, ManipulationSnapshot
 from app.models.navigation import NavigationCancelRequest, NavigationGoalRecord, NavigationGoalRequest, NavigationSnapshot
 from app.models.perception import PerceptionSnapshot
@@ -97,6 +99,31 @@ def robot_navigation(robot_id: str, services: Services = Depends(get_services)) 
 def robot_manipulation(robot_id: str, services: Services = Depends(get_services)) -> ManipulationSnapshot:
     """Manipulation catalog and state of this robot (Stage 27): arms, hands, targets, offered actions."""
     return services.manipulation.snapshot(robot_id)
+
+
+@router.get("/ai/context", response_model=AiContext)
+def robot_ai_context(robot_id: str, services: Services = Depends(get_services)) -> AiContext:
+    """The common state the AI layer may read about this robot (Stage 28); never vendor objects."""
+    return services.tasks.context(robot_id)
+
+
+@router.get("/ai/conversation", response_model=AiState)
+def robot_ai_conversation(
+    robot_id: str, limit: int = Query(100, ge=1, le=200), services: Services = Depends(get_services)
+) -> AiState:
+    """This robot's own AI conversation (read-only), from its telemetry path (Stage 28)."""
+    return services.robots.telemetry(robot_id).ai_state(limit)
+
+
+@router.get("/ai/tasks", response_model=TaskList)
+def robot_ai_tasks(robot_id: str, services: Services = Depends(get_services)) -> TaskList:
+    """This robot's AI tasks, newest first (Stage 28)."""
+    return services.tasks.tasks(robot_id)
+
+
+@router.get("/ai/tasks/{task_id}", response_model=Task)
+def robot_ai_task(robot_id: str, task_id: str, services: Services = Depends(get_services)) -> Task:
+    return services.tasks.get(robot_id, task_id)
 
 
 @router.get("/teleop/status", response_model=TeleopStatusResponse)
@@ -173,6 +200,24 @@ def robot_manipulation_request(
 ) -> MotionRequestRecord:
     """One high-level action of this robot's manipulation catalog (Stage 27), through its motion path's guards."""
     return services.manipulation.request(robot_id, body)
+
+
+@router.post("/ai/tasks", response_model=Task)
+def robot_ai_propose(robot_id: str, body: TaskProposalRequest, services: Services = Depends(get_services)) -> Task:
+    """Plan a task for this robot (Stage 28): validated against its own catalogs and policies; nothing runs."""
+    return services.tasks.propose(robot_id, body)
+
+
+@router.post("/ai/tasks/{task_id}/run", response_model=Task)
+def robot_ai_run(robot_id: str, task_id: str, services: Services = Depends(get_services)) -> Task:
+    """Run or continue this robot's task: each command step through the common services and their guards."""
+    return services.tasks.run(robot_id, task_id)
+
+
+@router.post("/ai/tasks/{task_id}/cancel", response_model=Task)
+def robot_ai_cancel(robot_id: str, task_id: str, services: Services = Depends(get_services)) -> Task:
+    """Stop orchestrating this robot's task (no further step is dispatched)."""
+    return services.tasks.cancel(robot_id, task_id)
 
 
 @router.post("/motions/{action_id}/request", response_model=MotionRequestRecord)

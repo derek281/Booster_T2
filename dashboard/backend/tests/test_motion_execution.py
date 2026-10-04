@@ -174,7 +174,8 @@ def test_request_ids_are_always_set_and_robot_scoped(ros_client):
 
 def test_cancel_is_not_offered_because_nothing_can_be_cancelled(ros_client):
     assert ros_client.get(url("booster_t2", "status")).json()["execution"]["cancel"] is False
-    assert not [p for p in ros_client.get("/openapi.json").json()["paths"] if "cancel" in p and "/navigation/" not in p]
+    # Navigation cancel (Stage 26) is the robot's own; AI task cancel (Stage 28) stops orchestration, no motion.
+    assert not [p for p in ros_client.get("/openapi.json").json()["paths"] if "cancel" in p and "/navigation/" not in p and "/ai/tasks/" not in p]
 
 
 # ---- Unitree and isolation -----------------------------------------------------------------------

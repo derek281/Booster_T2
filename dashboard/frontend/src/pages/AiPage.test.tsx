@@ -1,77 +1,125 @@
 import { renderToString } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it } from "vitest";
-import { AiStatusPanel, ConversationPanel, subtitleHealth, VoicePanel } from "@/components/ai/AiPanels";
-import type { AiView } from "@/hooks/useAiState";
-import type { AiState, SubtitleEntry } from "@/types/ai";
+import { beforeEach, describe, expect, it } from "vitest";
+import { useAiContextStore, useAiConversationStore, useAiTasksStore } from "@/stores/aiStore";
+import { useRobotStore } from "@/stores/robotStore";
+import contextBooster from "@/test/fixtures/ai_context_booster.json";
+import contextUnitree from "@/test/fixtures/ai_context_unitree.json";
+import conversationBooster from "@/test/fixtures/ai_conversation_booster.json";
+import tasksBooster from "@/test/fixtures/ai_tasks_booster.json";
+import registered from "@/test/fixtures/robots.json";
+import type { AiState } from "@/types/ai";
+import type { AiContext, TaskList } from "@/types/aiTasks";
+import type { RobotDescriptor, RobotId } from "@/types/robots";
 import { AiPage } from "./AiPage";
 
+const ROBOTS = registered as RobotDescriptor[];
+const robot = (id: RobotId) => ({ ...ROBOTS.find((r) => r.id === id)!, integration_state: "available" as const, selectable: true });
 const text = (html: string) => html.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
-const NOW = 1_800_000_000_000;
+const clone = <T,>(s: unknown) => structuredClone(s) as T;
 
-const entry = (seq: number, text: string, fromRobot: boolean, agoS: number, definite = true): SubtitleEntry => ({
-  seq,
-  text,
-  from_robot: fromRobot,
-  language: "en",
-  round_id: 1,
-  definite,
-  first_wall_ms: NOW - agoS * 1000,
-  last_wall_ms: NOW - agoS * 1000,
-});
-
-function view(entries: SubtitleEntry[]): AiView {
-  const state: AiState = {
-    robot_id: "booster_t2",
-    source: "ROS",
-    subtitle_topic: "/ai_subtitle",
-    messages: entries.length,
-    last_message_age_s: entries.length ? 1 : null,
-    entries,
-    control_available: false,
-    control_detail: "no interface",
-  };
-  return { state, error: null, fetchedAt: NOW };
+function load(context: AiContext | null, tasks: TaskList | null = null, conversation: AiState | null = null, active: RobotId = context?.robot_id ?? "booster_t2") {
+  useRobotStore.setState({ robots: ROBOTS.map((r) => robot(r.id)), active: robot(active), status: "ready", pending: null, selectError: null });
+  const now = performance.now();
+  useAiContextStore.setState({ snapshot: context, receivedAt: context ? now : null, error: null });
+  useAiTasksStore.setState({ snapshot: tasks, receivedAt: tasks ? now : null, error: null });
+  useAiConversationStore.setState({ snapshot: conversation, receivedAt: conversation ? now : null, error: conversation ? null : "Robot AI conversation: Unitree R1 is integration_pending" });
+  return renderToString(
+    <MemoryRouter>
+      <AiPage />
+    </MemoryRouter>,
+  );
 }
 
-describe("AiPage", () => {
-  it("renders every section of the mockup", () => {
-    const html = renderToString(
-      <MemoryRouter>
-        <AiPage />
-      </MemoryRouter>,
-    );
-    for (const title of ["Multimodal Perception (Head Camera)", "Voice Interaction", "Conversation History", "Task Planning",
-      "Knowledge &amp; Memory", "AI System Status", "Settings", "Local LLM", "Cloud LLM", "LLM", "VLM", "ASR", "TTS"]) {
-      expect(html).toContain(title);
+const panel = (html: string, title: string) => {
+  const start = html.indexOf(`aria-label="${title}"`);
+  expect(start, title).toBeGreaterThan(-1);
+  const next = html.indexOf('<section class="panel', start + 1);
+  return html.slice(start, next === -1 ? undefined : next);
+};
+const buttons = (html: string) => (html.match(/<button[^>]*>[\s\S]*?<\/button>/g) ?? []).map((b) => text(b).trim());
+
+describe("AiPage (Stage 28)", () => {
+  beforeEach(() => {
+    useAiContextStore.setState({ snapshot: null, receivedAt: null, error: null });
+    useAiTasksStore.setState({ snapshot: null, receivedAt: null, error: null });
+  });
+
+  it("renders context, availability, intent, plan, status, issues, history and conversation in order", () => {
+    const html = load(clone(contextBooster), clone(tasksBooster), clone(conversationBooster));
+    let last = -1;
+    for (const t of ["Robot Context", "AI Availability", "Task Intent", "Generated Plan", "Task Status", "Issues", "Recent Tasks", "Robot AI Conversation"]) {
+      const at = html.indexOf(`>${t}</h2>`);
+      expect(at, t).toBeGreaterThan(last);
+      last = at;
     }
-    expect(html).not.toContain("failed to render");
   });
 
-  it("shows the latest recognized speech and robot reply from the subtitles", () => {
-    const ai = view([entry(1, "pick up the red box", false, 5), entry(2, "I will pick it up.", true, 3)]);
-    const t = text(renderToString(<VoicePanel ai={ai} />));
-    expect(t).toContain("“pick up the red box”");
-    expect(t).toContain("“I will pick it up.”");
-    expect(t).toContain("Robot AI chat active");
-    // Starting / stopping the AI service and TTS are not available.
-    expect(renderToString(<VoicePanel ai={ai} />)).toMatch(/<button[^>]*disabled[^>]*>.*Stop Listening/);
+  it("shows only common state, never vendor detail, and states that the AI has no physical authority", () => {
+    const html = load(clone(contextBooster), clone(tasksBooster), clone(conversationBooster));
+    const ctx = text(panel(html, "Robot Context"));
+    expect(ctx).toContain("Booster T2");
+    expect(ctx).toContain("disabled by policy (the AI cannot enable it)");
+    expect(html).not.toMatch(/sdk_call|ChangeMode|B1LocoClient|LowCmd/);
+    const avail = text(panel(html, "AI Availability"));
+    expect(avail).toContain("mock");
+    expect(avail).toContain("none integrated");
+    expect(avail).toContain("proposes only");
   });
 
-  it("lists the conversation newest first and marks unfinished text", () => {
-    const ai = view([entry(1, "hello", false, 20), entry(2, "hi there", true, 18, false)]);
-    const t = text(renderToString(<ConversationPanel ai={ai} />));
-    expect(t.indexOf("hi there")).toBeLessThan(t.indexOf("hello"));
-    expect(t).toContain("“hi there” …");
+  it("offers only software modes for new tasks; physical is stated unavailable", () => {
+    const input = panel(load(clone(contextBooster), clone(tasksBooster)), "Task Intent");
+    expect(buttons(input)).toEqual(["Propose plan", "Dry run", "Simulate"]);
+    expect(text(input)).toContain("Physical: unavailable");
   });
 
-  it("derives ASR / TTS state from subtitle age; LLM and vision stay N/A", () => {
-    expect(subtitleHealth(view([]), false).label).toBe("No data");
-    expect(subtitleHealth(view([entry(1, "x", false, 5)]), false).label).toBe("Live");
-    expect(subtitleHealth(view([entry(1, "x", false, 120)]), false).label).toBe("Idle");
-    expect(subtitleHealth(view([entry(1, "x", false, 5)]), true).label).toBe("No data");
-    const t = text(renderToString(<AiStatusPanel ai={view([entry(1, "x", false, 5)])} />));
-    expect(t).toMatch(/LLM \(dashboard\) N\/A/);
-    expect(t).toMatch(/ASR \(robot microphone\) Live/);
+  it("shows the newest task: a running simulation step, its request and the Continue / Cancel controls", () => {
+    const html = load(clone(contextBooster), clone(tasksBooster));
+    const plan = text(panel(html, "Generated Plan"));
+    expect(plan).toContain("Inspect · informational");
+    expect(plan).toContain("Motion · software simulation");
+    expect(plan).toMatch(/request booster_t2-task-\d+-s2/);
+    expect(buttons(panel(html, "Task Status"))).toEqual(["Continue", "Cancel task"]);
+  });
+
+  it("distinguishes informational steps from proposed commands", () => {
+    const html = load(clone(contextBooster), clone(tasksBooster));
+    expect(html).toMatch(/class="aistep aistep--info"/);
+    expect(html).toMatch(/class="aistep aistep--command"/);
+  });
+
+  it("a rejected protected task shows the reason and offers no Run", async () => {
+    const tasks = clone<TaskList>(tasksBooster);
+    const rejected = tasks.tasks.find((t) => t.reason === "action_protected")!;
+    tasks.tasks = [rejected, ...tasks.tasks.filter((t) => t !== rejected)];
+    const html = load(clone(contextBooster), tasks);
+    expect(text(panel(html, "Generated Plan"))).toContain("action_protected");
+    expect(buttons(panel(html, "Task Status"))).toEqual([]);
+    expect(text(panel(html, "Issues"))).toContain("action_protected");
+  });
+
+  it("recent tasks list belongs to the active robot", () => {
+    const html = load(clone(contextBooster), clone(tasksBooster));
+    expect((panel(html, "Recent Tasks").match(/aihistory__item/g) ?? []).length).toBeGreaterThanOrEqual(4);
+  });
+
+  it("Unitree: its own context, no Booster actions, conversation integration pending", () => {
+    const html = load(clone(contextUnitree), null, null, "unitree_r1");
+    expect(text(panel(html, "Robot Context"))).toContain("Unitree R1");
+    expect(text(panel(html, "Robot AI Conversation"))).toContain("integration_pending");
+    expect(html).not.toMatch(/wave_hand"|Booster/);
+  });
+
+  it("another robot's AI context and tasks are never shown for the active robot", () => {
+    const html = load(clone(contextBooster), clone(tasksBooster), null, "unitree_r1");
+    expect(html).toContain("No AI context for Unitree R1");
+    expect(html).not.toContain("booster_t2-task-");
+  });
+
+  it("a robot switch drops the previous robot's AI context and tasks", () => {
+    load(clone(contextBooster), clone(tasksBooster));
+    useRobotStore.setState({ active: robot("unitree_r1") });
+    expect(useAiContextStore.getState().snapshot).toBeNull();
+    expect(useAiTasksStore.getState().snapshot).toBeNull();
   });
 });

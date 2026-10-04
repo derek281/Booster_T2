@@ -13,6 +13,7 @@ import type {
 } from "@/types/api";
 import type { ApiErrorBody, ErrorCode } from "@/types/common";
 import type { MotionCatalog, MotionMode, MotionRequestRecord, MotionStatus } from "@/types/motions";
+import type { AiContext, Task, TaskList } from "@/types/aiTasks";
 import type { ManipulationSnapshot } from "@/types/manipulation";
 import type { NavigationGoalRecord, NavigationSnapshot, Pose } from "@/types/navigation";
 import type { PerceptionSnapshot } from "@/types/perception";
@@ -200,8 +201,38 @@ export interface ManipulationClient {
   request: (actionId: string, mode: MotionMode, closure?: number, requestId?: string) => Promise<MotionRequestRecord>;
 }
 
+/** The canonical robot-scoped AI routes (Stage 28). */
+export const aiUrls = {
+  context: (robotId: RobotId) => robotUrl(robotId, "ai/context"),
+  conversation: (robotId: RobotId) => robotUrl(robotId, "ai/conversation"),
+  tasks: (robotId: RobotId) => robotUrl(robotId, "ai/tasks"),
+  run: (robotId: RobotId, taskId: string) => robotUrl(robotId, `ai/tasks/${encodeURIComponent(taskId)}/run`),
+  cancel: (robotId: RobotId, taskId: string) => robotUrl(robotId, `ai/tasks/${encodeURIComponent(taskId)}/cancel`),
+};
+
+/** AI of one robot (`api.ai(robotId)`, Stage 28): the id is fixed, never `active`. */
+export interface AiClient {
+  readonly robotId: RobotId;
+  context: () => Promise<AiContext>;
+  conversation: () => Promise<AiState>;
+  tasks: () => Promise<TaskList>;
+  /** Plan a task for this robot; nothing runs. Modes the page offers: software only. */
+  propose: (intent: string, mode: "dry_run" | "simulate") => Promise<Task>;
+  run: (taskId: string) => Promise<Task>;
+  cancel: (taskId: string) => Promise<Task>;
+}
+
 export const api = {
-  ai: { state: () => request<AiState>("/api/ai/state") },
+  /** AI context, conversation and tasks of one explicitly named robot (Stage 28). */
+  ai: (robotId: RobotId): AiClient => ({
+    robotId,
+    context: () => forRobot(robotId, () => request<AiContext>(aiUrls.context(robotId))),
+    conversation: () => forRobot(robotId, () => request<AiState>(aiUrls.conversation(robotId))),
+    tasks: () => forRobot(robotId, () => request<TaskList>(aiUrls.tasks(robotId))),
+    propose: (intent: string, mode: "dry_run" | "simulate") => forRobot(robotId, () => post<Task>(aiUrls.tasks(robotId), { intent, mode })),
+    run: (taskId: string) => forRobot(robotId, () => post<Task>(aiUrls.run(robotId, taskId))),
+    cancel: (taskId: string) => forRobot(robotId, () => post<Task>(aiUrls.cancel(robotId, taskId))),
+  }),
   health: () => request<HealthResponse>("/api/health"),
   status: () => request<DashboardSnapshot>("/api/status"),
   config: () => request<DashboardConfig>("/api/config"),

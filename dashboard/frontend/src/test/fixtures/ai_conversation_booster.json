@@ -1,0 +1,10 @@
+{
+  "robot_id": "booster_t2",
+  "source": "ROS",
+  "subtitle_topic": "/ai_subtitle",
+  "messages": 0,
+  "last_message_age_s": null,
+  "entries": [],
+  "control_available": false,
+  "control_detail": "The Booster AI service (SDK AiClient: StartAiChat / Speak, ASR, TTS) runs on the robot. The ROS bridge exposes no interface for it, so the dashboard only reads its subtitles."
+}

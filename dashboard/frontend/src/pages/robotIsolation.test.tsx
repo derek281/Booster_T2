@@ -10,12 +10,15 @@ import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it } from "vitest";
 import { useHealthStore } from "@/stores/healthStore";
 import { useRobotStore } from "@/stores/robotStore";
+import { useAiContextStore, useAiTasksStore } from "@/stores/aiStore";
 import { useManipulationStore } from "@/stores/manipulationStore";
 import { useNavigationStore } from "@/stores/navigationStore";
 import { useSensorStore } from "@/stores/sensorStore";
 import { useTelemetryStore } from "@/stores/telemetryStore";
 import registered from "@/test/fixtures/robots.json";
 import rosRobot from "@/test/fixtures/snapshot_ros_robot.json";
+import boosterAiContext from "@/test/fixtures/ai_context_booster.json";
+import boosterAiTasks from "@/test/fixtures/ai_tasks_booster.json";
 import boosterManipulation from "@/test/fixtures/manipulation_booster_dry_run.json";
 import boosterNavigation from "@/test/fixtures/navigation_booster_odometry.json";
 import boosterSensors from "@/test/fixtures/sensors_booster_mock.json";
@@ -23,9 +26,11 @@ import { CONFIG } from "@/test/fixtures/config";
 import { boosterRos, healthWith } from "@/test/healthFixtures";
 import type { DashboardSnapshot, JointState } from "@/types/api";
 import type { RobotDescriptor } from "@/types/robots";
+import type { AiContext, TaskList } from "@/types/aiTasks";
 import type { ManipulationSnapshot } from "@/types/manipulation";
 import type { NavigationSnapshot } from "@/types/navigation";
 import type { SensorSnapshot } from "@/types/sensors";
+import { AiPage } from "./AiPage";
 import { ManipulationPage } from "./ManipulationPage";
 import { NavigationPage } from "./NavigationPage";
 import { OverviewPage } from "./OverviewPage";
@@ -48,7 +53,7 @@ function boosterSnapshot(): DashboardSnapshot {
 
 const config = CONFIG;
 
-/** The same robot's robot-scoped REST snapshot (Stages 23, 26, 27), with the telemetry snapshot's identity. */
+/** The same robot's robot-scoped REST snapshot (Stages 23, 26, 27, 28), with the telemetry snapshot's identity. */
 function sameIdentity<T extends { robot_id: string }>(snapshot: DashboardSnapshot | null, fixture: unknown): T | null {
   if (!snapshot) return null;
   const { robot_id: _drop, ...rest } = structuredClone(fixture) as T;
@@ -66,6 +71,8 @@ function render(Page: ComponentType, snapshot: DashboardSnapshot | null, active:
   useSensorStore.setState({ snapshot: sameIdentity<SensorSnapshot>(snapshot, boosterSensors), receivedAt: snapshot ? performance.now() : null, error: null });
   useNavigationStore.setState({ snapshot: sameIdentity<NavigationSnapshot>(snapshot, boosterNavigation), receivedAt: snapshot ? performance.now() : null, error: null });
   useManipulationStore.setState({ snapshot: sameIdentity<ManipulationSnapshot>(snapshot, boosterManipulation), receivedAt: snapshot ? performance.now() : null, error: null });
+  useAiContextStore.setState({ snapshot: sameIdentity<AiContext>(snapshot, boosterAiContext), receivedAt: snapshot ? performance.now() : null, error: null });
+  useAiTasksStore.setState({ snapshot: sameIdentity<TaskList>(snapshot, boosterAiTasks), receivedAt: snapshot ? performance.now() : null, error: null });
   useTelemetryStore.setState({
     snapshot,
     snapshotReceivedAt: snapshot ? performance.now() : null,
@@ -85,6 +92,7 @@ const PAGES: [string, ComponentType, string][] = [
   ["Sensors", SensorsPage, "head_yaw"],
   ["Navigation", NavigationPage, "2.00 m"],
   ["Manipulation", ManipulationPage, "Open Left Hand"],
+  ["AI", AiPage, "Requestable actions"],
 ];
 
 describe("robot-scoped pages", () => {

@@ -87,8 +87,9 @@ describe("frontend architecture (Stage 05)", () => {
   });
 
   it("validates identity wherever robot-specific REST data is fetched", () => {
+    // Stage 28: AI reads use the shared robot-scoped hook (identity-gated); AI commands check isCurrent + robot_id.
     for (const f of using(/api\.(motions|ai|status)\b/)) {
-      expect(code(f), f).toMatch(/robotIdentity|useRobotIdentity/);
+      expect(code(f), f).toMatch(/robotIdentity|useRobotIdentity|useRobotScopedSnapshot|isCurrent/);
     }
   });
 });
@@ -204,6 +205,32 @@ describe("Manipulation page (Stage 27)", () => {
 
   it("offers a request control only for an action the robot offers in the selected mode", () => {
     expect(code("components/manipulation/ManipPanels.tsx")).toMatch(/snapshot\.commands\.supported && mode !== null && a\.modes\.includes\(mode\)/);
+  });
+});
+
+describe("AI page (Stage 28)", () => {
+  const aiFiles = files.filter(
+    (f) => f.startsWith("components/ai/") || ["pages/AiPage.tsx", "services/robotTasks.ts", "hooks/useRobotAi.ts", "stores/aiStore.ts"].includes(f),
+  );
+
+  it("reads only common AI context, tasks and conversation; knows no robot, SDK or provider", () => {
+    expect(aiFiles.length).toBeGreaterThanOrEqual(5);
+    for (const f of aiFiles) {
+      expect(code(f), f).not.toMatch(/useSensorView|useLiveView|DashboardSnapshot|robot_state|useMotions|api\.motions|api\.teleop|api\.manipulation|api\.navigation/);
+      expect(code(f), f).not.toMatch(/booster|unitree|\bT2\b|\bR1\b|sdk_call|ChangeMode|LowCmd|openai|anthropic|ollama|gpt-|apiKey|api_key/i);
+    }
+  });
+
+  it("can never request physical execution or change the physical policy", () => {
+    for (const f of aiFiles) expect(code(f), f).not.toMatch(/["']physical["']|policy_enabled|hardware_accept|physical_enabled/);
+    expect(code("services/robotTasks.ts")).toMatch(/type TaskMode = "dry_run" \| "simulate";/);
+  });
+
+  it("sends AI task commands only for an explicit robot through the robot-scoped client", () => {
+    expect(using(/\bapi\.ai\(/).sort()).toEqual(["components/ai/AiPanels.tsx", "hooks/useRobotAi.ts"]);
+    expect(code("components/ai/AiPanels.tsx")).not.toMatch(/api\.ai\(\s*["'`]/);
+    expect(using(/ai\/tasks|ai\/context|ai\/conversation/)).toEqual(["services/apiClient.ts"]);
+    expect(using(/\/api\/ai\/state/)).toEqual([]);
   });
 });
 

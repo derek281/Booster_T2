@@ -1,178 +1,299 @@
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Icon } from "@/components/Icon";
 import { Panel } from "@/components/Panel";
 import { StatusBadge } from "@/components/StatusBadge";
 import { StatusDot } from "@/components/StatusDot";
-import type { AiView } from "@/hooks/useAiState";
-import type { SubtitleEntry } from "@/types/ai";
+import type { RobotAiView } from "@/hooks/useRobotAi";
+import { api } from "@/services/apiClient";
+import { cancelTask, proposeTask, runTask, type TaskMode, type TaskResultView, type TaskTarget } from "@/services/robotTasks";
+import { useRobotStore } from "@/stores/robotStore";
+import type { AiState } from "@/types/ai";
+import { COMMAND_STEP_KINDS, TERMINAL_TASK_STATES, type AiContext, type PlanStep, type StepKind, type Task, type TaskList, type TaskStatus } from "@/types/aiTasks";
 import { EMPTY } from "@/utils/format";
 import type { Tone } from "@/utils/status";
 
-export const NO_LLM = "No dashboard LLM / VLM / task planner is integrated yet";
-const NO_STREAM = "Camera stream not integrated yet";
-/** A subtitle newer than this counts as a live conversation. */
-const LIVE_S = 15;
-
-export interface Health {
-  tone: Tone;
-  label: string;
-  detail: string;
-}
-
+const STATUS_TONE: Record<TaskStatus, Tone> = {
+  PROPOSED: "neutral",
+  VALIDATED: "info",
+  READY: "ok",
+  RUNNING: "info",
+  WAITING: "warn",
+  COMPLETED: "ok",
+  FAILED: "error",
+  REJECTED: "error",
+  CANCELLED: "neutral",
+};
+const STEP_TONE: Record<PlanStep["status"], Tone> = {
+  PENDING: "neutral",
+  VALID: "info",
+  BLOCKED: "error",
+  RUNNING: "info",
+  DONE: "ok",
+  FAILED: "error",
+  SKIPPED: "neutral",
+  CANCELLED: "neutral",
+};
+const KIND_LABEL: Record<StepKind, string> = {
+  inspect_state: "Inspect",
+  motion: "Motion",
+  manipulation: "Manipulation",
+  navigate: "Navigate",
+  wait: "Wait",
+  report: "Report",
+};
+const MODE_LABEL: Record<TaskMode, string> = { dry_run: "Dry run", simulate: "Simulate" };
 const clock = (ms: number) => new Date(ms).toLocaleTimeString(undefined, { hour12: false });
+const isCommand = (k: StepKind) => COMMAND_STEP_KINDS.includes(k);
 
-/** State of the robot's on-board AI service, as far as its subtitles show. */
-export function subtitleHealth(ai: AiView, fromRobot: boolean | null): Health {
-  const s = ai.state;
-  if (ai.error) return { tone: "error", label: "Error", detail: ai.error };
-  if (!s) return { tone: "neutral", label: "No data", detail: "Loading" };
-  const list = fromRobot === null ? s.entries : s.entries.filter((e) => e.from_robot === fromRobot);
-  const last = list[list.length - 1];
-  if (!last) return { tone: "neutral", label: "No data", detail: `Nothing on ${s.subtitle_topic} yet (published only while the robot's AI chat runs)` };
-  const age = ((ai.fetchedAt ?? Date.now()) - last.last_wall_ms) / 1000;
-  return age < LIVE_S
-    ? { tone: "ok", label: "Live", detail: `Last subtitle ${age.toFixed(0)} s ago on ${s.subtitle_topic}` }
-    : { tone: "neutral", label: "Idle", detail: `Last subtitle at ${clock(last.last_wall_ms)} on ${s.subtitle_topic}` };
-}
-
-const lastOf = (entries: SubtitleEntry[], fromRobot: boolean) => [...entries].reverse().find((e) => e.from_robot === fromRobot) ?? null;
-
-/* ---- Header chips -------------------------------------------------------- */
-
-export function AiChips({ ai }: { ai: AiView }) {
-  const chips: { name: string; health: Health }[] = [
-    { name: "LLM", health: { tone: "neutral", label: "N/A", detail: NO_LLM } },
-    { name: "VLM", health: { tone: "neutral", label: "N/A", detail: NO_LLM } },
-    { name: "ASR", health: subtitleHealth(ai, false) },
-    { name: "TTS", health: subtitleHealth(ai, true) },
-  ];
+function Rows({ rows }: { rows: [string, ReactNode][] }) {
   return (
-    <div className="aichips">
-      {chips.map((c) => (
-        <div key={c.name} className="aichip" title={c.health.detail}>
-          <span>{c.name}</span>
-          <StatusDot state={null} tone={c.health.tone} label={c.health.label} />
+    <dl className="mrows">
+      {rows.map(([k, v]) => (
+        <div key={k}>
+          <dt>{k}</dt>
+          <dd>{v}</dd>
         </div>
       ))}
-    </div>
+    </dl>
   );
 }
 
-/* ---- Row 1 ------------------------------------------------------------- */
-
-const VISION_LAYERS = ["Detection", "Face Recognition", "Pose Estimation"];
-
-export function MultimodalPanel() {
+/** What the AI layer may read about the active robot: common state and catalog actions only. */
+export function AiContextPanel({ context }: { context: AiContext }) {
+  const count = (d: string) => context.actions.filter((a) => a.domain === d && a.modes.length && !a.protected).length;
+  const caps = Object.entries(context.capabilities).filter(([, s]) => s !== "unsupported");
   return (
-    <Panel title="Multimodal Perception (Head Camera)" className="ai-vision" bodyClassName="aivision">
-      <div className="aivision__frame" role="img" aria-label="Head camera: no signal">
-        <span className="cam__badge cam__badge--off">
-          <span className="cam__dot" aria-hidden /> NO SIGNAL
-        </span>
-        <div className="scam__empty">
-          <Icon name="camera_off" size={34} strokeWidth={1.4} />
-          <span>{NO_STREAM}</span>
-        </div>
-      </div>
-      <div className="aivision__side">
-        {VISION_LAYERS.map((l) => (
-          <label key={l} className="aivision__opt" title={NO_LLM}>
-            <input type="checkbox" disabled /> {l}
-          </label>
+    <Panel title="Robot Context" className="ai-context" meta={<StatusBadge state={context.health.state} label={context.health.state} size="sm" />}>
+      <Rows
+        rows={[
+          ["Robot", context.name],
+          ["Capabilities", caps.map(([k, s]) => (s === "supported" ? k : `${k} (${s.replace("_", " ")})`)).join(", ") || EMPTY],
+          ["Requestable actions", `motion ${count("motion")} · manipulation ${count("manipulation")} · navigation ${count("navigation")}`],
+          ["Protected actions", String(context.actions.filter((a) => a.protected).length)],
+          ["Software commands", context.software_commands_allowed ? "allowed" : `refused: ${context.software_commands_reason ?? EMPTY}`],
+          ["Simulation", context.simulation_available ? "available" : "unavailable"],
+          ["Physical execution", context.physical_execution_allowed ? "allowed" : "disabled by policy (the AI cannot enable it)"],
+        ]}
+      />
+      <ul className="safety__issues aictx__sections">
+        {context.sections.map((s) => (
+          <li key={s.key}>
+            <StatusDot state={null} tone={s.available ? "ok" : "neutral"} label={s.state} title={s.detail} />
+            <span>
+              {s.key}: {s.detail || s.state}
+            </span>
+          </li>
         ))}
-        <ul className="aivision__legend">
-          {["Person", "Face (Known)", "Joint / Pose", "Object (YOLO)"].map((l) => (
-            <li key={l}>
-              <span className="aivision__dot" aria-hidden />
-              {l}
+      </ul>
+    </Panel>
+  );
+}
+
+/** Which planner exists (no LLM) and what the robot's own AI service shows. */
+export function AiAvailabilityPanel({ tasks, conversation }: { tasks: TaskList | null; conversation: RobotAiView["conversation"] }) {
+  const robotAi = conversation.snapshot ? `${conversation.snapshot.subtitle_topic}: ${conversation.snapshot.messages} message(s), read-only` : (conversation.missing ?? "Reading…");
+  return (
+    <Panel title="AI Availability" className="ai-avail">
+      <Rows
+        rows={[
+          ["Task planner", tasks ? tasks.planner : EMPTY],
+          ["Language / vision model", "none integrated"],
+          ["Robot AI service", robotAi],
+          ["Authority", "proposes only; commands run through the robot's own guarded paths"],
+        ]}
+      />
+      {tasks && <p className="muted aiavail__note">{tasks.planner_detail}</p>}
+    </Panel>
+  );
+}
+
+/** One robot's task commands; results for a robot no longer shown are dropped (see robotTasks). */
+function useTaskTarget(robotId: string) {
+  const active = useRobotStore((s) => s.active?.id ?? null);
+  const current = useRef(active);
+  current.current = active;
+  return (): TaskTarget | null =>
+    active && active === robotId ? { client: api.ai(robotId as Parameters<typeof api.ai>[0]), isCurrent: () => current.current === robotId } : null;
+}
+
+/** Operator intent → a proposed plan for this robot (nothing runs until Run). */
+export function TaskInputPanel({ context, onTask }: { context: AiContext; onTask: (t: Task | null, error: string | null) => void }) {
+  const target = useTaskTarget(context.robot_id);
+  const [intent, setIntent] = useState("");
+  const [mode, setMode] = useState<TaskMode>("dry_run");
+  const [pending, setPending] = useState(false);
+  const view: TaskResultView = { result: (t) => onTask(t, null), error: (e) => e && onTask(null, e), pending: setPending };
+  const submit = () => {
+    const t = target();
+    if (t && intent.trim()) void proposeTask(t, view, intent.trim(), mode);
+  };
+  return (
+    <Panel title="Task Intent" className="ai-input" bodyClassName="aiplan">
+      <form
+        className="aiplan__input"
+        onSubmit={(e) => {
+          e.preventDefault();
+          submit();
+        }}
+      >
+        <input className="aiplan__text" value={intent} onChange={(e) => setIntent(e.target.value)} placeholder="e.g. check status and wave" aria-label="Task intent" maxLength={300} />
+        <button type="submit" className="mbtn mbtn--accent" disabled={pending || !intent.trim()}>
+          Propose plan
+        </button>
+      </form>
+      <div className="segs" role="group" aria-label="Task mode">
+        {(["dry_run", "simulate"] as const).map((m) => (
+          <button key={m} type="button" className={`seg ${mode === m ? "seg--on" : ""}`} aria-pressed={mode === m} onClick={() => setMode(m)}>
+            {MODE_LABEL[m]}
+          </button>
+        ))}
+      </div>
+      <p className="muted aiempty">Physical: unavailable (disabled by policy; the AI layer cannot enable it).</p>
+    </Panel>
+  );
+}
+
+function StepRow({ step, mode }: { step: PlanStep; mode: Task["mode"] }) {
+  const command = isCommand(step.kind);
+  return (
+    <li className={`aistep ${command ? "aistep--command" : "aistep--info"}`}>
+      <span className="aistep__n mono">{step.index + 1}</span>
+      <div className="aistep__body">
+        <div className="aistep__head">
+          <span className={`aistep__kind ${command ? "aistep__kind--command" : ""}`}>{command ? `${KIND_LABEL[step.kind]} · ${mode === "simulate" ? "software simulation" : "dry run"}` : `${KIND_LABEL[step.kind]} · informational`}</span>
+          <StatusDot state={null} tone={STEP_TONE[step.status]} label={step.status} title={step.reason ?? undefined} />
+        </div>
+        <span>
+          {step.description || step.action_id || step.target || EMPTY}
+          {step.action_id && <span className="mono muted"> ({step.action_id})</span>}
+        </span>
+        {(step.detail || step.reason) && (
+          <span className="muted aistep__detail">
+            {step.reason ? `${step.reason}: ` : ""}
+            {step.detail}
+          </span>
+        )}
+        {step.request_id && <span className="mono muted aistep__detail">request {step.request_id}</span>}
+      </div>
+    </li>
+  );
+}
+
+/** The plan and its validation: each step resolved against the robot's own catalogs and policies. */
+export function PlanPanel({ task }: { task: Task | null }) {
+  return (
+    <Panel title="Generated Plan" className="ai-plan">
+      {!task ? (
+        <p className="muted aiempty">No task selected. Propose a plan or pick one from the history.</p>
+      ) : task.steps.length === 0 ? (
+        <p className="muted aiempty">No steps: {task.detail}</p>
+      ) : (
+        <ol className="aisteps">
+          {task.steps.map((s) => (
+            <StepRow key={s.index} step={s} mode={task.mode} />
+          ))}
+        </ol>
+      )}
+    </Panel>
+  );
+}
+
+/** Status of the selected task and the only controls: run / continue and cancel, for its own robot. */
+export function TaskStatusPanel({ task, onTask, error }: { task: Task | null; onTask: (t: Task | null, error: string | null) => void; error: string | null }) {
+  const target = useTaskTarget(task?.robot_id ?? "");
+  const [pending, setPending] = useState(false);
+  const view: TaskResultView = { result: (t) => onTask(t, null), error: (e) => e && onTask(null, e), pending: setPending };
+  const runnable = task !== null && (["READY", "VALIDATED", "WAITING", "RUNNING"] as TaskStatus[]).includes(task.status);
+  const cancellable = task !== null && !TERMINAL_TASK_STATES.includes(task.status);
+  return (
+    <Panel title="Task Status" className="ai-status" meta={task && <StatusBadge state={task.status} tone={STATUS_TONE[task.status]} label={task.status} size="sm" />}>
+      {task ? (
+        <>
+          <Rows
+            rows={[
+              ["Intent", task.intent],
+              ["Mode", MODE_LABEL[task.mode as TaskMode] ?? task.mode],
+              ["Current step", task.current_step === null ? EMPTY : String(task.current_step + 1)],
+              ["Reason", task.reason ?? EMPTY],
+              ["Task id", <span key="i" className="mono">{task.task_id}</span>],
+            ]}
+          />
+          {task.detail && <p className="muted aiempty">{task.detail}</p>}
+          <div className="aitask__actions">
+            {runnable && (
+              <button type="button" className="mbtn mbtn--accent" disabled={pending} onClick={() => { const t = target(); if (t) void runTask(t, view, task.task_id); }}>
+                {task.status === "WAITING" || task.status === "RUNNING" ? "Continue" : "Run"}
+              </button>
+            )}
+            {cancellable && (
+              <button type="button" className="mbtn" disabled={pending} onClick={() => { const t = target(); if (t) void cancelTask(t, view, task.task_id); }}>
+                Cancel task
+              </button>
+            )}
+          </div>
+        </>
+      ) : (
+        <p className="muted aiempty">No task selected.</p>
+      )}
+      {error && (
+        <p className="inline-error tone-error" role="alert">
+          {error}
+        </p>
+      )}
+    </Panel>
+  );
+}
+
+/** Reasons from the context and the selected task (normalized). */
+export function AiIssuesPanel({ context, task }: { context: AiContext; task: Task | null }) {
+  const items = [
+    ...context.issues,
+    ...(context.software_commands_allowed ? [] : [`Software commands refused: ${context.software_commands_reason ?? EMPTY}`]),
+    ...(task?.steps.filter((s) => s.reason).map((s) => `Step ${s.index + 1}: ${s.reason} (${s.detail})`) ?? []),
+  ];
+  return (
+    <Panel title="Issues" className="ai-issues">
+      <ul className="safety__issues">
+        {items.length ? items.map((m, i) => <li key={i}>{m}</li>) : <li className="muted">No issues reported.</li>}
+      </ul>
+    </Panel>
+  );
+}
+
+/** This robot's recent tasks (newest first); select one to see its plan. */
+export function TaskHistoryPanel({ tasks, selected, onSelect }: { tasks: TaskList | null; selected: string | null; onSelect: (id: string) => void }) {
+  const list = tasks?.tasks ?? [];
+  return (
+    <Panel title="Recent Tasks" className="ai-history">
+      {list.length === 0 ? (
+        <p className="muted aiempty">No tasks for this robot yet.</p>
+      ) : (
+        <ul className="aihistory">
+          {list.map((t) => (
+            <li key={t.task_id}>
+              <button type="button" className={`aihistory__item ${selected === t.task_id ? "aihistory__item--on" : ""}`} onClick={() => onSelect(t.task_id)}>
+                <span className="mono muted">{clock(t.created_at)}</span>
+                <span className="aihistory__intent">{t.intent}</span>
+                <StatusDot state={null} tone={STATUS_TONE[t.status]} label={t.status} />
+              </button>
             </li>
           ))}
         </ul>
-        <p className="muted aivision__note">No vision model integrated yet.</p>
-      </div>
+      )}
     </Panel>
   );
 }
 
-function Block({ title, time, children }: { title: string; time?: string; children: ReactNode }) {
+/** The robot's own AI conversation (read-only), when its integration publishes one. */
+export function ConversationPanel({ conversation }: { conversation: RobotAiView["conversation"] }) {
+  const state: AiState | null = conversation.snapshot;
+  const entries = state?.entries ?? [];
   return (
-    <div className="aiblock">
-      <div className="aiblock__head">
-        <strong>{title}</strong>
-        {time && <span className="mono muted">{time}</span>}
-      </div>
-      {children}
-    </div>
-  );
-}
-
-/** Latest recognized speech and robot reply from the robot's AI subtitles. */
-export function VoicePanel({ ai }: { ai: AiView }) {
-  const entries = ai.state?.entries ?? [];
-  const human = lastOf(entries, false);
-  const robot = lastOf(entries, true);
-  const asr = subtitleHealth(ai, false);
-  const why = ai.state?.control_detail ?? "AI service control is not available from the dashboard";
-  return (
-    <Panel title="Voice Interaction" className="ai-voice" bodyClassName="aivoice">
-      <div className="aivoice__mic">
-        <button type="button" className="aivoice__micbtn" disabled title={why} aria-label="Start listening">
-          <Icon name="voice" size={28} />
-        </button>
-        <div className="aivoice__state">
-          <strong>{asr.label === "Live" ? "Robot AI chat active" : "Not listening"}</strong>
-          <StatusDot state={null} tone={asr.tone} label={asr.label} title={asr.detail} />
-        </div>
-        <button type="button" className="btn aivoice__stop" disabled title={why}>
-          <Icon name="stop_square" size={14} /> Stop Listening
-        </button>
-      </div>
-      <Block title="Recognized Text (ASR)" time={human ? clock(human.last_wall_ms) : undefined}>
-        <p className={`aiblock__text ${human ? "" : "muted"}`}>{human ? `“${human.text}”` : "No recognized speech yet."}</p>
-      </Block>
-      <Block title="AI Response (Robot)" time={robot ? clock(robot.last_wall_ms) : undefined}>
-        <div className="aiblock__reply">
-          <Icon name="robot" size={22} />
-          <p className={`aiblock__text ${robot ? "" : "muted"}`}>{robot ? `“${robot.text}”` : "No robot reply yet."}</p>
-        </div>
-      </Block>
-      <Block title="Text to Speech (TTS)">
-        <div className="aivoice__tts" title={why}>
-          <button type="button" className="mbtn" disabled aria-label="Speak">
-            <Icon name="voice" size={16} />
-          </button>
-          <button type="button" className="mbtn" disabled>
-            Play Response
-          </button>
-          <span className="muted">Voice:</span>
-          <span className="mfield__box mfield__box--select">
-            default <span aria-hidden>▾</span>
-          </span>
-          <input type="range" min={0} max={100} defaultValue={80} disabled aria-label="Volume" />
-        </div>
-      </Block>
-    </Panel>
-  );
-}
-
-/** Every subtitle from the robot's AI chat; Clear only hides rows here. */
-export function ConversationPanel({ ai }: { ai: AiView }) {
-  const [clearedAfter, setClearedAfter] = useState(0);
-  const entries = (ai.state?.entries ?? []).filter((e) => e.seq > clearedAfter);
-  return (
-    <Panel
-      title="Conversation History"
-      className="ai-chat"
-      meta={
-        <button type="button" className="btn btn--sm" onClick={() => setClearedAfter(ai.state?.entries.at(-1)?.seq ?? clearedAfter)} title="Hide current entries in this view">
-          Clear
-        </button>
-      }
-    >
-      {entries.length === 0 ? (
-        <p className="muted aichat__empty">
-          No conversation yet. Entries appear when the robot&apos;s AI chat publishes {ai.state?.subtitle_topic ?? "/ai_subtitle"}.
-        </p>
+    <Panel title="Robot AI Conversation" className="ai-chat">
+      {!state ? (
+        <p className="muted aichat__empty">{conversation.missing ?? "Reading…"}</p>
+      ) : entries.length === 0 ? (
+        <p className="muted aichat__empty">No conversation yet. Entries appear when the robot&apos;s AI chat publishes {state.subtitle_topic}.</p>
       ) : (
         <ol className="aichat">
           {[...entries].reverse().map((e) => (
@@ -194,127 +315,3 @@ export function ConversationPanel({ ai }: { ai: AiView }) {
     </Panel>
   );
 }
-
-/* ---- Row 2 ------------------------------------------------------------- */
-
-function Tabs<T extends string>({ tabs, value, onChange }: { tabs: readonly T[]; value: T; onChange: (t: T) => void }) {
-  return (
-    <div className="aitabs" role="tablist">
-      {tabs.map((t) => (
-        <button key={t} type="button" role="tab" aria-selected={value === t} className={`aitabs__tab ${value === t ? "aitabs__tab--on" : ""}`} onClick={() => onChange(t)}>
-          {t}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-export function TaskPlanningPanel() {
-  const [tab, setTab] = useState<"Task Plan" | "Subtasks" | "Execution Result">("Task Plan");
-  return (
-    <Panel title="Task Planning" className="ai-plan" bodyClassName="aiplan" meta={<StatusBadge state="NOT_CONFIGURED" label="NOT INTEGRATED" size="sm" title={NO_LLM} />}>
-      <div className="aiplan__input" title={NO_LLM}>
-        <span className="mfield__box">Describe a task… (no task planner yet)</span>
-        <button type="button" className="mbtn mbtn--primary" disabled aria-label="Plan task">
-          <Icon name="arrow_right" size={16} />
-        </button>
-      </div>
-      <Tabs tabs={["Task Plan", "Subtasks", "Execution Result"] as const} value={tab} onChange={setTab} />
-      <p className="muted aiempty">No {tab.toLowerCase()}: {NO_LLM.toLowerCase()}. Robot actions are dry-run only in this dashboard.</p>
-    </Panel>
-  );
-}
-
-export function MemoryPanel({ ai }: { ai: AiView }) {
-  const [tab, setTab] = useState<"Scene Memory" | "Object Memory" | "Interaction History">("Scene Memory");
-  const entries = ai.state?.entries ?? [];
-  const rounds = new Set(entries.map((e) => e.round_id)).size;
-  return (
-    <Panel title="Knowledge & Memory" className="ai-memory" bodyClassName="aiplan">
-      <Tabs tabs={["Scene Memory", "Object Memory", "Interaction History"] as const} value={tab} onChange={setTab} />
-      {tab === "Interaction History" ? (
-        <dl className="mrows">
-          {[
-            ["Conversation rounds", rounds ? String(rounds) : EMPTY],
-            ["User utterances", String(entries.filter((e) => !e.from_robot).length)],
-            ["Robot replies", String(entries.filter((e) => e.from_robot).length)],
-            ["Subtitle messages", String(ai.state?.messages ?? 0)],
-            ["Source", ai.state ? `${ai.state.subtitle_topic} (${ai.state.source})` : EMPTY],
-          ].map(([k, v]) => (
-            <div key={k}>
-              <dt>{k}</dt>
-              <dd className="mono">{v}</dd>
-            </div>
-          ))}
-        </dl>
-      ) : (
-        <>
-          <div className="aimem__cards" title={NO_LLM}>
-            {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="aimem__card" aria-hidden>
-                <Icon name="detection" size={22} strokeWidth={1.3} />
-              </div>
-            ))}
-          </div>
-          <p className="muted aiempty">No {tab.toLowerCase()}: needs the camera stream and a vision model.</p>
-        </>
-      )}
-    </Panel>
-  );
-}
-
-/** AI components and their real state: only the robot's AI chat is observable. */
-export function AiStatusPanel({ ai }: { ai: AiView }) {
-  const rows: { name: string; health: Health }[] = [
-    { name: "LLM (dashboard)", health: { tone: "neutral", label: "N/A", detail: NO_LLM } },
-    { name: "Vision (YOLO + Face + Pose)", health: { tone: "neutral", label: "N/A", detail: NO_LLM } },
-    { name: "ASR (robot microphone)", health: subtitleHealth(ai, false) },
-    { name: "TTS / replies (robot speaker)", health: subtitleHealth(ai, true) },
-  ];
-  return (
-    <Panel title="AI System Status" className="ai-status">
-      <dl className="mrows">
-        {rows.map((r) => (
-          <div key={r.name} title={r.health.detail}>
-            <dt>{r.name}</dt>
-            <dd className="aistatus__val">
-              <StatusDot state={null} tone={r.health.tone} label={r.health.label} />
-              <span className="mono muted">{EMPTY}</span>
-            </dd>
-          </div>
-        ))}
-      </dl>
-    </Panel>
-  );
-}
-
-export function AiSettingsPanel() {
-  return (
-    <Panel title="Settings" className="ai-settings" bodyClassName="aisettings">
-      <div className="aisettings__fields" title={NO_LLM}>
-        <div className="mfield">
-          <span>LLM Model</span>
-          <span className="mfield__box mfield__box--select">
-            Not configured <span aria-hidden>▾</span>
-          </span>
-        </div>
-        <div className="mfield">
-          <span>Temperature</span>
-          <input type="range" min={0} max={1} step={0.1} defaultValue={0.2} disabled aria-label="Temperature" />
-        </div>
-        <div className="mfield">
-          <span>Max Tokens</span>
-          <span className="mfield__box mono">{EMPTY}</span>
-        </div>
-      </div>
-      <div className="aisettings__opts" title={NO_LLM}>
-        {["Use Vision Input", "Use Robot State", "Enable Task Planning"].map((o) => (
-          <label key={o}>
-            <input type="checkbox" disabled /> {o}
-          </label>
-        ))}
-      </div>
-    </Panel>
-  );
-}
-
