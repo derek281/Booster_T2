@@ -50,6 +50,7 @@ import threading
 from types import MappingProxyType
 from typing import Any, Optional
 
+from app.models.logs import NativeAudit
 from app.models.manipulation import ManipulationSnapshot
 from app.models.perception import PerceptionSnapshot
 from app.models.robot_api import RobotRuntimeStatus
@@ -285,6 +286,12 @@ class UnitreeR1Adapter(RobotAdapter):
     def safety_facts(self) -> list[SafetyFact]:
         """R1 session facts of an already loaded runtime (Stage 24); never builds one."""
         return unitree_safety_facts(self._runtime)
+
+    def native_audit(self, limit: int = 200) -> NativeAudit:
+        """The R1 project's own command audit files, read-only (Stage 30); no runtime, no DDS, nothing written."""
+        from app.robots.unitree_r1.audit import read_unitree_audit
+
+        return read_unitree_audit(self._runtime_factory.config().workspace, limit)
 
     def manipulation_snapshot(self, perception: Optional[PerceptionSnapshot] = None) -> ManipulationSnapshot:
         """R1 arm actions: integration pending (Stage 27); touches no runtime, DDS or arm action gate."""

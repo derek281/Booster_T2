@@ -22,6 +22,8 @@ for its robot's:
                   catalog and state; requests go through its motion path
 * replay          ``replay_sources()`` (Stage 29): where the robot's own recordings
                   are (read-only roots); never a runtime
+* audit           ``native_audit()`` (Stage 30): the robot project's own command audit,
+                  normalized read-only; never a runtime
 
 Identity, capability, availability, status, evidence, sensor, safety, perception, navigation and manipulation
 queries never create
@@ -47,6 +49,7 @@ from app.models.common import ErrorCode, ExecutionMode, execution_mode_for
 from app.models.robot_api import RobotCapabilityEntry, RobotPathStatus, RobotRuntimeStatus
 from app.models.robots import CAPABILITY_KEYS, CapabilitySupport, RobotDescriptor, RobotId
 from app.models.runtime import ConnectionState, RuntimeEvidence
+from app.models.logs import NativeAudit
 from app.models.manipulation import ManipulationSnapshot
 from app.models.navigation import NavigationSnapshot
 from app.models.perception import PerceptionSnapshot
@@ -291,3 +294,10 @@ class RobotAdapter(ABC):
     def replay_sources(self) -> list[ReplaySource]:
         """Directories of this robot's own recordings (read-only); default: none. Never a runtime."""
         return []
+
+    # ---- native audit (Stage 30) ---------------------------------------------------
+
+    def native_audit(self, limit: int = 200) -> NativeAudit:
+        """The robot project's own audit records, read-only; default: none (commands are in the dashboard log)."""
+        return NativeAudit(robot_id=self.robot_id, available=False,
+                           detail=f"{self.descriptor.name} has no native audit outside the dashboard log")

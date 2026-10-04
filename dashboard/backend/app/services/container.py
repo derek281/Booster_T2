@@ -112,8 +112,8 @@ def build_services(
     motion_requests = MotionRequests(scope, manager.physical)
     perception = PerceptionService(scope)
     sensors = SensorService(scope)
-    navigation = NavigationService(scope, manager, manager.physical)
-    manipulation = ManipulationService(scope, motion_requests, perception)
+    navigation = NavigationService(scope, manager, manager.physical, logs)
+    manipulation = ManipulationService(scope, motion_requests, perception, logs)
     return Services(
         settings=settings,
         logs=logs,
@@ -126,8 +126,8 @@ def build_services(
         perception=perception,
         navigation=navigation,
         manipulation=manipulation,
-        replay=ReplayService(registry, settings.data_dir),
-        tasks=TaskService(scope, health, sensors, perception, navigation, manipulation, motion_requests, MockPlanner()),
+        replay=ReplayService(registry, settings.data_dir, logs),
+        tasks=TaskService(scope, health, sensors, perception, navigation, manipulation, motion_requests, MockPlanner(), logs=logs),
         feed_robot_id=owner.robot_id,
         runtime_manager=manager,
         health=health,

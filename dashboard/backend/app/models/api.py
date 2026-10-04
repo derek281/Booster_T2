@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from typing import Optional
+from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -39,12 +39,39 @@ class HealthResponse(BaseModel):
     robots: list[RobotHealthSnapshot]
 
 
+# Stage 30: what a log entry is about (optional; legacy entries may have none).
+LogCategory = Literal[
+    "backend", "runtime", "connection", "health", "teleop", "motion", "manipulation", "sensor", "safety",
+    "perception", "navigation", "ai", "replay", "configuration", "audit",
+]
+
+
 class LogEntry(BaseModel):
+    """One dashboard log / audit entry (Stage 30). The first five fields are the original model.
+
+    ``robot_id`` names the robot the entry is about, set explicitly by the code that knows it
+    (never inferred from the active selection); None = a global / backend entry. Correlation ids
+    are copied only from the request, task or session that produced the entry. Message and
+    details are redacted server-side before they are stored.
+    """
+
     seq: int
     timestamp: float = Field(description="Epoch milliseconds")
     severity: Severity
     subsystem: str
     message: str
+    robot_id: Optional[RobotId] = None
+    category: Optional[LogCategory] = None
+    # A short machine code (e.g. "command_forwarded", "command_refused").
+    code: Optional[str] = None
+    request_id: Optional[str] = None
+    task_id: Optional[str] = None
+    session_id: Optional[str] = None
+    # dry_run / simulate / physical (requests), or the data source (MOCK / ROS) for observations.
+    execution_mode: Optional[str] = None
+    # Who wrote it: "dashboard", or an external audit (e.g. "unitree_r1_audit").
+    source: str = "dashboard"
+    details: dict[str, Any] = Field(default_factory=dict)
 
 
 class DeadmanRequest(CommandRequestBase):

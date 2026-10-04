@@ -28,13 +28,16 @@ from app.models.health import RobotHealthSnapshot
 from app.models.runtime import RobotRuntimeSnapshot
 from app.models.ai import AiState
 from app.models.ai_tasks import AiContext, Task, TaskList, TaskProposalRequest
+from app.models.logs import NativeAudit
 from app.models.manipulation import ManipulationRequest, ManipulationSnapshot
 from app.models.navigation import NavigationCancelRequest, NavigationGoalRecord, NavigationGoalRequest, NavigationSnapshot
 from app.models.perception import PerceptionSnapshot
 from app.models.safety import SafetySnapshot
 from app.models.sensors import SensorSnapshot
 from app.models.status import DashboardSnapshot, TeleopStatusResponse
+from app.models.common import ErrorCode
 from app.services.container import Services
+from app.services.errors import ApiProblem
 
 router = APIRouter(prefix="/robots/{robot_id}", tags=["robot-scoped"])
 
@@ -124,6 +127,19 @@ def robot_ai_tasks(robot_id: str, services: Services = Depends(get_services)) ->
 @router.get("/ai/tasks/{task_id}", response_model=Task)
 def robot_ai_task(robot_id: str, task_id: str, services: Services = Depends(get_services)) -> Task:
     return services.tasks.get(robot_id, task_id)
+
+
+@router.get("/audit", response_model=NativeAudit)
+def robot_native_audit(
+    robot_id: str, limit: int = Query(200, ge=1, le=500), services: Services = Depends(get_services)
+) -> NativeAudit:
+    """This robot project's own audit records, normalized read-only (Stage 30). Never builds a runtime."""
+    adapter = services.robots.resolve(robot_id, allow_active=True)
+    audit = adapter.native_audit(limit)
+    if audit.robot_id != adapter.robot_id:
+        raise ApiProblem(ErrorCode.CAPABILITY_UNAVAILABLE, f"Audit of {audit.robot_id} received for {adapter.robot_id}; refused",
+                         robot_id=adapter.robot_id)
+    return audit
 
 
 @router.get("/teleop/status", response_model=TeleopStatusResponse)

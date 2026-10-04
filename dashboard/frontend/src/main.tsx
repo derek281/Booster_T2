@@ -16,6 +16,7 @@ import "@/styles/navigation.css";
 import "@/styles/manipulation.css";
 import "@/styles/ai.css";
 import "@/styles/replay.css";
+import "@/styles/logs.css";
 import "@/styles/settings.css";
 
 applyTheme(loadTheme());

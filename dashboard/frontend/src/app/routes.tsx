@@ -15,6 +15,7 @@ import { OverviewPage } from "@/pages/OverviewPage";
 import { PerceptionPage } from "@/pages/PerceptionPage";
 import { SafetyPage } from "@/pages/SafetyPage";
 import { SensorsPage } from "@/pages/SensorsPage";
+import { LogsPage } from "@/pages/LogsPage";
 import { ReplayPage } from "@/pages/ReplayPage";
 import { SettingsPage } from "@/pages/SettingsPage";
 import { TeleopPage } from "@/pages/TeleopPage";
@@ -104,8 +105,8 @@ export const PAGES: PageDefinition[] = [
     path: "/logs",
     label: "Logs",
     icon: "logs",
-    description: "Live dashboard event log",
-    planned: ["Severity and subsystem filters", "Search", "Auto-scroll and pause", "Clear view (does not delete backend logs)"],
+    description: "Dashboard events, commands and audit of every robot (structured, redacted, bounded)",
+    component: LogsPage,
   },
   {
     path: "/settings",

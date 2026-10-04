@@ -210,7 +210,8 @@ class MotionService:
         try:
             ensure_command_target(self._registry, self.robot_id, f"motion request {action_id}", command_kind(mode))
         except Exception as exc:
-            self._logs.add(Severity.WARN, "motions", f"Motion request refused: {exc}")
+            self._logs.add(Severity.WARN, "motions", f"Motion request refused: {exc}", robot_id=self.robot_id, category="motion",
+                           code="command_refused", request_id=request_id, execution_mode=mode.value, details={"action_id": action_id})
             raise
         action = BY_ID.get(action_id)
         if action is None:
@@ -219,7 +220,9 @@ class MotionService:
             try:
                 self._physical.require(self.robot_id, self.physical_facts())
             except ApiProblem as exc:
-                self._logs.add(Severity.WARN, "motions", f"Physical request refused for {action.label}: {exc.message}")
+                self._logs.add(Severity.WARN, "motions", f"Physical request refused for {action.label}: {exc.message}",
+                               robot_id=self.robot_id, category="motion", code="physical_refused", request_id=request_id,
+                               execution_mode=mode.value, details={"action_id": action_id})
                 raise
 
         snap = self._status.snapshot()
@@ -351,7 +354,9 @@ class MotionService:
             details: dict[str, Any] = {"reason": reason}
             if getattr(exc, "active_request_id", None):
                 details["active_request_id"] = exc.active_request_id
-            self._logs.add(Severity.WARN, "motions", f"Simulation of {action.label} refused: {exc}")
+            self._logs.add(Severity.WARN, "motions", f"Simulation of {action.label} refused: {exc}", robot_id=self.robot_id,
+                           category="motion", code="command_refused", request_id=request_id, execution_mode=port_mode,
+                           details={"action_id": action.id, "reason": reason})
             raise MotionRefused(code, str(exc), robot_id=self.robot_id, details=details) from exc
         backend = "hardware" if port_mode == "physical" else "simulation"
         record = self._record(self._merge(dict(base, accepted=True, message="", state=MotionState.ACCEPTED, backend=backend,
@@ -399,6 +404,8 @@ class MotionService:
             Severity.INFO if ok else Severity.WARN,
             "motions",
             f"{self.robot_id} {record.mode.value} {record.label} ({record.request_id}): {record.state.value}",
+            robot_id=self.robot_id, category="motion", code=f"motion_{record.state.value.lower()}", request_id=record.request_id,
+            execution_mode=record.mode.value, details={"action_id": record.action_id, "backend": record.backend, "physical": record.physical},
         )
 
     def _refresh(self, record: MotionRequestRecord) -> MotionRequestRecord:

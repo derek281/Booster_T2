@@ -9,7 +9,10 @@ import type {
   DashboardConfig,
   DashboardSnapshot,
   HealthResponse,
+  LogCategory,
   LogEntry,
+  NativeAudit,
+  Severity,
 } from "@/types/api";
 import type { ApiErrorBody, ErrorCode } from "@/types/common";
 import type { MotionCatalog, MotionMode, MotionRequestRecord, MotionStatus } from "@/types/motions";
@@ -231,6 +234,27 @@ export const replayUrls = {
   import: () => "/api/replay/import",
 };
 
+/** Filters of the log query (Stage 30); empty values are left out. `robot_id` "global" = entries of no robot. */
+export interface LogQuery {
+  limit?: number;
+  min_severity?: Severity;
+  robot_id?: string;
+  category?: LogCategory;
+  subsystem?: string;
+  search?: string;
+  request_id?: string;
+  task_id?: string;
+  session_id?: string;
+  before_seq?: number;
+}
+
+export function logQueryUrl(query: LogQuery): string {
+  const params = new URLSearchParams();
+  for (const [k, v] of Object.entries(query)) if (v !== undefined && v !== "" && v !== null) params.set(k, String(v));
+  const qs = params.toString();
+  return qs ? `/api/logs?${qs}` : "/api/logs";
+}
+
 export const api = {
   /** Recorded sessions (Stage 29). Sessions belong to the robot that recorded them, never the active one. */
   replay: {
@@ -253,6 +277,10 @@ export const api = {
   status: () => request<DashboardSnapshot>("/api/status"),
   config: () => request<DashboardConfig>("/api/config"),
   logs: (afterSeq = 0) => request<LogEntry[]>(`/api/logs?after_seq=${afterSeq}`),
+  /** Filtered, bounded log query (Stage 30): `seq` ascending, the newest `limit` matches. */
+  logQuery: (query: LogQuery) => request<LogEntry[]>(logQueryUrl(query)),
+  /** A robot project's own audit records, read-only (Stage 30). */
+  audit: (robotId: RobotId, limit = 200) => forRobot(robotId, () => request<NativeAudit>(robotUrl(robotId, `audit?limit=${limit}`))),
   /**
    * Teleop commands for one explicitly named robot (Stage 14): every request
    * goes to `/api/robots/{robotId}/teleop/...`. The id is fixed when the

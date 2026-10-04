@@ -241,12 +241,51 @@ export interface DashboardSnapshot {
   limits: LocomotionLimits;
 }
 
+export type LogCategory =
+  | "backend"
+  | "runtime"
+  | "connection"
+  | "health"
+  | "teleop"
+  | "motion"
+  | "manipulation"
+  | "sensor"
+  | "safety"
+  | "perception"
+  | "navigation"
+  | "ai"
+  | "replay"
+  | "configuration"
+  | "audit";
+
+/** One dashboard log / audit entry (Stage 30). The first five fields are the original model. */
 export interface LogEntry {
   seq: number;
   timestamp: number;
   severity: Severity;
   subsystem: string;
+  /** Plain text (redacted server-side); always rendered as text, never markup. */
   message: string;
+  /** The robot the entry is about; null = a global / backend entry (never the active robot by default). */
+  robot_id?: RobotId | null;
+  category?: LogCategory | null;
+  code?: string | null;
+  request_id?: string | null;
+  task_id?: string | null;
+  session_id?: string | null;
+  execution_mode?: string | null;
+  source?: string;
+  details?: Record<string, unknown>;
+}
+
+/** A robot project's own audit records, normalized read-only (Stage 30). */
+export interface NativeAudit {
+  robot_id: RobotId;
+  available: boolean;
+  detail: string;
+  location: string;
+  entries: LogEntry[];
+  truncated: boolean;
 }
 
 /** GET /api/health: backend plus every robot's health (Stage 11). Global: no `robot_id`. */

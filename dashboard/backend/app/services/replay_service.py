@@ -35,6 +35,7 @@ from app.models.replay import (
 )
 from app.replay.reader import LoadedSession, load_session, parse_json
 from app.replay.source import MAX_FILE_BYTES, MAX_FILES_PER_ROOT, MAX_LINE_BYTES, ReplaySource
+from app.models.status import Severity
 from app.services.errors import ApiProblem
 
 MAX_PAGE = 1000
@@ -54,8 +55,9 @@ def _lines(path: Path) -> Iterator[bytes]:
 
 
 class ReplayService:
-    def __init__(self, registry, data_dir: Optional[str]) -> None:  # type: ignore[no-untyped-def]
+    def __init__(self, registry, data_dir: Optional[str], logs=None) -> None:  # type: ignore[no-untyped-def]
         self._registry = registry
+        self._logs = logs
         self._replay_dir = Path(data_dir) / "replay" if data_dir else None
         self._lock = threading.Lock()
         self._cache: "OrderedDict[tuple[str, int, int], LoadedSession]" = OrderedDict()
@@ -234,7 +236,12 @@ class ReplayService:
             os.link(tmp, target)  # fails if the target appeared meanwhile: never overwrites
         finally:
             os.unlink(tmp)
-        return ReplayImportResult(session=self.session(loaded.info.session_id), stored_as=target.name)
+        result = ReplayImportResult(session=self.session(loaded.info.session_id), stored_as=target.name)
+        if self._logs is not None:
+            self._logs.add(Severity.INFO, "replay", f"Replay session {loaded.info.session_id} imported as {target.name}",
+                           robot_id=loaded.info.robot_id, category="replay", code="replay_imported", session_id=loaded.info.session_id,
+                           details={"frames": loaded.info.frame_count})
+        return result
 
     @staticmethod
     def _as_dashboard_file(loaded: LoadedSession, stem: str) -> bytes:

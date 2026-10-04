@@ -51,6 +51,7 @@ from app.models.health import HealthLevel
 from app.models.manipulation import ManipulationRequest
 from app.models.motions import MotionMode, MotionRequestBody
 from app.models.navigation import NavigationGoalRequest
+from app.models.status import Severity
 from app.services.ai_planner import TaskPlanner
 from app.services.errors import ApiProblem
 
@@ -84,7 +85,7 @@ def _reason_of(problem: ApiProblem) -> AiReason:
 
 class TaskService:
     def __init__(self, scope: Any, health: Any, sensors: Any, perception: Any, navigation: Any, manipulation: Any,
-                 motions: Any, planner: TaskPlanner, clock: Callable[[], float] = time.time) -> None:
+                 motions: Any, planner: TaskPlanner, clock: Callable[[], float] = time.time, logs: Any = None) -> None:
         self._scope = scope
         self._health = health
         self._sensors = sensors
@@ -94,12 +95,22 @@ class TaskService:
         self._motions = motions
         self.planner = planner
         self._clock = clock
+        self._logs = logs
         self._lock = threading.RLock()
         self._tasks: dict[str, "OrderedDict[str, Task]"] = {}
         self._seq = 0
 
     def _now(self) -> float:
         return self._clock() * 1000.0
+
+    def _log(self, task: Task, message: str, code: str, request_id: Optional[str] = None, **details: Any) -> None:
+        """Task-level audit (Stage 30); each dispatched step is also logged by the service that ran it."""
+        if self._logs is None:
+            return
+        bad = task.status in (TaskStatus.REJECTED, TaskStatus.FAILED)
+        self._logs.add(Severity.WARN if bad else Severity.INFO, "ai", message, robot_id=task.robot_id, category="ai", code=code,
+                       task_id=task.task_id, request_id=request_id, execution_mode=task.mode.value,
+                       details={"status": task.status.value, **({"reason": task.reason.value} if task.reason else {}), **details})
 
     # ---- context (reads only; never builds a runtime) -------------------------------------------------
 
@@ -192,11 +203,14 @@ class TaskService:
         except ValidationError as exc:
             first = exc.errors()[0]
             detail = f"Invalid plan from the planner: {'.'.join(str(p) for p in first['loc'])}: {first['msg']}"
-            task = Task(**base, status=TaskStatus.REJECTED, reason=AiReason.INVALID_PLAN, detail=detail, steps=[])
-            return self._store(task)
+            task = self._store(Task(**base, status=TaskStatus.REJECTED, reason=AiReason.INVALID_PLAN, detail=detail, steps=[]))
+            self._log(task, f"AI task proposed for {rid}: {task.status.value} ({detail})", "task_proposed", planner=self.planner.name)
+            return task
         steps = [PlanStep(index=i, **s.model_dump()) for i, s in enumerate(proposal.steps)]
         task = Task(**base, status=TaskStatus.PROPOSED, summary=proposal.summary, steps=steps)
-        return self._store(self._validated(task, context))
+        task = self._store(self._validated(task, context))
+        self._log(task, f"AI task proposed for {rid}: {task.status.value}, {len(task.steps)} step(s)", "task_proposed", planner=self.planner.name)
+        return task
 
     def run(self, robot_id: str, task_id: str) -> Task:
         rid = self._scope.resolve(robot_id).robot_id
@@ -209,9 +223,12 @@ class TaskService:
                 raise self._conflict(task, f"Task {other.task_id} of {rid} is {other.status.value}; one task at a time")
         context = self._context(rid)  # always the task's own robot, read now
         task = self._validated(task, context, keep_progress=True)
-        if task.status == TaskStatus.REJECTED:
-            return self._store(task)
-        return self._store(self._advance(task, context))
+        if task.status != TaskStatus.REJECTED:
+            task = self._advance(task, context)
+        task = self._store(task)
+        dispatched = [s.request_id for s in task.steps if s.request_id]
+        self._log(task, f"AI task run on {rid}: {task.status.value}", "task_run", dispatched_requests=dispatched)
+        return task
 
     def cancel(self, robot_id: str, task_id: str) -> Task:
         rid = self._scope.resolve(robot_id).robot_id
@@ -227,8 +244,10 @@ class TaskService:
                 elif s.status in (StepStatus.PENDING, StepStatus.VALID):
                     s = s.model_copy(update={"status": StepStatus.CANCELLED})
                 steps.append(s)
-            return self._store(task.model_copy(update={"status": TaskStatus.CANCELLED, "steps": steps, "updated_at": self._now(),
+            task = self._store(task.model_copy(update={"status": TaskStatus.CANCELLED, "steps": steps, "updated_at": self._now(),
                                                        "detail": "Cancelled by the operator; no further step is dispatched"}))
+        self._log(task, f"AI task cancelled on {rid}", "task_cancelled")
+        return task
 
     # ---- validation: allowlisted action resolution --------------------------------------------------
 

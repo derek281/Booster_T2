@@ -18,22 +18,30 @@ Object targets come from the robot's perception outputs through the common
 
 from __future__ import annotations
 
-from typing import Optional
+from typing import Any, Optional
 
 from app.models.common import ErrorCode
 from app.models.manipulation import ManipulationRequest, ManipulationSnapshot
 from app.models.motions import MotionMode, MotionRequestBody, MotionRequestRecord
+from app.models.status import Severity
 from app.services.errors import ApiProblem
+from app.services.log_service import LogService
 from app.services.motion_requests import MotionRequests
 from app.services.perception_service import PerceptionService
 from app.services.robot_scope import RobotScope
 
 
 class ManipulationService:
-    def __init__(self, scope: RobotScope, motions: MotionRequests, perception: PerceptionService) -> None:
+    def __init__(self, scope: RobotScope, motions: MotionRequests, perception: PerceptionService, logs: Optional[LogService] = None) -> None:
         self._scope = scope
         self._motions = motions
         self._perception = perception
+        self._logs = logs
+
+    def _log(self, severity: Severity, rid: str, message: str, code: str, body: ManipulationRequest, **details: Any) -> None:
+        if self._logs is not None:
+            self._logs.add(severity, "manipulation", message, robot_id=rid, category="manipulation", code=code,
+                           request_id=body.request_id, execution_mode=body.mode.value, details={"action_id": body.action_id, **details})
 
     def snapshot(self, robot_id: str) -> ManipulationSnapshot:
         adapter = self._scope.resolve(robot_id, allow_active=True)
@@ -44,6 +52,18 @@ class ManipulationService:
         return snap.model_copy(update={"last_request": last}) if last is not None else snap
 
     def request(self, robot_id: str, body: ManipulationRequest) -> MotionRequestRecord:
+        try:
+            record = self._request(robot_id, body)
+        except ApiProblem as exc:
+            if exc.robot_id:
+                self._log(Severity.WARN, exc.robot_id, f"Manipulation request refused: {exc.message}", "command_refused", body,
+                          reason=(exc.details or {}).get("reason"))
+            raise
+        self._log(Severity.INFO, record.robot_id, f"Manipulation {record.label} ({record.mode.value}): {record.state.value}",
+                  "command_forwarded", body.model_copy(update={"request_id": record.request_id}), state=record.state.value)
+        return record
+
+    def _request(self, robot_id: str, body: ManipulationRequest) -> MotionRequestRecord:
         adapter = self._scope.resolve(robot_id)  # commands name their robot
         rid = adapter.robot_id
         snap = adapter.manipulation_snapshot()

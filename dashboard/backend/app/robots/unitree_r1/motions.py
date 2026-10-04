@@ -317,6 +317,8 @@ class UnitreeMotionPath:
                 Severity.INFO if record.state in (MotionState.VALIDATED, MotionState.ACKNOWLEDGED) else Severity.WARN,
                 "motions",
                 f"{self.robot_id} {record.mode.value} {record.label} ({record.request_id}): {record.state.value}",
+                robot_id=self.robot_id, category="motion", code=f"motion_{record.state.value.lower()}", request_id=record.request_id,
+                execution_mode=record.mode.value, details={"action_id": record.action_id, "backend": record.backend, "physical": record.physical},
             )
         self._records[record.request_id or f"#{record.seq}"] = record
         while len(self._records) > self._history:

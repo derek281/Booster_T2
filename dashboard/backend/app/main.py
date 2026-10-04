@@ -67,6 +67,7 @@ def create_app(
             "dashboard",
             f"Backend {__version__} started in {settings.mode} mode"
             + (f" (scenario: {settings.mock_scenario})" if settings.mock_mode else ""),
+            category="backend", code="backend_started",
         )
         # Stage 10: the runtime manager starts the process's one runtime
         # (Booster feed) and records the outcome; a failed start is reported

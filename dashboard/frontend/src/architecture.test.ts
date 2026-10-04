@@ -261,3 +261,21 @@ describe("Replay page (Stage 29)", () => {
     expect(code("services/replayPlayer.ts")).not.toMatch(/\bpost\b|method:/);
   });
 });
+
+describe("Logs page (Stage 30)", () => {
+  const logFiles = files.filter(
+    (f) => f.startsWith("components/logs/") || ["pages/LogsPage.tsx", "services/logsQuery.ts", "hooks/useLogs.ts", "stores/logsStore.ts"].includes(f),
+  );
+
+  it("never renders log text as markup", () => {
+    expect(logFiles.length).toBeGreaterThanOrEqual(5);
+    expect(using(/dangerouslySetInnerHTML|innerHTML\s*=/)).toEqual([]);
+  });
+
+  it("never infers ownership from the active robot and sends no command", () => {
+    for (const f of logFiles) {
+      expect(code(f), f).not.toMatch(/useActiveRobotId|s\.active\b|robot_id\s*[:=][^,;\n]*active/);
+      expect(code(f), f).not.toMatch(/api\.(teleop|motions|manipulation|navigation|ai)\b|\bpost</);
+    }
+  });
+});

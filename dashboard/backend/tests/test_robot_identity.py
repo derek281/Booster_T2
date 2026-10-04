@@ -126,7 +126,9 @@ def test_config_scopes_identity_to_the_feed_robot_only(ros_client):
 def test_global_payloads_stay_global(ros_client):
     assert "robot_id" not in ros_client.get("/api/health").json()
     logs = ros_client.get("/api/logs").json()
-    assert all("robot_id" not in e for e in logs)
+    # Stage 30: the log route stays global; each entry names its own robot explicitly, or none (a global entry).
+    assert logs and all(e["robot_id"] in (None, "booster_t2", "unitree_r1") for e in logs)
+    assert any(e["robot_id"] is None for e in logs)
     for robot in ros_client.get("/api/robots").json():
         assert "robot_id" not in robot  # a registry entry's identity is its id
 

@@ -1,0 +1,429 @@
+[
+  {
+    "seq": 1,
+    "timestamp": 1790000000000.0,
+    "severity": "INFO",
+    "subsystem": "runtime",
+    "message": "booster_t2 runtime: UNLOADED -> LOADING",
+    "robot_id": "booster_t2",
+    "category": "runtime",
+    "code": "runtime_transition",
+    "request_id": null,
+    "task_id": null,
+    "session_id": null,
+    "execution_mode": null,
+    "source": "dashboard",
+    "details": {
+      "from": "UNLOADED",
+      "to": "LOADING"
+    }
+  },
+  {
+    "seq": 2,
+    "timestamp": 1790000001000.0,
+    "severity": "INFO",
+    "subsystem": "runtime",
+    "message": "booster_t2 runtime: LOADING -> LOADED",
+    "robot_id": "booster_t2",
+    "category": "runtime",
+    "code": "runtime_transition",
+    "request_id": null,
+    "task_id": null,
+    "session_id": null,
+    "execution_mode": null,
+    "source": "dashboard",
+    "details": {
+      "from": "LOADING",
+      "to": "LOADED"
+    }
+  },
+  {
+    "seq": 3,
+    "timestamp": 1790000002000.0,
+    "severity": "INFO",
+    "subsystem": "dashboard",
+    "message": "Backend 0.1.0 started in ROS mode",
+    "robot_id": null,
+    "category": "backend",
+    "code": "backend_started",
+    "request_id": null,
+    "task_id": null,
+    "session_id": null,
+    "execution_mode": null,
+    "source": "dashboard",
+    "details": {}
+  },
+  {
+    "seq": 4,
+    "timestamp": 1790000003000.0,
+    "severity": "INFO",
+    "subsystem": "runtime",
+    "message": "booster_t2 runtime: LOADED -> STARTING",
+    "robot_id": "booster_t2",
+    "category": "runtime",
+    "code": "runtime_transition",
+    "request_id": null,
+    "task_id": null,
+    "session_id": null,
+    "execution_mode": null,
+    "source": "dashboard",
+    "details": {
+      "from": "LOADED",
+      "to": "STARTING"
+    }
+  },
+  {
+    "seq": 5,
+    "timestamp": 1790000004000.0,
+    "severity": "INFO",
+    "subsystem": "runtime",
+    "message": "booster_t2 runtime: STARTING -> RUNNING",
+    "robot_id": "booster_t2",
+    "category": "runtime",
+    "code": "runtime_transition",
+    "request_id": null,
+    "task_id": null,
+    "session_id": null,
+    "execution_mode": null,
+    "source": "dashboard",
+    "details": {
+      "from": "STARTING",
+      "to": "RUNNING"
+    }
+  },
+  {
+    "seq": 6,
+    "timestamp": 1790000005000.0,
+    "severity": "INFO",
+    "subsystem": "ros",
+    "message": "Backend<->ROS link: CONNECTED",
+    "robot_id": "booster_t2",
+    "category": "connection",
+    "code": "state_transition",
+    "request_id": null,
+    "task_id": null,
+    "session_id": null,
+    "execution_mode": "ROS",
+    "source": "dashboard",
+    "details": {
+      "to": "CONNECTED"
+    }
+  },
+  {
+    "seq": 7,
+    "timestamp": 1790000006000.0,
+    "severity": "INFO",
+    "subsystem": "application",
+    "message": "Application state: UNKNOWN",
+    "robot_id": "booster_t2",
+    "category": "runtime",
+    "code": "state_transition",
+    "request_id": null,
+    "task_id": null,
+    "session_id": null,
+    "execution_mode": "ROS",
+    "source": "dashboard",
+    "details": {
+      "to": "UNKNOWN"
+    }
+  },
+  {
+    "seq": 8,
+    "timestamp": 1790000007000.0,
+    "severity": "INFO",
+    "subsystem": "execution",
+    "message": "Execution state: UNAVAILABLE",
+    "robot_id": "booster_t2",
+    "category": "safety",
+    "code": "state_transition",
+    "request_id": null,
+    "task_id": null,
+    "session_id": null,
+    "execution_mode": "ROS",
+    "source": "dashboard",
+    "details": {
+      "to": "UNAVAILABLE"
+    }
+  },
+  {
+    "seq": 9,
+    "timestamp": 1790000008000.0,
+    "severity": "INFO",
+    "subsystem": "robot",
+    "message": "Robot link: CONNECTED",
+    "robot_id": "booster_t2",
+    "category": "connection",
+    "code": "state_transition",
+    "request_id": null,
+    "task_id": null,
+    "session_id": null,
+    "execution_mode": "ROS",
+    "source": "dashboard",
+    "details": {
+      "to": "CONNECTED"
+    }
+  },
+  {
+    "seq": 10,
+    "timestamp": 1790000009000.0,
+    "severity": "INFO",
+    "subsystem": "robot",
+    "message": "Fall state: NO_DATA",
+    "robot_id": "booster_t2",
+    "category": "safety",
+    "code": "state_transition",
+    "request_id": null,
+    "task_id": null,
+    "session_id": null,
+    "execution_mode": "ROS",
+    "source": "dashboard",
+    "details": {
+      "to": "NO_DATA"
+    }
+  },
+  {
+    "seq": 11,
+    "timestamp": 1790000010000.0,
+    "severity": "INFO",
+    "subsystem": "robot",
+    "message": "Robot mode: PREPARE",
+    "robot_id": "booster_t2",
+    "category": "health",
+    "code": "state_transition",
+    "request_id": null,
+    "task_id": null,
+    "session_id": null,
+    "execution_mode": "ROS",
+    "source": "dashboard",
+    "details": {
+      "to": "PREPARE"
+    }
+  },
+  {
+    "seq": 12,
+    "timestamp": 1790000011000.0,
+    "severity": "INFO",
+    "subsystem": "teleop",
+    "message": "Teleop state: UNAVAILABLE",
+    "robot_id": "booster_t2",
+    "category": "teleop",
+    "code": "state_transition",
+    "request_id": null,
+    "task_id": null,
+    "session_id": null,
+    "execution_mode": "ROS",
+    "source": "dashboard",
+    "details": {
+      "to": "UNAVAILABLE"
+    }
+  },
+  {
+    "seq": 13,
+    "timestamp": 1790000012000.0,
+    "severity": "INFO",
+    "subsystem": "ros",
+    "message": "Topic bridge status: NO_DATA",
+    "robot_id": "booster_t2",
+    "category": "connection",
+    "code": "state_transition",
+    "request_id": null,
+    "task_id": null,
+    "session_id": null,
+    "execution_mode": "ROS",
+    "source": "dashboard",
+    "details": {
+      "to": "NO_DATA"
+    }
+  },
+  {
+    "seq": 14,
+    "timestamp": 1790000013000.0,
+    "severity": "INFO",
+    "subsystem": "ros",
+    "message": "Topic teleop status: NO_DATA",
+    "robot_id": "booster_t2",
+    "category": "connection",
+    "code": "state_transition",
+    "request_id": null,
+    "task_id": null,
+    "session_id": null,
+    "execution_mode": "ROS",
+    "source": "dashboard",
+    "details": {
+      "to": "NO_DATA"
+    }
+  },
+  {
+    "seq": 15,
+    "timestamp": 1790000014000.0,
+    "severity": "INFO",
+    "subsystem": "teleop",
+    "message": "cmd_vel forwarded: vx=0.2 vy=0.0 vyaw=0.0",
+    "robot_id": "booster_t2",
+    "category": "teleop",
+    "code": "command_forwarded",
+    "request_id": "web-1",
+    "task_id": null,
+    "session_id": null,
+    "execution_mode": "DRY_RUN",
+    "source": "dashboard",
+    "details": {
+      "command": "cmd_vel"
+    }
+  },
+  {
+    "seq": 16,
+    "timestamp": 1790000015000.0,
+    "severity": "INFO",
+    "subsystem": "motions",
+    "message": "booster_t2 dry_run Wave Hand (web-2): VALIDATED",
+    "robot_id": "booster_t2",
+    "category": "motion",
+    "code": "motion_validated",
+    "request_id": "web-2",
+    "task_id": null,
+    "session_id": null,
+    "execution_mode": "dry_run",
+    "source": "dashboard",
+    "details": {
+      "action_id": "wave_hand",
+      "backend": "validation",
+      "physical": false
+    }
+  },
+  {
+    "seq": 17,
+    "timestamp": 1790000016000.0,
+    "severity": "INFO",
+    "subsystem": "ai",
+    "message": "AI task proposed for booster_t2: READY, 3 step(s)",
+    "robot_id": "booster_t2",
+    "category": "ai",
+    "code": "task_proposed",
+    "request_id": null,
+    "task_id": "booster_t2-task-1",
+    "session_id": null,
+    "execution_mode": "dry_run",
+    "source": "dashboard",
+    "details": {
+      "status": "READY",
+      "planner": "mock"
+    }
+  },
+  {
+    "seq": 18,
+    "timestamp": 1790000017000.0,
+    "severity": "INFO",
+    "subsystem": "motions",
+    "message": "booster_t2 dry_run Wave Hand (booster_t2-task-1-s2): VALIDATED",
+    "robot_id": "booster_t2",
+    "category": "motion",
+    "code": "motion_validated",
+    "request_id": "booster_t2-task-1-s2",
+    "task_id": null,
+    "session_id": null,
+    "execution_mode": "dry_run",
+    "source": "dashboard",
+    "details": {
+      "action_id": "wave_hand",
+      "backend": "validation",
+      "physical": false
+    }
+  },
+  {
+    "seq": 19,
+    "timestamp": 1790000018000.0,
+    "severity": "INFO",
+    "subsystem": "ai",
+    "message": "AI task run on booster_t2: COMPLETED",
+    "robot_id": "booster_t2",
+    "category": "ai",
+    "code": "task_run",
+    "request_id": null,
+    "task_id": "booster_t2-task-1",
+    "session_id": null,
+    "execution_mode": "dry_run",
+    "source": "dashboard",
+    "details": {
+      "status": "COMPLETED",
+      "dispatched_requests": [
+        "booster_t2-task-1-s2"
+      ]
+    }
+  },
+  {
+    "seq": 20,
+    "timestamp": 1790000019000.0,
+    "severity": "INFO",
+    "subsystem": "replay",
+    "message": "Replay session fixture-session imported as s.replay.jsonl",
+    "robot_id": "unitree_r1",
+    "category": "replay",
+    "code": "replay_imported",
+    "request_id": null,
+    "task_id": null,
+    "session_id": "fixture-session",
+    "execution_mode": null,
+    "source": "dashboard",
+    "details": {
+      "frames": 1
+    }
+  },
+  {
+    "seq": 21,
+    "timestamp": 1790000020000.0,
+    "severity": "INFO",
+    "subsystem": "runtime",
+    "message": "Active robot: booster_t2 -> unitree_r1 (runtime owner: booster_t2; no runtime moved)",
+    "robot_id": null,
+    "category": "runtime",
+    "code": "active_robot_changed",
+    "request_id": null,
+    "task_id": null,
+    "session_id": null,
+    "execution_mode": null,
+    "source": "dashboard",
+    "details": {
+      "from": "booster_t2",
+      "to": "unitree_r1"
+    }
+  },
+  {
+    "seq": 22,
+    "timestamp": 1790000021000.0,
+    "severity": "INFO",
+    "subsystem": "motions",
+    "message": "unitree_r1 dry_run Wave Hand (continuous) (web-3): VALIDATED",
+    "robot_id": "unitree_r1",
+    "category": "motion",
+    "code": "motion_validated",
+    "request_id": "web-3",
+    "task_id": null,
+    "session_id": null,
+    "execution_mode": "dry_run",
+    "source": "dashboard",
+    "details": {
+      "action_id": "wave_hand_continuous",
+      "backend": "validation",
+      "physical": false
+    }
+  },
+  {
+    "seq": 23,
+    "timestamp": 1790000022000.0,
+    "severity": "ERROR",
+    "subsystem": "backend",
+    "message": "<script>alert(1)</script> password=[REDACTED]",
+    "robot_id": null,
+    "category": "backend",
+    "code": null,
+    "request_id": null,
+    "task_id": null,
+    "session_id": null,
+    "execution_mode": null,
+    "source": "dashboard",
+    "details": {
+      "token": "[REDACTED]"
+    }
+  }
+]

@@ -19,6 +19,11 @@ from app.services.log_service import LogService
 logger = logging.getLogger(__name__)
 
 
+# Transition key / subsystem -> log category (Stage 30).
+_CATEGORY = {"ros": "connection", "robot_link": "connection", "application": "runtime", "execution": "safety", "fall": "safety",
+             "robot_mode": "health", "teleop": "teleop"}
+
+
 class EventMonitor:
     """Turns state transitions in successive snapshots into log entries."""
 
@@ -33,15 +38,18 @@ class EventMonitor:
 
     def observe(self, snap: DashboardSnapshot) -> None:
         def note(key: str, value: str, subsystem: str, label: str, healthy: set[str]) -> None:
-            """Log a transition: INFO when entering a healthy value, else WARN."""
+            """Log a transition: INFO when entering a healthy value, else WARN (never ERROR: a state, not a fault)."""
+            category = _CATEGORY.get(key, _CATEGORY.get(subsystem))
             if key not in self._previous:
                 self._previous[key] = value
-                self._logs.add(Severity.INFO, subsystem, f"{label}: {value}")
+                self._logs.add(Severity.INFO, subsystem, f"{label}: {value}", robot_id=snap.robot_id, category=category,
+                               code="state_transition", execution_mode=snap.source.value, details={"to": value})
                 return
             old = self._changed(key, value)
             if old is not None:
                 severity = Severity.INFO if value in healthy else Severity.WARN
-                self._logs.add(severity, subsystem, f"{label}: {old} -> {value}")
+                self._logs.add(severity, subsystem, f"{label}: {old} -> {value}", robot_id=snap.robot_id, category=category,
+                               code="state_transition", execution_mode=snap.source.value, details={"from": old, "to": value})
 
         note("backend_ros", snap.connections.backend_ros.state.value, "ros",
              "Backend<->ROS link", {"CONNECTED", "MOCK"})

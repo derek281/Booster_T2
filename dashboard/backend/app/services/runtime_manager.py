@@ -124,13 +124,14 @@ class RobotRuntimeManager:
             )
         severity = Severity.ERROR if state == RuntimeState.FAILED else Severity.WARN if error else Severity.INFO
         reason = f" ({error})" if error else ""
-        self._logs.add(severity, "runtime", f"{robot_id} runtime: {old.state.value} -> {state.value}{reason}")
+        self._logs.add(severity, "runtime", f"{robot_id} runtime: {old.state.value} -> {state.value}{reason}", robot_id=robot_id,
+                       category="runtime", code="runtime_transition", details={"from": old.state.value, "to": state.value})
 
     def _refuse(self, robot_id: str, error: str) -> None:
         """Record a refusal without a state change."""
         with self._lock:
             self._records[robot_id] = replace(self._records[robot_id], error=error)
-        self._logs.add(Severity.WARN, "runtime", f"{robot_id} runtime: {error}")
+        self._logs.add(Severity.WARN, "runtime", f"{robot_id} runtime: {error}", robot_id=robot_id, category="runtime", code="runtime_refused")
 
     # ---- lifecycle -------------------------------------------------------
 
@@ -291,6 +292,8 @@ class RobotRuntimeManager:
         self._logs.add(
             Severity.INFO, "runtime",
             f"Active robot: {current} -> {selected.id} (runtime owner: {self._owner or 'none'}; no runtime moved)",
+            # Global: the operator's selection, not an event of either robot.
+            category="runtime", code="active_robot_changed", details={"from": current, "to": selected.id},
         )
         return selected
 
