@@ -62,6 +62,20 @@
 
   --shadow-panel: 0 1px 0 rgba(255, 255, 255, 0.02) inset, 0 6px 18px rgba(0, 0, 0, 0.18);
   --shadow-popover: 0 6px 16px rgba(0, 0, 0, 0.3);
+  --shadow-raised: 0 12px 32px rgba(0, 0, 0, 0.34);
+
+  /* Surface finish: ambient page light, panel sheen, frosted top bar. */
+  --bg-ambient-1: rgba(47, 123, 245, 0.11);
+  --bg-ambient-2: rgba(25, 195, 177, 0.06);
+  --panel-sheen: rgba(255, 255, 255, 0.028);
+  --topbar-glass: rgba(12, 20, 36, 0.86);
+  --border-subtle: #18243a;
+  --accent-glow: rgba(61, 134, 255, 0.34);
+
+  /* Robot identity accents, assigned by registry order (never by robot name). */
+  --robot-accent-1: #3d86ff;
+  --robot-accent-2: #19c3b1;
+  --robot-accent-3: #f472b6;
 }
 
 [data-theme="light"] {
@@ -119,6 +133,18 @@
 
   --shadow-panel: 0 1px 2px rgba(15, 23, 34, 0.06);
   --shadow-popover: 0 6px 16px rgba(15, 23, 34, 0.14);
+  --shadow-raised: 0 10px 26px rgba(15, 23, 34, 0.12);
+
+  --bg-ambient-1: rgba(31, 111, 229, 0.08);
+  --bg-ambient-2: rgba(13, 148, 136, 0.06);
+  --panel-sheen: rgba(255, 255, 255, 0.6);
+  --topbar-glass: rgba(255, 255, 255, 0.86);
+  --border-subtle: #e4e9f1;
+  --accent-glow: rgba(31, 111, 229, 0.26);
+
+  --robot-accent-1: #1f6fe5;
+  --robot-accent-2: #0d9488;
+  --robot-accent-3: #db2777;
 }
 
 :root {
@@ -137,10 +163,10 @@
   --space-6: 24px;
   --space-7: 32px;
 
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius: 8px;
-  --radius-lg: 10px;
+  --radius-sm: 5px;
+  --radius-md: 8px;
+  --radius: 10px;
+  --radius-lg: 14px;
   --radius-pill: 999px;
 
   --fs-2xs: 10.5px;
@@ -158,6 +184,9 @@
   --lh: 1.4;
 
   /* Interaction */
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --dur-fast: 140ms;
+  --dur: 220ms;
   --accent-hover: var(--accent-strong);
   --focus-ring: var(--accent);
   --focus-ring-width: 2px;
@@ -195,6 +224,16 @@
   --state-integration-pending: var(--tone-pending);
   --state-test-later: var(--tone-info);
 }
+
+/*
+ * Active robot accent (identity only: the top-bar robot area, the selected
+ * sidebar entry, page titles). The shell sets data-robot-accent from the
+ * robot's position in the registry, so no robot is named here.
+ */
+:root,
+[data-robot-accent="1"] { --robot-accent: var(--robot-accent-1); }
+[data-robot-accent="2"] { --robot-accent: var(--robot-accent-2); }
+[data-robot-accent="3"] { --robot-accent: var(--robot-accent-3); }
 
 /* Tone helpers: set --tone (text/dot colour) and --pill (solid fill). */
 .tone-ok { --tone: var(--tone-ok); --pill: var(--pill-ok); --pill-text: var(--pill-text-light); }

@@ -57,6 +57,17 @@ describe("application shell", () => {
     expect(html).toMatch(/<main class="content" id="main-content"[^>]*><p>page body<\/p><\/main>/);
   });
 
+  it("gives the shell the active robot's identity accent by registry position, not by name", () => {
+    expect(shell("/overview")).not.toContain("data-robot-accent");
+    ready(booster);
+    expect(shell("/overview")).toContain('data-robot-accent="1"');
+    ready(ROBOTS[1]!);
+    expect(shell("/overview")).toContain('data-robot-accent="2"');
+    // Same robot moved to the first registry position: the accent follows the position.
+    useRobotStore.setState({ robots: [...ROBOTS].reverse() });
+    expect(shell("/overview")).toContain('data-robot-accent="1"');
+  });
+
   it("marks exactly the current page as active in the sidebar", () => {
     const html = shell("/sensors");
     const active = html.match(/<a[^>]*sidebar__link--active[^>]*>/g) ?? [];

@@ -12,12 +12,22 @@ body,
 
 body {
   margin: 0;
-  background: var(--bg-app);
+  background:
+    radial-gradient(1100px 620px at -5% -15%, var(--bg-ambient-1), transparent 62%),
+    radial-gradient(900px 520px at 105% -10%, var(--bg-ambient-2), transparent 58%),
+    var(--bg-app);
+  background-attachment: fixed;
   color: var(--text);
   font-family: var(--font-ui);
   font-size: var(--fs-md);
   line-height: var(--lh);
   -webkit-font-smoothing: antialiased;
+  font-feature-settings: "cv11", "ss01";
+}
+
+::selection {
+  background: color-mix(in srgb, var(--accent) 35%, transparent);
+  color: var(--text-strong);
 }
 
 button {
@@ -59,8 +69,21 @@ a {
 ::-webkit-scrollbar-thumb {
   background: var(--border-strong);
   border: 2px solid var(--bg-app);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-pill);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-faint);
 }
 ::-webkit-scrollbar-track {
   background: transparent;
+}
+
+/* Motion is decoration only: honour the operator's reduced-motion setting. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+  }
 }

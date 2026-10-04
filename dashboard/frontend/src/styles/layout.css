@@ -22,12 +22,26 @@
 
 /* ---- Top bar: brand | active robot | global status | clock ---- */
 .topbar {
+  position: relative;
+  z-index: 2;
   grid-column: 1 / -1;
   display: flex;
   align-items: stretch;
-  background: var(--bg-topbar);
+  background: var(--topbar-glass);
+  backdrop-filter: blur(12px) saturate(140%);
   border-bottom: 1px solid var(--border);
   min-width: 0;
+}
+/* Accent hairline in the active robot's colour. */
+.topbar::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: linear-gradient(90deg, var(--robot-accent), color-mix(in srgb, var(--robot-accent) 30%, transparent) 35%, transparent 75%);
+  pointer-events: none;
 }
 .topbar__brand {
   display: flex;
@@ -49,7 +63,15 @@
 .topbar__logo {
   display: grid;
   place-items: center;
-  color: var(--accent-strong);
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: var(--radius);
+  color: var(--robot-accent);
+  background: linear-gradient(140deg, color-mix(in srgb, var(--robot-accent) 26%, transparent), color-mix(in srgb, var(--robot-accent) 6%, transparent));
+  border: 1px solid color-mix(in srgb, var(--robot-accent) 38%, transparent);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--robot-accent) 22%, transparent);
+  transition: color var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
 }
 .topbar__brand-text {
   display: flex;
@@ -59,11 +81,13 @@
 }
 .topbar__brand-text strong {
   font-size: 17px;
+  letter-spacing: -0.01em;
   color: var(--text-strong);
 }
 
 /* Active robot area (Stage 03 location; holds the Stage 04 RobotSelector). */
 .topbar__robot {
+  position: relative;
   display: flex;
   align-items: center;
   min-width: 210px;
@@ -71,6 +95,18 @@
   padding: 0 var(--space-4);
   border-right: 1px solid var(--border);
   flex-shrink: 0;
+}
+/* Identity bar: which robot this console is operating. */
+.topbar__robot::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 14px;
+  bottom: 14px;
+  width: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--robot-accent);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--robot-accent) 60%, transparent);
 }
 .topbar__brand-text span {
   font-size: var(--fs-sm);
@@ -110,6 +146,9 @@
   font-size: var(--fs-sm);
   color: var(--text);
 }
+.topbar__alerts {
+  transition: background var(--dur-fast) var(--ease);
+}
 .topbar__alerts:hover {
   background: var(--bg-hover);
 }
@@ -137,13 +176,16 @@
 .topbar__time {
   font-size: 19px;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
   color: var(--text-strong);
 }
 .source-badge {
   display: inline-block;
-  padding: 4px 9px;
+  padding: 4px 10px;
   border: 1px solid var(--tone);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-pill);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--tone) 22%, transparent);
   color: var(--tone);
   background: color-mix(in srgb, var(--tone) 14%, transparent);
   font: 700 var(--fs-xs) var(--font-mono);
@@ -155,7 +197,7 @@
 .sidebar {
   display: flex;
   flex-direction: column;
-  background: var(--bg-sidebar);
+  background: linear-gradient(180deg, var(--bg-sidebar), color-mix(in srgb, var(--bg-sidebar) 70%, var(--bg-app)));
   border-right: 1px solid var(--border);
   min-width: 0;
   min-height: 0;
@@ -169,32 +211,55 @@
   overflow-y: auto;
 }
 .sidebar__link {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 14px;
-  height: 46px;
-  margin: 2px 0;
-  padding: 0 var(--space-5);
+  gap: 13px;
+  height: 42px;
+  margin: 3px var(--space-2);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-md);
   color: var(--text);
-  font-size: 15px;
+  font-size: 14.5px;
   text-decoration: none;
   white-space: nowrap;
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
 .sidebar__link svg {
   flex-shrink: 0;
   color: var(--text-muted);
+  transition: color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
 }
 .sidebar__link:hover {
   background: var(--bg-hover);
+  color: var(--text-strong);
+}
+.sidebar__link:hover svg {
+  color: var(--text);
+  transform: translateX(1px);
 }
 .sidebar__link--active,
 .sidebar__link--active:hover {
-  background: var(--accent);
-  color: var(--on-accent);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--robot-accent) 24%, transparent), color-mix(in srgb, var(--robot-accent) 6%, transparent));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--robot-accent) 28%, transparent);
+  color: var(--text-strong);
   font-weight: 600;
 }
-.sidebar__link--active svg {
-  color: var(--on-accent);
+.sidebar__link--active::before {
+  content: "";
+  position: absolute;
+  left: calc(-1 * var(--space-2));
+  top: 9px;
+  bottom: 9px;
+  width: 3px;
+  border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
+  background: var(--robot-accent);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--robot-accent) 70%, transparent);
+}
+.sidebar__link--active svg,
+.sidebar__link--active:hover svg {
+  color: var(--robot-accent);
+  transform: none;
 }
 .sidebar__footer {
   display: flex;
@@ -218,7 +283,8 @@
   height: 30px;
   flex-shrink: 0;
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
@@ -261,7 +327,8 @@
 }
 
 .link-banner {
-  padding: 7px var(--space-5);
+  padding: 8px var(--space-5);
+  font-weight: var(--fw-medium);
   font-size: var(--fs-sm);
   color: var(--text-strong);
   background: color-mix(in srgb, var(--tone) 22%, var(--bg-app));

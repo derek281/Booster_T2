@@ -28,6 +28,9 @@ export function DashboardLayout() {
   const robots = useRobotStore((s) => s.robots);
   const robotName = (id: string | null) => robots.find((r) => r.id === id)?.name ?? id ?? "another robot";
   const robotBanner = hasSnapshot && activeRobot && identity.state !== "MATCH" ? identity : null;
+  // Identity accent of the active robot (styles/tokens.css), by registry position.
+  const robotIndex = activeRobot ? robots.findIndex((r) => r.id === activeRobot.id) : -1;
+  const robotAccent = robotIndex >= 0 ? String((robotIndex % 3) + 1) : undefined;
 
   // Each page starts at the top and names itself in the browser tab.
   useEffect(() => {
@@ -36,7 +39,7 @@ export function DashboardLayout() {
   }, [pathname]);
 
   return (
-    <div className={`shell ${collapsed ? "shell--collapsed" : ""}`}>
+    <div className={`shell ${collapsed ? "shell--collapsed" : ""}`} data-robot-accent={robotAccent}>
       <a className="skip-link" href="#main-content">
         Skip to content
       </a>
