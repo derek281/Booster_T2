@@ -11,7 +11,6 @@ import { AiPage } from "@/pages/AiPage";
 import { ManipulationPage } from "@/pages/ManipulationPage";
 import { MotionsPage } from "@/pages/MotionsPage";
 import { NavigationPage } from "@/pages/NavigationPage";
-import { OverviewPage } from "@/pages/OverviewPage";
 import { PerceptionPage } from "@/pages/PerceptionPage";
 import { SafetyPage } from "@/pages/SafetyPage";
 import { SensorsPage } from "@/pages/SensorsPage";
@@ -31,13 +30,6 @@ export interface PageDefinition {
 }
 
 export const PAGES: PageDefinition[] = [
-  {
-    path: "/overview",
-    label: "Overview",
-    icon: "overview",
-    description: "Robot status, system health and live telemetry",
-    component: OverviewPage,
-  },
   {
     path: "/teleop",
     label: "Teleop",
@@ -116,6 +108,9 @@ export const PAGES: PageDefinition[] = [
     component: SettingsPage,
   },
 ];
+
+/** Where the root path and unknown paths land: the first registered page. */
+export const HOME_PATH = PAGES[0]!.path;
 
 /** Product name shown in the browser tab (index.html uses the same). */
 export const APP_TITLE = "Humanoid Robot Control Center";

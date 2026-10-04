@@ -5,7 +5,7 @@ import { DashboardLayout } from "@/layouts/DashboardLayout";
 import { PlaceholderPage } from "@/pages/PlaceholderPage";
 import { startHealthPolling } from "@/stores/healthStore";
 import { useRobotStore } from "@/stores/robotStore";
-import { PAGES } from "./routes";
+import { HOME_PATH, PAGES } from "./routes";
 
 export function App() {
   useTelemetryConnection();
@@ -30,7 +30,7 @@ export function App() {
               />
             );
           })}
-          <Route path="*" element={<Navigate to="/overview" replace />} />
+          <Route path="*" element={<Navigate to={HOME_PATH} replace />} />
         </Route>
       </Routes>
     </BrowserRouter>

@@ -1,12 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { APP_TITLE, documentTitle, pageForPath, PAGES } from "./routes";
+import { APP_TITLE, documentTitle, HOME_PATH, pageForPath, PAGES } from "./routes";
 
 describe("page registry", () => {
-  it("lists exactly the twelve locked pages, in order (Stage 01 section 10)", () => {
+  it("lists exactly the eleven locked pages, in order (Stage 01 section 10, Overview removed)", () => {
     expect(PAGES.map((p) => p.label)).toEqual([
-      "Overview", "Teleop", "Motions", "Sensors", "Safety", "Perception",
+      "Teleop", "Motions", "Sensors", "Safety", "Perception",
       "Navigation", "Manipulation", "AI", "Replay", "Logs", "Settings",
     ]);
+  });
+
+  it("has no Overview tab and lands on the first page instead", () => {
+    expect(pageForPath("/overview")).toBeUndefined();
+    expect(HOME_PATH).toBe("/teleop");
   });
 
   it("finds a page by path, ignoring a trailing slash", () => {

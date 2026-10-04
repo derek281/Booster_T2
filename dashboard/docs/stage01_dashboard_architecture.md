@@ -350,12 +350,13 @@ runtime supports it" and the robot's `integration_state` covers the rest.
 
 ## 10. Page structure
 
-Twelve primary pages, in this order. No extra primary pages. Robot-specific functions are
+Eleven primary pages, in this order (amended 2026-10-04: the Overview page was removed from
+navigation at the operator's request; `/` and unknown paths, including the old `/overview`, land
+on the first page, Teleop. The Overview components stay in the code base, unrouted). No extra primary pages. Robot-specific functions are
 conditional panels inside these pages, not separate dashboards.
 
 | Page | Path | Capability key(s) |
 |---|---|---|
-| Overview | `/overview` | `telemetry` |
 | Teleop | `/teleop` | `teleop` |
 | Motions | `/motions` | `motions` |
 | Sensors | `/sensors` | `sensors` |
@@ -371,7 +372,7 @@ conditional panels inside these pages, not separate dashboards.
 Rules:
 
 * `app/routes.tsx` `PAGES` stays the single page registry.
-* The sidebar always lists all twelve pages, so navigation doesn't jump when the robot changes.
+* The sidebar always lists all eleven pages, so navigation doesn't jump when the robot changes.
   An unsupported page renders the §9 state, not an error and not a blank page.
 * Robot identity and the active robot are visible on every page (top bar).
 * The page list changes only through an amendment to this document.

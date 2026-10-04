@@ -22,7 +22,7 @@ controller and **not** a safety system. Execution authority stays in the C++ cor
 | ROS 2 mode (Section 34 bridge + Section 35 teleop topics) | implemented, verified against the real nodes |
 | Robot state read directly from the robot (`/low_state`, `/robot_states`, `/odometer_state`, `/fall_down`) | implemented, verified with real `booster_interface` messages over DDS; not yet on the physical robot |
 | Shell: sidebar, top status bar | implemented |
-| Overview page | implemented |
+| Overview page | removed from navigation (2026-10-04); code kept, unrouted |
 | Local-only access (loopback bind + request guard) | implemented |
 | Teleop page: keyboard-only teleoperation (dry-run via the ROS teleop core) | implemented; camera panels are placeholders (no stream yet) |
 | Motions page: T2 built-in actions/postures from the project catalog, dry-run validation only | implemented; no action execution path to the robot yet |
