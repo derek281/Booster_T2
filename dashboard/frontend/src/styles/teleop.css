@@ -27,7 +27,8 @@
   min-width: 320px;
   max-width: 440px;
   padding: 12px var(--space-4);
-  background: linear-gradient(120deg, color-mix(in srgb, var(--tone) 12%, transparent), transparent 70%), var(--bg-panel);
+  background: linear-gradient(120deg, color-mix(in srgb, var(--tone) 12%, transparent), transparent 70%), var(--panel-glass);
+  backdrop-filter: blur(16px) saturate(130%);
   border: 1px solid color-mix(in srgb, var(--tone) 45%, var(--border));
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-panel);

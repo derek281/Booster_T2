@@ -12,9 +12,11 @@ body,
 
 body {
   margin: 0;
+  /* Aurora: three soft light sources behind the glass surfaces. */
   background:
-    radial-gradient(1100px 620px at -5% -15%, var(--bg-ambient-1), transparent 62%),
-    radial-gradient(900px 520px at 105% -10%, var(--bg-ambient-2), transparent 58%),
+    radial-gradient(1100px 680px at -8% -18%, var(--bg-ambient-1), transparent 62%),
+    radial-gradient(900px 600px at 108% -12%, var(--bg-ambient-2), transparent 58%),
+    radial-gradient(1000px 700px at 55% 125%, var(--bg-ambient-3), transparent 60%),
     var(--bg-app);
   background-attachment: fixed;
   color: var(--text);
@@ -22,7 +24,8 @@ body {
   font-size: var(--fs-md);
   line-height: var(--lh);
   -webkit-font-smoothing: antialiased;
-  font-feature-settings: "cv11", "ss01";
+  font-feature-settings: "cv11", "ss01", "ss03";
+  letter-spacing: -0.003em;
 }
 
 ::selection {
@@ -63,8 +66,8 @@ a {
 }
 
 ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
 }
 ::-webkit-scrollbar-thumb {
   background: var(--border-strong);

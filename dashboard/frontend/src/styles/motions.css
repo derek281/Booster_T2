@@ -11,7 +11,8 @@
   align-items: center;
   gap: var(--space-3);
   padding: 8px var(--space-4);
-  background: var(--bg-panel);
+  background: var(--panel-glass);
+  backdrop-filter: blur(16px) saturate(130%);
   border: 1px solid var(--border);
   border-radius: var(--radius);
 }

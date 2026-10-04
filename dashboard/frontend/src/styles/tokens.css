@@ -65,10 +65,14 @@
   --shadow-raised: 0 12px 32px rgba(0, 0, 0, 0.34);
 
   /* Surface finish: ambient page light, panel sheen, frosted top bar. */
-  --bg-ambient-1: rgba(47, 123, 245, 0.11);
-  --bg-ambient-2: rgba(25, 195, 177, 0.06);
-  --panel-sheen: rgba(255, 255, 255, 0.028);
-  --topbar-glass: rgba(12, 20, 36, 0.86);
+  --bg-ambient-1: rgba(47, 123, 245, 0.16);
+  --bg-ambient-2: rgba(25, 195, 177, 0.09);
+  --bg-ambient-3: rgba(139, 92, 246, 0.10);
+  --panel-sheen: rgba(255, 255, 255, 0.035);
+  --topbar-glass: rgba(10, 17, 32, 0.72);
+  --panel-glass: rgba(15, 24, 40, 0.72);
+  --sidebar-glass: rgba(12, 20, 36, 0.70);
+  --glass-edge: rgba(255, 255, 255, 0.07);
   --border-subtle: #18243a;
   --accent-glow: rgba(61, 134, 255, 0.34);
 
@@ -135,10 +139,14 @@
   --shadow-popover: 0 6px 16px rgba(15, 23, 34, 0.14);
   --shadow-raised: 0 10px 26px rgba(15, 23, 34, 0.12);
 
-  --bg-ambient-1: rgba(31, 111, 229, 0.08);
-  --bg-ambient-2: rgba(13, 148, 136, 0.06);
+  --bg-ambient-1: rgba(31, 111, 229, 0.12);
+  --bg-ambient-2: rgba(13, 148, 136, 0.08);
+  --bg-ambient-3: rgba(124, 58, 237, 0.07);
   --panel-sheen: rgba(255, 255, 255, 0.6);
-  --topbar-glass: rgba(255, 255, 255, 0.86);
+  --topbar-glass: rgba(255, 255, 255, 0.72);
+  --panel-glass: rgba(255, 255, 255, 0.74);
+  --sidebar-glass: rgba(255, 255, 255, 0.70);
+  --glass-edge: rgba(255, 255, 255, 0.9);
   --border-subtle: #e4e9f1;
   --accent-glow: rgba(31, 111, 229, 0.26);
 
@@ -148,8 +156,8 @@
 }
 
 :root {
-  --font-ui: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, "Ubuntu", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", "Cascadia Mono", "Ubuntu Mono", Menlo, Consolas, monospace;
+  --font-ui: "Inter Variable", "Inter", "Segoe UI", system-ui, -apple-system, Roboto, "Ubuntu", sans-serif;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "SFMono-Regular", "Cascadia Mono", "Ubuntu Mono", Menlo, Consolas, monospace;
 
   --sidebar-width: 216px;
   --sidebar-collapsed: 64px;
@@ -163,10 +171,10 @@
   --space-6: 24px;
   --space-7: 32px;
 
-  --radius-sm: 5px;
-  --radius-md: 8px;
-  --radius: 10px;
-  --radius-lg: 14px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius: 12px;
+  --radius-lg: 18px;
   --radius-pill: 999px;
 
   --fs-2xs: 10.5px;
