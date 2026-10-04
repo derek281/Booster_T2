@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { boosterRos, refused, robotEntry } from "@/test/healthFixtures";
 import { capabilityAvailability } from "./capabilityAvailability";
-import { deadmanView, executionBadges, teleopAvailability } from "./teleopAvailability";
+import { executionBadges, teleopAvailability } from "./teleopAvailability";
 
 const booster = (runtime = {}, patch = {}) => robotEntry("booster_t2", boosterRos(runtime, patch));
 const unitree = robotEntry("unitree_r1");
@@ -66,21 +66,6 @@ describe("executionBadges", () => {
     expect(executionBadges(booster()).map((b) => b.label)).toEqual(["DRY RUN", "PHYSICAL DISABLED"]);
     expect(executionBadges(unitree).map((b) => b.label)).toEqual(["PHYSICAL DISABLED"]);
     expect(executionBadges(null)).toEqual([]);
-  });
-});
-
-describe("deadmanView", () => {
-  const base = { hasPath: true, held: false, stopLatched: false, blockReason: null, reported: false };
-  it("covers inactive, active, required, disabled, unavailable", () => {
-    expect(deadmanView(base).state).toBe("INACTIVE");
-    expect(deadmanView({ ...base, held: true, reported: true }).detail).toContain("reports ON");
-    expect(deadmanView({ ...base, held: true }).state).toBe("ACTIVE");
-    expect(deadmanView({ ...base, stopLatched: true, blockReason: "STOP latched" }).state).toBe("REQUIRED");
-    expect(deadmanView({ ...base, blockReason: "Backend link not live" }).state).toBe("DISABLED");
-    expect(deadmanView({ ...base, hasPath: false }).state).toBe("UNAVAILABLE");
-  });
-  it("never reports the deadman active by itself", () => {
-    expect(deadmanView({ ...base, reported: true }).state).toBe("INACTIVE");
   });
 });
 

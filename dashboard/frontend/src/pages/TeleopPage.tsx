@@ -2,7 +2,6 @@ import { EmptyState } from "@/components/EmptyState";
 import { Icon } from "@/components/Icon";
 import { PageHeader } from "@/components/PageHeader";
 import { Panel } from "@/components/Panel";
-import { IssueList } from "@/components/overview/AttentionPanel";
 import { CameraPanel } from "@/components/teleop/CameraPanel";
 import { CurrentCommandCard } from "@/components/teleop/CurrentCommandCard";
 import { HelpPanel } from "@/components/teleop/HelpPanel";
@@ -10,33 +9,27 @@ import { KeyboardActiveCard } from "@/components/teleop/KeyboardActiveCard";
 import { KeyboardControlsPanel } from "@/components/teleop/KeyboardControlsPanel";
 import { LimitsPanel } from "@/components/teleop/LimitsPanel";
 import { PresetsPanel } from "@/components/teleop/PresetsPanel";
-import { TeleopAvailability } from "@/components/teleop/TeleopAvailability";
 import { TeleopStatusPanel } from "@/components/teleop/TeleopStatusPanel";
 import { useActiveRobotHealth } from "@/hooks/useActiveRobotHealth";
 import { useKeyboardTeleop } from "@/hooks/useKeyboardTeleop";
 import { useLiveView } from "@/hooks/useLiveView";
 import { useRobotConfig } from "@/hooks/useRobotIdentity";
 import { useRobotStore } from "@/stores/robotStore";
-import type { RobotIssue } from "@/types/health";
 import { robotCameras } from "@/utils/robotMedia";
-import { deadmanView, executionBadges, teleopAvailability } from "@/utils/teleopAvailability";
-
-// Issues an operator needs here: problems, plus notes about commands and the runtime.
-const TELEOP_NOTE_SUBSYSTEMS = new Set(["commands", "runtime", "dashboard"]);
-const teleopIssues = (issues: RobotIssue[]) =>
-  issues.filter((i) => (i.severity === "INFO" || i.severity === "DEBUG" ? TELEOP_NOTE_SUBSYSTEMS.has(i.subsystem) : true));
+import { executionBadges, teleopAvailability } from "@/utils/teleopAvailability";
 
 /**
  * Teleop (Stage 13): keyboard teleoperation of the active robot.
  *
  * Availability, execution mode and the reason controls are blocked come from
- * the shared Stage 10/11 health; the keyboard sends the existing high-level
+ * the shared Stage 10/11 health (shown in the header's keyboard card; the
+ * availability summary and attention list were removed 2026-10-04); the keyboard sends the existing high-level
  * teleop requests only while the active robot has a teleop path and the
  * backend accepts commands (STOP excepted). The robot's own teleop path
  * decides; nothing here enables physical motion.
  */
 export function TeleopPage() {
-  const { robot, health, stale, error, receivedAt, now } = useActiveRobotHealth();
+  const { robot, health, stale, error } = useActiveRobotHealth();
   const registry = useRobotStore((s) => s.status);
   const registryError = useRobotStore((s) => s.error);
   const view = useLiveView();
@@ -47,14 +40,6 @@ export function TeleopPage() {
     commandBlock: availability.canDrive ? null : availability.reason,
   });
   const snap = view.snapshot;
-  const deadman = deadmanView({
-    hasPath: availability.hasPath,
-    held: teleop.state.deadman,
-    stopLatched: teleop.state.stopLatched,
-    blockReason: teleop.blockReason,
-    reported: snap?.teleop.deadman ?? null,
-  });
-  const issues = health ? teleopIssues(health.issues) : [];
   const cameras = robot ? robotCameras(robot.id) : [];
 
   const header = (
@@ -102,18 +87,6 @@ export function TeleopPage() {
   return (
     <div className="page teleop">
       {header}
-      <TeleopAvailability
-        availability={availability}
-        health={health}
-        deadman={deadman}
-        sinceReadMs={receivedAt === null ? 0 : now - receivedAt}
-      />
-      {issues.length > 0 && (
-        <Panel title="Attention" className="teleop__issues" frozen={stale}>
-          <IssueList issues={issues} />
-        </Panel>
-      )}
-
       {!health ? (
         error ? (
           <EmptyState tone="error" title="Teleop status unavailable" description={`The backend status could not be read: ${error}. Retrying.`} />

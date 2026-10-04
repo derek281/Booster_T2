@@ -7,7 +7,6 @@
  */
 import type { RobotHealthSnapshot } from "@/types/health";
 import { capabilityAvailability, type AvailabilityState, type CapabilityAvailability, type CapabilityWording } from "./capabilityAvailability";
-import type { Tone } from "./status";
 
 export { executionBadges, type ExecutionBadge } from "./capabilityAvailability";
 
@@ -40,31 +39,4 @@ export function teleopAvailability(health: RobotHealthSnapshot | null, stale: st
   const connecting = r?.connection_state === "CONNECTING" || r?.connection_state === "RECONNECTING";
   const stopAccepted = base.hasPath && running && (stop ? stop.allowed : stale !== null || base.canCommand || connecting);
   return { ...base, canDrive: base.canCommand, stopAccepted };
-}
-
-export type DeadmanState = "ACTIVE" | "INACTIVE" | "REQUIRED" | "DISABLED" | "UNAVAILABLE";
-
-export interface DeadmanView {
-  state: DeadmanState;
-  label: string;
-  tone: Tone;
-  detail: string;
-}
-
-/** Deadman as the operator holds it (Z), plus what the robot's teleop path last reported. */
-export function deadmanView(args: {
-  hasPath: boolean;
-  held: boolean;
-  stopLatched: boolean;
-  blockReason: string | null;
-  reported: boolean | null;
-}): DeadmanView {
-  const reported = args.reported === null ? "not reported" : args.reported ? "ON" : "OFF";
-  if (!args.hasPath) return { state: "UNAVAILABLE", label: "Unavailable", tone: "neutral", detail: "No teleop path for the active robot" };
-  if (args.stopLatched) {
-    return { state: "REQUIRED", label: "Required", tone: "warn", detail: "STOP latched: release keys and press Z again to resume" };
-  }
-  if (args.blockReason) return { state: "DISABLED", label: "Disabled", tone: "neutral", detail: args.blockReason };
-  if (args.held) return { state: "ACTIVE", label: "Active", tone: "ok", detail: `Z held · teleop path reports ${reported}` };
-  return { state: "INACTIVE", label: "Inactive", tone: "neutral", detail: `Hold Z to enable motion · teleop path reports ${reported}` };
 }

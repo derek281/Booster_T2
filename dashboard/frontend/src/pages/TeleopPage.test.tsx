@@ -45,10 +45,12 @@ function load({ active = booster, health = HEALTH, healthError = null, snapshot 
 }
 
 /** The availability summary's headline badge text. */
-const headline = (html: string) => /class="tavail__title">Teleop<\/span><span class="badge[^"]*"[^>]*>([^<]*)</.exec(html)?.[1];
-/** Badge text of one availability item ("Connection", "Commands", "Deadman", ...). */
-const item = (html: string, label: string) =>
-  new RegExp(`tavail__label">${label}</span><span class="badge[^"]*"[^>]*>([^<]*)<`).exec(html)?.[1];
+// The header's keyboard card: tone, title, detail (the availability summary was removed 2026-10-04).
+const card = (html: string) => {
+  const m = /class="kbcard (tone-\w+)"[^>]*>.*?<strong>([^<]*)<\/strong><span>([^<]*)</.exec(html);
+  return m ? { tone: m[1], title: m[2], detail: m[3] } : null;
+};
+const unescape = (text = "") => text.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
 
 const ros = (runtime = {}, patch = {}) => healthWith("booster_t2", { booster_t2: boosterRos(runtime, patch) });
 const CONNECTING_BLOCK = "command refused: booster_t2 is CONNECTING; only STOP is accepted";
@@ -66,9 +68,9 @@ describe("Teleop page (Stage 13)", () => {
 
   it("shows Booster teleop as available with its controls", () => {
     const html = load();
-    expect(headline(html)).toBe("AVAILABLE");
-    expect(item(html, "Commands")).toBe("ACCEPTED");
-    expect(html).toContain("Keyboard control active");
+    expect(card(html)).toMatchObject({ tone: "tone-ok", title: "Keyboard control active" });
+    expect(html).not.toContain("tavail");
+    expect(html).not.toContain(">Attention<");
     expect(html).toMatch(/mode-badge tone-ok"[^>]*>.*KEYBOARD MODE/);
     for (const title of ["Current command", "Keyboard controls", "Teleop path status", "Speed limits", "Help (keyboard shortcuts)"]) {
       expect(html).toContain(title);
@@ -87,9 +89,8 @@ describe("Teleop page (Stage 13)", () => {
 
   it("shows commands disabled with the backend's reason and blocks the pad", () => {
     const html = load({ health: ros({ commands_enabled: false, command_block_reason: "Booster T2 is not the active robot; its commands are refused", command_permissions: refused(["movement", "stop", "software"], "commands_disabled", "Booster T2 is not the active robot; its commands are refused") }) });
-    expect(headline(html)).toBe("COMMANDS DISABLED");
-    expect(item(html, "Commands")).toBe("NOT ACCEPTED");
-    expect(html).toContain("Booster T2 is not the active robot; its commands are refused");
+    expect(card(html)).toMatchObject({ tone: "tone-warn", title: "Keyboard control blocked" });
+    expect(unescape(card(html)?.detail)).toContain("Booster T2 is not the active robot; its commands are refused");
     expect(html).toContain("Keyboard control blocked");
     expect(html).toMatch(/mode-badge tone-neutral"/);
     expect(html).toMatch(/keycap--disabled"><kbd class="keycap__key">W</);
@@ -97,29 +98,27 @@ describe("Teleop page (Stage 13)", () => {
 
   it("represents the Stage 10 connecting rule: STOP only, not worked around", () => {
     const html = load({ health: ros({ connection_state: "CONNECTING", commands_enabled: false, command_block_reason: CONNECTING_BLOCK, command_permissions: refused(["movement"], "connecting", CONNECTING_BLOCK) }) });
-    expect(headline(html)).toBe("CONNECTING");
-    expect(item(html, "Commands")).toBe("STOP ONLY");
-    expect(html).toContain(CONNECTING_BLOCK);
+    expect(card(html)).toMatchObject({ tone: "tone-warn", title: "Keyboard control blocked" });
+    expect(unescape(card(html)?.detail)).toContain(CONNECTING_BLOCK);
     expect(html).toMatch(/keycap--disabled"><kbd class="keycap__key">W</);
     expect(html).not.toMatch(/keycap--stop[^"]*keycap--disabled/); // STOP stays available
   });
 
   it("shows stale and offline as their own states, offline not as error", () => {
     const stale = load({ health: ros({ connection_state: "STALE", commands_enabled: false, command_permissions: refused(["movement"], "telemetry_stale", "cmd_vel refused: booster_t2 is STALE") }, { status: "STALE", level: "DEGRADED" }) });
-    expect(headline(stale)).toBe("STALE");
+    expect(card(stale)).toMatchObject({ tone: "tone-warn", title: "Keyboard control blocked" });
+    expect(card(stale)?.detail).toMatch(/STALE|stale/);
     const offline = load({ health: ros({ connection_state: "OFFLINE", commands_enabled: false, command_permissions: refused(["movement"], "robot_offline", "cmd_vel refused: booster_t2 is OFFLINE") }, { status: "OFFLINE", level: "UNKNOWN" }) });
-    expect(headline(offline)).toBe("OFFLINE");
-    expect(offline).toMatch(/class="tavail tone-neutral"/);
-    expect(offline).not.toMatch(/class="tavail tone-error"/);
+    expect(card(offline)).toMatchObject({ tone: "tone-warn", title: "Keyboard control blocked" });
+    expect(card(offline)?.detail).toMatch(/OFFLINE|offline/);
   });
 
   it("renders Unitree honestly: integration pending, no drive controls", () => {
     const html = load({ active: unitree, health: healthWith("unitree_r1"), snapshot: null });
-    expect(headline(html)).toBe("INTEGRATION PENDING");
+    expect(card(html)).toMatchObject({ tone: "tone-neutral", title: "Keyboard control unavailable" });
     expect(html).toContain("Teleop is not available for Unitree R1");
     expect(html).toContain("No drive controls are shown and keyboard input sends nothing.");
     expect(html).toContain("Keyboard control unavailable");
-    expect(item(html, "Deadman")).toBe("UNAVAILABLE");
     expect(html).toContain(">PHYSICAL DISABLED<");
   });
 
@@ -148,10 +147,11 @@ describe("Teleop page (Stage 13)", () => {
     expect(html).toMatch(/keycap--disabled"><kbd class="keycap__key">A<\/kbd><span class="keycap__caption">Left<\/span><span class="keycap__sub">not supported/);
   });
 
-  it("shows the deadman state", () => {
-    expect(item(load(), "Deadman")).toBe("INACTIVE");
-    expect(load()).toContain("Hold Z to enable motion");
-    expect(item(load({ health: ros({ commands_enabled: false, command_block_reason: "blocked", command_permissions: refused(["movement", "stop"], "commands_disabled", "blocked") }) }), "Deadman")).toBe("DISABLED");
+  it("shows the deadman state (teleop path report and the Z key)", () => {
+    const html = load();
+    expect(html).toMatch(/Deadman<\/span>.*?OFF \(Z key\)/);
+    expect(html).toMatch(/<kbd class="keycap__key">Z<\/kbd>/);
+    expect(html).not.toMatch(/keycap--active"><kbd class="keycap__key">Z</);
   });
 
   it("calls STOP a stop, never an emergency stop", () => {
