@@ -27,6 +27,11 @@ GLOBAL_ROUTES = {
     # Stage 31: the configuration schema covers every domain (each robot section names its robot_id).
     ("GET", "/api/config/schema"),
     ("PATCH", "/api/config/values"),
+    # Stage 32: configuration persistence (data, never a robot command).
+    ("GET", "/api/config/export"),
+    ("POST", "/api/config/import/preview"),
+    ("POST", "/api/config/import/apply"),
+    ("POST", "/api/config/rollback"),
 }
 # Routes whose identity field is not `robot_id`.
 IDENTITY_FIELDS = {

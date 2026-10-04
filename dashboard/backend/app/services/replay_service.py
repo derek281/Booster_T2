@@ -59,6 +59,14 @@ class ReplayService:
         self._registry = registry
         self._logs = logs
         self._replay_dir = Path(data_dir) / "replay" if data_dir else None
+        # Imports are written only into the dashboard's own directory, never inside a robot project.
+        self._write_refused: Optional[str] = None
+        if self._replay_dir is not None:
+            resolved = self._replay_dir.resolve()
+            for d in registry.list():
+                root = Path(d.workspace).resolve()
+                if resolved == root or root in resolved.parents:
+                    self._write_refused = f"{self._replay_dir} is inside the {d.name} project"
         self._lock = threading.Lock()
         self._cache: "OrderedDict[tuple[str, int, int], LoadedSession]" = OrderedDict()
 
@@ -186,8 +194,9 @@ class ReplayService:
     # ---- import (data only, into the dashboard's own directory) -----------------------------------
 
     def import_session(self, body: ReplayImportRequest) -> ReplayImportResult:
-        if self._replay_dir is None:
-            raise ApiProblem(ErrorCode.CAPABILITY_UNAVAILABLE, "No dashboard data directory is configured: import is unavailable",
+        if self._replay_dir is None or self._write_refused:
+            raise ApiProblem(ErrorCode.CAPABILITY_UNAVAILABLE,
+                             f"Replay import is unavailable: {self._write_refused or 'no dashboard data directory is configured'}",
                              details={"capability": "replay_import"})
         raw = body.content.encode("utf-8")
         if len(raw) > MAX_IMPORT_BYTES:

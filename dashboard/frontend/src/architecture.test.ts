@@ -302,3 +302,11 @@ describe("Settings page (Stage 31)", () => {
   });
 });
 
+
+describe("Configuration persistence UI (Stage 32)", () => {
+  it("applies an import only through an explicit action, never from the preview", () => {
+    expect(using(/\bapi\.configImportApply\(/)).toEqual(["services/configActions.ts"]);
+    const preview = code("services/configActions.ts").split("export async function previewImport")[1]!.split("export function")[0]!;
+    expect(preview).not.toMatch(/configImportApply|configChange|configRollback/);
+  });
+});

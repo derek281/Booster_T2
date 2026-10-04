@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { Panel } from "@/components/Panel";
 import { StatusBadge } from "@/components/StatusBadge";
-import { applyDrafts, discardDrafts, setDraft } from "@/services/configActions";
-import type { ConfigChangeResult, ConfigField, ConfigSection, ConfigValue, RejectedValue } from "@/types/config";
+import { applyDrafts, applyImport, discardDrafts, discardImport, exportConfig, previewImport, rollbackConfig, setDraft } from "@/services/configActions";
+import type { ConfigChangeResult, ConfigField, ConfigImportPreview, ConfigSection, ConfigValue, PersistenceInfo, RejectedValue } from "@/types/config";
 import { EMPTY } from "@/utils/format";
 import type { Theme } from "@/utils/theme";
 
@@ -186,3 +186,91 @@ export function ThemePanel({ theme, onTheme }: { theme: Theme; onTheme: (t: Them
     </Panel>
   );
 }
+
+const fmt = (v: ConfigValue) => (v === null || v === undefined || v === "" ? EMPTY : String(v));
+
+/**
+ * Stage 32: export the safe persisted settings, import a file (preview first,
+ * then an explicit apply), roll back to the previous persisted configuration.
+ */
+export function PersistencePanel({
+  persistence,
+  preview,
+  importName,
+  saving,
+}: {
+  persistence: PersistenceInfo;
+  preview: ConfigImportPreview | null;
+  importName: string | null;
+  saving: boolean;
+}) {
+  const enabled = persistence.enabled;
+  return (
+    <Panel title="Saved Configuration" className="cfg-persist">
+      <p className="muted cfg__intro">
+        {persistence.detail}
+        {persistence.location && <span className="mono"> ({persistence.location})</span>}
+      </p>
+      <div className="cfg__actions">
+        <button type="button" className="mbtn" onClick={() => void exportConfig()}>
+          Export
+        </button>
+        <button type="button" className="mbtn" disabled={!enabled || saving} onClick={() => void rollbackConfig()} title="Restore the previous saved configuration">
+          Roll back
+        </button>
+      </div>
+      <label className="cfg__edit">
+        Import (preview first; nothing is applied until you confirm)
+        <input
+          type="file"
+          accept=".json,application/json"
+          disabled={!enabled}
+          aria-label="Configuration file"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) void file.text().then((text) => previewImport(file.name, text));
+          }}
+        />
+      </label>
+      {preview && (
+        <div className="cfg__preview" role="region" aria-label="Import preview">
+          <p className="cfg__intro">
+            Preview of <span className="mono">{importName}</span>
+            {preview.migrated_from !== null && ` (schema ${preview.migrated_from} migrated)`}: {preview.changes.length} change(s),{" "}
+            {preview.unchanged.length} unchanged, {preview.rejected.length} refused.
+          </p>
+          {preview.changes.length > 0 && (
+            <ul className="cfg__result">
+              {preview.changes.map((c) => (
+                <li key={c.key}>
+                  <span className="mono">{c.key}</span>: {fmt(c.current)} → {fmt(c.new)}
+                  {c.restart_required && " (after restart)"}
+                  {c.environment_overridden && " (the environment keeps its value)"}
+                </li>
+              ))}
+            </ul>
+          )}
+          {preview.rejected.length > 0 && (
+            <ul className="cfg__result tone-error">
+              {preview.rejected.map((r) => (
+                <li key={r.key}>
+                  <span className="mono">{r.key}</span>: {r.reason} ({r.detail})
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="cfg__actions">
+            <button type="button" className="mbtn mbtn--accent" disabled={!preview.can_apply || saving} onClick={() => void applyImport()}>
+              Apply import
+            </button>
+            <button type="button" className="mbtn" onClick={discardImport}>
+              Discard import
+            </button>
+          </div>
+          {!preview.can_apply && <p className="muted cfg__intro">This file cannot be applied: it contains refused values (all or nothing).</p>}
+        </div>
+      )}
+    </Panel>
+  );
+}
+

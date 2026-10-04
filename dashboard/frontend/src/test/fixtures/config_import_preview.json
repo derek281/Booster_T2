@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "migrated_from": null,
+  "changes": [
+    {
+      "key": "dashboard.telemetry_hz",
+      "current": 5.0,
+      "new": 6.0,
+      "restart_required": false,
+      "environment_overridden": false
+    },
+    {
+      "key": "booster_t2.stale.robot_state_ms",
+      "current": 1000,
+      "new": 1500,
+      "restart_required": true,
+      "environment_overridden": false
+    }
+  ],
+  "unchanged": [],
+  "rejected": [],
+  "can_apply": true
+}

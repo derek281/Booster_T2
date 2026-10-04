@@ -140,7 +140,7 @@ locked architecture and must change before it can be extended.
 | 25 | AI | PARTIAL | NOT STARTED | Read-only robot conversation (`/ai_subtitle`); no AI integration |
 | 26 | Replay | DONE (Stage 29) | DONE (Stage 29) | Recorded sessions (Booster Section 30 JSONL, dashboard format) from approved roots, bounded frames, seek, data-only import, deterministic timeline; `source = REPLAY`, isolated from live state, no command path; see [stage29_replay_page.md](stage29_replay_page.md) |
 | 27 | Logs | DONE (Stage 30) | DONE (Stage 30) | Structured entries with explicit robot ownership, categories, correlation (request / task / session), server-side redaction, bounded `seq`-ordered queries, every forwarded command audited, read-only Unitree native audit; Logs page; see [stage30_logs_audit.md](stage30_logs_audit.md) |
-| 28 | Settings | DONE (Stage 31) | DONE (Stage 31) | Robot-neutral configuration schema (dashboard, common, robot sections from adapters, protected facts), validated revisioned changes, schema-driven page; see [stage31_settings_configuration.md](stage31_settings_configuration.md) |
+| 28 | Settings | DONE (Stages 31–32) | DONE (Stages 31–32) | Robot-neutral configuration schema (dashboard, common, robot sections from adapters, protected facts), validated revisioned changes, schema-driven page; Stage 32: atomic versioned persistence, startup precedence, previewed import, safe export, rollback; see [stage31_settings_configuration.md](stage31_settings_configuration.md), [stage32_configuration_persistence.md](stage32_configuration_persistence.md) |
 
 No page reads robot capabilities yet; every page assumes Booster T2.
 

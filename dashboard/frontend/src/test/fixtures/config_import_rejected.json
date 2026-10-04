@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "migrated_from": null,
+  "changes": [
+    {
+      "key": "dashboard.telemetry_hz",
+      "current": 5.0,
+      "new": 6.0,
+      "restart_required": false,
+      "environment_overridden": false
+    }
+  ],
+  "unchanged": [],
+  "rejected": [
+    {
+      "key": "protected.booster_t2.hardware_acceptance",
+      "reason": "protected",
+      "detail": "Runtime and safety facts cannot be configured"
+    }
+  ],
+  "can_apply": false
+}

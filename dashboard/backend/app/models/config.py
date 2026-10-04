@@ -116,3 +116,55 @@ class ConfigChangeResult(BaseModel):
     # Configured, but an environment variable keeps the effective value.
     environment_overridden: list[str] = Field(default_factory=list)
     view: ConfigView
+
+
+# ---- Stage 32: persistence, import / export ----------------------------------------------------------
+
+MAX_IMPORT_BYTES = 64 * 1024
+
+
+class ConfigExport(BaseModel):
+    """Safe persisted settings only: no secret, runtime fact, hardware acceptance or physical policy."""
+
+    schema_version: int
+    revision: int
+    exported_at: str
+    values: dict[str, dict[str, Any]]
+
+
+class ConfigImportRequest(BaseModel):
+    model_config = {"extra": "forbid"}
+
+    # The exported document as text (data only).
+    content: str = Field(min_length=2, max_length=MAX_IMPORT_BYTES)
+
+
+class ConfigImportApply(ConfigImportRequest):
+    expected_revision: int = Field(ge=0)
+
+
+class ImportChange(BaseModel):
+    key: str
+    current: Any = None
+    new: Any = None
+    restart_required: bool = False
+    # An environment variable keeps the effective value even after the import.
+    environment_overridden: bool = False
+
+
+class ConfigImportPreview(BaseModel):
+    """What applying would do. Nothing is changed by a preview."""
+
+    schema_version: int
+    migrated_from: Optional[int] = None
+    changes: list[ImportChange] = Field(default_factory=list)
+    unchanged: list[str] = Field(default_factory=list)
+    rejected: list[RejectedValue] = Field(default_factory=list)
+    # All or nothing: an import with any refused entry cannot be applied.
+    can_apply: bool
+
+
+class ConfigRollback(BaseModel):
+    model_config = {"extra": "forbid"}
+
+    expected_revision: int = Field(ge=0)

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { EmptyState } from "@/components/EmptyState";
 import { PageHeader } from "@/components/PageHeader";
-import { ChangesPanel, ConfigSectionPanel, ThemePanel } from "@/components/settings/ConfigPanels";
+import { ChangesPanel, ConfigSectionPanel, PersistencePanel, ThemePanel } from "@/components/settings/ConfigPanels";
 import { useConfigSchema } from "@/hooks/useConfigSchema";
 import { loadConfig } from "@/services/configActions";
 import { applyTheme, loadTheme, type Theme } from "@/utils/theme";
@@ -37,8 +37,13 @@ export function SettingsPage() {
         <div className="cfg__grid">
           <div className="cfg__side">
             <ChangesPanel revision={view.revision} drafts={config.drafts} saving={config.saving} result={config.result} error={config.error}>
-              <p className="muted cfg__intro">{view.persistence.detail}</p>
+              {view.issues.map((i) => (
+                <p key={i.code} className={`cfg__intro tone-${i.severity === "error" ? "error" : "neutral"}`}>
+                  {i.message}
+                </p>
+              ))}
             </ChangesPanel>
+            <PersistencePanel persistence={view.persistence} preview={config.preview} importName={config.importName} saving={config.saving} />
             <ThemePanel theme={theme} onTheme={changeTheme} />
           </div>
           <div className="cfg__main">

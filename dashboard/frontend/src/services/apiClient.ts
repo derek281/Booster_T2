@@ -17,7 +17,7 @@ import type {
 import type { ApiErrorBody, ErrorCode } from "@/types/common";
 import type { MotionCatalog, MotionMode, MotionRequestRecord, MotionStatus } from "@/types/motions";
 import type { AiContext, Task, TaskList } from "@/types/aiTasks";
-import type { ConfigChangeResult, ConfigValue, ConfigView } from "@/types/config";
+import type { ConfigChangeResult, ConfigExport, ConfigImportPreview, ConfigValue, ConfigView } from "@/types/config";
 import type { ManipulationSnapshot } from "@/types/manipulation";
 import type { ReplayImportResult, ReplaySessionList, ReplayState } from "@/types/replay";
 import type { NavigationGoalRecord, NavigationSnapshot, Pose } from "@/types/navigation";
@@ -285,6 +285,15 @@ export const api = {
   /** Change editable fields from a named revision (all or nothing; a stale revision is 409). */
   configChange: (expectedRevision: number, values: Record<string, ConfigValue>) =>
     request<ConfigChangeResult>("/api/config/values", { method: "PATCH", body: JSON.stringify({ expected_revision: expectedRevision, values }) }),
+  /** Stage 32: safe persisted settings (no secrets, runtime facts or safety state). */
+  configExport: () => request<ConfigExport>("/api/config/export"),
+  /** What an import would change and refuse; changes nothing. */
+  configImportPreview: (content: string) => post<ConfigImportPreview>("/api/config/import/preview", { content }),
+  /** Apply a previewed import from a named revision: all or nothing. */
+  configImportApply: (content: string, expectedRevision: number) =>
+    post<ConfigChangeResult>("/api/config/import/apply", { content, expected_revision: expectedRevision }),
+  /** Restore the previous persisted configuration from a named revision. */
+  configRollback: (expectedRevision: number) => post<ConfigChangeResult>("/api/config/rollback", { expected_revision: expectedRevision }),
   logs: (afterSeq = 0) => request<LogEntry[]>(`/api/logs?after_seq=${afterSeq}`),
   /** Filtered, bounded log query (Stage 30): `seq` ascending, the newest `limit` matches. */
   logQuery: (query: LogQuery) => request<LogEntry[]>(logQueryUrl(query)),

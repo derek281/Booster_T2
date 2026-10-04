@@ -24,7 +24,10 @@ from app.services.log_service import LogService
 import os
 
 from app.services.ai_planner import MockPlanner
-from app.services.config_service import ConfigService, MemoryConfigStore
+from pathlib import Path
+
+from app.config.persistence import FileConfigStore
+from app.services.config_service import ConfigService, MemoryConfigStore, apply_startup, collect_specs, load_persisted
 from app.services.manipulation_service import ManipulationService
 from app.services.motion_requests import MotionRequests
 from app.services.physical_policy import PRODUCTION_POLICY, PhysicalExecutionPolicy, PhysicalExecutionService
@@ -100,6 +103,13 @@ def build_services(
     registry's default robot attaches its own runtime.
     """
     registry = registry if registry is not None else RobotRegistry()
+    # Stage 32: persisted configuration (the dashboard's own data directory, never a robot project),
+    # applied before anything reads the settings; environment variables keep precedence.
+    specs = collect_specs(registry)
+    store = (FileConfigStore(Path(settings.data_dir) / "config", tuple(Path(d.workspace) for d in registry.list()))
+             if settings.data_dir else MemoryConfigStore())
+    persisted, config_issues = load_persisted(store, specs, settings)
+    settings, startup_keys = apply_startup(settings, specs, persisted, os.environ)
     logs = LogService(settings.log_buffer_size)
     attached_id = source_robot_id(feed, "injected feed") if feed is not None else registry.default_robot_id
     owner = registry.adapter(attached_id)
@@ -119,7 +129,8 @@ def build_services(
     sensors = SensorService(scope)
     navigation = NavigationService(scope, manager, manager.physical, logs)
     manipulation = ManipulationService(scope, motion_requests, perception, logs)
-    config = ConfigService(settings, registry, health, motion_requests, MemoryConfigStore(), os.environ, logs)
+    config = ConfigService(settings, registry, health, motion_requests, store, os.environ, logs, specs=specs,
+                           startup_persisted=startup_keys, issues=config_issues, initial_values=persisted)
     hub = TelemetryHub(paths.telemetry, paths.teleop, logs, settings.telemetry_hz)
     config.on_change("dashboard.telemetry_hz", hub.set_rate)
     return Services(

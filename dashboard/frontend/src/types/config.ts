@@ -73,3 +73,29 @@ export interface ConfigChangeResult {
   environment_overridden: string[];
   view: ConfigView;
 }
+
+/** Stage 32: persisted settings that are safe to move (no secret, runtime fact or safety state). */
+export interface ConfigExport {
+  schema_version: number;
+  revision: number;
+  exported_at: string;
+  values: Record<string, Record<string, ConfigValue>>;
+}
+
+export interface ImportChange {
+  key: string;
+  current: ConfigValue;
+  new: ConfigValue;
+  restart_required: boolean;
+  environment_overridden: boolean;
+}
+
+/** What an import would do; a preview changes nothing. */
+export interface ConfigImportPreview {
+  schema_version: number;
+  migrated_from: number | null;
+  changes: ImportChange[];
+  unchanged: string[];
+  rejected: RejectedValue[];
+  can_apply: boolean;
+}

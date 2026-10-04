@@ -16,7 +16,16 @@ from app.models.api import (
     TeleopDefaultsModel,
     TopicConfig,
 )
-from app.models.config import ConfigChangeResult, ConfigPatch, ConfigView
+from app.models.config import (
+    ConfigChangeResult,
+    ConfigExport,
+    ConfigImportApply,
+    ConfigImportPreview,
+    ConfigImportRequest,
+    ConfigPatch,
+    ConfigRollback,
+    ConfigView,
+)
 from app.models.status import LocomotionLimitsModel
 from app.services.container import Services
 
@@ -108,3 +117,27 @@ def config_schema(services: Services = Depends(get_services)) -> ConfigView:
 def config_change(body: ConfigPatch, services: Services = Depends(get_services)) -> ConfigChangeResult:
     """Change editable fields from a named revision; all or nothing; protected facts are never accepted."""
     return services.config.patch(body)
+
+
+@router.get("/config/export", response_model=ConfigExport)
+def config_export(services: Services = Depends(get_services)) -> ConfigExport:
+    """Persisted settings that are safe to move (no secret, runtime fact or safety state)."""
+    return services.config.export()
+
+
+@router.post("/config/import/preview", response_model=ConfigImportPreview)
+def config_import_preview(body: ConfigImportRequest, services: Services = Depends(get_services)) -> ConfigImportPreview:
+    """What an import would change, and what it refuses. Changes nothing."""
+    return services.config.import_preview(body)
+
+
+@router.post("/config/import/apply", response_model=ConfigChangeResult)
+def config_import_apply(body: ConfigImportApply, services: Services = Depends(get_services)) -> ConfigChangeResult:
+    """Apply a previewed import from a named revision: all or nothing."""
+    return services.config.import_apply(body)
+
+
+@router.post("/config/rollback", response_model=ConfigChangeResult)
+def config_rollback(body: ConfigRollback, services: Services = Depends(get_services)) -> ConfigChangeResult:
+    """Restore the previous persisted configuration (validated) from a named revision."""
+    return services.config.rollback(body)

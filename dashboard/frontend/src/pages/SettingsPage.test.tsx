@@ -3,6 +3,8 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { applyDrafts, setDraft } from "@/services/configActions";
 import { useConfigStore } from "@/stores/configStore";
+import importPreview from "@/test/fixtures/config_import_preview.json";
+import importRejected from "@/test/fixtures/config_import_rejected.json";
 import pending from "@/test/fixtures/config_schema_pending.json";
 import rejectedFixture from "@/test/fixtures/config_rejected.json";
 import schema from "@/test/fixtures/config_schema.json";
@@ -110,5 +112,14 @@ describe("SettingsPage (Stage 31)", () => {
     await applyDrafts();
     expect(sent).toEqual([{ expected_revision: 0, values: { "booster_t2.teleop_defaults.vx": 0.1 } }]);
     expect(useConfigStore.getState()).toMatchObject({ drafts: {}, result: { applied: ["booster_t2.teleop_defaults.vx"] } });
+  });
+
+  it("the import preview lists changes, restart needs and refusals; a refused file has no enabled Apply", () => {
+    const ok = text(section(render(view(schema), { preview: structuredClone(importPreview), importName: "cfg.json" } as never), "Saved Configuration"));
+    expect(ok).toMatch(/dashboard\.telemetry_hz ?: 5 → 6/);
+    expect(ok).toMatch(/booster_t2\.stale\.robot_state_ms ?: 1000 → 1500 \(after restart\)/);
+    const html = section(render(view(schema), { preview: structuredClone(importRejected), importName: "bad.json" } as never), "Saved Configuration");
+    expect(text(html)).toMatch(/protected\.booster_t2\.hardware_acceptance ?: protected/);
+    expect(html).toMatch(/<button[^>]*disabled[^>]*>Apply import</);
   });
 });

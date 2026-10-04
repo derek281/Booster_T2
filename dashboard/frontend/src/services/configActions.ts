@@ -40,3 +40,60 @@ export async function applyDrafts(): Promise<void> {
     useConfigStore.setState({ saving: false });
   }
 }
+
+/** Stage 32: download the safe persisted settings as a JSON file. */
+export async function exportConfig(): Promise<void> {
+  try {
+    const exported = await api.configExport();
+    const url = URL.createObjectURL(new Blob([JSON.stringify(exported, null, 2)], { type: "application/json" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `dashboard-config-r${exported.revision}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  } catch (err) {
+    useConfigStore.setState({ error: message(err) });
+  }
+}
+
+/** Read an import file and preview it. Nothing is applied. */
+export async function previewImport(name: string, text: string): Promise<void> {
+  try {
+    const preview = await api.configImportPreview(text);
+    useConfigStore.setState({ importText: text, importName: name, preview, error: null });
+  } catch (err) {
+    useConfigStore.setState({ importText: null, importName: name, preview: null, error: message(err) });
+  }
+}
+
+export function discardImport(): void {
+  useConfigStore.setState({ importText: null, importName: null, preview: null });
+}
+
+/** Apply the previewed import (explicit operator action) from the revision on screen. */
+export async function applyImport(): Promise<void> {
+  const { view, importText, preview } = useConfigStore.getState();
+  if (!view || !importText || !preview?.can_apply) return;
+  useConfigStore.setState({ saving: true });
+  try {
+    const result = await api.configImportApply(importText, view.revision);
+    useConfigStore.setState({ view: result.view, result, importText: null, importName: null, preview: null, error: null });
+  } catch (err) {
+    useConfigStore.setState({ error: message(err) });
+    if (err instanceof ApiError && err.code === "REVISION_CONFLICT") void loadConfig();
+  } finally {
+    useConfigStore.setState({ saving: false });
+  }
+}
+
+export async function rollbackConfig(): Promise<void> {
+  const { view } = useConfigStore.getState();
+  if (!view) return;
+  try {
+    const result = await api.configRollback(view.revision);
+    useConfigStore.setState({ view: result.view, result, error: null });
+  } catch (err) {
+    useConfigStore.setState({ error: message(err) });
+  }
+}
+
