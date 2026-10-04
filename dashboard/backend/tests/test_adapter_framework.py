@@ -60,6 +60,8 @@ CONTRACT = {
     "replay_sources",
     "native_audit",
     "config_fields",
+    # dual-robot mock mode: a runtime holding no process resources may be co-hosted beside a mock owner
+    "simulated_runtime",
 }
 
 

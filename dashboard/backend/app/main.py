@@ -72,7 +72,8 @@ def create_app(
         # Stage 10: the runtime manager starts the process's one runtime
         # (Booster feed) and records the outcome; a failed start is reported
         # by /api/health instead of preventing the dashboard from serving.
-        await services.runtime_manager.start()
+        # Dual-robot mock mode: co-hosted simulations start after the owner.
+        await services.runtime_manager.start_all()
         if run_background:
             await services.hub.start()
         else:
@@ -81,7 +82,7 @@ def create_app(
             yield
         finally:
             await services.hub.stop()
-            await services.runtime_manager.stop()
+            await services.runtime_manager.stop_all()
             logging.getLogger("app").removeHandler(handler)
 
     app = FastAPI(title="Robot Dashboard API", version=__version__, lifespan=lifespan)

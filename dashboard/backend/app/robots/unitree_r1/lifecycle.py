@@ -162,3 +162,23 @@ def unitree_evidence(runtime: Optional[Any], config: UnitreeR1RuntimeConfig, int
         issues=issues,
         extensions=extensions,
     )
+
+
+def unitree_mock_evidence(runtime: Any) -> RuntimeEvidence:
+    """Evidence of the dashboard's simulated R1 (mock mode, ``mock_runtime.SimulatedR1Robot``)."""
+    now = time.time() * 1000.0
+    started = runtime.state_started
+    hop = ConnectionHop(key="feed", label="Mock feed", state=ConnectionState.CONNECTED if started else ConnectionState.CONNECTING,
+                        detail="Simulated R1 state reader; DDS and the robot are not used")
+    issues = [RobotIssue(code="DATA_SIMULATED", severity=Severity.INFO, message="Mock mode: all R1 data is simulated",
+                         subsystem="dashboard", retryable=False, timestamp=now)]
+    return RuntimeEvidence(
+        connection=hop.state,
+        detail="Mock feed: simulated R1 data",
+        hops=[hop],
+        telemetry=stream_freshness(runtime.get_stream_health()["lowstate"]) if started else None,
+        transport_initialized=None,
+        state_reception_started=None,
+        issues=issues,
+        extensions={"network_interface": "simulation", "initialize_dds": False, "hardware_tested": False, "simulated": True},
+    )

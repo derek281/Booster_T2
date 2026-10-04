@@ -15,6 +15,10 @@ Policy (docs/stage10_runtime_connection_manager.md):
 * One runtime per process. The first robot whose runtime is loaded owns the
   process runtime slot (``owner_robot_id``); loading another robot is refused
   until the owner is released. Every other robot is metadata-only here.
+  Dual-robot mock mode is the one exception: while the owner is a mock feed,
+  another robot's *simulated* runtime (``RobotAdapter.simulated_runtime``: no
+  transport, no vendor stack, nothing process-global) may be co-hosted
+  (``hosted_robot_ids``). A real runtime is never co-hosted.
 * Selection does not move runtime ownership. Switching the active robot
   changes the operator's focus and the command target (Stage 05 guard), sends
   nothing to either robot, and never loads or stops a runtime.
@@ -37,7 +41,7 @@ from app.config.settings import Settings
 from app.models.common import ErrorCode
 from app.models.robots import RobotDescriptor
 from app.models.runtime import CommandPermission, ConnectionState, RobotRuntimeSnapshot, RuntimeEvidence, RuntimeState
-from app.models.status import Severity
+from app.models.status import DataSource, Severity
 from app.robots.base import RobotAdapter
 from app.robots.paths import (
     PATH_KEYS,
@@ -93,6 +97,8 @@ class RobotRuntimeManager:
         self._load_lock = threading.Lock()
         self._records: dict[str, _Record] = {d.id: _Record() for d in registry.list()}
         self._owner: Optional[str] = None
+        # Simulated runtimes co-hosted beside a mock-feed owner (dual-robot mock mode).
+        self._hosted: set[str] = set()
         # (from robot, to robot) while the active robot changes.
         self._switching: Optional[tuple[str, str]] = None
         # Stage 22: the physical execution gate, judged with this manager's command guard.
@@ -107,6 +113,20 @@ class RobotRuntimeManager:
     def owner_robot_id(self) -> Optional[str]:
         """Robot whose runtime this process owns, None before any load."""
         return self._owner
+
+    @property
+    def hosted_robot_ids(self) -> tuple[str, ...]:
+        """Every robot whose runtime is loaded in this process: the owner first, then co-hosted simulations."""
+        with self._lock:
+            return tuple(([self._owner] if self._owner else []) + sorted(self._hosted))
+
+    def _co_hostable(self, adapter: RobotAdapter) -> bool:
+        """A simulated runtime beside a mock-feed owner (both hold no process resources)."""
+        if self._owner is None:
+            return False
+        owner_telemetry = self._adapter(self._owner).paths.telemetry
+        return (owner_telemetry is not None and owner_telemetry.source == DataSource.MOCK
+                and adapter.simulated_runtime(self._settings))
 
     def state(self, robot_id: str) -> RuntimeState:
         return self._records[robot_id].state
@@ -146,29 +166,36 @@ class RobotRuntimeManager:
         with self._load_lock:
             with self._lock:
                 record = self._records[robot_id]
-                if self._owner == robot_id and record.state in _LOADED_STATES:
+                if (self._owner == robot_id or robot_id in self._hosted) and record.state in _LOADED_STATES:
                     return adapter.paths
-                if self._owner is not None and self._owner != robot_id:
+                co_hosted = self._owner is not None and self._owner != robot_id
+                if co_hosted and not self._co_hostable(adapter):
                     message = (
                         f"refused: this backend process owns the {self._owner} runtime "
                         "(one robot runtime per process)"
                     )
                     self._refuse(robot_id, message)
                     raise RuntimeOwnershipConflict(message)
-                self._owner = robot_id
+                if not co_hosted:
+                    self._owner = robot_id
             self._transition(robot_id, RuntimeState.LOADING)
             context = AdapterContext(settings=self._settings, logs=self._logs, active=self, feed=feed, physical=self.physical)
             try:
                 paths = adapter.load_runtime(context)
             except (RuntimeUnavailable, AdapterAttachError) as exc:
-                self._owner = None
+                if not co_hosted:
+                    self._owner = None
                 self._transition(robot_id, RuntimeState.UNAVAILABLE, error=str(exc))
                 raise
             except Exception as exc:
-                self._owner = None
+                if not co_hosted:
+                    self._owner = None
                 logger.exception("Loading the %s runtime failed", robot_id)
                 self._transition(robot_id, RuntimeState.FAILED, error=f"load failed ({type(exc).__name__}); see the backend log")
                 raise
+            if co_hosted:
+                with self._lock:
+                    self._hosted.add(robot_id)
             self._transition(robot_id, RuntimeState.LOADED)
             return paths
 
@@ -199,6 +226,16 @@ class RobotRuntimeManager:
         else:
             self._transition(robot_id, RuntimeState.RUNNING)
         return self.state(robot_id)
+
+    async def start_all(self) -> None:
+        """Start every loaded runtime: the owner, then co-hosted simulations. Never raises."""
+        for robot_id in self.hosted_robot_ids:
+            await self.start(robot_id)
+
+    async def stop_all(self) -> None:
+        """Stop co-hosted simulations, then the owner. Never raises."""
+        for robot_id in reversed(self.hosted_robot_ids):
+            await self.stop(robot_id)
 
     async def stop(self, robot_id: Optional[str] = None) -> RuntimeState:
         """Stop the runtime's transport. Never raises.
@@ -244,6 +281,7 @@ class RobotRuntimeManager:
         with self._lock:
             if self._owner == robot_id:
                 self._owner = None
+            self._hosted.discard(robot_id)
         self._transition(robot_id, RuntimeState.UNLOADED, note="")
 
     # ---- active robot ------------------------------------------------------
@@ -341,6 +379,7 @@ class RobotRuntimeManager:
         with self._lock:
             record = self._records[rid]
             owner = self._owner
+            co_hosted = rid in self._hosted
         facts = adapter.runtime_status()
         evidence = adapter.runtime_evidence()
 
@@ -385,7 +424,7 @@ class RobotRuntimeManager:
             robot_id=rid,
             server_time=time.time() * 1000.0,
             selected=selected,
-            runtime_owner=owner == rid,
+            runtime_owner=owner == rid or co_hosted,
             adapter_attached=facts.attached,
             runtime_state=state,
             runtime_loaded=facts.loaded,

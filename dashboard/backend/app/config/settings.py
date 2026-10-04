@@ -131,6 +131,9 @@ class Settings:
     # Dashboard-owned data directory (Stage 29: replay/; outside every robot project). None = none
     # (tests): no dashboard replay root, nothing written.
     data_dir: Optional[str] = None
+    # Dual-robot mock mode: host a simulated Unitree R1 next to the Booster mock feed
+    # (``DASHBOARD_UNITREE_R1_MOCK``, on by default when started from the environment; mock mode only).
+    unitree_r1_mock: bool = False
 
     @property
     def mode(self) -> str:
@@ -156,6 +159,7 @@ def load_settings() -> Settings:
         ),
         robot_stale_ms=_env_int("DASHBOARD_ROBOT_STALE_MS", 1000, 100, 60_000),
         robot_states_stale_ms=_env_int("DASHBOARD_ROBOT_STATES_STALE_MS", 3000, 100, 60_000),
+        unitree_r1_mock=_env_bool("DASHBOARD_UNITREE_R1_MOCK", True),
         data_dir=os.environ.get("DASHBOARD_DATA_DIR") or os.path.join(os.path.expanduser("~"), ".local", "share", "robot_dashboard"),
     )
 

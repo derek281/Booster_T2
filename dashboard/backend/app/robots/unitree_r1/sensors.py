@@ -116,8 +116,12 @@ def _without_reader(capability: CapabilitySupport, why: str, state: SensorState 
     )
 
 
-def unitree_sensor_snapshot(runtime: Optional[Any], capability: CapabilitySupport) -> SensorSnapshot:
-    """The common sensor snapshot from a loaded R1 runtime; ``runtime`` None = not loaded."""
+def unitree_sensor_snapshot(runtime: Optional[Any], capability: CapabilitySupport,
+                            origin: SensorOrigin = SensorOrigin.ROBOT) -> SensorSnapshot:
+    """The common sensor snapshot from a loaded R1 runtime; ``runtime`` None = not loaded.
+
+    ``origin`` MOCK for the dashboard's simulated R1 (mock mode, ``mock_runtime``).
+    """
     if runtime is None:
         return _without_reader(capability, NOT_LOADED)
     if not getattr(runtime, "state_started", False):
@@ -130,7 +134,6 @@ def unitree_sensor_snapshot(runtime: Optional[Any], capability: CapabilitySuppor
     except Exception as exc:  # noqa: BLE001 - a failing reader is an error, never a reading
         return _without_reader(capability, f"R1 state reader failed: {type(exc).__name__}: {exc}", SensorState.ERROR)
 
-    origin = SensorOrigin.ROBOT
     fresh = {key: stream_freshness(streams.get(key) or {}) for key in STREAMS}
     low, imu_fresh = fresh["lowstate"], fresh["secondary_imu"]
     low_state, imu_state = state_from(low), state_from(imu_fresh)
@@ -194,7 +197,7 @@ def unitree_sensor_snapshot(runtime: Optional[Any], capability: CapabilitySuppor
                              reason=_reason(low_state, STREAMS["lowstate"], low)),
             **{key: not_reported(key, reason) for key, reason in NOT_REPORTED.items()},
         },
-        detail="R1 state reader (rt/lowstate, rt/secondary_imu)",
+        detail="R1 state reader (rt/lowstate, rt/secondary_imu)" + (" (simulated: mock mode)" if origin == SensorOrigin.MOCK else ""),
         sources=[
             SensorSource(
                 key=key,

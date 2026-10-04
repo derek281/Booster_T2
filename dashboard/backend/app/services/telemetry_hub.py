@@ -3,6 +3,11 @@
 One snapshot is built per tick regardless of the number of clients. Each
 subscriber gets a size-1 queue holding only the newest snapshot, so a slow
 client never builds up a backlog of old data.
+
+Dual-robot mock mode: every hosted robot's snapshot is built each tick (its
+transitions logged under its own robot), and the one streamed is the selected
+robot's when it has a telemetry path here, else the owner's (the browser then
+hides it as another robot's data).
 """
 
 from __future__ import annotations
@@ -10,7 +15,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
-from typing import Optional
+from typing import Callable, Optional
 
 from app.models.status import DashboardSnapshot, Severity
 from app.robots.paths import TelemetryPath, TeleopPath
@@ -67,6 +72,8 @@ class EventMonitor:
         note("teleop", snap.teleop.state.value, "teleop", "Teleop state",
              {"IDLE", "DRY_RUN", "ACTIVE", "STOP_REQUIRED"})
         for topic, fresh in (("bridge status", snap.bridge.freshness), ("teleop status", snap.teleop.freshness)):
+            if not fresh.received and fresh.stale_after_ms == 0:
+                continue  # no such stream for this robot (e.g. the R1 has no bridge)
             value = "NO_DATA" if not fresh.received else ("STALE" if fresh.stale else "FRESH")
             note(f"topic:{topic}", value, "ros", f"Topic {topic}", {"FRESH"})
 
@@ -78,10 +85,16 @@ class TelemetryHub:
         teleop: Optional[TeleopPath],
         logs: LogService,
         rate_hz: float,
+        others: Optional[Callable[[], list[TelemetryPath]]] = None,
+        active: Optional[Callable[[], str]] = None,
     ) -> None:
         self._status = status
         self._teleop = teleop
-        self._monitor = EventMonitor(logs)
+        self._logs = logs
+        # Other hosted robots' telemetry (dual-robot mock mode) and the selected robot.
+        self._others = others or (lambda: [])
+        self._active = active
+        self._monitors: dict[str, EventMonitor] = {}
         self._period = 1.0 / rate_hz
         self._subscribers: set[asyncio.Queue[DashboardSnapshot]] = set()
         self._task: Optional[asyncio.Task[None]] = None
@@ -107,8 +120,16 @@ class TelemetryHub:
     def tick(self) -> DashboardSnapshot:
         if self._teleop is not None:
             self._teleop.enforce_deadman_lease()
-        snap = self._status.snapshot()
-        self._monitor.observe(snap)
+        snaps = [self._status.snapshot()]
+        for path in self._others():
+            try:
+                snaps.append(path.snapshot())
+            except Exception:  # noqa: BLE001 - one robot's failing feed never stalls another's
+                logger.exception("Telemetry snapshot of %s failed", getattr(path, "robot_id", "?"))
+        for each in snaps:
+            self._monitors.setdefault(each.robot_id, EventMonitor(self._logs)).observe(each)
+        selected = self._active() if self._active is not None else None
+        snap = next((s for s in snaps if s.robot_id == selected), snaps[0])
         self.latest = snap
         for queue in self._subscribers:
             if queue.full():

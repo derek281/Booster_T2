@@ -45,7 +45,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from collections.abc import Mapping
-from typing import ClassVar, Optional
+from typing import Any, ClassVar, Optional
 
 from app.models.common import ErrorCode, ExecutionMode, execution_mode_for
 from app.models.robot_api import RobotCapabilityEntry, RobotPathStatus, RobotRuntimeStatus
@@ -193,6 +193,12 @@ class RobotAdapter(ABC):
         )
 
     # ---- lifecycle (Stage 10) ----------------------------------------------
+
+    def simulated_runtime(self, settings: Any) -> bool:
+        """Whether ``load_runtime`` builds a simulation holding no process resources (no
+        transport, no vendor stack). Only such a runtime may share a process whose owner is
+        a mock feed (dual-robot mock mode); a real runtime always owns the process alone."""
+        return False
 
     def load_runtime(self, context: AdapterContext) -> RobotPaths:
         """Build this robot's runtime in this process; returns its paths.

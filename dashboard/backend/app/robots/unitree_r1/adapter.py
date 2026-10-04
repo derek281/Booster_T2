@@ -42,6 +42,12 @@ runtime and the Stage 10 guard refuses Unitree commands there.
 Stage 27: manipulation is integration pending: the R1 project's arm action
 service is reached only through its own gates; the dashboard has no path to
 it (``manipulation.py``, no catalog, no requests).
+Mock mode (dual-robot dashboard): with ``DASHBOARD_MOCK_MODE`` and
+``DASHBOARD_UNITREE_R1_MOCK`` the runtime manager loads a simulated R1
+(``mock_runtime.SimulatedR1Robot``) next to the Booster mock instead of
+``R1Robot``: R1-shaped telemetry, sensors and safety facts, all labelled MOCK.
+No DDS, no SDK, no robot; teleop and manipulation stay integration pending and
+physical execution stays disabled. ROS mode never builds it.
 """
 
 from __future__ import annotations
@@ -57,14 +63,20 @@ from app.models.perception import PerceptionSnapshot
 from app.models.robot_api import RobotRuntimeStatus
 from app.models.runtime import RuntimeEvidence
 from app.models.safety import SafetyFact
-from app.models.sensors import SensorSnapshot
+from app.models.sensors import SensorOrigin, SensorSnapshot
 from app.models.robots import (
     RobotDescriptor,
 )
 from app.robots.base import RobotAdapter
 from app.robots.capabilities import summary_from_support
 from app.robots.paths import NO_PATHS, AdapterAttachError, AdapterContext, RobotPaths, RuntimeNotReleasable
-from app.robots.unitree_r1.lifecycle import NO_SHUTDOWN_DETAIL, UnitreeStateReception, unitree_evidence
+from app.robots.unitree_r1.lifecycle import NO_SHUTDOWN_DETAIL, UnitreeStateReception, unitree_evidence, unitree_mock_evidence
+from app.robots.unitree_r1.mock_runtime import (
+    SimulatedR1Robot,
+    UnitreeMockReception,
+    UnitreeMockTelemetry,
+    load_joint_mapping,
+)
 from app.models.motions import PhysicalPrerequisite
 from app.robots.unitree_r1.motions import UnitreeMotionPath
 from app.services.physical_policy import PhysicalFacts
@@ -103,7 +115,11 @@ class UnitreeR1Adapter(RobotAdapter):
         command_execution_enabled: bool = False,
         simulation: Optional[UnitreeSimulationConfig] = None,
         simulated_rpc: Optional[SimulatedR1Rpc] = None,
+        mock: Optional[bool] = None,
     ) -> None:
+        # Mock runtime allowed (mock mode only): by default for the production adapter, not for one
+        # built around an injected runtime factory (those test the real R1Robot path).
+        self._mock_allowed = (runtime_factory is None) if mock is None else bool(mock)
         self._simulation = simulation
         self._simulated_rpc = simulated_rpc
         # The motions path (Stage 19), built by bind() once the command guard exists.
@@ -134,8 +150,24 @@ class UnitreeR1Adapter(RobotAdapter):
             # Selectable for its motions path (Stage 19); other capabilities are pending.
             integration_state="available",
 
-            capabilities=summary_from_support(self.capability_map),
+            capabilities=summary_from_support({key: self.capability_support(key) for key in self.capability_map}),
         )
+
+    # ---- mock mode ---------------------------------------------------------
+
+    def simulated_runtime(self, settings: Any) -> bool:
+        """Mock mode hosts the simulated R1 (no process resources) next to the Booster mock."""
+        return self._mock_allowed and bool(settings.mock_mode) and bool(getattr(settings, "unitree_r1_mock", False))
+
+    @property
+    def mock_active(self) -> bool:
+        return isinstance(self._runtime, SimulatedR1Robot)
+
+    def capability_support(self, key: str) -> Any:
+        # The mock runtime provides a (simulated) telemetry path; every other area is unchanged.
+        if key == "telemetry" and self.mock_active:
+            return "supported"
+        return super().capability_support(key)
 
     def attach(self, context: AdapterContext) -> RobotPaths:
         """Refused: Unitree has no dashboard paths, and this backend hosts one runtime.
@@ -221,7 +253,7 @@ class UnitreeR1Adapter(RobotAdapter):
     def _holds_process_resources(self) -> bool:
         """DDS initialized by this runtime's constructor, or the reader started."""
         runtime = self._runtime
-        if runtime is None:
+        if runtime is None or self.mock_active:
             return False
         return bool(getattr(runtime, "initialize_dds", False) or getattr(runtime, "state_started", False))
 
@@ -235,7 +267,9 @@ class UnitreeR1Adapter(RobotAdapter):
             attached=False,
             physical_commands_enabled=self.command_execution_enabled,
             detail=(
-                f"R1Robot runtime loaded ({config.describe()})"
+                "Simulated R1 runtime loaded (mock mode; no DDS, no robot)"
+                if self.mock_active
+                else f"R1Robot runtime loaded ({config.describe()})"
                 if loaded
                 else f"R1Robot runtime not loaded (lazy; {config.describe()})"
             ),
@@ -258,6 +292,13 @@ class UnitreeR1Adapter(RobotAdapter):
         """
         if context.feed is not None:
             return self.attach(context)
+        if self.simulated_runtime(context.settings):
+            with self._runtime_lock:
+                runtime = SimulatedR1Robot(load_joint_mapping(self._runtime_factory.config().workspace))
+                self._runtime = runtime
+                self._paths = RobotPaths(telemetry=UnitreeMockTelemetry(runtime, self.capability_support),
+                                         motions=self._motions, runtime=UnitreeMockReception(runtime))
+            return self._paths
         runtime = self.get_runtime()
         self._paths = RobotPaths(motions=self._motions, runtime=UnitreeStateReception(runtime, self._runtime_factory.config()))
         return self._paths
@@ -274,6 +315,8 @@ class UnitreeR1Adapter(RobotAdapter):
 
     def runtime_evidence(self) -> RuntimeEvidence:
         """From the loaded runtime's own stream health, or configuration; never builds R1Robot."""
+        if self.mock_active:
+            return unitree_mock_evidence(self._runtime)
         return unitree_evidence(
             self._runtime,
             self._runtime_factory.config(),
@@ -282,7 +325,8 @@ class UnitreeR1Adapter(RobotAdapter):
 
     def sensor_snapshot(self) -> SensorSnapshot:
         """Sensors of an already loaded runtime with a started reader (Stage 23); never builds or starts one."""
-        return unitree_sensor_snapshot(self._runtime, self.capability_support("sensors"))
+        origin = SensorOrigin.MOCK if self.mock_active else SensorOrigin.ROBOT
+        return unitree_sensor_snapshot(self._runtime, self.capability_support("sensors"), origin)
 
     def safety_facts(self) -> list[SafetyFact]:
         """R1 session facts of an already loaded runtime (Stage 24); never builds one."""

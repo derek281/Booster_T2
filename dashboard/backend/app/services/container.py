@@ -17,7 +17,7 @@ from typing import Any, Optional
 from app.config.settings import Settings
 from app.models.robots import RobotId
 from app.robots.identity import RobotIdentityError, source_robot_id
-from app.robots.paths import MotionPath, TelemetryPath, TeleopPath
+from app.robots.paths import AdapterAttachError, MotionPath, RuntimeUnavailable, TelemetryPath, TeleopPath
 from app.robots.registry import RobotRegistry
 from app.services.health_service import HealthService
 from app.services.log_service import LogService
@@ -122,6 +122,14 @@ def build_services(
     paths = manager.load(owner.robot_id, feed=feed)
     if paths.telemetry is None or paths.runtime is None:
         raise RobotIdentityError(f"{owner.descriptor.name} attached without a telemetry path and runtime")
+    # Dual-robot mock mode: other robots' simulated runtimes beside the mock owner (the manager
+    # refuses anything else; a refusal is recorded and reported by health, never fatal).
+    for other in registry.adapters():
+        if other.robot_id != owner.robot_id and other.simulated_runtime(settings):
+            try:
+                manager.load(other.robot_id)
+            except (RuntimeUnavailable, AdapterAttachError):
+                pass
     scope = RobotScope(registry)
     health = HealthService(registry, manager)
     motion_requests = MotionRequests(scope, manager.physical)
@@ -131,7 +139,17 @@ def build_services(
     manipulation = ManipulationService(scope, motion_requests, perception, logs)
     config = ConfigService(settings, registry, health, motion_requests, store, os.environ, logs, specs=specs,
                            startup_persisted=startup_keys, issues=config_issues, initial_values=persisted)
-    hub = TelemetryHub(paths.telemetry, paths.teleop, logs, settings.telemetry_hz)
+    def co_hosted_telemetry() -> list[TelemetryPath]:
+        found = []
+        for rid in manager.hosted_robot_ids:
+            telemetry = registry.adapter(rid).paths.telemetry if rid != owner.robot_id else None
+            if telemetry is not None:
+                found.append(telemetry)
+        return found
+
+    # The live stream follows the selected robot when it has a telemetry path here.
+    hub = TelemetryHub(paths.telemetry, paths.teleop, logs, settings.telemetry_hz,
+                       others=co_hosted_telemetry, active=lambda: registry.active().id)
     config.on_change("dashboard.telemetry_hz", hub.set_rate)
     return Services(
         settings=settings,
