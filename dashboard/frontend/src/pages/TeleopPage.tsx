@@ -59,7 +59,7 @@ export function TeleopPage() {
 
   const header = (
     <PageHeader
-      title="Teleop"
+      title="Teleoperation"
       stacked
       className="teleop__header"
       subtitle={
@@ -74,8 +74,11 @@ export function TeleopPage() {
               {b.label}
             </span>
           ))}
-          <span className="mode-badge tone-neutral" title="Teleop input is the keyboard only">
-            <Icon name="keyboard" size={16} /> KEYBOARD INPUT
+          <span
+            className={`mode-badge ${availability.hasPath && !teleop.blockReason ? "tone-ok" : "tone-neutral"}`}
+            title="Teleop input is the keyboard only"
+          >
+            <Icon name="keyboard" size={16} /> KEYBOARD MODE
           </span>
         </>
       }

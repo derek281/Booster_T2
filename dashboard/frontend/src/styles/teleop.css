@@ -1,18 +1,19 @@
 /*
- * Teleop page (Stage 13):
+ * Teleop page (Stage 13; two-column console layout 2026-10-04):
  *   availability summary (full width) · attention (when any)
- *   cameras / keyboard pad + current command / path status, presets, limits, help
+ *   left: cameras stacked, keyboard pad · right: command, path status, presets, limits + help
  * A robot without a teleop path gets the unavailable panel instead of the grid.
  */
 .mode-badge {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 7px 12px;
+  padding: 7px 14px;
   border: 1px solid var(--tone);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   color: var(--tone);
   background: color-mix(in srgb, var(--tone) 12%, transparent);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--tone) 22%, transparent);
   font-size: var(--fs-sm);
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -20,18 +21,24 @@
 .kbcard {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  min-width: 300px;
-  max-width: 420px;
-  padding: 10px var(--space-4);
-  background: var(--bg-panel);
-  border: 1px solid var(--border);
-  border-left: 3px solid var(--tone);
-  border-radius: var(--radius);
+  gap: var(--space-4);
+  min-width: 320px;
+  max-width: 440px;
+  padding: 12px var(--space-4);
+  background: linear-gradient(120deg, color-mix(in srgb, var(--tone) 12%, transparent), transparent 70%), var(--bg-panel);
+  border: 1px solid color-mix(in srgb, var(--tone) 45%, var(--border));
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-panel);
 }
 .kbcard svg {
+  box-sizing: content-box;
+  padding: 7px;
   color: var(--tone);
   flex-shrink: 0;
+  border: 1px solid color-mix(in srgb, var(--tone) 50%, transparent);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--tone) 12%, transparent);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--tone) 25%, transparent);
 }
 .kbcard div {
   display: flex;
@@ -52,18 +59,20 @@
 }
 
 /*
- * 12-column grid:
- *   head camera (6)            | waist camera (6)
- *   keyboard controls (8)               | current command (4)
- *   teleop status (4) | presets (4) | limits (2) | help (2)
+ * 12-column console grid (left 7 | right 5):
+ *   head camera            | current command
+ *   waist camera           | teleop path status
+ *   keyboard controls      | presets
+ *   keyboard controls      | limits (2) | help (3)
  */
 .teleop__grid {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   grid-template-areas:
-    "head   head   head   head    head    head    waist  waist  waist   waist   waist waist"
-    "kb     kb     kb     kb      kb      kb      kb     kb     cmd     cmd     cmd   cmd"
-    "status status status status  presets presets presets presets limits limits help  help";
+    "head  head  head  head  head  head  head  cmd     cmd     cmd     cmd     cmd"
+    "waist waist waist waist waist waist waist status  status  status  status  status"
+    "kb    kb    kb    kb    kb    kb    kb    presets presets presets presets presets"
+    "kb    kb    kb    kb    kb    kb    kb    limits  limits  help    help    help";
   gap: var(--space-3);
   align-items: stretch;
 }
@@ -75,8 +84,8 @@
 .ta-presets { grid-area: presets; }
 .ta-limits { grid-area: limits; }
 .ta-help { grid-area: help; }
-/* One camera slot (or none named): span the camera row. */
-.ta-cam-wide { grid-row: 1; grid-column: 1 / -1; }
+/* One camera slot (or none named): both camera cells. */
+.ta-cam-wide { grid-row: head-start / waist-end; grid-column: head-start / head-end; }
 
 /* Same header height everywhere so every panel body starts on one line. */
 .teleop__grid .panel__header {
@@ -102,12 +111,17 @@
 .cam .panel__body {
   padding-top: 2px;
 }
-/* Camera frames are exactly 16:9 at the full panel width. */
+/*
+ * Wide console: a camera frame fills its cell, so it lines up with the
+ * panel beside it (a stream is letterboxed with object-fit: contain).
+ * Narrower layouts use exact 16:9 frames (media queries below).
+ */
 .cam__frame {
   position: relative;
-  aspect-ratio: 16 / 9;
+  flex: 1;
+  min-height: 220px;
   width: 100%;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius);
   overflow: hidden;
   background:
     repeating-linear-gradient(
@@ -121,9 +135,9 @@
 .cam__badge,
 .cam__meta {
   position: absolute;
-  top: 10px;
-  padding: 4px 9px;
-  border-radius: var(--radius-sm);
+  top: 12px;
+  padding: 5px 11px;
+  border-radius: var(--radius-pill);
   background: var(--scrim);
   color: var(--on-scrim);
   font-size: var(--fs-xs);
@@ -200,16 +214,17 @@
 .keycap__key {
   display: inline-grid;
   place-items: center;
-  min-width: 40px;
-  height: 34px;
-  padding: 0 10px;
-  border: 1px solid var(--accent);
+  min-width: 48px;
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--accent-strong);
   border-bottom-width: 3px;
   border-radius: var(--radius-md);
-  background: var(--bg-inset);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 20%, var(--bg-inset)), var(--bg-inset));
   color: var(--text-strong);
-  font: 700 15px var(--font-ui);
-  transition: transform 60ms ease, background 60ms ease;
+  font: 700 18px var(--font-ui);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 28%, transparent);
+  transition: transform 60ms ease, background 60ms ease, box-shadow 60ms ease;
 }
 .keycap__caption {
   font-size: var(--fs-sm);
@@ -225,23 +240,29 @@
   color: var(--on-accent);
   transform: translateY(2px);
   border-bottom-width: 1px;
+  box-shadow: 0 0 22px var(--accent-glow);
 }
 .keycap--disabled {
   opacity: 0.4;
 }
+.keycap--disabled .keycap__key {
+  box-shadow: none;
+}
 .keycap--stop {
   width: 100%;
-  padding: 8px 6px;
+  padding: 10px 6px;
   border: 1px solid var(--tone-error);
   border-radius: var(--radius);
   background: color-mix(in srgb, var(--tone-error) 12%, transparent);
+  box-shadow: 0 0 20px color-mix(in srgb, var(--tone-error) 25%, transparent);
 }
 .keycap--stop .keycap__key {
   border: 0;
   background: transparent;
+  box-shadow: none;
   color: var(--tone-error);
   height: auto;
-  font-size: var(--fs-lg);
+  font-size: 19px;
 }
 .keycap--stop .keycap__caption {
   color: var(--tone-error);
@@ -255,9 +276,10 @@
   color: var(--pill-text-light);
 }
 .keycap--small .keycap__key {
-  min-width: 52px;
-  height: 26px;
-  font-size: var(--fs-sm);
+  min-width: 58px;
+  height: 30px;
+  color: var(--accent-strong);
+  font-size: var(--fs-md);
 }
 .kb__mods {
   list-style: none;
@@ -270,7 +292,7 @@
 }
 .kb__mods li {
   display: grid;
-  grid-template-columns: 62px 1fr;
+  grid-template-columns: 66px 1fr;
   align-items: center;
   gap: var(--space-3);
 }
@@ -289,10 +311,14 @@
 /* Current command */
 .cmd-axis {
   display: grid;
-  grid-template-columns: 130px minmax(0, 1fr) 56px;
+  grid-template-columns: 150px minmax(0, 1fr) 56px;
   align-items: center;
   gap: var(--space-4);
-  min-height: 58px;
+  min-height: 64px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.cmd-axis .metric__marker {
+  box-shadow: 0 0 0 2px var(--bg-panel), 0 0 12px var(--metric-color);
 }
 .cmd-axis__value {
   display: flex;
@@ -303,13 +329,15 @@
   color: var(--text);
 }
 .cmd-axis__number {
-  font-size: 24px;
+  font-size: 30px;
   font-weight: 700;
   color: var(--metric-color);
   line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-shadow: 0 0 18px color-mix(in srgb, var(--metric-color) 35%, transparent);
 }
 .cmd-axis__number small {
-  font-size: 15px;
+  font-size: 17px;
 }
 .cmd-axis__ends {
   display: flex;
@@ -414,13 +442,14 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
-  padding: 8px 6px;
+  gap: 3px;
+  padding: 10px 6px;
   background: var(--bg-inset);
   border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   color: var(--text);
   cursor: pointer;
+  transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
 }
 .preset strong {
   color: var(--text-strong);
@@ -439,6 +468,7 @@
 .preset--active {
   border-color: var(--accent-strong);
   background: color-mix(in srgb, var(--accent) 22%, var(--bg-inset));
+  box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 30%, transparent);
 }
 .preset--active span {
   color: var(--accent-strong);
@@ -464,7 +494,7 @@
   grid-template-columns: 1fr auto;
   gap: var(--space-2);
   padding: 3px 0;
-  font-size: var(--fs-sm);
+  font-size: var(--fs-xs);
 }
 .limits__list dt {
   color: var(--text);
@@ -476,7 +506,8 @@
 }
 .help__list {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--space-4);
 }
 .help__list div {
   grid-template-columns: 52px 1fr;
@@ -502,6 +533,12 @@
       "presets presets"
       "limits  help";
   }
+  .ta-cam-wide { grid-row: 1; grid-column: 1 / -1; }
+  .cam__frame {
+    flex: none;
+    min-height: 0;
+    aspect-ratio: 16 / 9;
+  }
 }
 /* Narrow: one column */
 @media (max-width: 860px) {
@@ -518,6 +555,9 @@
   }
   .presets__grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .help__list {
+    grid-template-columns: minmax(0, 1fr);
   }
   .cmd-axis {
     grid-template-columns: 110px minmax(0, 1fr);

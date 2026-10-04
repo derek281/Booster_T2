@@ -58,7 +58,7 @@ describe("Teleop page (Stage 13)", () => {
 
   it("is a robot-neutral Teleop page that names the active robot", () => {
     const html = load();
-    expect(html).toContain('<h1 class="page-header__title">Teleop</h1>');
+    expect(html).toContain('<h1 class="page-header__title">Teleoperation</h1>');
     expect(html).toContain("Keyboard teleoperation of the active robot, Booster T2.");
     expect(html).not.toContain("Booster T2 Teleop");
     expect(html).not.toContain("ROS teleop core");
@@ -69,6 +69,7 @@ describe("Teleop page (Stage 13)", () => {
     expect(headline(html)).toBe("AVAILABLE");
     expect(item(html, "Commands")).toBe("ACCEPTED");
     expect(html).toContain("Keyboard control active");
+    expect(html).toMatch(/mode-badge tone-ok"[^>]*>.*KEYBOARD MODE/);
     for (const title of ["Current command", "Keyboard controls", "Teleop path status", "Speed limits", "Help (keyboard shortcuts)"]) {
       expect(html).toContain(title);
     }
@@ -90,6 +91,7 @@ describe("Teleop page (Stage 13)", () => {
     expect(item(html, "Commands")).toBe("NOT ACCEPTED");
     expect(html).toContain("Booster T2 is not the active robot; its commands are refused");
     expect(html).toContain("Keyboard control blocked");
+    expect(html).toMatch(/mode-badge tone-neutral"/);
     expect(html).toMatch(/keycap--disabled"><kbd class="keycap__key">W</);
   });
 
