@@ -120,6 +120,10 @@ class Settings:
     log_buffer_size: int = 2000
     topics: TopicNames = field(default_factory=TopicNames)
     robot_topics: RobotTopicNames = field(default_factory=RobotTopicNames)
+    # Camera image topics shown on the Teleop page. Empty = discover every sensor_msgs
+    # Image / CompressedImage topic on the ROS 2 graph (head, waist, colour, depth);
+    # otherwise only these topics (comma separated, DASHBOARD_CAMERA_TOPICS).
+    camera_topics: tuple[str, ...] = ()
     # Robot topic thresholds. Publish rates are not documented, so these are
     # configurable; fall_down may be event-driven and is never marked stale.
     robot_stale_ms: int = 1000
@@ -157,6 +161,7 @@ def load_settings() -> Settings:
             fall_down=os.environ.get("DASHBOARD_ROBOT_FALL_DOWN_TOPIC", "/fall_down"),
             ai_subtitle=os.environ.get("DASHBOARD_ROBOT_AI_SUBTITLE_TOPIC", "/ai_subtitle"),
         ),
+        camera_topics=tuple(t.strip() for t in os.environ.get("DASHBOARD_CAMERA_TOPICS", "").split(",") if t.strip()),
         robot_stale_ms=_env_int("DASHBOARD_ROBOT_STALE_MS", 1000, 100, 60_000),
         robot_states_stale_ms=_env_int("DASHBOARD_ROBOT_STATES_STALE_MS", 3000, 100, 60_000),
         unitree_r1_mock=_env_bool("DASHBOARD_UNITREE_R1_MOCK", True),

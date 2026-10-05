@@ -55,7 +55,7 @@ NOT_REPORTED = {
     "cameras": "Camera streams are not integrated yet (Perception)",
     "depth": "No depth stream is integrated",
     "lidar": "No LiDAR configured (optional equipment)",
-    "audio": "No microphone stream; the robot's AI service uses its microphones on the robot",
+    "audio": "The microphone is not a sensor reading: listen to it in the Microphone panel (robot audio service, on demand)",
 }
 CAMERAS = ("Head stereo camera", "Waist stereo camera")
 

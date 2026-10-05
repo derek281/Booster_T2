@@ -40,6 +40,14 @@ IDENTITY_FIELDS = {
     # A registry descriptor: the robot it describes.
     ("GET", "/api/robots/{robot_id}"): "id",
 }
+# Binary image routes (Teleop cameras): no JSON body, so the robot they are about is named by
+# the ``X-Robot-Id`` response header instead (asserted in tests/test_cameras.py).
+BINARY_ROUTES = {
+    ("GET", "/api/robots/{robot_id}/cameras/{key}/frame"),
+    ("GET", "/api/robots/{robot_id}/cameras/{key}/stream.mjpg"),
+    # Microphone WAV stream (asserted in tests/test_audio.py).
+    ("GET", "/api/robots/{robot_id}/audio/stream.wav"),
+}
 # Robot commands and the body that passes validation (so the guard is reached).
 _TELEOP_BODIES = {
     "teleop/cmd-vel": {"vx": 0.0},
@@ -98,7 +106,7 @@ def test_route_inventory_is_complete():
 def test_every_api_route_has_a_declared_robot_scope():
     for method, path, schema in _api_routes():
         key = (method, path)
-        if key in GLOBAL_ROUTES:
+        if key in GLOBAL_ROUTES or key in BINARY_ROUTES:
             continue
         field = IDENTITY_FIELDS.get(key, "robot_id")
         assert field in schema.get("properties", {}), f"{method} {path}: response lacks {field}"

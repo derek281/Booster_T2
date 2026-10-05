@@ -14,6 +14,8 @@ from typing import Any, Optional
 from app.config.settings import Settings
 from app.models.status import DataSource, Link, LinkState
 from app.robots.booster_t2.adapter import BOOSTER_T2_ID
+from app.robots.booster_t2.audio import AudioStore
+from app.robots.booster_t2.cameras import CameraStore, discover_cameras
 from app.robots.booster_t2.ros.topic_cache import TopicCache
 from app.robots.booster_t2.subtitle_log import SubtitleLog
 
@@ -31,6 +33,12 @@ class RosManager:
         self._settings = settings
         self.cache = TopicCache()
         self.subtitles = SubtitleLog()
+        # Camera frames for the Teleop panels (read by BoosterT2Adapter.camera_streams);
+        # streams are added as their topics appear on the ROS 2 graph.
+        self.cameras = CameraStore()
+        # The robot's microphone (Sensors page); capture sessions are opened while it is read.
+        self.audio = AudioStore()
+        self._audio_bridge: Any = None
         self._context: Any = None
         self._node: Any = None
         self._executor: Any = None
@@ -40,6 +48,7 @@ class RosManager:
         self._start_error: Optional[str] = None
         self._robot_error: Optional[str] = None
         self._robot_bridge: Any = None
+        self._camera_bridge: Any = None
         self._graph_lock = threading.Lock()
         self._publisher_counts: dict[str, int] = {}
 
@@ -86,6 +95,23 @@ class RosManager:
                     "ros2_ws/install/setup.bash before starting the dashboard."
                 )
                 logger.error(self._robot_error)
+            try:
+                from app.robots.booster_t2.ros.camera_bridge import CameraBridge
+
+                self._camera_bridge = CameraBridge(self._node, self.cameras)
+            except ImportError as exc:
+                self.cameras.set_setup_error(f"Camera images unavailable: sensor_msgs not importable ({exc})")
+                logger.error("camera bridge not started: %s", exc)
+            try:
+                from app.robots.booster_t2.ros.audio_bridge import AudioBridge
+
+                self._audio_bridge = AudioBridge(self._node, self.audio)
+            except ImportError as exc:
+                self.audio.set_setup_error(
+                    f"Microphone unavailable: booster_msgs not importable ({exc}). Build ros2_ws "
+                    "(colcon build --packages-select booster_msgs) and source ros2_ws/install/setup.bash."
+                )
+                logger.error("audio bridge not started: %s", exc)
             # Graph queries run on the executor thread; the API reads a copy.
             self._node.create_timer(1.0, self._refresh_graph)
             self._executor = SingleThreadedExecutor(context=self._context)
@@ -117,6 +143,14 @@ class RosManager:
         }
         with self._graph_lock:
             self._publisher_counts = counts
+        if self._camera_bridge is not None:
+            only = set(self._settings.camera_topics) or None
+            for spec in discover_cameras(self._node.get_topic_names_and_types(), only):
+                if self.cameras.add(spec):
+                    self._camera_bridge.subscribe(spec)
+                    logger.info("camera stream %s: %s", spec.key, spec.topic)
+        for spec in self.cameras.specs:
+            self.cameras.set_publishers(spec.key, self._node.count_publishers(spec.topic))
 
     async def stop(self) -> None:
         if self._teleop is not None:
@@ -127,6 +161,11 @@ class RosManager:
                 self._teleop.publish_deadman(False)
             except Exception:  # noqa: BLE001
                 logger.exception("Failed to publish release on shutdown")
+        if self._audio_bridge is not None:
+            try:
+                self._audio_bridge.shutdown()  # stop + destroy the capture session on the robot
+            except Exception:  # noqa: BLE001
+                logger.exception("Failed to close the audio capture session on shutdown")
         if self._executor is not None:
             self._executor.shutdown()
         if self._node is not None:

@@ -47,6 +47,10 @@ def booster_config_fields(workspace: str, replay_root: str) -> list[FieldSpec]:
         specs.append(_spec(f"robot_topics.{name}", f"Topic {name}", "str", lambda s, n=name: getattr(s.robot_topics, n),
                            getattr(defaults.robot_topics, name), env=f"DASHBOARD_ROBOT_{env_topic[name]}_TOPIC",
                            settings_path=f"robot_topics.{name}", editable=True, pattern=TOPIC))
+    specs.append(_spec("camera_topics", "Camera topics", "str",
+                       lambda s: ", ".join(s.camera_topics) or "auto (every image topic on the ROS 2 graph)",
+                       "auto (every image topic on the ROS 2 graph)", env="DASHBOARD_CAMERA_TOPICS",
+                       read_only_reason="Discovered on the ROS 2 graph; restrict with DASHBOARD_CAMERA_TOPICS (comma separated)"))
     for name in ("bridge_status", "bridge_capabilities", "teleop_status", "teleop_cmd_vel", "teleop_deadman", "teleop_execute_enable"):
         specs.append(_spec(f"topics.{name}", f"Bridge topic {name}", "str", lambda s, n=name: getattr(s.topics, n),
                            getattr(defaults.topics, name), read_only_reason=CONTRACT))

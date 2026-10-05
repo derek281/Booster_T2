@@ -47,6 +47,8 @@ from abc import ABC, abstractmethod
 from collections.abc import Mapping
 from typing import Any, ClassVar, Optional
 
+from app.models.audio import AudioStatus, AudioStreamState
+from app.models.cameras import CameraList
 from app.models.common import ErrorCode, ExecutionMode, execution_mode_for
 from app.models.robot_api import RobotCapabilityEntry, RobotPathStatus, RobotRuntimeStatus
 from app.models.robots import CAPABILITY_KEYS, CapabilitySupport, RobotDescriptor, RobotId
@@ -310,6 +312,31 @@ class RobotAdapter(ABC):
         """The robot project's own audit records, read-only; default: none (commands are in the dashboard log)."""
         return NativeAudit(robot_id=self.robot_id, available=False,
                            detail=f"{self.descriptor.name} has no native audit outside the dashboard log")
+
+    # ---- cameras (Teleop camera panels) -------------------------------------------------
+
+    def camera_streams(self) -> CameraList:
+        """This robot's camera streams and their state; default: none reach the dashboard. Never starts anything."""
+        return CameraList(robot_id=self.robot_id, available=False,
+                          detail=f"{self.descriptor.name}: no camera images reach the dashboard")
+
+    def camera_frame(self, key: str) -> Any:
+        """The latest frame of one stream as the robot sent it (``CameraFrame``), or None; default: none."""
+        return None
+
+    # ---- microphone (Sensors page) ----------------------------------------------------------
+
+    def audio_status(self, monitor: bool = False) -> AudioStatus:
+        """This robot's microphone stream and level; ``monitor`` holds a capture session open while it is read.
+
+        Default: no microphone reaches the dashboard.
+        """
+        return AudioStatus(robot_id=self.robot_id, available=False, state=AudioStreamState.UNAVAILABLE,
+                           detail=f"{self.descriptor.name}: no microphone stream reaches the dashboard")
+
+    def audio_source(self) -> Any:
+        """The live microphone store (``AudioStore``: lease, chunks, format) for listeners, or None; default: none."""
+        return None
 
     # ---- configuration (Stage 31) ------------------------------------------------------
 

@@ -23,6 +23,8 @@ from types import MappingProxyType
 from pathlib import Path
 from typing import Any, Callable, Optional
 
+from app.models.audio import AudioStatus, AudioStreamState
+from app.models.cameras import CameraList
 from app.models.robot_api import RobotRuntimeStatus
 from app.models.runtime import RuntimeEvidence
 from app.models.manipulation import ManipulationSnapshot
@@ -166,6 +168,39 @@ class BoosterT2Adapter(RobotAdapter):
         from app.robots.booster_t2.evidence import booster_evidence
 
         return booster_evidence(telemetry.snapshot())
+
+    def _camera_store(self) -> Any:
+        # Only the ROS feed has cameras; the mock feed never fakes images.
+        return getattr(self._paths.runtime, "cameras", None)
+
+    def camera_streams(self) -> CameraList:
+        """Every camera stream discovered on the ROS 2 graph (head, waist; colour, depth), as received by the ROS feed; reads only."""
+        store = self._camera_store()
+        if store is None:
+            source = self.data_source
+            detail = ("Mock mode: no camera images (start the dashboard with --ros to show the robot's cameras)"
+                      if source is not None else "Booster T2 feed not attached in this backend")
+            return CameraList(robot_id=self.robot_id, available=False, detail=detail)
+        return store.snapshot(self.robot_id, f"/api/robots/{self.robot_id}/cameras")
+
+    def camera_frame(self, key: str) -> Any:
+        store = self._camera_store()
+        return store.frame(key) if store is not None else None
+
+    def audio_source(self) -> Any:
+        # Only the ROS feed reaches the robot's audio service; the mock feed never fakes sound.
+        return getattr(self._paths.runtime, "audio", None)
+
+    def audio_status(self, monitor: bool = False) -> AudioStatus:
+        """The robot's microphone through its audio service (SDK capture protocol, on demand); reads only."""
+        store = self.audio_source()
+        if store is None:
+            detail = ("Mock mode: no microphone (start the dashboard with --ros to hear the robot)"
+                      if self.data_source is not None else "Booster T2 feed not attached in this backend")
+            return AudioStatus(robot_id=self.robot_id, available=False, state=AudioStreamState.UNAVAILABLE, detail=detail)
+        if monitor:
+            store.touch()
+        return store.snapshot(self.robot_id, f"/api/robots/{self.robot_id}/audio")
 
     def sensor_snapshot(self) -> SensorSnapshot:
         """The attached feed's sensor data in the common model (Stage 23); reads only."""

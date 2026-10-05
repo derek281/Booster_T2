@@ -18,7 +18,10 @@ to them.
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Query
+import asyncio
+
+from fastapi import APIRouter, Depends, Query, Request
+from fastapi.responses import Response, StreamingResponse
 
 from app.api.deps import get_services
 from app.models.api import CmdVelRequest, CommandResult, DeadmanRequest, ExecuteRequest, StopRequest
@@ -27,6 +30,8 @@ from app.models.robot_api import RobotCapabilitiesResponse, RobotStatusResponse
 from app.models.health import RobotHealthSnapshot
 from app.models.runtime import RobotRuntimeSnapshot
 from app.models.ai import AiState
+from app.models.audio import AudioStatus, wav_header
+from app.models.cameras import CameraFrameMedia, CameraList
 from app.models.ai_tasks import AiContext, Task, TaskList, TaskProposalRequest
 from app.models.logs import NativeAudit
 from app.models.manipulation import ManipulationRequest, ManipulationSnapshot
@@ -140,6 +145,100 @@ def robot_native_audit(
         raise ApiProblem(ErrorCode.CAPABILITY_UNAVAILABLE, f"Audit of {audit.robot_id} received for {adapter.robot_id}; refused",
                          robot_id=adapter.robot_id)
     return audit
+
+
+@router.get("/cameras", response_model=CameraList)
+def robot_cameras(robot_id: str, services: Services = Depends(get_services)) -> CameraList:
+    """This robot's camera streams (Teleop panels): topic, state, rate. Never starts anything."""
+    return services.robots.resolve(robot_id, allow_active=True).camera_streams()
+
+
+NO_CACHE = {"Cache-Control": "no-store"}
+# Upper bound of frames sent per MJPEG stream (the robot's own rate is usually lower).
+MJPEG_MAX_FPS = 30.0
+MJPEG_BOUNDARY = "frame"
+
+
+@router.get("/cameras/{key}/frame", response_class=Response)
+def robot_camera_frame(robot_id: str, key: str, services: Services = Depends(get_services)) -> Response:
+    """The latest frame of one camera stream, as the robot sent it.
+
+    COMPRESSED: the JPEG / PNG. RAW: the sensor_msgs/Image pixel bytes, described by the
+    ``X-Image-Width / -Height / -Encoding / -Step / -Big-Endian`` headers (drawn by the browser).
+    """
+    adapter = services.robots.resolve(robot_id, allow_active=True)
+    frame = adapter.camera_frame(key)
+    if frame is None:
+        raise ApiProblem(ErrorCode.NOT_FOUND, f"No frame from camera stream '{key}' yet", robot_id=adapter.robot_id)
+    # No JSON body to carry robot_id: the header names the robot the image is from.
+    headers = {**NO_CACHE, "X-Robot-Id": adapter.robot_id, "X-Frame-Seq": str(frame.seq),
+               "X-Image-Width": str(frame.width), "X-Image-Height": str(frame.height), "X-Image-Encoding": frame.encoding,
+               "X-Image-Step": str(frame.step), "X-Image-Big-Endian": "1" if frame.big_endian else "0"}
+    return Response(content=frame.data, media_type=frame.content_type, headers=headers)
+
+
+@router.get("/cameras/{key}/stream.mjpg", response_class=StreamingResponse)
+async def robot_camera_stream(robot_id: str, key: str, request: Request, services: Services = Depends(get_services)) -> StreamingResponse:
+    """A compressed camera stream as MJPEG (for an <img>): each new frame once, until the client goes away."""
+    adapter = services.robots.resolve(robot_id, allow_active=True)
+
+    async def frames():  # type: ignore[no-untyped-def]
+        last_seq = None
+        while not await request.is_disconnected():
+            frame = adapter.camera_frame(key)
+            if frame is not None and frame.seq != last_seq and frame.media == CameraFrameMedia.COMPRESSED:
+                last_seq = frame.seq
+                head = f"--{MJPEG_BOUNDARY}\r\nContent-Type: {frame.content_type}\r\nContent-Length: {len(frame.data)}\r\n\r\n"
+                yield head.encode() + frame.data + b"\r\n"
+            await asyncio.sleep(1.0 / MJPEG_MAX_FPS)
+
+    return StreamingResponse(frames(), media_type=f"multipart/x-mixed-replace; boundary={MJPEG_BOUNDARY}",
+                             headers={**NO_CACHE, "X-Robot-Id": adapter.robot_id})
+
+
+@router.get("/audio", response_model=AudioStatus)
+def robot_audio(robot_id: str, monitor: bool = Query(False), services: Services = Depends(get_services)) -> AudioStatus:
+    """This robot's microphone: stream state and level.
+
+    ``monitor=true`` (the Microphone panel) also holds a capture session on the robot's audio
+    service, which closes a few seconds after the last monitored read. Without it nothing is opened.
+    """
+    return services.robots.resolve(robot_id, allow_active=True).audio_status(monitor=monitor)
+
+
+# PCM sent to a listener at least this often (the robot sends 20 ms frames).
+AUDIO_POLL_S = 0.02
+
+
+@router.get("/audio/stream.wav", response_class=StreamingResponse)
+async def robot_audio_stream(robot_id: str, request: Request, services: Services = Depends(get_services)) -> StreamingResponse:
+    """The live microphone as an endless 16-bit WAV, until the client goes away; holds the capture session meanwhile."""
+    adapter = services.robots.resolve(robot_id, allow_active=True)
+    store = adapter.audio_source()
+    if store is None:
+        raise ApiProblem(ErrorCode.NOT_FOUND, adapter.audio_status().detail, robot_id=adapter.robot_id)
+    store.open_listener()
+
+    async def pcm():  # type: ignore[no-untyped-def]
+        try:
+            # The header needs the format: wait for the session's first frames (or the client to leave).
+            while store.format()[0] is None or not store.chunks_after(0):
+                if await request.is_disconnected():
+                    return
+                await asyncio.sleep(0.1)
+            rate, channels = store.format()
+            yield wav_header(rate, channels)
+            last = store.latest_seq() - 1  # start at the newest frame: low latency
+            while not await request.is_disconnected():
+                for chunk in store.chunks_after(last):
+                    last = chunk.seq
+                    if (chunk.rate, chunk.channels) == (rate, channels):  # a format change would corrupt the WAV
+                        yield chunk.pcm
+                await asyncio.sleep(AUDIO_POLL_S)
+        finally:
+            store.close_listener()
+
+    return StreamingResponse(pcm(), media_type="audio/wav", headers={**NO_CACHE, "X-Robot-Id": adapter.robot_id})
 
 
 @router.get("/teleop/status", response_model=TeleopStatusResponse)

@@ -4,6 +4,7 @@
  * Override with the VITE_BACKEND_URL build-time variable if needed.
  */
 import type { AiState } from "@/types/ai";
+import type { CameraList } from "@/types/cameras";
 import type {
   CommandResult,
   DashboardConfig,
@@ -179,6 +180,18 @@ export const sensorsUrl = (robotId: RobotId) => robotUrl(robotId, "sensors");
 export const safetyUrl = (robotId: RobotId) => robotUrl(robotId, "safety");
 /** The canonical robot-scoped perception route (Stage 25, read-only). */
 export const perceptionUrl = (robotId: RobotId) => robotUrl(robotId, "perception");
+export const camerasUrl = (robotId: RobotId) => robotUrl(robotId, "cameras");
+
+/**
+ * The latest frame of a RAW camera stream (Teleop panels): the robot's pixel
+ * bytes and the response headers that describe them (X-Frame-Seq, X-Image-*).
+ * `url` is the stream's `frame_url` from `api.cameras`. Null when no frame is available.
+ */
+export async function fetchCameraFrame(url: string): Promise<{ headers: Headers; data: ArrayBuffer } | null> {
+  const resp = await fetch(url, { cache: "no-store" });
+  if (!resp.ok) return null;
+  return { headers: resp.headers, data: await resp.arrayBuffer() };
+}
 /** The canonical robot-scoped navigation routes (Stage 26). */
 export const navigationUrls = {
   state: (robotId: RobotId) => robotUrl(robotId, "navigation"),
@@ -339,6 +352,8 @@ export const api = {
   safety: (robotId: RobotId) => forRobot(robotId, () => request<SafetySnapshot>(safetyUrl(robotId))),
   /** Perception outputs of one explicitly named robot (Stage 25): display only. */
   perception: (robotId: RobotId) => forRobot(robotId, () => request<PerceptionSnapshot>(perceptionUrl(robotId))),
+  /** Camera streams of one explicitly named robot (Teleop panels): state only; images come over MJPEG. */
+  cameras: (robotId: RobotId) => forRobot(robotId, () => request<CameraList>(camerasUrl(robotId))),
   /** Navigation state and commands of one explicitly named robot (Stage 26). */
   navigation: (robotId: RobotId): NavigationClient => ({
     robotId,

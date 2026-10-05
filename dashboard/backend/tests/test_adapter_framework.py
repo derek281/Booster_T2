@@ -59,6 +59,10 @@ CONTRACT = {
     "manipulation_snapshot",
     "replay_sources",
     "native_audit",
+    # camera streams for the Teleop panels; display only, never starts anything
+    "camera_streams", "camera_frame",
+    # microphone (Sensors page): status + level, live store for listeners; capture sessions on demand
+    "audio_status", "audio_source",
     "config_fields",
     # dual-robot mock mode: a runtime holding no process resources may be co-hosted beside a mock owner
     "simulated_runtime",

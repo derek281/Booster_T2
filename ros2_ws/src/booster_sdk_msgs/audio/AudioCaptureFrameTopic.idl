@@ -1,0 +1,22 @@
+#include "booster_msgs/audio/AudioTopicHeader.idl"
+
+module booster_msgs {
+  module audio {
+    struct AudioCaptureFrameTopic {
+      booster_msgs::audio::AudioTopicHeader header;
+      int64 frame_seq;
+      boolean raw_valid;
+      int32 raw_sample_rate_hz;
+      int32 raw_channels;
+      int32 raw_bits_per_sample;
+      int32 raw_frame_samples_per_channel;
+      sequence<int16> raw_pcm;
+      boolean naec_valid;
+      int32 naec_sample_rate_hz;
+      int32 naec_channels;
+      int32 naec_bits_per_sample;
+      int32 naec_frame_samples_per_channel;
+      sequence<int16> naec_pcm;
+    };
+  };
+};

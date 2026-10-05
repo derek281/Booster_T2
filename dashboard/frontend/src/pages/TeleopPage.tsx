@@ -13,8 +13,10 @@ import { TeleopStatusPanel } from "@/components/teleop/TeleopStatusPanel";
 import { useActiveRobotHealth } from "@/hooks/useActiveRobotHealth";
 import { useKeyboardTeleop } from "@/hooks/useKeyboardTeleop";
 import { useLiveView } from "@/hooks/useLiveView";
+import { useRobotCameras } from "@/hooks/useRobotCameras";
 import { useRobotConfig } from "@/hooks/useRobotIdentity";
 import { useRobotStore } from "@/stores/robotStore";
+import { cameraGroups } from "@/utils/cameraGroups";
 import { robotCameras } from "@/utils/robotMedia";
 import { executionBadges, teleopAvailability } from "@/utils/teleopAvailability";
 
@@ -41,6 +43,13 @@ export function TeleopPage() {
   });
   const snap = view.snapshot;
   const cameras = robot ? robotCameras(robot.id) : [];
+  // The robot's cameras, discovered by the backend (head first, then waist); each slot shows
+  // one camera with its colour / depth streams, or says why there is none (NO SOURCE).
+  const cameraView = useRobotCameras();
+  const cameraList = cameraView.snapshot;
+  const groups = cameraGroups(cameraList?.available ? cameraList.cameras : []);
+  const streamsFor = (slot: number) => groups[slot] ?? [];
+  const noSource = cameraList ? cameraList.detail : (cameraView.missing ?? "Reading the camera status from the backend");
 
   const header = (
     <PageHeader
@@ -104,11 +113,11 @@ export function TeleopPage() {
         <div className="teleop__grid">
           {cameras.length >= 2 ? (
             <>
-              <CameraPanel title={cameras[0]!} className="ta-head" />
-              <CameraPanel title={cameras[1]!} className="ta-waist" />
+              <CameraPanel title={cameras[0]!} className="ta-head" streams={streamsFor(0)} noSource={noSource} />
+              <CameraPanel title={cameras[1]!} className="ta-waist" streams={streamsFor(1)} noSource={noSource} />
             </>
           ) : (
-            <CameraPanel title={cameras[0] ?? "Camera"} className="ta-cam-wide" />
+            <CameraPanel title={cameras[0] ?? "Camera"} className="ta-cam-wide" streams={streamsFor(0)} noSource={noSource} />
           )}
           <CurrentCommandCard teleop={teleop} status={snap?.teleop ?? null} view={view} executionMode={health.runtime.execution_mode} />
           <KeyboardControlsPanel teleop={teleop} />

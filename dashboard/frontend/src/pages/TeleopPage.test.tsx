@@ -6,6 +6,7 @@
 import { renderToString } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it } from "vitest";
+import { useCameraStore } from "@/stores/cameraStore";
 import { useHealthStore } from "@/stores/healthStore";
 import { useRobotStore } from "@/stores/robotStore";
 import { useTelemetryStore } from "@/stores/telemetryStore";
@@ -56,7 +57,10 @@ const ros = (runtime = {}, patch = {}) => healthWith("booster_t2", { booster_t2:
 const CONNECTING_BLOCK = "command refused: booster_t2 is CONNECTING; only STOP is accepted";
 
 describe("Teleop page (Stage 13)", () => {
-  beforeEach(() => useHealthStore.setState({ health: null, receivedAt: null, error: null }));
+  beforeEach(() => {
+    useHealthStore.setState({ health: null, receivedAt: null, error: null });
+    useCameraStore.setState({ snapshot: null, receivedAt: null, error: null });
+  });
 
   it("is a robot-neutral Teleop page that names the active robot", () => {
     const html = load();
@@ -194,6 +198,52 @@ describe("Teleop page (Stage 13)", () => {
     expect(html).toContain("NO SOURCE");
     expect(html).toContain("No camera stream in the dashboard yet");
     expect(html).not.toMatch(/cam__badge[^>]*>[^<]*<span[^>]*><\/span> LIVE/);
+  });
+
+  it("shows each discovered camera with a Color / Depth switch", () => {
+    const base = "/api/robots/booster_t2/cameras";
+    const stream = (camera: string, position: string, kind: string, media: "COMPRESSED" | "RAW") => ({
+      key: `${camera}_${kind}`, label: `${camera} camera (${kind})`, kind, topic: `/camera/${camera}/${kind}`,
+      camera, camera_label: `${camera[0]!.toUpperCase()}${camera.slice(1)} camera`, position,
+      state: "LIVE" as const, detail: "live", fps: 30, age_ms: 10,
+      width: 640, height: 480, encoding: media === "RAW" ? "16uc1" : "jpeg", media,
+      frame_url: `${base}/${camera}_${kind}/frame`, stream_url: media === "COMPRESSED" ? `${base}/${camera}_${kind}/stream.mjpg` : null,
+    });
+    useCameraStore.setState({
+      snapshot: {
+        robot_id: "booster_t2", available: true, detail: "4 of 4 camera streams live",
+        // Server order is not relied on: the page groups by camera (head first) and shows colour first.
+        cameras: [
+          stream("waist", "waist", "depth", "RAW"), stream("head", "head", "depth", "RAW"),
+          stream("waist", "waist", "color", "COMPRESSED"), stream("head", "head", "color", "COMPRESSED"),
+        ],
+      },
+      receivedAt: performance.now(),
+      error: null,
+    });
+    const html = load();
+    const head = html.indexOf("Head camera");
+    const waist = html.indexOf("Waist camera");
+    expect(head).toBeGreaterThan(-1);
+    expect(waist).toBeGreaterThan(head);
+    expect(html).toContain(`src="${base}/head_color/stream.mjpg"`);
+    expect(html).toContain(`src="${base}/waist_color/stream.mjpg"`);
+    expect(html.match(/class="seg seg--on"[^>]*>Color</g)?.length).toBe(2);
+    expect(html.match(/>Depth</g)?.length).toBe(2);
+    expect(html).toContain("640×480 · 30 fps");
+    expect(html).not.toContain("NO SOURCE");
+  });
+
+  it("explains a missing stream instead of showing an image", () => {
+    useCameraStore.setState({
+      snapshot: { robot_id: "booster_t2", available: false, detail: "Mock mode: no camera images", cameras: [] },
+      receivedAt: performance.now(),
+      error: null,
+    });
+    const html = load();
+    expect(html).toContain("NO SOURCE");
+    expect(html).toContain("Mock mode: no camera images");
+    expect(html).not.toContain("<img class=\"cam__image");
   });
 
   it("shows loading and error states instead of a blank page", () => {

@@ -212,7 +212,7 @@
     "timestamp": null,
     "source": null,
     "origin": "NONE",
-    "reason": "No microphone stream; the robot's AI service uses its microphones on the robot",
+    "reason": "The microphone is not a sensor reading: listen to it in the Microphone panel (robot audio service, on demand)",
     "devices": [],
     "extensions": {},
     "values": null

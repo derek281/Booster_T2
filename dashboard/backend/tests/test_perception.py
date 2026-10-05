@@ -46,7 +46,7 @@ def test_booster_has_no_perception_source_and_says_why():
     for s in snap.sections():
         assert s.state == SensorState.NOT_REPORTED and s.values is None and not s.available and s.reason, s.key
     assert "VisionClient" in snap.detections.reason and "K1 and T1" in snap.detections.reason
-    assert "no ROS 2 image topic" in snap.camera.reason
+    assert "shown on the Teleop page" in snap.camera.reason and "no Booster perception source" in snap.camera.reason
     assert snap.camera.devices == ["Head stereo camera", "Waist stereo camera"]
 
 

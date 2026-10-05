@@ -1,7 +1,8 @@
 """Booster T2 perception in the common model (Stage 25).
 
-There is no Booster perception feed today: no ROS 2 image topic is bridged
-(the SDK ``CameraClient`` only lists the camera catalog), and the SDK
+There is no Booster perception feed today. The cameras' images (head and
+waist, colour and depth, discovered on the ROS 2 graph) are shown on the
+Teleop page as images only; no perception output is derived from them, and the SDK
 ``VisionClient`` (object / face detection) supports K1 and T1, not T2. Every
 section is therefore NOT_REPORTED with that reason; nothing is simulated in
 production. A perception source (a future Booster-side publisher, or a test
@@ -21,12 +22,15 @@ from app.robots.perception import PerceptionSource, perception_snapshot, placeho
 BOOSTER_T2_ID = "booster_t2"
 CAMERAS = ("Head stereo camera", "Waist stereo camera")
 
-NO_STREAM = "No camera stream reaches the dashboard: no ROS 2 image topic is bridged (the SDK CameraClient only lists cameras)"
+NO_STREAM = (
+    "Camera images (head / waist, colour / depth) are shown on the Teleop page; "
+    "this page shows perception results, and no Booster perception source produces them"
+)
 NO_PIPELINE = (
     "No perception pipeline publishes results: the Booster SDK VisionClient (object / face detection) "
     "supports K1 and T1 only, not T2; a project pipeline is not built yet"
 )
-NO_DEPTH = "No depth stream or point cloud is published to the dashboard"
+NO_DEPTH = "Depth images are shown on the Teleop page; no point cloud or depth perception result is published to the dashboard"
 
 REASONS = {
     "camera": NO_STREAM,

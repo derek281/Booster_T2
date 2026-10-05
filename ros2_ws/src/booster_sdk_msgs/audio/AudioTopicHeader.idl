@@ -1,0 +1,11 @@
+module booster_msgs {
+  module audio {
+    struct AudioTopicHeader {
+      string client_id;
+      string request_id;
+      uint32 session_type;
+      int64 session_id;
+      int64 timestamp_ms;
+    };
+  };
+};
