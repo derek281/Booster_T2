@@ -70,7 +70,9 @@ class RosManager:
 
         try:
             self._context = Context()
-            rclpy.init(context=self._context)
+            # Explicit, so a persisted Settings value applies and the domain shown is the one joined
+            # (ROS_DOMAIN_ID still wins: it overrides the persisted value in Settings).
+            rclpy.init(context=self._context, domain_id=self._settings.ros_domain_id)
             self._node = rclpy.create_node(
                 NODE_NAME,
                 namespace=self._settings.ros_namespace or None,
