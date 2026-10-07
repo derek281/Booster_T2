@@ -123,13 +123,13 @@ class ImageDebugNode(Node):
         # Draw title text
         # -----------------------------
         cv2.putText(
-            cv_image,
-            "Humanoid Perception - Step 1",
-            (20, 40),
-            cv2.FONT_HERSHEY_SIMPLEX,
-            1.0,
-            (0, 255, 0),
-            2,
+            cv_image,                      # Image to draw on
+            "Humanoid Perception - Step 1", # Displayed text
+            (20, 40),                      # Text baseline position (x, y) in pixels
+            cv2.FONT_HERSHEY_SIMPLEX,       # Font style
+            0.5,                           # Font scale; use 0.4 for smaller text
+            (0, 255, 0),                   # Text color in BGR (green)
+            2,                             # Stroke thickness; use 1 for thinner text
         )
 
         # -----------------------------
@@ -140,7 +140,7 @@ class ImageDebugNode(Node):
             f"Image OK | size={width}x{height} | fps={self.fps:.1f}",
             (20, 80),
             cv2.FONT_HERSHEY_SIMPLEX,
-            0.75,
+            0.5,
             (0, 255, 0),
             2,
         )
@@ -153,19 +153,19 @@ class ImageDebugNode(Node):
         center_y = height // 2
 
         cv2.circle(
-            cv_image,
-            (center_x, center_y),
-            8,
-            (0, 0, 255),
-            -1,
+            cv_image,                       # Image to draw on
+            (center_x, center_y),            # Circle center (x, y) in pixels
+            8,                              # Radius in pixels; reduce for a smaller circle
+            (0, 0, 255),                    # Circle color in BGR (red)
+            -1,                             # Negative thickness fills the circle
         )
 
         cv2.line(
-            cv_image,
-            (center_x - 30, center_y),
-            (center_x + 30, center_y),
-            (0, 0, 255),
-            2,
+            cv_image,                       # Image to draw on
+            (center_x - 30, center_y),       # Start: 30 pixels left of center
+            (center_x + 30, center_y),       # End: 30 pixels right of center
+            (0, 0, 255),                    # Line color in BGR (red)
+            1,                              # Line thickness in pixels
         )
 
         cv2.line(
@@ -173,7 +173,7 @@ class ImageDebugNode(Node):
             (center_x, center_y - 30),
             (center_x, center_y + 30),
             (0, 0, 255),
-            2,
+            1,
         )
 
         cv2.putText(
@@ -183,7 +183,7 @@ class ImageDebugNode(Node):
             cv2.FONT_HERSHEY_SIMPLEX,
             0.6,
             (0, 0, 255),
-            2,
+            1,
         )
 
         # -----------------------------
