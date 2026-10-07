@@ -3,6 +3,10 @@ import type { BatteryValues, SensorGroup } from "@/types/sensors";
 import { EMPTY, fixed, formatBool } from "@/utils/format";
 import { SensorGroupPanel } from "./SensorGroupPanel";
 
+/** Charge below these shows as low (red) / warning (amber). */
+const LOW_PERCENT = 15;
+const WARN_PERCENT = 30;
+
 /**
  * Power / battery. Values appear only when the robot reports them; otherwise
  * the group's state and reason (not reported, not available, ...) are shown,
@@ -12,6 +16,13 @@ export function BatteryPanel({ group, sensors }: { group: SensorGroup<BatteryVal
   return (
     <SensorGroupPanel group={group} sensors={sensors} title="Power / Battery" className="sa-battery" bodyClassName="battery">
       {(v) => (
+        <>
+          {v.percent !== null && (
+            <div className={`battery__gauge battery__gauge--${v.percent < LOW_PERCENT ? "low" : v.percent < WARN_PERCENT ? "warn" : "ok"}`}>
+              <span className="battery__gauge-fill" style={{ ["--pct" as string]: `${Math.min(100, Math.max(0, v.percent))}%` }} />
+              <span className="battery__gauge-text">{`${fixed(v.percent, 0)} %`}</span>
+            </div>
+          )}
         <dl className="battery__kv">
           {[
             ["Charge", v.percent === null ? EMPTY : `${fixed(v.percent, 0)} %`],
@@ -26,6 +37,7 @@ export function BatteryPanel({ group, sensors }: { group: SensorGroup<BatteryVal
             </div>
           ))}
         </dl>
+        </>
       )}
     </SensorGroupPanel>
   );

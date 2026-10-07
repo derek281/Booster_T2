@@ -230,6 +230,15 @@ class OdometrySummary(BaseModel):
     theta: Optional[float] = None
 
 
+class BatterySummary(BaseModel):
+    percent: Optional[float] = None
+    voltage_v: Optional[float] = None
+    current_a: Optional[float] = None
+    temperature_c: Optional[float] = None
+    # None = the battery does not say (never inferred from the current).
+    charging: Optional[bool] = None
+
+
 class MotorSummary(BaseModel):
     count: int = 0
     max_temp_c: Optional[float] = None
@@ -277,6 +286,7 @@ class RobotLiveState(BaseModel):
     imu: Optional[ImuSummary] = None
     odometry: Optional[OdometrySummary] = None
     motors: Optional[MotorSummary] = None
+    battery: Optional[BatterySummary] = None
     joints: list[JointState] = Field(default_factory=list)
     # Name of the joint layout used for ``joints[].name`` (None = unnamed).
     joint_layout: Optional[str] = None

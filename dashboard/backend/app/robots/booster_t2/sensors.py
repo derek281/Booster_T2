@@ -1,10 +1,13 @@
 """Booster T2 sensors in the common model (Stage 23).
 
 Translates what ``StatusService.snapshot()`` already reads from the robot's
-ROS 2 topics (``robot_translator``: /low_state, /odometer, /fall_down with
-their Stage 11 freshness) into the robot-neutral ``SensorSnapshot``. No new
-subscription, no second stale calculation, no value invented: groups the
-Booster ROS interface does not carry are NOT_REPORTED with the reason.
+ROS 2 topics (``robot_translator``: /low_state, /odometer, /fall_down and the
+battery republished by booster_t2_actions_node, with their Stage 11
+freshness) into the robot-neutral ``SensorSnapshot``; cameras, depth and the
+microphone come from the streams the adapter already relays (Teleop,
+Perception). No second stale calculation, no value invented: groups the
+Booster interfaces do not carry are NOT_REPORTED with the reason. Compute is
+filled in by the sensor service with the dashboard computer's own load.
 
 Booster-only detail stays Booster's: the T2 joint layout and body groups,
 per-joint lost-packet counters (joint ``extensions``), the motor summary
@@ -15,8 +18,11 @@ from __future__ import annotations
 
 from typing import Optional
 
+from app.models.audio import AudioStatus
+from app.models.cameras import CameraList
 from app.models.robots import CapabilitySupport
 from app.models.sensors import (
+    BatteryValues,
     ImuValues,
     JointReading,
     JointValues,
@@ -34,7 +40,7 @@ from app.models.sensors import (
     Vector3,
 )
 from app.models.status import DashboardSnapshot, DataSource, Freshness, JointState, RobotTopicStatus, SubsystemState
-from app.robots.sensors import component, group, not_reported, number, snapshot, state_from
+from app.robots.sensors import audio_group, camera_groups, component, group, not_reported, number, snapshot, state_from
 
 BOOSTER_T2_ID = "booster_t2"
 
@@ -49,14 +55,17 @@ T2_BODY_GROUPS: tuple[tuple[str, int, int], ...] = (
 )
 
 NOT_REPORTED = {
-    "battery": "No battery topic in booster_interface (ROS 2); the SDK's DDS BatteryState is not bridged to the dashboard",
-    "compute": "CPU / GPU load and temperatures are not published to the dashboard",
-    "contact": "No foot-contact or force / torque topic in the Booster ROS 2 interface",
-    "cameras": "Camera streams are not integrated yet (Perception)",
-    "depth": "No depth stream is integrated",
+    "compute": "the Booster SDK publishes no CPU / GPU load or temperature",
+    "contact": "No foot-contact or force / torque topic in the Booster SDK or ROS 2 interface",
     "lidar": "No LiDAR configured (optional equipment)",
-    "audio": "The microphone is not a sensor reading: listen to it in the Microphone panel (robot audio service, on demand)",
 }
+# Streams the adapter relays itself; read when it passes them in.
+NOT_READ = {
+    "cameras": "Camera streams were not read for this snapshot",
+    "depth": "Camera streams were not read for this snapshot",
+    "audio": "The microphone status was not read for this snapshot",
+}
+BATTERY_HELP = "start booster_t2_actions_node (it republishes the SDK's rt/battery_state)"
 CAMERAS = ("Head stereo camera", "Waist stereo camera")
 
 # Booster's network subsystem health (derive_health) -> sensor state.
@@ -113,9 +122,20 @@ def _temperatures(joints: list[JointReading]) -> Optional[TemperatureValues]:
     )
 
 
+def _devices(cameras: Optional[CameraList], audio: Optional[AudioStatus], origin: SensorOrigin) -> dict[str, SensorGroup]:
+    out = {key: group(key, SensorState.UNAVAILABLE, reason=reason, devices=CAMERAS if key == "cameras" else ())
+           for key, reason in NOT_READ.items()}
+    if cameras is not None:
+        out.update(camera_groups(cameras, origin, hardware=CAMERAS))
+    if audio is not None:
+        out["audio"] = audio_group(audio, origin)
+    return out
+
+
 def _not_attached(capability: CapabilitySupport) -> SensorSnapshot:
     why = "Booster T2 feed not attached in this backend: no robot topics are read"
-    unavailable = {key: group(key, SensorState.UNAVAILABLE, reason=why) for key in ("joints", "imu", "temperatures", "network", "odometry")}
+    unavailable = {key: group(key, SensorState.UNAVAILABLE, reason=why, devices=CAMERAS if key == "cameras" else ())
+                   for key in ("joints", "imu", "temperatures", "network", "odometry", "battery", "cameras", "depth", "audio")}
     return snapshot(
         BOOSTER_T2_ID,
         capability,
@@ -126,8 +146,12 @@ def _not_attached(capability: CapabilitySupport) -> SensorSnapshot:
     )
 
 
-def booster_sensor_snapshot(snap: Optional[DashboardSnapshot], capability: CapabilitySupport) -> SensorSnapshot:
-    """The common sensor snapshot from Booster's own snapshot; None = no feed attached."""
+def booster_sensor_snapshot(snap: Optional[DashboardSnapshot], capability: CapabilitySupport,
+                            cameras: Optional[CameraList] = None, audio: Optional[AudioStatus] = None) -> SensorSnapshot:
+    """The common sensor snapshot from Booster's own snapshot; None = no feed attached.
+
+    ``cameras`` / ``audio`` are the adapter's own camera list and microphone status (not monitored).
+    """
     if snap is None:
         return _not_attached(capability)
     if snap.robot_id != BOOSTER_T2_ID:
@@ -185,6 +209,20 @@ def booster_sensor_snapshot(snap: Optional[DashboardSnapshot], capability: Capab
         reason="" if net_state == SensorState.LIVE else (network.detail if network is not None else "No network health"),
     )
 
+    battery_topic = topics.get("battery")
+    bat = rs.battery
+    battery_values = (
+        BatteryValues(percent=number(bat.percent), voltage_v=number(bat.voltage_v), current_a=number(bat.current_a),
+                      temperature_c=number(bat.temperature_c), charging=bat.charging)
+        if bat is not None else None
+    )
+    if battery_topic is not None:
+        battery_group = from_topic("battery", battery_topic, battery_values, f"{battery_topic.topic} carries no battery values")
+        if battery_group.state == SensorState.NO_DATA and origin == SensorOrigin.ROBOT:
+            battery_group = battery_group.model_copy(update={"reason": f"{battery_group.reason}: {BATTERY_HELP}"})
+    else:
+        battery_group = group("battery", SensorState.UNAVAILABLE, reason="The battery topic is not read by this feed")
+
     fall = topics["fall_down"]
     fall_state = state_from(fall.freshness, fall.error)
     if fall_state in (SensorState.LIVE, SensorState.STALE) and rs.fall_state is None:
@@ -201,7 +239,9 @@ def booster_sensor_snapshot(snap: Optional[DashboardSnapshot], capability: Capab
             "temperatures": from_topic("temperatures", low, _temperatures(joints), f"{low.topic} carries no motor temperatures"),
             "odometry": from_topic("odometry", odo_topic, odometry_values, f"{odo_topic.topic} carries no pose"),
             "network": network_group,
-            **{key: not_reported(key, reason, CAMERAS if key == "cameras" else ()) for key, reason in NOT_REPORTED.items()},
+            "battery": battery_group,
+            **_devices(cameras, audio, origin),
+            **{key: not_reported(key, reason) for key, reason in NOT_REPORTED.items()},
         },
         detail="Mock feed: simulated robot topics" if origin == SensorOrigin.MOCK else f"Booster T2 ROS 2 topics ({low_state.value.lower()})",
         robot_specific=[

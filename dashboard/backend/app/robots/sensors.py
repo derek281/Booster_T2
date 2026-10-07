@@ -11,11 +11,14 @@ import math
 import time
 from typing import Any, Iterable, Optional
 
+from app.models.audio import AudioStatus, AudioStreamState
+from app.models.cameras import CameraList, CameraStreamState
 from app.models.robots import CapabilitySupport, RobotId
 from app.models.sensors import (
     AVAILABLE_STATES,
     GROUP_LABELS,
     GROUP_MODELS,
+    DeviceValues,
     SensorGroup,
     SensorOrigin,
     SensorSnapshot,
@@ -126,3 +129,66 @@ def placeholder_snapshot(robot_id: RobotId, capability: CapabilitySupport, detai
         {key: group(key, state, reason=detail) for key in GROUP_MODELS},
         detail=detail,
     )
+
+
+# ---- devices the dashboard already streams (cameras, depth, microphone) ----------------------
+
+
+def _age_freshness(age_ms: Optional[int], stale: bool, stale_after_ms: int) -> Freshness:
+    now_ms = time.time() * 1000.0
+    return Freshness(received=age_ms is not None, last_update=now_ms - age_ms if age_ms is not None else None, age_ms=age_ms,
+                     stale=stale, stale_after_ms=stale_after_ms)
+
+
+def camera_groups(cameras: CameraList, origin: SensorOrigin, hardware: Iterable[str] = (),
+                  stale_after_ms: int = 2000) -> dict[str, SensorGroup]:
+    """``cameras`` (colour streams) and ``depth`` from the robot's camera streams (the Teleop / Perception streams)."""
+    out: dict[str, SensorGroup] = {}
+    for key, kind, what in (("cameras", "color", "colour"), ("depth", "depth", "depth")):
+        known = list(hardware) if key == "cameras" else []
+        streams = [c for c in cameras.cameras if c.kind == kind]
+        if not cameras.available:
+            out[key] = group(key, SensorState.UNAVAILABLE, reason=cameras.detail, devices=known)
+            continue
+        if not streams:
+            out[key] = group(key, SensorState.NO_DATA, reason=f"No {what} camera stream on the ROS 2 graph", devices=known)
+            continue
+        source = ", ".join(c.topic for c in streams)
+        names = [c.label for c in streams]
+        receiving = [c for c in streams if c.state in (CameraStreamState.LIVE, CameraStreamState.STALE)]
+        if not receiving:
+            failed = all(c.state == CameraStreamState.ERROR for c in streams)
+            out[key] = group(key, SensorState.ERROR if failed else SensorState.NO_DATA, source=source, origin=origin,
+                             reason="; ".join(c.detail for c in streams), devices=names)
+            continue
+        live = [c for c in streams if c.state == CameraStreamState.LIVE]
+        ages = [c.age_ms for c in receiving if c.age_ms is not None]
+        devices = [
+            {"name": c.label, "key": c.key, "topic": c.topic, "position": c.position, "state": c.state.value, "fps": c.fps,
+             "width": c.width, "height": c.height, "encoding": c.encoding, "age_ms": c.age_ms, "detail": c.detail}
+            for c in streams
+        ]
+        out[key] = group(
+            key, SensorState.LIVE if live else SensorState.STALE, values=DeviceValues(devices=devices),
+            freshness=_age_freshness(min(ages) if ages else None, not live, stale_after_ms), source=source, origin=origin,
+            reason="" if len(live) == len(streams) else f"{len(live)} of {len(streams)} {what} streams live", devices=names,
+        )
+    return out
+
+
+def audio_group(audio: AudioStatus, origin: SensorOrigin, stale_after_ms: int = 2000) -> SensorGroup:
+    """``audio`` from the robot's microphone status (read without opening a capture session)."""
+    names = ["Microphone"]
+    if not audio.available or audio.state == AudioStreamState.UNAVAILABLE:
+        return group("audio", SensorState.UNAVAILABLE, reason=audio.detail, devices=names)
+    source = audio.service or audio.topic or "robot audio service"
+    if audio.state == AudioStreamState.ERROR:
+        return group("audio", SensorState.ERROR, source=source, origin=origin, reason=audio.detail, devices=names)
+    if audio.state in (AudioStreamState.IDLE, AudioStreamState.CONNECTING):
+        return group("audio", SensorState.NO_DATA, source=source, origin=origin, devices=names,
+                     reason=f"On demand: the microphone streams only while someone listens (Microphone panel). {audio.detail}".strip())
+    device = {"name": "Microphone", "service": audio.service, "topic": audio.topic, "state": audio.state.value,
+              "sample_rate": audio.sample_rate, "channels": audio.channels, "fps": audio.fps, "level_dbfs": audio.level_dbfs}
+    stale = audio.state == AudioStreamState.STALE
+    return group("audio", SensorState.STALE if stale else SensorState.LIVE, values=DeviceValues(devices=[device]),
+                 freshness=_age_freshness(audio.age_ms, stale, stale_after_ms), source=source, origin=origin, devices=names)

@@ -9,15 +9,27 @@ saying why (unsupported, integration pending, unavailable, not reported).
 
 from __future__ import annotations
 
+import time
+
+from typing import Optional
+
 from app.models.common import ErrorCode
-from app.models.sensors import SensorSnapshot
+from app.models.sensors import ComputeValues, SensorOrigin, SensorSnapshot, SensorState
+from app.models.status import Freshness
+from app.robots.sensors import group
 from app.services.errors import ApiProblem
+from app.services.host_stats import HostStats
 from app.services.robot_scope import RobotScope
+
+# The host reading is re-sampled every few seconds; older than this it is shown as stale.
+HOST_STALE_MS = 10_000
 
 
 class SensorService:
-    def __init__(self, scope: RobotScope) -> None:
+    def __init__(self, scope: RobotScope, host: Optional[HostStats] = None) -> None:
         self._scope = scope
+        # The dashboard computer's load: shown as Compute when the robot reports none.
+        self._host = host
 
     def snapshot(self, robot_id: str) -> SensorSnapshot:
         adapter = self._scope.resolve(robot_id, allow_active=True)
@@ -30,4 +42,19 @@ class SensorService:
                 robot_id=adapter.robot_id,
                 details={"capability": "sensors", "served": snap.robot_id},
             )
+        if self._host is not None and snap.compute.state == SensorState.NOT_REPORTED:
+            snap.compute = self._dashboard_compute(snap.compute.reason)
         return snap
+
+    def _dashboard_compute(self, robot_reason: str):  # type: ignore[no-untyped-def]
+        """Compute = the dashboard computer (labelled so), since the robot does not report its own."""
+        r = self._host.reading()  # type: ignore[union-attr]
+        age_ms = max(0, int((time.time() - r.taken_at) * 1000))
+        fresh = Freshness(received=True, last_update=r.taken_at * 1000.0, age_ms=age_ms, stale=age_ms > HOST_STALE_MS,
+                          stale_after_ms=HOST_STALE_MS)
+        label = f"Dashboard computer ({r.host})"
+        if r.error:
+            return group("compute", SensorState.ERROR, freshness=fresh, source=label, origin=SensorOrigin.DASHBOARD, reason=r.error)
+        values = ComputeValues(**{k: getattr(r, k) for k in ComputeValues.model_fields})
+        return group("compute", SensorState.STALE if fresh.stale else SensorState.LIVE, values=values, freshness=fresh, source=label,
+                     origin=SensorOrigin.DASHBOARD, reason=f"The robot does not report its own load ({robot_reason})")

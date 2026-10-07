@@ -37,6 +37,8 @@
 
   <depend>booster_interface</depend>
 
+  <depend>sensor_msgs</depend>
+
   <exec_depend>
     launch
   </exec_depend>

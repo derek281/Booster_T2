@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { BatteryPanel } from "@/components/sensors/BatteryPanel";
 import { ImuPanel } from "@/components/sensors/ImuPanel";
 import { JointStatesPanel } from "@/components/sensors/JointStatesPanel";
+import { MicrophonePanel } from "@/components/sensors/MicrophonePanel";
 import { NetworkComputePanel } from "@/components/sensors/NetworkComputePanel";
 import { OtherSensorsPanel } from "@/components/sensors/OtherSensorsPanel";
 import { SensorInventoryPanel } from "@/components/sensors/SensorInventoryPanel";
@@ -99,6 +100,7 @@ export function SensorsPage() {
           <TemperaturePanel group={snap.temperatures} sensors={sensors} />
           <NetworkComputePanel network={snap.network} compute={snap.compute} sensors={sensors} />
           <OtherSensorsPanel snapshot={snap} sensors={sensors} />
+          <MicrophonePanel />
           <SensorInventoryPanel groups={[snap.cameras, snap.depth, snap.lidar, snap.audio]} sensors={sensors} />
         </div>
       )}

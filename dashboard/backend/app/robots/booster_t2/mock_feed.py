@@ -297,6 +297,14 @@ class MockFeed:
                 topics.fall_down,
                 json.dumps({"fall_down_state": 0, "is_recovery_available": False, "rx_rate_hz": 1.0}),
             )
+            # Simulated battery (labelled MOCK like every mock value): drains 1 % per 5 minutes from 86 %.
+            percent = max(5.0, 86.0 - t / 300.0)
+            self.cache.put(
+                topics.battery,
+                json.dumps({"percent": round(percent, 1), "voltage": round(42.0 + 8.4 * percent / 100.0, 2),
+                            "current": round(-6.0 - 0.4 * math.sin(t / 9.0), 2), "temperature": 31.0, "charging": False,
+                            "rx_rate_hz": 1.0}),
+            )
 
     def _publish_chat(self, now: float) -> None:
         """A short scripted exchange every MOCK_CHAT_PERIOD_S (demo scenario only)."""

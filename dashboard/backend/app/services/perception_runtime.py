@@ -341,6 +341,11 @@ class PerceptionRuntime:
             faces_dir=self.config.faces_dir, gallery_people=gallery, zones=ZONES,
         )
 
+    def worker_cpu_percent(self) -> Optional[float]:
+        """The perception worker's CPU share (100 = one core), None when it is not running."""
+        with self._lock:
+            return self._usage.cpu_percent if self._worker_pid is not None else None
+
     def frame(self, robot_id: str, which: str, seq: Optional[int]) -> Optional[tuple[int, bytes]]:
         rid = self._scope.resolve(robot_id, allow_active=True).robot_id
         with self._lock:

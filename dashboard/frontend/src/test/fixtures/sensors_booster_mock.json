@@ -458,17 +458,29 @@
   "battery": {
     "key": "battery",
     "label": "Battery",
-    "supported": false,
-    "available": false,
-    "state": "NOT_REPORTED",
-    "freshness": null,
-    "timestamp": null,
-    "source": null,
-    "origin": "NONE",
-    "reason": "No battery topic in booster_interface (ROS 2); the SDK's DDS BatteryState is not bridged to the dashboard",
+    "supported": true,
+    "available": true,
+    "state": "LIVE",
+    "freshness": {
+      "received": true,
+      "last_update": 1791410931452.3213,
+      "age_ms": 1,
+      "stale": false,
+      "stale_after_ms": 5000
+    },
+    "timestamp": 1791410931452.3213,
+    "source": "/booster_t2/battery_state",
+    "origin": "MOCK",
+    "reason": "",
     "devices": [],
     "extensions": {},
-    "values": null
+    "values": {
+      "percent": 86.0,
+      "voltage_v": 49.22,
+      "current_a": -6.18,
+      "temperature_c": 31.0,
+      "charging": false
+    }
   },
   "temperatures": {
     "key": "temperatures",
@@ -674,17 +686,37 @@
   "compute": {
     "key": "compute",
     "label": "Compute",
-    "supported": false,
-    "available": false,
-    "state": "NOT_REPORTED",
-    "freshness": null,
-    "timestamp": null,
-    "source": null,
-    "origin": "NONE",
-    "reason": "CPU / GPU load and temperatures are not published to the dashboard",
+    "supported": true,
+    "available": true,
+    "state": "LIVE",
+    "freshness": {
+      "received": true,
+      "last_update": 1791410931454.7942,
+      "age_ms": 64,
+      "stale": false,
+      "stale_after_ms": 10000
+    },
+    "timestamp": 1791410931454.7942,
+    "source": "Dashboard computer (workstation)",
+    "origin": "DASHBOARD",
+    "reason": "The robot does not report its own load (the Booster SDK publishes no CPU / GPU load or temperature)",
     "devices": [],
     "extensions": {},
-    "values": null
+    "values": {
+      "host": "workstation",
+      "cpu_percent": 42.0,
+      "cpu_cores": 16,
+      "load_1m": 3.2,
+      "memory_percent": 58.0,
+      "memory_used_gb": 9.0,
+      "memory_total_gb": 15.5,
+      "cpu_temperature_c": null,
+      "gpu_name": "NVIDIA GeForce RTX 2060",
+      "gpu_percent": 91.0,
+      "gpu_memory_percent": 40.0,
+      "gpu_temperature_c": 61.0,
+      "perception_cpu_percent": 120.0
+    }
   },
   "network": {
     "key": "network",
@@ -751,7 +783,7 @@
     "timestamp": null,
     "source": null,
     "origin": "NONE",
-    "reason": "No foot-contact or force / torque topic in the Booster ROS 2 interface",
+    "reason": "No foot-contact or force / torque topic in the Booster SDK or ROS 2 interface",
     "devices": [],
     "extensions": {},
     "values": null
@@ -759,14 +791,14 @@
   "cameras": {
     "key": "cameras",
     "label": "Cameras",
-    "supported": false,
+    "supported": true,
     "available": false,
-    "state": "NOT_REPORTED",
+    "state": "UNAVAILABLE",
     "freshness": null,
     "timestamp": null,
     "source": null,
     "origin": "NONE",
-    "reason": "Camera streams are not integrated yet (Perception)",
+    "reason": "Mock mode: no camera images (start the dashboard with --ros to show the robot's cameras)",
     "devices": [
       "Head stereo camera",
       "Waist stereo camera"
@@ -777,14 +809,14 @@
   "depth": {
     "key": "depth",
     "label": "Depth",
-    "supported": false,
+    "supported": true,
     "available": false,
-    "state": "NOT_REPORTED",
+    "state": "UNAVAILABLE",
     "freshness": null,
     "timestamp": null,
     "source": null,
     "origin": "NONE",
-    "reason": "No depth stream is integrated",
+    "reason": "Mock mode: no camera images (start the dashboard with --ros to show the robot's cameras)",
     "devices": [],
     "extensions": {},
     "values": null
@@ -807,15 +839,17 @@
   "audio": {
     "key": "audio",
     "label": "Microphones / audio",
-    "supported": false,
+    "supported": true,
     "available": false,
-    "state": "NOT_REPORTED",
+    "state": "UNAVAILABLE",
     "freshness": null,
     "timestamp": null,
     "source": null,
     "origin": "NONE",
-    "reason": "The microphone is not a sensor reading: listen to it in the Microphone panel (robot audio service, on demand)",
-    "devices": [],
+    "reason": "Mock mode: no microphone (start the dashboard with --ros to hear the robot)",
+    "devices": [
+      "Microphone"
+    ],
     "extensions": {},
     "values": null
   },
@@ -845,8 +879,8 @@
       "rate_hz": 10.0,
       "freshness": {
         "received": true,
-        "last_update": 1791062044959.7095,
-        "age_ms": 0,
+        "last_update": 1791410931452.213,
+        "age_ms": 1,
         "stale": false,
         "stale_after_ms": 1000
       },
@@ -859,8 +893,8 @@
       "rate_hz": 10.0,
       "freshness": {
         "received": true,
-        "last_update": 1791062044959.73,
-        "age_ms": 0,
+        "last_update": 1791410931452.2446,
+        "age_ms": 1,
         "stale": false,
         "stale_after_ms": 3000
       },
@@ -873,8 +907,8 @@
       "rate_hz": 10.0,
       "freshness": {
         "received": true,
-        "last_update": 1791062044959.7407,
-        "age_ms": 0,
+        "last_update": 1791410931452.2664,
+        "age_ms": 1,
         "stale": false,
         "stale_after_ms": 1000
       },
@@ -887,10 +921,24 @@
       "rate_hz": 1.0,
       "freshness": {
         "received": true,
-        "last_update": 1791062044561.5532,
-        "age_ms": 398,
+        "last_update": 1791410931452.2764,
+        "age_ms": 1,
         "stale": false,
         "stale_after_ms": 0
+      },
+      "error": null
+    },
+    {
+      "key": "battery",
+      "name": "/booster_t2/battery_state",
+      "state": "LIVE",
+      "rate_hz": 1.0,
+      "freshness": {
+        "received": true,
+        "last_update": 1791410931452.3213,
+        "age_ms": 1,
+        "stale": false,
+        "stale_after_ms": 5000
       },
       "error": null
     }

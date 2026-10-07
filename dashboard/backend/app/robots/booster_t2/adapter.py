@@ -218,7 +218,11 @@ class BoosterT2Adapter(RobotAdapter):
         from app.robots.booster_t2.sensors import booster_sensor_snapshot
 
         telemetry = self._paths.telemetry
-        return booster_sensor_snapshot(telemetry.snapshot() if telemetry is not None else None, self.capability_support("sensors"))
+        snap = telemetry.snapshot() if telemetry is not None else None
+        if snap is None:
+            return booster_sensor_snapshot(None, self.capability_support("sensors"))
+        # The streams this adapter relays itself (Teleop cameras, Perception, microphone); reads only, no capture session.
+        return booster_sensor_snapshot(snap, self.capability_support("sensors"), cameras=self.camera_streams(), audio=self.audio_status())
 
     def safety_facts(self) -> list[SafetyFact]:
         """What the robot and its application report about safety (Stage 24); reads only."""

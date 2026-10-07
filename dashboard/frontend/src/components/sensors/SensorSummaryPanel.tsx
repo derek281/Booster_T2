@@ -2,11 +2,12 @@ import { Panel } from "@/components/Panel";
 import { StatusBadge } from "@/components/StatusBadge";
 import { StatusDot } from "@/components/StatusDot";
 import type { RobotSensorsView } from "@/hooks/useRobotSensors";
-import { SENSOR_GROUP_KEYS, type SensorSnapshot, type SensorState } from "@/types/sensors";
+import { SENSOR_GROUP_KEYS, type SensorOrigin, type SensorSnapshot, type SensorState } from "@/types/sensors";
 import { SENSOR_STATE_LABEL } from "@/utils/sensorView";
 
-const ORIGIN = {
+const ORIGIN: Record<SensorOrigin, { label: string; tone: "ok" | "mock" | "info" | "neutral"; text: string }> = {
   ROBOT: { label: "ROBOT DATA", tone: "ok" as const, text: "Read from the robot's own interface" },
+  DASHBOARD: { label: "DASHBOARD COMPUTER", tone: "info" as const, text: "Measured on the computer the dashboard runs on, not the robot" },
   MOCK: { label: "MOCK DATA", tone: "mock" as const, text: "Simulated by the dashboard's mock feed: not a robot" },
   NONE: { label: "NO SENSOR SOURCE", tone: "neutral" as const, text: "No sensor data reaches this backend for this robot" },
 };

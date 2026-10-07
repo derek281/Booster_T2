@@ -33,6 +33,7 @@ from app.services.motion_requests import MotionRequests
 from app.services.physical_policy import BOOSTER_SDK_POLICY, PRODUCTION_POLICY, PhysicalExecutionPolicy, PhysicalExecutionService
 from app.services.navigation_service import NavigationService
 from app.services.faces_service import FacesService
+from app.services.host_stats import HostStats
 from app.services.perception_runtime import PerceptionRuntime, RuntimeConfig
 from app.services.perception_service import PerceptionService
 from app.services.replay_service import ReplayService
@@ -148,7 +149,8 @@ def build_services(
     runtime_config = RuntimeConfig.from_environment(settings.data_dir)
     faces = FacesService(runtime_config.faces_db, runtime_config.faces_dir, logs)
     perception_runtime = PerceptionRuntime(registry, scope, logs, runtime_config, people=faces.count)
-    sensors = SensorService(scope)
+    # Compute on the Sensors page: the dashboard computer's load (robots do not report their own).
+    sensors = SensorService(scope, HostStats(perception_cpu=perception_runtime.worker_cpu_percent) if settings.host_stats else None)
     navigation = NavigationService(scope, manager, manager.physical, logs)
     manipulation = ManipulationService(scope, motion_requests, perception, logs)
     config = ConfigService(settings, registry, health, motion_requests, store, os.environ, logs, specs=specs,

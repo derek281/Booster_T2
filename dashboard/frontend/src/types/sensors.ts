@@ -20,7 +20,8 @@ export type SensorState =
   | "INTEGRATION_PENDING"
   | "UNSUPPORTED";
 
-export type SensorOrigin = "ROBOT" | "MOCK" | "NONE";
+/** DASHBOARD: measured on the computer the dashboard runs on (not the robot). */
+export type SensorOrigin = "ROBOT" | "MOCK" | "DASHBOARD" | "NONE";
 
 export type SensorGroupKey =
   | "joints"
@@ -133,9 +134,21 @@ export interface TemperatureValues {
 }
 
 export interface ComputeValues {
+  /** Whose load: the robot's computer, or (origin DASHBOARD) the dashboard computer's host name. */
+  host: string | null;
   cpu_percent: number | null;
+  cpu_cores: number | null;
+  load_1m: number | null;
   memory_percent: number | null;
+  memory_used_gb: number | null;
+  memory_total_gb: number | null;
   cpu_temperature_c: number | null;
+  gpu_name: string | null;
+  gpu_percent: number | null;
+  gpu_memory_percent: number | null;
+  gpu_temperature_c: number | null;
+  /** The dashboard's perception worker, share of one core (100 = one core); null when it is not running. */
+  perception_cpu_percent: number | null;
 }
 
 export interface NetworkValues {

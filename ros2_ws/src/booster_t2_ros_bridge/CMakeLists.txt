@@ -223,13 +223,19 @@ add_test(
 )
 
 find_package(booster_interface REQUIRED)
+find_package(sensor_msgs REQUIRED)
 add_executable(booster_t2_actions_node src/booster_t2_actions_node.cpp)
 target_include_directories(booster_t2_actions_node PRIVATE "${BOOSTER_SDK_ROOT}/include" "${CMAKE_CURRENT_SOURCE_DIR}/include")
 target_link_libraries(booster_t2_actions_node "${BOOSTER_SDK_LIBRARY}" Threads::Threads ${CMAKE_DL_LIBS} rt)
-ament_target_dependencies(booster_t2_actions_node rclcpp booster_interface)
+ament_target_dependencies(booster_t2_actions_node rclcpp booster_interface sensor_msgs)
 install(TARGETS booster_t2_actions_node DESTINATION lib/${PROJECT_NAME})
 
 add_executable(test_action_payloads test/test_action_payloads.cpp)
 target_include_directories(test_action_payloads PRIVATE "${BOOSTER_SDK_ROOT}/include" "${CMAKE_CURRENT_SOURCE_DIR}/include")
 add_test(NAME booster_t2_action_payloads COMMAND test_action_payloads)
+
+add_executable(test_battery_relay test/test_battery_relay.cpp)
+target_include_directories(test_battery_relay PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
+ament_target_dependencies(test_battery_relay sensor_msgs)
+add_test(NAME booster_t2_battery_relay COMMAND test_battery_relay)
 ament_package()

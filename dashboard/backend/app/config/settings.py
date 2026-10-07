@@ -71,6 +71,9 @@ class RobotTopicNames:
     fall_down: str = "/fall_down"
     # AI service subtitles (ASR + robot replies); published only while it runs.
     ai_subtitle: str = "/ai_subtitle"
+    # Battery (sensor_msgs/BatteryState): the SDK's rt/battery_state, republished by
+    # booster_t2_actions_node (booster_t2_ros_bridge); booster_interface has no battery type.
+    battery: str = "/booster_t2/battery_state"
 
 
 @dataclass(frozen=True)
@@ -128,6 +131,8 @@ class Settings:
     # configurable; fall_down may be event-driven and is never marked stale.
     robot_stale_ms: int = 1000
     robot_states_stale_ms: int = 3000
+    # The SDK's battery publish rate is not documented: allow a slow publisher.
+    battery_stale_ms: int = 5000
     # Robot messages are summarised at most this often (low_state can be ~500 Hz).
     robot_summary_hz: float = 10.0
     limits: LocomotionLimits = field(default_factory=LocomotionLimits)
@@ -138,6 +143,9 @@ class Settings:
     # Dual-robot mock mode: host a simulated Unitree R1 next to the Booster mock feed
     # (``DASHBOARD_UNITREE_R1_MOCK``, on by default when started from the environment; mock mode only).
     unitree_r1_mock: bool = False
+    # Sensors page Compute: sample the dashboard computer's own CPU / memory / GPU load
+    # (``DASHBOARD_HOST_STATS``, on when started from the environment; tests opt in).
+    host_stats: bool = False
 
     @property
     def mode(self) -> str:
@@ -160,11 +168,14 @@ def load_settings() -> Settings:
             odometer=os.environ.get("DASHBOARD_ROBOT_ODOMETER_TOPIC", "/odometer_state"),
             fall_down=os.environ.get("DASHBOARD_ROBOT_FALL_DOWN_TOPIC", "/fall_down"),
             ai_subtitle=os.environ.get("DASHBOARD_ROBOT_AI_SUBTITLE_TOPIC", "/ai_subtitle"),
+            battery=os.environ.get("DASHBOARD_ROBOT_BATTERY_TOPIC", "/booster_t2/battery_state"),
         ),
         camera_topics=tuple(t.strip() for t in os.environ.get("DASHBOARD_CAMERA_TOPICS", "").split(",") if t.strip()),
         robot_stale_ms=_env_int("DASHBOARD_ROBOT_STALE_MS", 1000, 100, 60_000),
         robot_states_stale_ms=_env_int("DASHBOARD_ROBOT_STATES_STALE_MS", 3000, 100, 60_000),
+        battery_stale_ms=_env_int("DASHBOARD_ROBOT_BATTERY_STALE_MS", 5000, 100, 600_000),
         unitree_r1_mock=_env_bool("DASHBOARD_UNITREE_R1_MOCK", True),
+        host_stats=_env_bool("DASHBOARD_HOST_STATS", True),
         data_dir=os.environ.get("DASHBOARD_DATA_DIR") or os.path.join(os.path.expanduser("~"), ".local", "share", "robot_dashboard"),
     )
 

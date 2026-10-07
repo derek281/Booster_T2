@@ -53,6 +53,7 @@ UNSUPPORTED_STATES = frozenset({SensorState.NOT_REPORTED, SensorState.INTEGRATIO
 class SensorOrigin(str, Enum):
     ROBOT = "ROBOT"  # read from the robot's own interface
     MOCK = "MOCK"  # simulated by the dashboard's mock feed
+    DASHBOARD = "DASHBOARD"  # measured on the computer the dashboard runs on (not the robot)
     NONE = "NONE"  # no data source
 
 
@@ -169,9 +170,21 @@ class TemperatureValues(BaseModel):
 
 
 class ComputeValues(BaseModel):
+    # Whose load this is: the robot's computer, or (origin DASHBOARD) the dashboard computer's host name.
+    host: Optional[str] = None
     cpu_percent: Optional[float] = None
+    cpu_cores: Optional[int] = None
+    load_1m: Optional[float] = None
     memory_percent: Optional[float] = None
+    memory_used_gb: Optional[float] = None
+    memory_total_gb: Optional[float] = None
     cpu_temperature_c: Optional[float] = None
+    gpu_name: Optional[str] = None
+    gpu_percent: Optional[float] = None
+    gpu_memory_percent: Optional[float] = None
+    gpu_temperature_c: Optional[float] = None
+    # The dashboard's perception worker, share of one core (100 = one core); None when it is not running.
+    perception_cpu_percent: Optional[float] = None
 
 
 class NetworkValues(BaseModel):

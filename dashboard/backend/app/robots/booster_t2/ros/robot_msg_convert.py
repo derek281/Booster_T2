@@ -148,6 +148,27 @@ def odometer_to_dict(msg: Any) -> dict[str, Any]:
     return {"x": _f(msg.x), "y": _f(msg.y), "theta": _f(msg.theta)}
 
 
+# sensor_msgs/BatteryState.power_supply_status
+POWER_SUPPLY_CHARGING = {1: True, 4: True, 2: False, 3: False}  # charging, full / discharging, not charging
+
+
+def battery_to_dict(msg: Any) -> dict[str, Any]:
+    """sensor_msgs/BatteryState: percentage 0..1 (NaN = unknown) becomes percent; unknowns stay None."""
+    fraction = _f(msg.percentage)
+
+    def r3(value: Any) -> Optional[float]:  # float32 on the wire: 48.6 arrives as 48.599998
+        v = _f(value)
+        return round(v, 3) if v is not None else None
+
+    return {
+        "percent": round(fraction * 100.0, 1) if fraction is not None else None,
+        "voltage": r3(msg.voltage),
+        "current": r3(msg.current),
+        "temperature": r3(msg.temperature),
+        "charging": POWER_SUPPLY_CHARGING.get(int(msg.power_supply_status)),
+    }
+
+
 def fall_down_to_dict(msg: Any) -> dict[str, Any]:
     return {
         "fall_down_state": int(msg.fall_down_state),

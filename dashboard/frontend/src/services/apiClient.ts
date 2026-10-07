@@ -4,6 +4,7 @@
  * Override with the VITE_BACKEND_URL build-time variable if needed.
  */
 import type { AiState } from "@/types/ai";
+import type { AudioStatus } from "@/types/audio";
 import type { CameraList } from "@/types/cameras";
 import type {
   CommandResult,
@@ -183,6 +184,8 @@ export const safetyUrl = (robotId: RobotId) => robotUrl(robotId, "safety");
 /** The canonical robot-scoped perception route (Stage 25, read-only). */
 export const perceptionUrl = (robotId: RobotId) => robotUrl(robotId, "perception");
 export const camerasUrl = (robotId: RobotId) => robotUrl(robotId, "cameras");
+/** The robot's microphone; `monitor` holds a capture session on the robot while it is read. */
+export const audioUrl = (robotId: RobotId, monitor: boolean) => `${robotUrl(robotId, "audio")}${monitor ? "?monitor=true" : ""}`;
 /** The dashboard's own perception functions (status + switching): `GET` / `PUT`. */
 export const perceptionRuntimeUrl = (robotId: RobotId) => robotUrl(robotId, "perception/runtime");
 
@@ -366,6 +369,8 @@ export const api = {
   perception: (robotId: RobotId) => forRobot(robotId, () => request<PerceptionSnapshot>(perceptionUrl(robotId))),
   /** Camera streams of one explicitly named robot (Teleop panels): state only; images come over MJPEG. */
   cameras: (robotId: RobotId) => forRobot(robotId, () => request<CameraList>(camerasUrl(robotId))),
+  /** Microphone of one explicitly named robot: state and level; `monitor` keeps its capture session open. */
+  audio: (robotId: RobotId, monitor = false) => forRobot(robotId, () => request<AudioStatus>(audioUrl(robotId, monitor))),
   /** The dashboard's own perception functions for one explicitly named robot: only those switched on run. */
   perceptionRuntime: (robotId: RobotId): PerceptionRuntimeClient => ({
     robotId,

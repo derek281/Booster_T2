@@ -113,6 +113,8 @@ describe("Sensors page (Stage 23, robot-neutral)", () => {
 
   it("sensor data reaches the page only through the robot-scoped sensor route", () => {
     expect(using(/\bapi\.sensors\b/)).toEqual(["hooks/useRobotSensors.ts"]);
+    // The microphone (status, level, live sound) only through its robot-scoped hook.
+    expect(using(/\bapi\.audio\b/)).toEqual(["hooks/useRobotAudio.ts"]);
     expect(using(/\buseSensorStore\b/)).toEqual(["hooks/useRobotSensors.ts", "stores/sensorStore.ts"]);
   });
 });

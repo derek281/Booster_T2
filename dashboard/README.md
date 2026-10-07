@@ -131,6 +131,27 @@ cd frontend && npm test              # 420 tests: utils, keyboard teleop rules, 
 cd frontend && npm run typecheck
 ```
 
+## Sensors page
+
+Every group shows its data or says why it has none:
+
+| Group | Source |
+|---|---|
+| Joints, IMU, temperatures, odometry, fall detection | the robot's `/low_state`, `/odometer_state`, `/fall_down` |
+| Battery | the SDK's `rt/battery_state`, republished by `booster_t2_actions_node` as `sensor_msgs/BatteryState` on `/booster_t2/battery_state` (`DASHBOARD_ROBOT_BATTERY_TOPIC`; stale after 5 s, `DASHBOARD_ROBOT_BATTERY_STALE_MS`). Charging is "unknown": the SDK does not report it. |
+| Cameras, depth | the camera streams the dashboard relays (Teleop / Perception): resolution, rate, state |
+| Microphone | the robot's audio service; it streams only while someone clicks Listen in the Microphone panel |
+| Compute | the robot does not report its load, so this is the **dashboard computer** (CPU, memory, NVIDIA GPU via `nvidia-smi`, perception worker share), labelled as such; `DASHBOARD_HOST_STATS=0` turns it off |
+| Contact, LiDAR | not reported: the T2 has no source |
+
+The battery relay needs the rebuilt bridge (stop the dashboard first):
+
+```bash
+cd ~/robot_project/booster_t2/ros2_ws
+source /opt/ros/humble/setup.bash
+colcon build --packages-select booster_t2_ros_bridge
+```
+
 ## Perception functions (Perception page)
 
 The Display Options checkboxes switch the dashboard's own perception functions on and off.

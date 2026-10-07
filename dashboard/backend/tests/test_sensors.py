@@ -41,6 +41,9 @@ APP = Path(__file__).resolve().parents[1] / "app"
 UNITREE_SRC = Path.home() / "robot_project" / "unitree_r1" / "src"
 GROUPS = tuple(GROUP_MODELS)
 NOT_REPORTED_BOTH = {"battery", "compute", "contact", "cameras", "depth", "lidar", "audio"}
+# Booster T2 (2026-10-07): battery bridged, cameras / depth / microphone from the relayed streams; compute is the
+# dashboard computer when host sampling is on (off in tests).
+NOT_REPORTED_BOOSTER = {"compute", "contact", "lidar"}
 
 
 def client_for(feed, registry=None, settings=None):
@@ -173,7 +176,7 @@ def test_booster_ros_normalization_keeps_detail():
     assert snap.temperatures.values.max_c == 45.0 and snap.temperatures.values.hottest == "joint 1"
     assert snap.odometry.values.x == 1.0 and snap.odometry.values.yaw == 0.5 and snap.odometry.source == T.odometer
     assert snap.robot_specific[0].value == "IS_READY"
-    assert {s.name for s in snap.sources} == {T.low_state, T.robot_states, T.odometer, T.fall_down}
+    assert {s.name for s in snap.sources} == {T.low_state, T.robot_states, T.odometer, T.fall_down, T.battery}
     assert snap.extensions["booster_t2"]["motors"]["count"] == 3
     assert set(snap.extensions) == {"booster_t2"}
     # Freshness is the Stage 11 topic freshness (same threshold), not a new timer.
@@ -242,17 +245,24 @@ def test_booster_mapping_refuses_another_robots_snapshot(mock_client):
         booster_sensor_snapshot(snap, "supported")
 
 
-@pytest.mark.parametrize("robot", ["booster", "unitree"])
-def test_no_battery_is_not_reported_never_zero(robot, mock_client):
-    snap = (
-        SensorSnapshot.model_validate(mock_client.get("/api/robots/booster_t2/sensors").json())
-        if robot == "booster"
-        else loaded_unitree().sensor_snapshot()
-    )
+def test_no_battery_is_not_reported_never_zero():
+    snap = loaded_unitree().sensor_snapshot()
     battery = snap.battery
     assert battery.state == SensorState.NOT_REPORTED and battery.values is None and not battery.supported and not battery.available
     assert battery.reason
-    assert {g.key for g in snap.groups() if g.state == SensorState.NOT_REPORTED} == NOT_REPORTED_BOTH | ({"odometry"} if robot == "unitree" else set())
+    assert {g.key for g in snap.groups() if g.state == SensorState.NOT_REPORTED} == NOT_REPORTED_BOTH | {"odometry"}
+
+
+def test_booster_mock_battery_is_labelled_mock(mock_client):
+    snap = SensorSnapshot.model_validate(mock_client.get("/api/robots/booster_t2/sensors").json())
+    battery = snap.battery
+    assert battery.state == SensorState.LIVE and battery.origin == SensorOrigin.MOCK and battery.source == T.battery
+    assert 0 < battery.values.percent <= 100 and battery.values.voltage_v > 0 and battery.values.charging is False
+    assert {g.key for g in snap.groups() if g.state == SensorState.NOT_REPORTED} == NOT_REPORTED_BOOSTER
+    # Mock mode relays no camera image and no sound: unavailable, with the reason (never simulated).
+    for key in ("cameras", "depth", "audio"):
+        g = getattr(snap, key)
+        assert g.state == SensorState.UNAVAILABLE and g.values is None and "Mock mode" in g.reason, key
 
 
 # ---- Unitree ---------------------------------------------------------------------------------

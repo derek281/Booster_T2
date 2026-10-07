@@ -12,6 +12,7 @@ from typing import Any, Optional
 
 from app.config.settings import Settings
 from app.models.status import (
+    BatterySummary,
     DataSource,
     Freshness,
     ImuSummary,
@@ -71,6 +72,7 @@ def translate_robot_state(
         "robot_states": (t.robot_states, cache.get(t.robot_states), settings.robot_states_stale_ms),
         "odometer": (t.odometer, cache.get(t.odometer), settings.robot_stale_ms),
         "fall_down": (t.fall_down, cache.get(t.fall_down), 0),
+        "battery": (t.battery, cache.get(t.battery), settings.battery_stale_ms),
     }
 
     topics: list[RobotTopicStatus] = []
@@ -140,6 +142,16 @@ def translate_robot_state(
 
     if (od := data["odometer"]) is not None:
         state.odometry = OdometrySummary(x=_num(od.get("x")), y=_num(od.get("y")), theta=_num(od.get("theta")))
+
+    if (bt := data["battery"]) is not None:
+        charging = bt.get("charging")
+        state.battery = BatterySummary(
+            percent=_num(bt.get("percent")),
+            voltage_v=_num(bt.get("voltage")),
+            current_a=_num(bt.get("current")),
+            temperature_c=_num(bt.get("temperature")),
+            charging=charging if isinstance(charging, bool) else None,
+        )
 
     return state
 

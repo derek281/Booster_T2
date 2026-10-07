@@ -64,6 +64,7 @@ class RobotStateBridge:
         # Imported lazily: requires ros2_ws/install/setup.bash (booster_interface).
         from booster_interface.msg import FallDownState, LowState, Odometer, RobotStatesMsg, Subtitle
         from rclpy.qos import QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
+        from sensor_msgs.msg import BatteryState
 
         period = 1.0 / summary_hz
         specs = (
@@ -71,6 +72,8 @@ class RobotStateBridge:
             (RobotStatesMsg, topics.robot_states, conv.robot_states_to_dict),
             (Odometer, topics.odometer, conv.odometer_to_dict),
             (FallDownState, topics.fall_down, conv.fall_down_to_dict),
+            # The SDK's rt/battery_state, republished by booster_t2_actions_node.
+            (BatteryState, topics.battery, conv.battery_to_dict),
         )
         # Sensor-data QoS (best effort) matches both reliable and best-effort publishers.
         self._subscriptions = [
