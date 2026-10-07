@@ -82,12 +82,15 @@ class RosRpcActionBackend:
             raise BackendUnavailable(reason)
         assert self._call is not None
         try:
-            status, _ = self._call(spec.api_id, encode_body(spec), self._timeout_s)
+            status, response_body = self._call(spec.api_id, encode_body(spec), self._timeout_s)
         except RpcServiceUnavailable as exc:
             raise BackendUnavailable(str(exc)) from exc
         except RpcNoResponse:
             return BackendUpdate(ActionState.UNCONFIRMED, f"{spec.label}: no response from the robot, outcome unknown")
-        return status_update(int(status), spec.label)
+        update = status_update(int(status), spec.label)
+        if response_body:
+            return BackendUpdate(update.state, update.reason + "; " + response_body, update.code)
+        return update
 
     def drain(self, now: float) -> list[tuple[str, BackendUpdate, float]]:
         return []  # the RPC reports nothing after its response

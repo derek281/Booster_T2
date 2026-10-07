@@ -172,22 +172,29 @@ class BoosterActionPort:
 
     # ---- requests -----------------------------------------------------------
 
-    def submit(self, request_id: str, action_id: str, mode: str) -> ActionRecord:
+    def submit(self, request_id: str, action_id: str, mode: str, closure: Optional[float] = None) -> ActionRecord:
         if mode not in MODES:
             raise ValueError(f"mode must be one of {MODES}")
         spec = APPROVED.get(action_id)
         if spec is None:
             raise ActionNotApproved(action_id)
-        if spec.hazard == Hazard.PROTECTED:
+        if spec.hazard == Hazard.PROTECTED and not (mode == "physical" and self._physical_enabled):
             raise ActionProtected(spec)
         if mode == "physical" and not self._physical_enabled:
             raise PhysicalExecutionDisabled()
+        if action_id.startswith("hand_grasp_"):
+            import math
+            if closure is None or not math.isfinite(closure) or not 0 <= closure <= 1:
+                raise ValueError("closure must be between 0 and 1")
+            body = dict(spec.body)
+            body["finger_params"] = [dict(f, angle=round(1000 - closure * 650)) for f in body["finger_params"]]
+            spec = replace(spec, body=body)
         with self._lock:
             now = self._clock()
             self._advance(now)
             existing = self._records.get(request_id)
             if existing is not None:
-                if (existing.action_id, existing.mode) == (action_id, mode):
+                if (existing.action_id, existing.mode, dict(self._specs[request_id].body)) == (action_id, mode, dict(spec.body)):
                     return existing  # idempotent: no second backend start
                 raise RequestIdConflict(request_id)
             active = self._active()

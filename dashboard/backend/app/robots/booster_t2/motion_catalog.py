@@ -9,8 +9,8 @@ trajectory (Section 27) modules. Nothing here is invented: actions the T2
 does not support are listed as such, and tests/test_motions.py checks the
 support states against the C++ catalog when it is built.
 
-The dashboard can only dry-run these entries. There is no action execution
-interface to the robot yet, and physical execution is disabled.
+Supported entries can execute through the configured Booster action port.
+Unsupported entries and actions missing required artifacts remain blocked.
 """
 
 from __future__ import annotations

@@ -1,19 +1,9 @@
-"""Booster T2 motion path: catalog, validation, simulated execution, robot activity.
+"""Booster T2 motion catalog, validation and action dispatch.
 
-Order of every request (Stage 18):
-
-    command guard (Stage 05 target, Stage 10 lifecycle)       ensure_command_target
-    catalog lookup                                             404 NOT_FOUND
-    mode policy: physical                                      409 COMMAND_DISABLED (disabled by policy)
-    Booster validation (catalog support, parameters, link,     REJECTED record (nothing dispatched)
-    mode)  -- the dashboard's existing checks, unchanged
-    dry_run                                                    VALIDATED record (nothing dispatched)
-    simulate                                                   the Booster action port (Stage 17),
-                                                               simulation backend: nothing reaches the robot
-
-The action port (``<booster_t2>/python/booster_t2_actions``) owns the action
-lifecycle; this service records each request and reads its state from the
-port. Physical execution is disabled: no request reaches the robot.
+Dry runs validate only; simulation uses the action port's mock backend.
+In ROS mode physical requests pass target/runtime policy, catalog support and
+parameter validation, then reach the official SDK through the action port.
+SDK acknowledgement and errors are recorded without claiming completion.
 """
 
 from __future__ import annotations
@@ -38,7 +28,7 @@ from app.models.motions import (
     MotionState,
     ReportedActions,
 )
-from app.models.common import ErrorCode, execution_mode_for
+from app.models.common import ErrorCode, ExecutionMode, execution_mode_for
 from app.models.status import CapabilityState, LinkState, Severity
 from app.robots.identity import RobotIdentityError
 from app.services.command_guard import ActiveRobotSource, ensure_command_target
@@ -55,7 +45,7 @@ PROTECTED_DETAIL = "Protected: may drop the robot. Dry run only until operator p
 NOT_APPROVED_DETAIL = "Not an approved Booster action: dry run only."
 
 _AVAILABILITY = {
-    T2Support.SUPPORTED: (CapabilityState.DRY_RUN, "T2-supported: dry-run validation only"),
+    T2Support.SUPPORTED: (CapabilityState.DRY_RUN, "T2-supported SDK action"),
     T2Support.CONFIGURATION_DEPENDENT: (CapabilityState.TEST_LATER, "Depends on robot configuration: test later"),
     T2Support.REQUIRES_ARTIFACT: (CapabilityState.NOT_CONFIGURED, "Needs a trained trajectory artifact"),
     T2Support.NOT_T2_SUPPORTED: (CapabilityState.UNAVAILABLE, "Not supported on T2 (SDK 1.7.3)"),
@@ -79,7 +69,7 @@ class MotionRefused(ApiProblem, RuntimeError):
     """A motion request refused by policy or by the action interface (nothing dispatched)."""
 
 
-def to_model(action: MotionAction, port: Any, simulation: bool = False) -> MotionActionModel:
+def to_model(action: MotionAction, port: Any, simulation: bool = False, physical: bool = False) -> MotionActionModel:
     availability, detail = _AVAILABILITY[action.support]
     modes = [MotionMode.DRY_RUN]
     mode_detail: Optional[str] = None
@@ -90,10 +80,13 @@ def to_model(action: MotionAction, port: Any, simulation: bool = False) -> Motio
             mode_detail = NO_PORT_DETAIL
         elif spec is None:
             mode_detail = NOT_APPROVED_DETAIL
-        elif spec.hazard.value == "protected":
+        elif spec.hazard.value == "protected" and not physical:
             mode_detail = PROTECTED_DETAIL
-        elif simulation:
-            modes.append(MotionMode.SIMULATE)
+        else:
+            if simulation and not protected:
+                modes.append(MotionMode.SIMULATE)
+            if physical:
+                modes.append(MotionMode.PHYSICAL)
     return MotionActionModel(
         id=action.id,
         label=action.label,
@@ -185,7 +178,12 @@ class MotionService:
 
     def catalog(self) -> MotionCatalogResponse:
         execution = self.execution()
-        actions = [to_model(a, self._actions, execution.simulation) for a in MOTION_CATALOG]
+        # Catalog modes describe configured paths; live runtime refusal is
+        # evaluated again for each request. Discovery must not leave a card
+        # permanently disabled after the ROS connection recovers.
+        facts = self._actions.facts() if self._actions is not None else None
+        physical_path = bool(facts and facts.physical_enabled and facts.hardware_reason is None)
+        actions = [to_model(a, self._actions, execution.simulation, physical_path) for a in MOTION_CATALOG]
         categories = [
             MotionCategory(
                 key=key,
@@ -198,6 +196,8 @@ class MotionService:
         return MotionCatalogResponse(robot_id=self.robot_id, categories=categories, actions=actions, execution=execution)
 
     def _execution_path_check(self, mode: MotionMode, action_id: str) -> str:
+        if mode == MotionMode.PHYSICAL:
+            return "Official Booster SDK RPC via /booster_t2/actions/rpc; robot acknowledgement is reported"
         if mode == MotionMode.SIMULATE:
             return "Simulation through the Booster action interface: nothing reaches the robot"
         return "Dry run: validated only. " + PHYSICAL_DETAIL
@@ -290,14 +290,14 @@ class MotionService:
         elif mode == MotionMode.DRY_RUN:
             message = "Validated only. Nothing was sent to the robot."
         else:
-            message = "Validated; sent to the Booster action interface (simulation)."
+            message = f"Validated; sent to the Booster action interface ({mode.value})."
         label = f"{action.label} ({closure:.2f})" if param_ok and closure is not None else action.label
         now = time.time() * _MS
         state = MotionState.VALIDATED if valid else MotionState.REJECTED
         base = dict(
             robot_id=self.robot_id,
             command="motion_request",
-            execution_mode=execution_mode_for(snap.source),
+            execution_mode=ExecutionMode.PHYSICAL if mode == MotionMode.PHYSICAL else execution_mode_for(snap.source),
             request_id=request_id,
             requested_at=now,
             action_id=action.id,
@@ -342,7 +342,10 @@ class MotionService:
         if request_id is None:
             raise ValueError("simulate needs a request id")  # MotionRequests always gives one
         try:
-            port_record = self._actions.submit(request_id, action.id, port_mode)
+            if action.param == "closure":
+                port_record = self._actions.submit(request_id, action.id, port_mode, closure=base.get("closure"))
+            else:
+                port_record = self._actions.submit(request_id, action.id, port_mode)
         except Exception as exc:
             mapped = _PORT_ERRORS.get(type(exc).__name__)
             if mapped is None:

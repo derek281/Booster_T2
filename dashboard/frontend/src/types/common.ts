@@ -37,7 +37,7 @@ export interface ApiErrorBody {
 }
 
 /** What happens to an accepted command (MOCK: mock feed; DRY_RUN: validated, never executed). */
-export type ExecutionMode = "MOCK" | "DRY_RUN";
+export type ExecutionMode = "MOCK" | "DRY_RUN" | "PHYSICAL";
 
 /** Common result of a robot command that passed the backend checks. */
 export interface CommandOutcome {

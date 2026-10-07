@@ -43,7 +43,7 @@ function CommandAxis({ label, value, unit, limit, color }: { label: string; valu
   );
 }
 
-const MODE_TEXT: Record<ExecutionMode, string> = { MOCK: "Mock", DRY_RUN: "Dry run" };
+const MODE_TEXT: Record<ExecutionMode, string> = { MOCK: "Mock", DRY_RUN: "Dry run", PHYSICAL: "Physical" };
 
 /** "Forward + Rotate left", "STOP" or "None": what the held keys ask for. */
 function commandName(teleop: KeyboardTeleop): string {

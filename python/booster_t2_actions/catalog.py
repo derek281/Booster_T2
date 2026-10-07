@@ -7,11 +7,9 @@ python/tests/test_sdk_contract.py checks both against that header). Requests
 name an action id; nothing outside this table can be sent, and no caller can
 name an SDK method, an API id or a body.
 
-Not approved (validation only in the dashboard): gripper and dexterous-hand
-control (their bodies and hardware variant are not verified), trained
-trajectories (need an artifact), configuration-dependent actions, anything
-the T2 does not support, and locomotion velocity (teleop owns it). There is no
-joint, motor or low-level command here.
+Grippers and Inspire dexterous hands use fixed vendor-scale profiles. Custom
+trajectories require configured artifacts; unsupported/model-dependent APIs
+and locomotion velocity (owned by teleop) remain outside this table.
 """
 
 from __future__ import annotations
@@ -34,6 +32,9 @@ class Hazard(str, Enum):
 
 # LocoApiId values used here (b1_loco_api.hpp, enum class LocoApiId).
 LOCO_API_IDS: Mapping[str, int] = MappingProxyType({
+    "ControlGripper": 2010,
+    "ControlDexterousHand": 2013,
+    "GetTrainedTrajStatus": 2047,
     "ChangeMode": 2000,
     "RotateHead": 2004,
     "WaveHand": 2005,
@@ -107,6 +108,18 @@ APPROVED: Mapping[str, ActionSpec] = MappingProxyType({
               {"dance_id": WHOLE_BODY_DANCE["kBowAndArrow"]}, Hazard.MOTION, 10.0),
         _spec("dance_charleston", "Charleston", "WholeBodyDance",
               {"dance_id": WHOLE_BODY_DANCE["kCharlestonDance"]}, Hazard.MOTION, 12.0),
+        _spec("traj_status", "Trajectory Status", "GetTrainedTrajStatus", {}, Hazard.NONE, 1.0),
+        *(_spec(f"gripper_{verb}_{side}", f"{verb} {side} gripper", "ControlGripper",
+                {"hand_index": index, "mode": 0,
+                 "motion_param": {"position": position, "force": 100, "speed": 200}}, Hazard.NONE, 1.0)
+          for side, index in (("left", 0), ("right", 1))
+          for verb, position in (("open", 1000), ("close", 0))),
+        *(_spec(f"hand_{verb}_{side}", f"{verb} {side} hand", "ControlDexterousHand",
+                {"hand_index": index, "hand_type": 0,
+                 "finger_params": [{"seq": seq, "angle": angle, "force": 400, "speed": 800} for seq in range(6)]},
+                Hazard.NONE, 1.0)
+          for side, index in (("left", 0), ("right", 1))
+          for verb, angle in (("open", 1000), ("close", 350), ("grasp", 350))),
         _spec("head_center", "Center", "RotateHead", {"pitch": 0.0, "yaw": 0.0}, Hazard.NONE, 1.0),
         _spec("head_yaw_pos", "Yaw +0.30", "RotateHead", {"pitch": 0.0, "yaw": _HEAD}, Hazard.NONE, 1.0),
         _spec("head_yaw_neg", "Yaw −0.30", "RotateHead", {"pitch": 0.0, "yaw": -_HEAD}, Hazard.NONE, 1.0),

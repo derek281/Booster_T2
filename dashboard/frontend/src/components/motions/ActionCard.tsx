@@ -20,14 +20,13 @@ interface ActionCardProps {
 /**
  * Why "Execute" is not offered for this action, or null when it is. Execute
  * is a physical request: only actions the robot's catalog approves for
- * execution (those it also lets you simulate) get it; protected and
- * unapproved actions say why. The backend's physical policy still decides.
+ * execution get it; unconfigured and unsupported actions say why. The backend's physical policy still decides.
  */
 export function executeBlockReason(action: MotionAction, commandBlock: string | null, busyWith: string | null | undefined): string | null {
   // Actions with a parameter (custom grasp closure) are requested from the Manipulation page.
   if (action.param) return "Needs a closure value: use Custom Grasp on the Manipulation page";
   if (action.availability !== "DRY_RUN") return action.availability_detail;
-  if (!action.modes?.includes("simulate")) return action.mode_detail ?? "Execution is not offered for this action";
+  if (!action.modes?.includes("physical") && !action.modes?.includes("simulate")) return action.mode_detail ?? "Execution is not offered for this action";
   if (commandBlock) return commandBlock;
   if (busyWith) return `${busyWith} is running: one motion at a time`;
   return null;

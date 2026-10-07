@@ -22,7 +22,7 @@ export const MOTIONS_WORDING: CapabilityWording = {
   kind: "software",
   name: "motions",
   requests: "motion requests",
-  accepted: () => "dry runs and simulations are accepted; physical execution is disabled",
+  accepted: () => "motion requests are accepted; each action reports its execution availability",
 };
 
 /** Sections drawn full width under the model column (the rest sit beside it). */

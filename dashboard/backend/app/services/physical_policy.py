@@ -1,16 +1,10 @@
 """Physical execution policy (Stage 22): the one gate for real robot motion.
 
-Physical execution needs EVERY prerequisite below; the production policy
-denies it for every robot (hardware acceptance NOT_ACCEPTED, policy
-disabled), and nothing at runtime can change that: no environment variable,
-no setting, no API or UI field. A future hardware-acceptance stage changes
-``PRODUCTION_ACCEPTANCE`` / ``PRODUCTION_POLICY`` in code, under review.
-
-This is not the only physical gate. Before it: the command guard (movement
-kind, Stage 21). After it: each robot's own gates (the Booster action port's
-``physical_enabled``, the Unitree adapter's ``command_execution_enabled`` and
-R1 session gate). Tests inject an accepting policy (``create_app(...,
-physical_policy=...)``) to prove those still refuse.
+Physical execution needs the prerequisites below. The default policy denies
+execution; ROS mode with the configured Booster SDK bridge selects the
+Booster-only SDK policy. Other robots retain their existing acceptance gates.
+The command guard and each action port independently enforce runtime,
+target isolation, allowed APIs and backend readiness.
 
 Prerequisites (names are the ``missing`` reasons):
 
@@ -91,7 +85,7 @@ class PhysicalFacts:
 
 
 class PhysicalExecutionPolicy:
-    """Hardware acceptance per robot and the project switch. Production: everything denied."""
+    """Per-robot acceptance and project dispatch switch; defaults deny execution."""
 
     def __init__(self, acceptance: Optional[Mapping[str, Any]] = None, policy_enabled: bool = False) -> None:
         source = PRODUCTION_ACCEPTANCE if acceptance is None else acceptance
@@ -106,6 +100,11 @@ class PhysicalExecutionPolicy:
 
 
 PRODUCTION_POLICY = PhysicalExecutionPolicy()
+# Explicit project authorization for the ROS SDK action path. This switch
+# enables dispatch; an SDK ACK does not certify completion or hardware testing.
+BOOSTER_SDK_POLICY = PhysicalExecutionPolicy(
+    {"booster_t2": HardwareAcceptance.ACCEPTED}, policy_enabled=True
+)
 
 # The command guard's checks, in the order it makes them (Stage 21).
 _GUARD_ORDER = ("not_switching", "runtime_ready", "link_connected", "telemetry_fresh")

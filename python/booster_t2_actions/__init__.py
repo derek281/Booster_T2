@@ -40,7 +40,7 @@ from booster_t2_actions.port import (
 from booster_t2_actions.rpc_backend import RosRpcActionBackend, RpcCall
 
 HARDWARE_NOT_CONFIGURED = (
-    "no Booster RPC service is configured for this process; physical execution is disabled by policy"
+    "no Booster RPC service is configured for this process"
 )
 
 
@@ -49,15 +49,16 @@ def create_port(
     simulation: Optional[ActionBackend] = None,
     rpc_call: Optional[RpcCall] = None,
     clock: Optional[Callable[[], float]] = None,
+    physical_enabled: bool = False,
 ) -> BoosterActionPort:
     """The port as a host process uses it: simulation available, the hardware
     adapter installed but unconfigured unless ``rpc_call`` is given, and
-    physical execution disabled (this function cannot enable it)."""
+    physical execution enabled only with an explicit switch and an RPC transport."""
     kwargs = {} if clock is None else {"clock": clock}
     return BoosterActionPort(
         simulation=simulation if simulation is not None else MockActionBackend(),
         hardware=RosRpcActionBackend(rpc_call, unavailable=HARDWARE_NOT_CONFIGURED),
-        physical_enabled=False,
+        physical_enabled=physical_enabled and rpc_call is not None,
         **kwargs,
     )
 

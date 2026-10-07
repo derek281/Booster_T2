@@ -11,9 +11,8 @@ package; it adds no command logic:
                  └─ BoosterActionPort (Stage 17/18: <booster_t2>/python, simulation)
     runtime    the feed (started / stopped by RobotRuntimeManager, Stage 10)
 
-Physical execution stays disabled: the ROS teleop core forces dry run,
-motions are validated or simulated through the Booster action port, and the
-port is built with physical execution off.
+In ROS mode the action port uses the local SDK bridge. Mock mode retains
+validation and simulation without a hardware transport.
 """
 
 from __future__ import annotations
@@ -134,13 +133,25 @@ class BoosterT2Adapter(RobotAdapter):
         if served != self.robot_id:
             raise RobotIdentityError(f"BoosterT2Adapter cannot attach a feed of {served}")
         status = StatusService(context.settings, feed)
+        actions = self._action_port_factory()
+        if self._action_port_factory is default_action_port and hasattr(feed, "motion_rpc"):
+            from app.robots.booster_t2.actions import load_action_package
+            actions = load_action_package().create_port(rpc_call=feed.motion_rpc, physical_enabled=True)
         self._paths = RobotPaths(
             telemetry=status,
             teleop=TeleopService(context.settings, feed, context.logs, context.active),
-            motions=MotionService(status, context.logs, context.active, actions=self._action_port_factory(), physical=context.physical),
+            motions=MotionService(status, context.logs, context.active, actions=actions, physical=context.physical),
             runtime=feed,
         )
         return self._paths
+
+    @property
+    def execution_mode(self):
+        from app.models.common import ExecutionMode
+        actions = getattr(self._paths.motions, "_actions", None)
+        if actions is not None and actions.facts().physical_enabled:
+            return ExecutionMode.PHYSICAL
+        return super().execution_mode
 
     def runtime_status(self) -> RobotRuntimeStatus:
         source = self.data_source
@@ -154,8 +165,8 @@ class BoosterT2Adapter(RobotAdapter):
         return RobotRuntimeStatus(
             loaded=True,
             attached=True,
-            physical_commands_enabled=False,
-            detail=f"Booster T2 {source.value} feed attached; teleop ends in the dry-run teleop core, motions are validated or simulated (physical disabled)",
+            physical_commands_enabled=bool(self._paths.motions and self._paths.motions.execution().physical_execution),
+            detail=f"Booster T2 {source.value} feed attached; motion execution availability is reported by the action port",
             releasable=False,
             release_detail=RELEASE_DETAIL,
         )

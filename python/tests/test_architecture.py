@@ -14,7 +14,7 @@ PYTHON_DIR = Path(__file__).resolve().parents[1]
 PACKAGE = PYTHON_DIR / "booster_t2_actions"
 # Low-level or velocity paths that must never be reachable from the allowlist.
 FORBIDDEN_APIS = {"Move", "MoveCommand", "ZeroTorqueDrag", "UpperBodyCustomControl", "MoveHandEndEffector",
-                  "MoveDualHandEndEffector", "ControlDexterousHand", "ControlGripper", "SwitchGait"}
+                  "MoveDualHandEndEffector",   "SwitchGait"}
 FORBIDDEN_NAMES = {"LowCmd", "LowCmd_", "MotorCmd", "MotorCmd_", "B1LowCmdPublisher", "subprocess", "Popen", "system"}
 
 

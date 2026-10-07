@@ -94,11 +94,12 @@ class ExecutionMode(str, Enum):
 
     MOCK      handled by the mock feed; no robot involved
     DRY_RUN   validated by the robot's path; nothing executes physically
-    Physical execution ships disabled until Stage 43, which adds its value.
+    PHYSICAL  dispatched through a configured robot hardware path
     """
 
     MOCK = "MOCK"
     DRY_RUN = "DRY_RUN"
+    PHYSICAL = "PHYSICAL"
 
 
 def execution_mode_for(source: DataSource) -> ExecutionMode:

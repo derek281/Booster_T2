@@ -125,6 +125,9 @@ export function executionBadges(health: RobotHealthSnapshot | null, key: Capabil
   } else if (r.execution_mode === "DRY_RUN") {
     badges.push({ key: "dry", label: "DRY RUN", tone: "dryrun", title: "Requests are validated only; nothing executes physically" });
   }
+  if (r.execution_mode === "PHYSICAL") {
+    badges.push({ key: "physical", label: "SDK EXECUTION", tone: "warn", title: "Motion requests use the configured SDK hardware path; the robot reports acknowledgement or failure" });
+  }
   if (health.capabilities.find((c) => c.key === key)?.support === "test_later") {
     badges.push({ key: "later", label: "TEST LATER", tone: "info", title: "Implemented, not hardware-tested" });
   }

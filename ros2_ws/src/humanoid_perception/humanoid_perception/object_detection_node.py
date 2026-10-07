@@ -31,7 +31,7 @@ class YoloObjectDetectionNode(Node):
         # ------------------------------------------------------------
         # Parameters
         # ------------------------------------------------------------
-        self.declare_parameter("model_path", "/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_perception/offline_pkg/05_MODELS/yolov8n.pt")
+        self.declare_parameter("model_path", "/home/member1/robot_project/humanoid_robot/ros2_ws/src/humanoid_perception/offline_pkg/05_MODELS/yolo26m-objv1-150.pt")
         self.declare_parameter("input_image_topic", "/camera/color/image_raw")
         self.declare_parameter("objects_topic", "/perception/objects")
         self.declare_parameter("debug_image_topic", "/perception/debug_image")

@@ -30,7 +30,7 @@ from app.config.persistence import FileConfigStore
 from app.services.config_service import ConfigService, MemoryConfigStore, apply_startup, collect_specs, load_persisted
 from app.services.manipulation_service import ManipulationService
 from app.services.motion_requests import MotionRequests
-from app.services.physical_policy import PRODUCTION_POLICY, PhysicalExecutionPolicy, PhysicalExecutionService
+from app.services.physical_policy import BOOSTER_SDK_POLICY, PRODUCTION_POLICY, PhysicalExecutionPolicy, PhysicalExecutionService
 from app.services.navigation_service import NavigationService
 from app.services.perception_service import PerceptionService
 from app.services.replay_service import ReplayService
@@ -115,8 +115,13 @@ def build_services(
     owner = registry.adapter(attached_id)
     if owner is None:
         raise RobotIdentityError(f"no adapter registered for {attached_id}")
-    # Production: the hard-deny policy. Only tests inject another (create_app(physical_policy=...)).
-    manager = RobotRuntimeManager(registry, settings, logs, physical_policy or PRODUCTION_POLICY)
+    # ROS Booster SDK runtime enables its own policy; mock/unconfigured feeds retain denial.
+    policy = physical_policy or PRODUCTION_POLICY
+    if physical_policy is None and not settings.mock_mode and (feed is None or hasattr(feed, "motion_rpc")):
+        # The user's ROS launcher enables the Booster SDK action path only.
+        # Unitree remains governed by its existing acceptance policy.
+        policy = BOOSTER_SDK_POLICY
+    manager = RobotRuntimeManager(registry, settings, logs, policy)
     # The manager hands itself to the adapter as the command guard's
     # active-robot source, so commands also pass its lifecycle check.
     paths = manager.load(owner.robot_id, feed=feed)

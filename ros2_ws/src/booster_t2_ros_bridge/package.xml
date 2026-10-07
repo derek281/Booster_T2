@@ -35,6 +35,8 @@
     std_srvs
   </depend>
 
+  <depend>booster_interface</depend>
+
   <exec_depend>
     launch
   </exec_depend>

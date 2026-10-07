@@ -43,6 +43,7 @@ class RosManager:
         self._node: Any = None
         self._executor: Any = None
         self._thread: Optional[threading.Thread] = None
+        self._action_call: Any = None
         self._teleop: Any = None
         self._status_bridge: Any = None
         self._start_error: Optional[str] = None
@@ -51,6 +52,13 @@ class RosManager:
         self._camera_bridge: Any = None
         self._graph_lock = threading.Lock()
         self._publisher_counts: dict[str, int] = {}
+
+    def motion_rpc(self, api_id: int, body: str, timeout_s: float) -> tuple[int, str]:
+        from booster_t2_actions.rpc_backend import RpcServiceUnavailable
+        if self._action_call is None:
+            raise RpcServiceUnavailable("ROS motion transport is not running")
+        # Allow for both the local ROS hop and the SDK's one-second RPC wait.
+        return self._action_call(api_id, body, timeout_s + 1.0)
 
     async def start(self) -> None:
         try:
@@ -81,6 +89,10 @@ class RosManager:
             topics = self._settings.topics
             self._status_bridge = StatusBridge(self._node, self.cache, topics)
             self._teleop = TeleopBridge(self._node, topics)
+            from app.robots.booster_t2.actions import load_action_package
+            load_action_package()
+            from booster_t2_actions.rpc_backend import rclpy_rpc_call
+            self._action_call = rclpy_rpc_call(self._node, "/booster_t2/actions/rpc")
             try:
                 from app.robots.booster_t2.ros.robot_state_bridge import RobotStateBridge
 
@@ -155,6 +167,7 @@ class RosManager:
             self.cameras.set_publishers(spec.key, self._node.count_publishers(spec.topic))
 
     async def stop(self) -> None:
+        self._action_call = None
         if self._teleop is not None:
             # Leave the teleop node in a released state when the dashboard
             # goes away. The ROS watchdog would stop it anyway.

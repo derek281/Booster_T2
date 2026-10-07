@@ -54,7 +54,7 @@ def create_app(
     registry: Optional[RobotRegistry] = None,
     physical_policy: Optional[Any] = None,
 ) -> FastAPI:
-    """``physical_policy`` is a test-only injection point (Stage 22); production uses the hard-deny policy."""
+    """``physical_policy`` is a test-only injection point (Stage 22); production selects the policy for its configured runtime."""
     settings = settings or get_settings()
     services = build_services(settings, feed, registry, physical_policy)
 

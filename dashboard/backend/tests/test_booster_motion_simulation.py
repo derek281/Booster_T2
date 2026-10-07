@@ -109,7 +109,7 @@ def test_catalog_offers_simulate_only_where_the_port_allows_it(sim):
     actions_by_id = {a["id"]: a for a in sim.client.get("/api/robots/booster_t2/motions/catalog").json()["actions"]}
     assert actions_by_id["wave_hand"]["modes"] == ["dry_run", "simulate"]
     assert actions_by_id["mode_damping"]["modes"] == ["dry_run"] and "Protected" in actions_by_id["mode_damping"]["mode_detail"]
-    assert actions_by_id["gripper_open_left"]["modes"] == ["dry_run"] and "Not an approved" in actions_by_id["gripper_open_left"]["mode_detail"]
+    assert actions_by_id["gripper_open_left"]["modes"] == ["dry_run", "simulate"]
     assert actions_by_id["dance"]["modes"] == ["dry_run"] and actions_by_id["dance"]["mode_detail"] is None
     assert all("physical" not in a["modes"] for a in actions_by_id.values())
 
@@ -118,7 +118,6 @@ def test_validation_and_policy_refusals_never_reach_the_backend(sim):
     rejected = sim.post("dance").json()  # not supported on T2: validation rejects it, as for a dry run
     assert rejected["state"] == "REJECTED" and rejected["backend"] == "validation"
     assert _error(sim.post("mode_damping"), "COMMAND_DISABLED")["details"]["reason"] == "protected"
-    assert _error(sim.post("gripper_open_left"), "COMMAND_DISABLED")["details"]["reason"] == "not_approved"
     assert sim.backend.starts == []
 
 

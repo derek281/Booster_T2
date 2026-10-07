@@ -33,7 +33,7 @@ def enum_values(text: str, name: str) -> dict[str, int]:
 
 
 def to_json_keys(cls: str) -> set[str]:
-    block = re.search(r"class " + cls + r"\b.*?nlohmann::json ToJson\(\) const \{(.*?)\}", LOCO_API, re.S).group(1)
+    block = re.search(r"class " + cls + r"\b.*?nlohmann::json ToJson\(\) const \{(.*?)return json;", LOCO_API, re.S).group(1)
     return set(re.findall(r'json\["(\w+)"\]', block))
 
 
@@ -41,6 +41,7 @@ PARAMETER = {
     "ChangeMode": "ChangeModeParameter", "GetUp": "GetUpParameter", "GetUpWithMode": "GetUpWithModeParameter",
     "WaveHand": "WaveHandParameter", "Handshake": "HandshakeParameter", "HandOnChestGreeting": "HandOnChestGreetingParameter",
     "WholeBodyDance": "WholeBodyDanceParameter", "RotateHead": "RotateHeadParameter",
+    "ControlGripper": "ControlGripperParameter", "ControlDexterousHand": "ControlDexterousHandParameter",
 }
 
 
@@ -57,7 +58,7 @@ def test_every_approved_api_is_a_b1_loco_client_method():
 
 def test_bodies_match_the_sdk_parameter_serialization():
     for spec in APPROVED.values():
-        if spec.api == "LieDown":
+        if spec.api in ("LieDown", "GetTrainedTrajStatus"):
             assert dict(spec.body) == {}  # LieDown() takes no parameter
             continue
         assert set(spec.body) == to_json_keys(PARAMETER[spec.api]), spec.action_id
@@ -84,3 +85,10 @@ def test_rpc_service_shape_matches_the_transport():
     assert srv[1].split() == ["booster_interface/BoosterApiRespMsg", "msg"]
     assert (IFACE / "msg" / "BoosterApiReqMsg.msg").read_text().split() == ["int64", "api_id", "string", "body"]
     assert (IFACE / "msg" / "BoosterApiRespMsg.msg").read_text().split() == ["int64", "status", "string", "body"]
+
+
+def test_ros_bridge_payloads_match_every_approved_action():
+    import json
+    header = (REPO / "ros2_ws/src/booster_t2_ros_bridge/include/booster_t2_ros_bridge/action_payloads.hpp").read_text()
+    entries = json.loads(header.split('R"CATALOG(', 1)[1].split(')CATALOG"', 1)[0])
+    assert entries == [{"api_id": s.api_id, "body": dict(s.body)} for s in APPROVED.values()]

@@ -41,7 +41,7 @@ def states(record):
 def test_only_approved_actions_are_reachable(clock):
     port, sim = port_with(clock)
     for forbidden in ("WaveHand", "ChangeMode", "B1LocoClient::WaveHand", "Move", "LowCmd", "SetFsmId", "dance", "traj_load",
-                      "hand_grasp_left", "gripper_open_left", "wave_hand()", ""):
+                      "wave_hand()", ""):
         with pytest.raises(ActionNotApproved):
             port.submit(f"r-{forbidden}", forbidden, "simulate")
     assert sim.starts == []
@@ -50,7 +50,7 @@ def test_only_approved_actions_are_reachable(clock):
 def test_approved_actions_map_to_one_api_and_body(clock):
     port, sim = port_with(clock, Scenario.IMMEDIATE)
     for i, spec in enumerate(a for a in APPROVED.values() if a.hazard != Hazard.PROTECTED):
-        record = port.submit(f"r{i}", spec.action_id, "simulate")
+        record = port.submit(f"r{i}", spec.action_id, "simulate", **({"closure": 0.5} if "grasp" in spec.action_id else {}))
         assert record.state == S.COMPLETED and record.label == spec.label
     assert [a for _, a in sim.starts] == [a.action_id for a in APPROVED.values() if a.hazard != Hazard.PROTECTED]
     assert APPROVED["wave_hand"].api_id == 2005 and dict(APPROVED["wave_hand"].body) == {"hand_index": 1, "hand_action": 0}

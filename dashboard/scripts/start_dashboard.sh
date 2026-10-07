@@ -84,6 +84,7 @@ fi
 
 BRIDGE_PID=""
 TELEOP_PID=""
+ACTIONS_PID=""
 
 if [ "$MODE" = "ros" ]; then
 
@@ -189,7 +190,11 @@ if [ "$MODE" = "ros" ]; then
 
         ros2 run \
             booster_t2_ros_bridge \
-            booster_t2_teleop_node &
+            booster_t2_teleop_node --ros-args \
+            -p sdk_backend_enabled:=true \
+            -p physical_execution_enabled:=true \
+            -p sdk_domain_id:="${BOOSTER_SDK_DOMAIN:-0}" \
+            -p sdk_network_interface:="${BOOSTER_IFACE:-eth0}" &
 
         TELEOP_PID=$!
 
@@ -208,6 +213,24 @@ if [ "$MODE" = "ros" ]; then
         echo "[PASS] booster_t2_teleop_node PID=$TELEOP_PID"
     fi
 
+
+    # Motion buttons use a separate SDK bridge; ROS and SDK domains may differ.
+    if pgrep -f 'booster_t2_ros_bridge.*booster_t2_actions_node' >/dev/null 2>&1; then
+        echo "[INFO] booster_t2_actions_node already running"
+    else
+        echo "[START] Booster SDK action bridge"
+        ros2 run booster_t2_ros_bridge booster_t2_actions_node --ros-args \
+            -p sdk_domain_id:="${BOOSTER_SDK_DOMAIN:-0}" \
+            -p sdk_network_interface:="${BOOSTER_IFACE:-eth0}" &
+        ACTIONS_PID=$!
+        sleep 1
+        if ! kill -0 "$ACTIONS_PID" 2>/dev/null; then
+            echo "[BLOCKED] SDK action bridge failed; check BOOSTER_IFACE and rebuild booster_t2_ros_bridge"
+            [ -z "$TELEOP_PID" ] || kill "$TELEOP_PID" 2>/dev/null
+            [ -z "$BRIDGE_PID" ] || kill "$BRIDGE_PID" 2>/dev/null
+            exit 1
+        fi
+    fi
 
     echo
     echo "===== ROS 2 STATUS ====="
@@ -268,6 +291,10 @@ if [ "$NEED_BUILD" = true ]; then
         echo "[BLOCKED] Frontend build failed."
         echo "frontend_build_rc=$FRONTEND_RC"
 
+        if [ -n "$ACTIONS_PID" ]; then
+            kill "$ACTIONS_PID" 2>/dev/null || true
+        fi
+
         if [ -n "$BRIDGE_PID" ]; then
             kill "$BRIDGE_PID" 2>/dev/null || true
         fi
@@ -299,6 +326,12 @@ cleanup()
     echo "============================================================"
     echo " DASHBOARD SHUTDOWN"
     echo "============================================================"
+
+    if [ -n "$ACTIONS_PID" ]; then
+        echo "[STOP] booster_t2_actions_node PID=$ACTIONS_PID"
+        kill "$ACTIONS_PID" 2>/dev/null || true
+        wait "$ACTIONS_PID" 2>/dev/null || true
+    fi
 
     if [ -n "$TELEOP_PID" ]; then
         echo "[STOP] booster_t2_teleop_node PID=$TELEOP_PID"

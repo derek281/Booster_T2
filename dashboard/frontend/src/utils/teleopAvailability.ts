@@ -24,7 +24,7 @@ export const TELEOP_WORDING: CapabilityWording = {
   kind: "movement",
   name: "teleop",
   requests: "teleop requests",
-  accepted: (mode) => (mode === "MOCK" ? "commands go to the mock feed" : "commands are validated only (dry run)"),
+  accepted: (mode) => (mode === "MOCK" ? "commands go to the mock feed" : mode === "PHYSICAL" ? "commands go to the ROS teleop core for SDK execution" : "commands are validated only (dry run)"),
 };
 
 export function teleopAvailability(health: RobotHealthSnapshot | null, stale: string | null): TeleopAvailability {
