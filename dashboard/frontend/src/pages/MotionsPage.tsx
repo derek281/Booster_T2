@@ -2,21 +2,19 @@ import { useState } from "react";
 import { AvailabilityItem, AvailabilitySummary } from "@/components/AvailabilitySummary";
 import { EmptyState } from "@/components/EmptyState";
 import { Icon } from "@/components/Icon";
-import { ActionLogPanel } from "@/components/motions/ActionLogPanel";
-import { ActiveMotionPanel, ExecutionControlPanel } from "@/components/motions/ExecutionControlPanel";
-import { MotionCatalogPanel } from "@/components/motions/MotionCatalogPanel";
+import { CatalogSection, CatalogState, LocomotionSection, motionSections } from "@/components/motions/MotionSections";
 import { RobotModelPanel } from "@/components/motions/RobotModelPanel";
 import { PageHeader } from "@/components/PageHeader";
 import { Panel } from "@/components/Panel";
 import { useActiveRobotHealth } from "@/hooks/useActiveRobotHealth";
-import { useRobotStop } from "@/hooks/useKeyboardTeleop";
+import { useKeyboardTeleop } from "@/hooks/useKeyboardTeleop";
 import { useLiveView } from "@/hooks/useLiveView";
 import { useMotions } from "@/hooks/useMotions";
 import { useRobotStore } from "@/stores/robotStore";
-import type { MotionCategoryKey } from "@/types/motions";
 import { capabilityAvailability, executionBadges, type CapabilityWording } from "@/utils/capabilityAvailability";
 import { robotModelViews } from "@/utils/robotMedia";
 import { titleLabel } from "@/utils/status";
+import { teleopAvailability } from "@/utils/teleopAvailability";
 
 export const MOTIONS_WORDING: CapabilityWording = {
   key: "motions",
@@ -27,15 +25,21 @@ export const MOTIONS_WORDING: CapabilityWording = {
   accepted: () => "dry runs and simulations are accepted; physical execution is disabled",
 };
 
+/** Sections drawn full width under the model column (the rest sit beside it). */
+const WIDE = new Set(["trajectory"]);
+
 /**
- * Motions (Stage 15): the active robot's own motion catalog and dry-run
- * requests.
+ * Motions (Stage 15; console layout 2026-10-07): every supported action of the
+ * active robot on one page, as numbered sections.
  *
- * Availability, execution mode and why requests are blocked come from the
- * shared Stage 10/11 health; the catalog, its categories and each action's
- * availability come from the robot's motion path
- * (`/api/robots/{robot_id}/motions/...`). A robot without a motions path
- * shows why, and no request is made. Nothing here executes a motion.
+ *   1. Locomotion: hold-to-move through the robot's teleop path (when it has one)
+ *   2+. the robot's own catalog categories, each one flat row of actions
+ *
+ * "Execute" sends a physical request; the backend's physical execution policy
+ * decides and the card shows its answer. Availability and why requests are
+ * blocked come from the shared Stage 10/11 health; the catalog from the
+ * robot's motion path. A robot without a motions path shows why, and no
+ * request is made.
  */
 export function MotionsPage() {
   const { robot, health, stale, error, receivedAt, now } = useActiveRobotHealth();
@@ -44,13 +48,12 @@ export function MotionsPage() {
   const view = useLiveView();
   const availability = capabilityAvailability(health, stale, MOTIONS_WORDING);
   const motions = useMotions({ enabled: availability.hasPath });
-  const [tab, setTab] = useState<MotionCategoryKey | null>(null);
-  const [onlyAvailable, setOnlyAvailable] = useState(true);
-  const [query, setQuery] = useState("");
+  const drive = teleopAvailability(health, stale);
+  const teleop = useKeyboardTeleop({ enabled: drive.hasPath, commandBlock: drive.canDrive ? null : drive.reason, keyboard: false });
+  const [requestedId, setRequestedId] = useState<string | null>(null);
   const commandBlock = availability.canCommand ? null : availability.reason;
   const views = robot ? robotModelViews(robot.id) : [];
   const execution = motions.status?.execution ?? motions.catalog?.execution ?? null;
-  const robotStop = useRobotStop();
   // Current mode: the active robot's own report from its live telemetry (identity-gated).
   const live = view.snapshot && !view.frozen ? view.snapshot : null;
   const mode = live?.robot.robot_mode ?? live?.robot_state.mode ?? null;
@@ -59,13 +62,14 @@ export function MotionsPage() {
   const header = (
     <PageHeader
       title="Motions"
-      subtitle={
-        robot
-          ? `High-level actions from the motion catalog of the active robot, ${robot.name}.${availability.hasPath ? " Dry runs validate, simulations run without the robot; physical execution is disabled." : ""}`
-          : "High-level actions from the active robot's motion catalog."
-      }
+      icon={<Icon name="locomotion" size={26} strokeWidth={2} />}
       className="motions__header"
       actionsClassName="motions__tools"
+      subtitle={
+        robot
+          ? `Control all supported motion-related actions of ${robot.name} from its motion catalog.`
+          : "Control all supported motion-related actions of the active robot."
+      }
       badges={
         health
           ? executionBadges(health, "motions").map((b) => (
@@ -78,50 +82,18 @@ export function MotionsPage() {
       actions={
         availability.hasPath && (
           <>
-            <div className="info-card" title="No custom motion controller">
-              <Icon name="info" size={18} />
-              <div>
-                <strong>{robot ? `Using ${robot.name} built-in controllers` : "Using the robot's built-in controllers"}</strong>
-                <span>No custom motion controller</span>
-              </div>
-            </div>
-            <label className="msearch">
-              <Icon name="search" size={16} />
-              <input
-                type="search"
-                className="msearch__input"
-                placeholder="Search motions…"
-                aria-label="Search motions"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                onKeyDown={(e) => e.key === "Escape" && setQuery("")}
-              />
-            </label>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={onlyAvailable}
-              className={`switch ${onlyAvailable ? "switch--on" : ""}`}
-              onClick={() => setOnlyAvailable((v) => !v)}
-              title="Hide actions the robot's catalog marks unavailable (only changes the view)"
-            >
-              <span className="switch__track" aria-hidden>
-                <span className="switch__thumb" />
-              </span>
-              Show Only Available
-            </button>
-            <button type="button" className="btn btn--accent motions__refresh" onClick={() => void motions.refreshCatalog()} disabled={motions.loading}>
-              <Icon name="refresh" size={16} /> {motions.loading ? "Refreshing…" : "Refresh Catalog"}
-            </button>
             <button
               type="button"
               className="motions__stop"
-              disabled={!robotStop.available}
-              onClick={robotStop.stop}
-              title={robotStop.detail ?? "Send STOP to the active robot (the teleop STOP, as in the top bar). Built-in actions have no cancel."}
+              disabled={!teleop.enabled}
+              onClick={teleop.stop}
+              title={teleop.enabled ? "Send STOP to the robot (the teleop STOP: stops locomotion; built-in actions have no cancel)" : "No teleop path for this robot"}
             >
               <Icon name="stop_robot" size={17} strokeWidth={2} />
               STOP ROBOT
+            </button>
+            <button type="button" className="btn motions__refresh" onClick={() => void motions.refreshCatalog()} disabled={motions.loading}>
+              <Icon name="refresh" size={16} /> {motions.loading ? "Refreshing…" : "Refresh Status"}
             </button>
           </>
         )
@@ -142,11 +114,35 @@ export function MotionsPage() {
     );
   }
 
+  const sections = motions.catalog ? motionSections(motions.catalog) : [];
+  const first = drive.hasPath ? 2 : 1;
+  const numbered = sections.map((s, i) => ({ section: s, n: first + i }));
+  const wide = views.length ? numbered.filter(({ section }) => WIDE.has(section.key)) : [];
+  const main = numbered.filter((s) => !wide.includes(s));
+  const execute = (actionId: string) => {
+    setRequestedId(actionId);
+    void motions.execute(actionId);
+  };
+  const render = ({ section, n }: (typeof numbered)[number]) =>
+    motions.catalog && (
+      <CatalogSection
+        key={section.key}
+        n={n}
+        section={section}
+        catalog={motions.catalog}
+        motions={motions}
+        model={robot.model}
+        commandBlock={commandBlock}
+        requestedId={requestedId}
+        onExecute={execute}
+      />
+    );
+
   return (
     <div className="page motions">
       {header}
       <AvailabilitySummary
-        title="Motions"
+        title="Robot Status"
         availability={availability}
         health={health}
         sinceReadMs={receivedAt === null ? 0 : now - receivedAt}
@@ -169,14 +165,14 @@ export function MotionsPage() {
           icon="check"
           label="Execution Permission"
           state={availability.canCommand ? "AVAILABLE" : "UNAVAILABLE"}
-          text={availability.canCommand ? "Accepted" : "Not accepted"}
-          detail={availability.canCommand ? "Dry-run requests are accepted" : (health?.runtime.command_block_reason ?? availability.reason)}
+          text={availability.canCommand ? "Ready" : "Blocked"}
+          detail={availability.canCommand ? "No blocking condition" : (health?.runtime.command_block_reason ?? availability.reason)}
         />
         <AvailabilityItem
           icon="safety"
           label="Safety"
           state={physical ? "WARN" : "DRY_RUN"}
-          text={physical ? "Physical enabled" : execution?.software_execution ? "Software only" : "Dry run only"}
+          text={physical ? "Physical enabled" : "Physical disabled"}
           detail={execution ? `${execution.detail}${execution.physical_execution ? "" : " Physical execution disabled."}` : "No motion catalog read"}
         />
       </AvailabilitySummary>
@@ -195,24 +191,13 @@ export function MotionsPage() {
           />
         </Panel>
       ) : (
-        <div className={`motions__grid ${views.length ? "" : "motions__grid--no-model"}`}>
-          {views.length > 0 && <RobotModelPanel robotName={robot.name} model={`${robot.manufacturer} ${robot.model}`} views={views} snap={view.snapshot} view={view} />}
-          <MotionCatalogPanel
-            motions={motions}
-            tab={tab}
-            onTab={(key) => {
-              setTab(key);
-              setQuery("");
-            }}
-            onlyAvailable={onlyAvailable}
-            commandBlock={commandBlock}
-            query={query}
-          />
-          <div className="motions__bottom">
-            <ExecutionControlPanel motions={motions} />
-            <ActiveMotionPanel motions={motions} />
-            <ActionLogPanel motions={motions} />
+        <div className={`motions__body ${views.length ? "" : "motions__body--no-model"}`}>
+          {views.length > 0 && <RobotModelPanel robotName={robot.name} views={views} snap={view.snapshot} view={view} />}
+          <div className="motions__main">
+            {drive.hasPath && <LocomotionSection n={1} teleop={teleop} robotId={robot.id} />}
+            {sections.length ? main.map(render) : <CatalogState motions={motions} />}
           </div>
+          {wide.length > 0 && <div className="motions__wide">{wide.map(render)}</div>}
         </div>
       )}
     </div>

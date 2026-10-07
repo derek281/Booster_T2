@@ -70,17 +70,19 @@ function describeError(err: unknown): string {
 /** The mounted Teleop page's STOP (reducer path: latches and stops streaming), or null. */
 let pageStop: (() => void) | null = null;
 
-/** Keys the on-screen hold buttons may press (same reducer path as the keyboard). */
-export type HoldCode = "KeyQ" | "KeyE";
+/** Keys the on-screen hold buttons may press (same reducer path as the keyboard; KeyZ = deadman). */
+export type HoldCode = "KeyW" | "KeyS" | "KeyA" | "KeyD" | "KeyQ" | "KeyE" | "KeyZ";
 
 export interface KeyboardTeleopOptions {
   /** The active robot has a dashboard teleop path; false = keyboard does nothing. */
   enabled: boolean;
+  /** Listen to the physical keyboard (Teleop page); false = on-screen hold buttons only (Motions page). */
+  keyboard?: boolean;
   /** Why the backend does not accept motion commands now, or null. */
   commandBlock: string | null;
 }
 
-export function useKeyboardTeleop({ enabled, commandBlock }: KeyboardTeleopOptions) {
+export function useKeyboardTeleop({ enabled, commandBlock, keyboard = true }: KeyboardTeleopOptions) {
   const { snapshot, frozen, identity } = useLiveView();
   const socket = useTelemetryStore((s) => s.connection.socket);
   // The command target: the active robot from the one shared robot store.
@@ -175,12 +177,13 @@ export function useKeyboardTeleop({ enabled, commandBlock }: KeyboardTeleopOptio
   // Keyboard, focus and visibility listeners.
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (!keyboard) return;
       if (!live.current.enabled || isTypingTarget(e.target) || !HANDLED_CODES.has(e.code)) return;
       e.preventDefault(); // Space would scroll, F1/F3 open help/find
       dispatch({ type: "keydown", key: { code: e.code, repeat: e.repeat } });
     };
     const onKeyUp = (e: KeyboardEvent) => {
-      if (!HANDLED_CODES.has(e.code)) return;
+      if (!keyboard || !HANDLED_CODES.has(e.code)) return;
       dispatch({ type: "keyup", key: { code: e.code, repeat: false } });
     };
     const onBlur = () => dispatch({ type: "blur" });
@@ -206,7 +209,7 @@ export function useKeyboardTeleop({ enabled, commandBlock }: KeyboardTeleopOptio
         void c.stop().catch(() => undefined);
       }
     };
-  }, [dispatch, target]);
+  }, [dispatch, target, keyboard]);
 
   // The top bar's STOP ROBOT uses this page's STOP while it is mounted.
   useEffect(() => {

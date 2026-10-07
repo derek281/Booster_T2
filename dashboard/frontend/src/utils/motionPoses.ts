@@ -72,3 +72,14 @@ export function poseFor(action: Pick<MotionAction, "id" | "category">, robotId: 
   const src = POSES[name.replace(/^~/, "")];
   return src ? { src, mirrored } : null;
 }
+
+/** Render for a locomotion tile (walking or standing), for the robot the renders show; null for any other robot. */
+export function locomotionPose(robotId: string, moving: boolean): string | null {
+  if (robotId !== POSE_ROBOT_ID) return null;
+  return POSES[moving ? "walk" : "stand"] ?? null;
+}
+
+/** Head render for the head-angle box, for the robot the renders show; null otherwise. */
+export function headPose(robotId: string): string | null {
+  return robotId === POSE_ROBOT_ID ? (POSES.head_pitch ?? null) : null;
+}

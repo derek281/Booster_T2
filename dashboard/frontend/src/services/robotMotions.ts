@@ -85,8 +85,12 @@ export async function loadStatus({ client, isCurrent }: MotionsTarget, view: Mot
   }
 }
 
-/** The modes the page requests (Stage 18). "physical" is never sent: physical execution is disabled. */
-export type PageMotionMode = "dry_run" | "simulate";
+/**
+ * The modes the page requests (Stage 18; physical since 2026-10-07). A
+ * physical request is only ever a request: the backend's physical execution
+ * policy decides, and refuses it while physical execution is disabled.
+ */
+export type PageMotionMode = "dry_run" | "simulate" | "physical";
 
 /** A dry run: validate only, nothing dispatched. */
 export function requestDryRun(target: MotionsTarget, view: MotionsView, actionId: string, closure?: number): Promise<void> {
@@ -96,6 +100,11 @@ export function requestDryRun(target: MotionsTarget, view: MotionsView, actionId
 /** A simulation through the robot's action authority: nothing reaches the robot. */
 export function requestSimulation(target: MotionsTarget, view: MotionsView, actionId: string): Promise<void> {
   return requestMotion(target, view, actionId, "simulate");
+}
+
+/** Execute on the robot: a physical request the backend's policy accepts or refuses (with its reason). */
+export function requestExecution(target: MotionsTarget, view: MotionsView, actionId: string): Promise<void> {
+  return requestMotion(target, view, actionId, "physical");
 }
 
 /**

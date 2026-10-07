@@ -5,7 +5,14 @@
 import {
   Activity,
   BatteryMedium,
+  ArrowDown,
+  ArrowLeft,
+  ArrowUp,
+  ArrowUpLeft,
+  ArrowUpRight,
   Box,
+  Database,
+  Star,
   Eraser,
   Inbox,
   CircleCheck,
@@ -156,6 +163,13 @@ const ICONS = {
   lock: Lock,
   search: Search,
   inbox: Inbox,
+  arrow_up: ArrowUp,
+  arrow_down: ArrowDown,
+  arrow_left: ArrowLeft,
+  arrow_up_left: ArrowUpLeft,
+  arrow_up_right: ArrowUpRight,
+  star: Star,
+  database: Database,
   eraser: Eraser,
 } satisfies Record<string, LucideIcon>;
 

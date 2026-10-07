@@ -74,15 +74,16 @@ describe("frontend architecture (Stage 05)", () => {
     expect(code("hooks/useMotions.ts")).not.toMatch(/api\.motions\(\s*["'`]/); // never a literal robot id
   });
 
-  it("needs no robot-specific motion field and never requests physical execution (Stages 16-18)", () => {
+  it("needs no robot-specific motion field; only the motion service may request physical execution (Stages 16-18; 2026-10-07)", () => {
     // Booster facts (t2_support, sdk_call, section) are optional extensions, never read by name.
     expect(using(/\b(sdk_call|t2_support|T2Support|DRY_RUN_OK|execution_path)\b/)).toEqual([]);
     // One place sends motion requests (and one manipulation requests, Stage 27), with software modes only.
     expect(using(/\.request\(\s*actionId/)).toEqual(["services/robotManipulation.ts", "services/robotMotions.ts"]);
     expect(code("services/robotManipulation.ts")).toMatch(/type ManipulationMode = "dry_run" \| "simulate";/);
     expect(code("services/robotMotions.ts")).toMatch(/client\.request\(actionId, mode, closure, requestId\)/);
-    expect(code("services/robotMotions.ts")).toMatch(/type PageMotionMode = "dry_run" \| "simulate";/);
-    expect(using(/["']physical["']/)).toEqual(["types/motions.ts"]); // the mode type mirror only
+    // Execute (Motions page) is a physical request the backend's physical execution policy decides.
+    expect(code("services/robotMotions.ts")).toMatch(/type PageMotionMode = "dry_run" \| "simulate" \| "physical";/);
+    expect(using(/["']physical["']/)).toEqual(["services/robotMotions.ts", "types/motions.ts"]);
     expect(using(/["']execute["']/)).toEqual([]);
   });
 

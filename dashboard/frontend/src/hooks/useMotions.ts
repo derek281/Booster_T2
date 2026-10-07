@@ -8,6 +8,7 @@ import {
   motionsRobot,
   requestDryRun,
   requestSimulation,
+  requestExecution,
   type MotionsTarget,
   type MotionsView,
 } from "@/services/robotMotions";
@@ -121,6 +122,14 @@ export function useMotions({ enabled = true }: MotionsOptions = {}) {
     [target, view],
   );
 
+  const execute = useCallback(
+    async (actionId: string) => {
+      const t = target();
+      if (t) await requestExecution(t, view, actionId);
+    },
+    [target, view],
+  );
+
   const identity = validateRobotIdentity(activeId, rawCatalog ? rawCatalog.robot_id : undefined);
   const catalog = scopedToActiveRobot(activeId, rawCatalog);
   const log = rawLog.filter((r) => validateRobotIdentity(activeId, r.robot_id).state === "MATCH");
@@ -128,7 +137,7 @@ export function useMotions({ enabled = true }: MotionsOptions = {}) {
   const status = scopedToActiveRobot(activeId, rawStatus);
   const shownCatalogError = catalogError ?? (rawCatalog && identity.reason ? identity.reason : null);
 
-  return { catalog, catalogError: shownCatalogError, loading, refreshCatalog, log, last, status, statusError, pending, requestError, dryRun, simulate };
+  return { catalog, catalogError: shownCatalogError, loading, refreshCatalog, log, last, status, statusError, pending, requestError, dryRun, simulate, execute };
 }
 
 export type Motions = ReturnType<typeof useMotions>;
