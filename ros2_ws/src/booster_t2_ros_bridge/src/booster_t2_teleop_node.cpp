@@ -12,6 +12,7 @@
 #include "booster_t2/booster_t2_wrapper.hpp"
 #include "booster_t2/booster_t2_wrapper_formatter.hpp"
 
+#include "booster_t2_ros_bridge/booster_sdk_locomotion_backend.hpp"
 #include "booster_t2_ros_bridge/ros_teleop_core.hpp"
 #include "booster_t2_ros_bridge/ros_teleop_formatter.hpp"
 
@@ -38,6 +39,24 @@ public:
                       "watchdog_ms",
                       500)))
     {
+        const bool sdk_backend_enabled =
+            declare_parameter<bool>(
+                "sdk_backend_enabled",
+                false
+            );
+
+        const int sdk_domain_id =
+            declare_parameter<int>(
+                "sdk_domain_id",
+                0
+            );
+
+        const std::string sdk_network_interface =
+            declare_parameter<std::string>(
+                "sdk_network_interface",
+                ""
+            );
+
         wrapper_.Initialize(
             "ros2-teleop-dry-run");
 
@@ -55,6 +74,101 @@ public:
 
         wrapper_.SetCapabilities(
             capabilities);
+
+        /*
+         * SDK_LOCOMOTION_BACKEND_BOUND
+         *
+         * The real official SDK backend is now structurally connected.
+         *
+         * Physical execution remains impossible in this stage because
+         * wrapper execution stays disabled and every teleop request
+         * continues to use request.execute = false.
+         */
+        wrapper_.SetBackend(
+            booster_t2::WrapperOperation::LOCOMOTION,
+            [this](
+                const booster_t2::WrapperOperationRequest& request,
+                std::string& reason
+            )
+            {
+                return
+                    sdk_locomotion_backend_.MoveCommand(
+                        request.value_a,
+                        request.value_b,
+                        request.value_c,
+                        reason
+                    );
+            }
+        );
+
+        /*
+         * SDK_STOP_BACKEND_BOUND
+         *
+         * Register the official high-level zero-velocity STOP path.
+         *
+         * Registration alone does not permit physical execution.
+         */
+        wrapper_.SetBackend(
+            booster_t2::WrapperOperation::STOP,
+            [this](
+                const booster_t2::WrapperOperationRequest&,
+                std::string& reason
+            )
+            {
+                return
+                    sdk_locomotion_backend_.StopCommand(
+                        reason
+                    );
+            }
+        );
+
+
+        /*
+         * SDK_BACKEND_OPTIONAL_INITIALIZATION
+         *
+         * This only initializes the official Booster SDK transport.
+         * It does NOT grant physical execution authority.
+         *
+         * Default:
+         *   sdk_backend_enabled = false
+         */
+        if(sdk_backend_enabled)
+        {
+            std::string sdk_reason;
+
+            const bool sdk_ready =
+                sdk_locomotion_backend_.Initialize(
+                    sdk_domain_id,
+                    sdk_network_interface,
+                    sdk_reason
+                );
+
+            if(sdk_ready)
+            {
+                RCLCPP_INFO(
+                    get_logger(),
+                    "Booster SDK locomotion backend ready: %s",
+                    sdk_reason.c_str()
+                );
+            }
+            else
+            {
+                RCLCPP_ERROR(
+                    get_logger(),
+                    "Booster SDK locomotion backend unavailable: %s",
+                    sdk_reason.c_str()
+                );
+            }
+        }
+        else
+        {
+            RCLCPP_INFO(
+                get_logger(),
+                "Booster SDK locomotion backend initialization: disabled"
+            );
+        }
+
+
 
 
         /*
@@ -325,6 +439,10 @@ private:
         status_publisher_->publish(
             message);
     }
+
+
+    BoosterSdkLocomotionBackend
+        sdk_locomotion_backend_;
 
 
     booster_t2::BoosterT2Wrapper

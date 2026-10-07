@@ -113,7 +113,7 @@ int main()
     RosTeleopCommand boundary;
 
     boundary.vx =
-        1.50;
+        RosTeleopCore::kMaxVx;
 
     boundary.vy =
         -0.50;
@@ -140,7 +140,7 @@ int main()
     RosTeleopCommand limit_test;
 
     limit_test.vx =
-        1.51;
+        RosTeleopCore::kMaxVx + 0.01;
 
 
     decision =

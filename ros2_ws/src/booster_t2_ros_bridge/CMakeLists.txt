@@ -8,6 +8,38 @@ if(NOT CMAKE_CXX_STANDARD)
 endif()
 
 
+
+# ============================================================
+# Booster official SDK - dashboard teleop locomotion backend
+# ============================================================
+
+if(NOT DEFINED BOOSTER_T2_ROOT)
+    get_filename_component(
+        BOOSTER_T2_ROOT
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../.."
+        ABSOLUTE
+    )
+endif()
+
+set(
+    BOOSTER_SDK_ROOT
+    "${BOOSTER_T2_ROOT}/sdk/booster_robotics_sdk"
+)
+
+set(
+    BOOSTER_SDK_LIBRARY
+    "${BOOSTER_SDK_ROOT}/lib/x86_64/libbooster_robotics_sdk.a"
+)
+
+if(NOT EXISTS "${BOOSTER_SDK_LIBRARY}")
+    message(
+        FATAL_ERROR
+        "Booster SDK library not found: ${BOOSTER_SDK_LIBRARY}"
+    )
+endif()
+
+find_package(Threads REQUIRED)
+
 find_package(
     ament_cmake
     REQUIRED
@@ -124,6 +156,7 @@ target_include_directories(
 add_executable(
     booster_t2_teleop_node
     src/booster_t2_teleop_node.cpp
+    src/booster_sdk_locomotion_backend.cpp
 )
 
 target_include_directories(
@@ -131,13 +164,20 @@ target_include_directories(
     PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/include"
         "${BOOSTER_T2_ROOT}/include"
+    "${BOOSTER_SDK_ROOT}/include"
 )
+
 
 target_link_libraries(
     booster_t2_teleop_node
     booster_t2_ros_teleop_core
     "${BOOSTER_T2_CORE_LIBRARY}"
+    "${BOOSTER_SDK_LIBRARY}"
+    Threads::Threads
+    ${CMAKE_DL_LIBS}
+    rt
 )
+
 
 ament_target_dependencies(
     booster_t2_teleop_node
@@ -171,6 +211,15 @@ install(
 
     DESTINATION
         lib/${PROJECT_NAME}
+)
+
+
+# Register ROS teleop core regression test with CTest.
+enable_testing()
+
+add_test(
+    NAME booster_t2_ros_teleop_core
+    COMMAND test_ros_teleop_core
 )
 
 ament_package()
