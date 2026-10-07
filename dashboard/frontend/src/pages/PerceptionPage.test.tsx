@@ -138,7 +138,7 @@ describe("PerceptionPage", () => {
     expect(section(html, "Perception Pipeline Status")).toContain("87 % · 612 MB");
   });
 
-  it("faces: known names, unknown count, and how to add known faces", () => {
+  it("faces: known names, unknown count, and where to name them", () => {
     const html = load(status({ faces: "RUNNING" }, {
       color: COLOR,
       faces: [
@@ -150,7 +150,8 @@ describe("PerceptionPage", () => {
     expect(card).toContain("<b>1</b> recognized");
     expect(card).toContain(">Alice<");
     expect(card).toMatch(/Unknown<\/span><span class="plist__value">1</);
-    expect(card).toContain("/data/perception/faces/&lt;Name&gt;/*.jpg");
+    expect(card).toContain("New faces are saved as Person 1, 2, …");
+    expect(card).toMatch(/<a [^>]*href="\/faces"[^>]*>Name them in Face Recognition<\/a>/);
     expect(html).toContain(">Alice</text>");
     expect(html).toContain(">Unknown</text>");
   });

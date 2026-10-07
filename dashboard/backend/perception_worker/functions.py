@@ -5,7 +5,7 @@ function is enabled and dropped when it is disabled (Engine.configure).
 
     detections  YOLO object detection (ultralytics, yolov8n.pt)         colour frame
     faces       YuNet face detection + SFace recognition (OpenCV DNN)   colour frame
-                names come from a gallery folder: <faces_dir>/<Name>/*.jpg
+                names come from the known-people database (face_db); unknown faces are saved as "Person N"
     poses       YOLO pose estimation (yolov8n-pose.pt) + IoU track ids  colour frame
     obstacles   obstacles from the depth image (no model)               depth frame
 
@@ -44,11 +44,26 @@ DEPTH_EDGE_M = 0.12
 # Analysis width of the depth image (downscaled by striding).
 DEPTH_WORK_WIDTH = 160
 
-# OpenCV's recommended SFace cosine threshold for "same person".
-FACE_MATCH = 0.363
+# Cosine similarity (SFace) at or above which a face is a known person. OpenCV suggests 0.363,
+# but different people scored 0.39-0.48 on the robot's camera images (2026-10-07), so a wrong
+# merge was common; a stricter threshold may split one person in two, which the Face
+# Recognition tab can merge. The backend may send its own (``face_match``).
+FACE_MATCH = 0.55
 FACE_SCORE = 0.7
-THUMB_PX = 64
 MAX_THUMBS = 8
+# Saving faces: only clear faces (detection score, size in pixels) are saved.
+ENROLL_SCORE = 0.85
+ENROLL_MIN_PX = 60
+# A known person gets another sample only for a confident but not identical match
+# (AUGMENT_MIN <= similarity < AUGMENT_MAX), at most every AUGMENT_EVERY_S: a doubtful
+# match must never become a sample (it would make the person match everyone).
+AUGMENT_MIN = 0.65
+AUGMENT_MAX = 0.9
+AUGMENT_EVERY_S = 20.0
+MAX_SAMPLES = 8
+SEEN_EVERY_S = 2.0
+# The database is checked for renames / merges / deletes this often.
+GALLERY_CHECK_S = 0.5
 
 
 def find_model(name: str, dirs: list[str]) -> Path:
@@ -217,15 +232,67 @@ class Poses:
         ]
 
 
+class Enroller:
+    """Unknown faces become a new person only after they were seen clearly HITS times
+    within WINDOW_S (one blurry frame never creates a person)."""
+
+    def __init__(self, hits: int = 3, window_s: float = 4.0, same: float = FACE_MATCH, keep: int = 3) -> None:
+        self.hits, self.window_s, self.same, self.keep = hits, window_s, same, keep
+        self.candidates: list[dict[str, Any]] = []
+
+    def observe(self, emb: np.ndarray, thumb: Optional[bytes], now: float) -> Optional[list[tuple[np.ndarray, Optional[bytes]]]]:
+        """``emb`` is L2-normalized. Returns the samples of a new person when one is confirmed."""
+        self.candidates = [c for c in self.candidates if now - c["last"] <= self.window_s]
+        best, score = None, -1.0
+        for c in self.candidates:
+            s = float(np.dot(c["mean"], emb))
+            if s > score:
+                best, score = c, s
+        if best is None or score < self.same:
+            best = {"samples": [], "mean": emb, "last": now}
+            self.candidates.append(best)
+        best["samples"].append((emb, thumb))
+        best["last"] = now
+        mean = np.mean([e for e, _ in best["samples"]], axis=0)
+        best["mean"] = mean / (np.linalg.norm(mean) or 1.0)
+        if len(best["samples"]) >= self.hits:
+            self.candidates.remove(best)
+            return best["samples"][-self.keep:]
+        return None
+
+
 class Faces:
-    def __init__(self, dirs: list[str], faces_dir: str) -> None:
+    """Face detection (YuNet) + recognition (SFace) against the known-people database.
+
+    While auto-save is on, a clearly seen unknown face becomes "Person N" (``FaceDb``),
+    and a known person's samples grow (up to MAX_SAMPLES) on confident, not identical
+    matches, so recognition improves while it runs. Photos in the faces folder
+    (``<faces_dir>/<Name>/*.jpg``) are imported once as samples of that name.
+    """
+
+    def __init__(self, dirs: list[str], faces_dir: str, db_path: str, match: float = FACE_MATCH) -> None:
+        from perception_worker.face_db import FaceDb
+
         det_name, rec_name = MODEL_FILES["faces"]
         self.path = find_model(det_name, dirs)
         self.detector = cv2.FaceDetectorYN.create(str(self.path), "", (320, 320), FACE_SCORE, 0.3, 5000)
         self.recognizer = cv2.FaceRecognizerSF.create(str(find_model(rec_name, dirs)), "")
-        self.gallery: list[tuple[str, np.ndarray]] = []
-        self.gallery_dir = Path(faces_dir).expanduser()
-        self._load_gallery()
+        self.db = FaceDb(db_path)
+        self.match = match
+        self.enroller = Enroller(same=match)
+        self.version = -1
+        self.checked = 0.0
+        self.auto_save = True
+        self.ids = np.zeros(0, np.int64)
+        self.names: dict[int, str] = {}
+        self.counts: dict[int, int] = {}
+        self.matrix = np.zeros((0, 128), np.float32)
+        self.last_seen: dict[int, float] = {}
+        self.last_added: dict[int, float] = {}
+        self._import_folder(Path(faces_dir).expanduser())
+        self._reload(force=True)
+
+    # -- gallery --
 
     def _detect(self, bgr: np.ndarray) -> np.ndarray:
         h, w = bgr.shape[:2]
@@ -233,51 +300,103 @@ class Faces:
         _, faces = self.detector.detect(bgr)
         return faces if faces is not None else np.zeros((0, 15), np.float32)
 
-    def _load_gallery(self) -> None:
-        """<faces_dir>/<Name>/*.jpg|png (or <faces_dir>/<Name>.jpg): the largest face of each image."""
-        if not self.gallery_dir.is_dir():
+    def _embed(self, bgr: np.ndarray, face: np.ndarray) -> tuple[np.ndarray, Optional[bytes]]:
+        aligned = self.recognizer.alignCrop(bgr, face)
+        emb = self.recognizer.feature(aligned).reshape(-1).astype(np.float32)
+        emb /= np.linalg.norm(emb) or 1.0
+        ok, buf = cv2.imencode(".jpg", aligned, [cv2.IMWRITE_JPEG_QUALITY, 85])
+        return emb, (buf.tobytes() if ok else None)
+
+    def _reload(self, force: bool = False) -> None:
+        now = time.monotonic()
+        if not force and now - self.checked < GALLERY_CHECK_S:
+            return
+        self.checked = now
+        version = self.db.version()
+        if version == self.version and not force:
+            return
+        rows = self.db.gallery()
+        self.version = version
+        self.auto_save = self.db.auto_save()
+        self.ids = np.array([pid for pid, _, _ in rows], np.int64)
+        self.names = {pid: name for pid, name, _ in rows}
+        self.counts = {}
+        for pid, _, _ in rows:
+            self.counts[pid] = self.counts.get(pid, 0) + 1
+        vecs = [np.frombuffer(emb, np.float32) for _, _, emb in rows]
+        self.matrix = np.stack(vecs) if vecs else np.zeros((0, 128), np.float32)
+
+    def _import_folder(self, folder: Path) -> None:
+        """<folder>/<Name>/*.jpg|png (or <folder>/<Name>.jpg): the largest face of each new photo."""
+        if not folder.is_dir():
             return
         images: list[tuple[str, Path]] = []
-        for entry in sorted(self.gallery_dir.iterdir()):
+        for entry in sorted(folder.iterdir()):
             if entry.is_dir():
                 images += [(entry.name, p) for p in sorted(entry.iterdir()) if p.suffix.lower() in (".jpg", ".jpeg", ".png")]
             elif entry.suffix.lower() in (".jpg", ".jpeg", ".png"):
                 images.append((entry.stem, entry))
         for name, path in images:
-            img = cv2.imread(str(path))
-            if img is None:
+            key = f"{path.relative_to(folder)}:{path.stat().st_mtime_ns}"
+            if self.db.imported(key):
                 continue
-            faces = self._detect(img)
+            img = cv2.imread(str(path))
+            faces = self._detect(img) if img is not None else []
             if len(faces):
-                face = max(faces, key=lambda f: f[2] * f[3])
-                self.gallery.append((name.replace("_", " "), self.recognizer.feature(self.recognizer.alignCrop(img, face))))
+                emb, thumb = self._embed(img, max(faces, key=lambda f: f[2] * f[3]))
+                self.db.add_sample(self.db.person_named(name.replace("_", " ")), emb.tobytes(), thumb, source="photo")
+            self.db.mark_imported(key)
 
     @property
     def people(self) -> int:
-        return len({name for name, _ in self.gallery})
+        return self.db.count()
+
+    # -- one frame --
 
     def run(self, bgr: np.ndarray) -> list[dict[str, Any]]:
+        self._reload()
+        now, wall = time.monotonic(), time.time()
         out = []
-        h, w = bgr.shape[:2]
-        for i, f in enumerate(self._detect(bgr)):
+        changed = False
+        for f in self._detect(bgr):
             x, y, fw, fh = (float(v) for v in f[:4])
-            name, similarity = None, None
-            if self.gallery:
-                feat = self.recognizer.feature(self.recognizer.alignCrop(bgr, f))
-                scored = [(float(self.recognizer.match(feat, g, cv2.FaceRecognizerSF_FR_COSINE)), n) for n, g in self.gallery]
-                best, best_name = max(scored)
-                similarity = round(best, 3)
-                name = best_name if best >= FACE_MATCH else None
-            thumb = None
-            if i < MAX_THUMBS:
-                x1, y1 = max(0, int(x)), max(0, int(y))
-                x2, y2 = min(w, int(x + fw)), min(h, int(y + fh))
-                if x2 > x1 and y2 > y1:
-                    crop = cv2.resize(bgr[y1:y2, x1:x2], (THUMB_PX, THUMB_PX), interpolation=cv2.INTER_AREA)
-                    ok, buf = cv2.imencode(".jpg", crop, [cv2.IMWRITE_JPEG_QUALITY, 80])
-                    thumb = "data:image/jpeg;base64," + base64.b64encode(buf.tobytes()).decode() if ok else None
-            out.append({"name": name, "similarity": similarity, "confidence": round(float(f[14]), 3),
-                        "box": box(x, y, x + fw, y + fh), "thumbnail": thumb})
+            score = float(f[14])
+            emb, thumb = self._embed(bgr, f)
+            clear = score >= ENROLL_SCORE and min(fw, fh) >= ENROLL_MIN_PX
+            person, similarity, new = None, None, False
+            if len(self.matrix):
+                sims = self.matrix @ emb
+                i = int(np.argmax(sims))
+                similarity = round(float(sims[i]), 3)
+                if sims[i] >= self.match:
+                    person = int(self.ids[i])
+            if person is not None:
+                if now - self.last_seen.get(person, 0.0) >= SEEN_EVERY_S:
+                    self.last_seen[person] = now
+                    self.db.seen(person, wall)
+                if (self.auto_save and clear and similarity is not None and AUGMENT_MIN <= similarity < AUGMENT_MAX
+                        and self.counts.get(person, 0) < MAX_SAMPLES and now - self.last_added.get(person, 0.0) >= AUGMENT_EVERY_S):
+                    self.last_added[person] = now
+                    self.db.add_sample(person, emb.tobytes(), thumb)
+                    changed = True
+            elif self.auto_save and clear:
+                confirmed = self.enroller.observe(emb, thumb, now)
+                if confirmed:
+                    person, name = self.db.add_auto_person([(e.tobytes(), t) for e, t in confirmed])
+                    self.names[person] = name
+                    self.last_seen[person] = self.last_added[person] = now
+                    new = changed = True
+            out.append({
+                "name": self.names.get(person) if person is not None else None,
+                "person_id": person,
+                "new": new,
+                "similarity": similarity,
+                "confidence": round(score, 3),
+                "box": box(x, y, x + fw, y + fh),
+                "thumbnail": "data:image/jpeg;base64," + base64.b64encode(thumb).decode() if thumb and len(out) < MAX_THUMBS else None,
+            })
+        if changed:
+            self._reload(force=True)
         return out
 
 
@@ -363,7 +482,8 @@ class Engine:
                 elif key == "poses":
                     self.loaded[key] = Poses(dirs, conf, imgsz)
                 elif key == "faces":
-                    self.loaded[key] = Faces(dirs, str(header.get("faces_dir", "")))
+                    self.loaded[key] = Faces(dirs, str(header.get("faces_dir", "")), str(header["faces_db"]),
+                                            float(header.get("face_match") or FACE_MATCH))
                 else:
                     self.loaded[key] = Obstacles(self.zones)
                 self.errors.pop(key, None)

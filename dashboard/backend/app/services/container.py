@@ -32,6 +32,7 @@ from app.services.manipulation_service import ManipulationService
 from app.services.motion_requests import MotionRequests
 from app.services.physical_policy import BOOSTER_SDK_POLICY, PRODUCTION_POLICY, PhysicalExecutionPolicy, PhysicalExecutionService
 from app.services.navigation_service import NavigationService
+from app.services.faces_service import FacesService
 from app.services.perception_runtime import PerceptionRuntime, RuntimeConfig
 from app.services.perception_service import PerceptionService
 from app.services.replay_service import ReplayService
@@ -63,6 +64,8 @@ class Services:
     perception: PerceptionService
     # The dashboard's own perception functions (Perception page): only those switched on run, in a worker process.
     perception_runtime: PerceptionRuntime
+    # Known people of face recognition (Face Recognition tab); the worker saves unknown faces into the same database.
+    faces: FacesService
     # Robot-scoped navigation state and commands (Stage 26), through the guard and physical policy.
     navigation: NavigationService
     # Robot-scoped manipulation state and requests (Stage 27), through the robot's motion path.
@@ -142,7 +145,9 @@ def build_services(
     health = HealthService(registry, manager)
     motion_requests = MotionRequests(scope, manager.physical)
     perception = PerceptionService(scope)
-    perception_runtime = PerceptionRuntime(registry, scope, logs, RuntimeConfig.from_environment(settings.data_dir))
+    runtime_config = RuntimeConfig.from_environment(settings.data_dir)
+    faces = FacesService(runtime_config.faces_db, runtime_config.faces_dir, logs)
+    perception_runtime = PerceptionRuntime(registry, scope, logs, runtime_config, people=faces.count)
     sensors = SensorService(scope)
     navigation = NavigationService(scope, manager, manager.physical, logs)
     manipulation = ManipulationService(scope, motion_requests, perception, logs)
@@ -171,6 +176,7 @@ def build_services(
         safety=SafetyService(scope, manager, health, manager.physical),
         perception=perception,
         perception_runtime=perception_runtime,
+        faces=faces,
         navigation=navigation,
         manipulation=manipulation,
         replay=ReplayService(registry, settings.data_dir, logs),

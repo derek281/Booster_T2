@@ -458,6 +458,9 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+.pcard__hint a {
+  color: var(--accent-strong);
+}
 .pcard__headline {
   margin: -4px 0 6px 30px;
   color: var(--text);

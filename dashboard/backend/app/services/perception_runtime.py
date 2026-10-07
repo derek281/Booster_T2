@@ -25,7 +25,7 @@ import time
 from collections import deque
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 from app.models.cameras import CameraList, CameraStream, CameraStreamState
 from app.models.common import ErrorCode
@@ -68,14 +68,21 @@ FPS_WINDOW_S = 5.0
 OVERLAY_HINTS = ("perception", "debug", "overlay", "annotated")
 
 
+# The offline bundle (models are never fetched from the network at run time).
+OFFLINE_MODELS = Path.home() / "robot_project" / "offline_packages" / "models" / "perception"
+
+
 @dataclass
 class RuntimeConfig:
     model_dirs: list[str]
     faces_dir: str
+    faces_db: str
     threads: int = 4
     max_hz: float = 10.0
     confidence: float = 0.4
     image_size: int = 640
+    # Face recognition: cosine similarity at or above which a face is a known person.
+    face_match: float = 0.55
     log_path: Optional[str] = None
     command: tuple[str, ...] = WORKER_COMMAND
 
@@ -83,12 +90,14 @@ class RuntimeConfig:
     def from_environment(cls, data_dir: Optional[str]) -> "RuntimeConfig":
         base = Path(data_dir or Path.home() / ".local" / "share" / "robot_dashboard") / "perception"
         env = os.environ.get("DASHBOARD_PERCEPTION_MODELS", "")
-        dirs = [d for d in env.split(os.pathsep) if d] or [str(base / "models")]
+        dirs = [d for d in env.split(os.pathsep) if d] or [str(OFFLINE_MODELS), str(base / "models")]
         return cls(
             model_dirs=dirs,
             faces_dir=os.environ.get("DASHBOARD_PERCEPTION_FACES") or str(base / "faces"),
+            faces_db=os.environ.get("DASHBOARD_PERCEPTION_FACES_DB") or str(base / "faces.db"),
             threads=max(1, int(os.environ.get("DASHBOARD_PERCEPTION_THREADS", "4"))),
             max_hz=max(0.5, float(os.environ.get("DASHBOARD_PERCEPTION_MAX_HZ", "10"))),
+            face_match=float(os.environ.get("DASHBOARD_FACE_MATCH", "0.55")),
             log_path=str(base / "worker.log"),
         )
 
@@ -229,8 +238,11 @@ def _frame_meta(frame: Any, blob: int) -> dict[str, Any]:
 
 
 class PerceptionRuntime:
-    def __init__(self, registry: RobotRegistry, scope: RobotScope, logs: LogService, config: RuntimeConfig) -> None:
+    def __init__(self, registry: RobotRegistry, scope: RobotScope, logs: LogService, config: RuntimeConfig,
+                 people: Optional[Callable[[], int]] = None) -> None:
         self._registry = registry
+        # Known people in the face database (read while Face Names is on).
+        self._people = people
         self._scope = scope
         self._logs = logs
         self.config = config
@@ -311,6 +323,12 @@ class PerceptionRuntime:
                 detail=self._worker_detail if mine else "No perception function is on: the worker is not running",
             )
             gallery = self._gallery_people if mine else None
+            faces_on = "faces" in enabled
+        if faces_on and self._people is not None:
+            try:
+                gallery = self._people()
+            except Exception:  # the database is the worker's to create; a read failure is not fatal here
+                pass
         if not active:
             detail = f"{adapter.descriptor.name} is not the active robot: perception runs on the active robot's cameras only"
         elif not enabled:
@@ -479,7 +497,7 @@ class PerceptionRuntime:
 
     def _configure_header(self, enabled: set[str]) -> dict[str, Any]:
         return {"op": "configure", "functions": [k for k in FUNCTION_KEYS if k in enabled], "model_dirs": self.config.model_dirs,
-                "faces_dir": self.config.faces_dir, "confidence": self.config.confidence, "image_size": self.config.image_size,
+                "faces_dir": self.config.faces_dir, "faces_db": self.config.faces_db, "face_match": self.config.face_match, "confidence": self.config.confidence, "image_size": self.config.image_size,
                 "zones": ZONES.model_dump()}
 
     def _pick(self, adapter: Any, enabled: set[str]) -> tuple[Optional[CameraStream], Optional[CameraStream]]:

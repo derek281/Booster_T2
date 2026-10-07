@@ -146,12 +146,24 @@ Everything is off when the backend starts.
 | Obstacles | near surfaces in the depth image, zones < 1.0 m / 1.0–2.0 m | depth camera (waist first) | none |
 
 The functions run in one worker process (`backend/perception_worker`, nice 10), never in
-the API process. Models are read from `~/.local/share/robot_dashboard/perception/models`;
-a missing file shows as an error on that function only. Known faces:
-`~/.local/share/robot_dashboard/perception/faces/<Name>/*.jpg` (switch Face Names off and
-on after adding photos). Environment: `DASHBOARD_PERCEPTION_MODELS`, `DASHBOARD_PERCEPTION_FACES`,
+the API process. Models are read from the offline bundle
+`~/robot_project/offline_packages/models/perception` (checksums in
+`offline_packages/manifests/perception`), then `~/.local/share/robot_dashboard/perception/models`;
+a missing file shows as an error on that function only. Environment: `DASHBOARD_PERCEPTION_MODELS`,
 `DASHBOARD_PERCEPTION_THREADS` (default 4), `DASHBOARD_PERCEPTION_MAX_HZ` (default 10).
 Worker output goes to `~/.local/share/robot_dashboard/perception/worker.log`.
+
+### Face Recognition tab (Faces)
+
+While Face Names is checked, every new face seen clearly (3 times within 4 s, detection
+score ≥ 0.85, at least 60 px wide) is saved as Person 1, Person 2, … in
+`~/.local/share/robot_dashboard/perception/faces.db` (SQLite). The Faces tab renames them
+(the Perception page shows the new name within a second), merges a person saved twice
+("Same person as…"), deletes a person, or deletes one wrong face sample. "Save unknown
+faces" switches saving off. A face is a known person at cosine similarity ≥ 0.55
+(`DASHBOARD_FACE_MATCH`); known people get extra samples only from confident matches
+(0.65–0.9). Photos in `~/.local/share/robot_dashboard/perception/faces/<Name>/*.jpg` are
+imported once when Face Names starts (`DASHBOARD_PERCEPTION_FACES`, `DASHBOARD_PERCEPTION_FACES_DB`).
 
 Perception nodes started by hand outside the dashboard (for example
 `ros2 run humanoid_perception object_detection_node`) are not controlled by these checkboxes.

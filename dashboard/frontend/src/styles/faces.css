@@ -1,0 +1,274 @@
+/*
+ * Face Recognition page (2026-10-07):
+ *   header: title · subtitle | people count · "Save unknown faces" switch
+ *   To name (Person N cards) / Named (cards): cover, editable name, samples, merge / delete
+ */
+
+.page.faces {
+  gap: var(--space-3);
+}
+.faces__header {
+  align-items: center;
+}
+.faces__header .page-header__title--icon svg {
+  color: var(--accent-strong);
+}
+.faces__tools {
+  align-items: center;
+  gap: var(--space-4);
+}
+.faces__count {
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+.faces__auto {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-panel);
+  color: var(--text-strong);
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+.faces__auto input {
+  position: absolute;
+  opacity: 0;
+}
+.faces__switch {
+  position: relative;
+  width: 34px;
+  height: 18px;
+  border-radius: var(--radius-pill);
+  background: var(--border-strong);
+  transition: background var(--dur-fast) var(--ease);
+}
+.faces__switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--text-strong);
+  transition: transform var(--dur-fast) var(--ease);
+}
+.faces__auto input:checked + .faces__switch {
+  background: var(--tone-ok);
+}
+.faces__auto input:checked + .faces__switch::after {
+  transform: translateX(16px);
+}
+.faces__auto input:focus-visible + .faces__switch {
+  outline: var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.faces__notice {
+  padding: 6px 12px;
+  border: 1px solid color-mix(in srgb, var(--tone-error) 50%, transparent);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--tone-error) 10%, transparent);
+  color: var(--text);
+  font-size: var(--fs-sm);
+}
+
+.faces__body {
+  display: grid;
+  gap: var(--space-4);
+}
+.faces__group-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+  color: var(--text-strong);
+  font-size: var(--fs-lg);
+}
+.faces__group-title span {
+  padding: 0 8px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-panel-raised);
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+.faces__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+  gap: var(--space-3);
+}
+.faces__where {
+  margin: 0;
+  color: var(--text-faint);
+  font-size: var(--fs-xs);
+}
+
+/* ---- Person card ---- */
+.fperson {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-panel);
+  box-shadow: var(--shadow-panel);
+}
+.fperson--auto {
+  border-color: color-mix(in srgb, var(--tone-warn) 45%, var(--border));
+}
+.fperson__top {
+  display: flex;
+  gap: 12px;
+}
+.fperson__cover {
+  flex-shrink: 0;
+  width: 84px;
+  height: 84px;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--bg-inset);
+}
+.fperson__cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.fperson__who {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+.fperson__name {
+  display: flex;
+  align-self: stretch;
+  gap: 6px;
+}
+.fperson__name input {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-inset);
+  color: var(--text-strong);
+  font: inherit;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-bold);
+}
+.fperson__name input:focus {
+  border-color: var(--accent);
+  outline: none;
+}
+.fbadge {
+  padding: 1px 8px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--tone-warn) 16%, transparent);
+  color: var(--tone-warn);
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-bold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.fperson__meta {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+}
+.fperson__samples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fperson__samples li {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--bg-inset);
+}
+.fperson__samples img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.fperson__sample-delete {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  display: grid;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--scrim-strong);
+  color: var(--on-scrim);
+  font-size: 12px;
+  line-height: 1;
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity var(--dur-fast) var(--ease);
+}
+.fperson__samples li:hover .fperson__sample-delete,
+.fperson__sample-delete:focus-visible {
+  opacity: 1;
+}
+.fperson__sample-delete:hover {
+  background: var(--tone-error);
+}
+.fperson__more {
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+}
+.fperson__actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.fperson__actions select {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-inset);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-sm);
+}
+.fperson__delete:hover:not(:disabled) {
+  border-color: var(--tone-error);
+  color: var(--tone-error);
+}
+.fperson__confirm {
+  flex: 1;
+  color: var(--tone-error);
+  font-size: var(--fs-sm);
+}
+.fperson .btn {
+  flex-shrink: 0;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-sm);
+}

@@ -85,7 +85,8 @@ def env(tmp_path, monkeypatch):
     r1 = Adapter("unitree_r1", [])
     registry = Registry(t2, r1)
     logs = LogService(200)
-    config = RuntimeConfig(model_dirs=[str(tmp_path)], faces_dir=str(tmp_path / "faces"), max_hz=50.0, command=FAKE)
+    config = RuntimeConfig(model_dirs=[str(tmp_path)], faces_dir=str(tmp_path / "faces"), faces_db=str(tmp_path / "faces.db"), max_hz=50.0,
+                           command=FAKE)
     runtime = PerceptionRuntime(registry, Scope(registry), logs, config)  # type: ignore[arg-type]
     yield SimpleNamespace(runtime=runtime, t2=t2, registry=registry, log=log, logs=logs)
     runtime.shutdown()
@@ -283,15 +284,17 @@ def test_routes(mock_client, tmp_path, monkeypatch):
 # ---- architecture ------------------------------------------------------------------------------
 
 
-def test_the_api_process_shares_only_the_protocol_with_the_worker():
+def test_the_api_process_shares_only_the_protocol_and_face_database_with_the_worker():
     used = set()
     for path in (BACKEND / "app").rglob("*.py"):
         tree = ast.parse(path.read_text(encoding="utf-8"))
         used |= {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom) and n.module and n.module.startswith("perception_worker")}
-    assert used == {"perception_worker.protocol"}
-    proto = ast.parse((BACKEND / "perception_worker" / "protocol.py").read_text(encoding="utf-8"))
-    imported = {a.name for n in ast.walk(proto) if isinstance(n, ast.Import) for a in n.names}
-    assert imported <= {"json", "struct"}
+    assert used == {"perception_worker.protocol", "perception_worker.face_db"}
+    for module in ("protocol.py", "face_db.py"):
+        tree = ast.parse((BACKEND / "perception_worker" / module).read_text(encoding="utf-8"))
+        imported = {a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
+        imported |= {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom) and n.module and n.module != "__future__"}
+        assert imported <= {"json", "struct", "sqlite3", "time", "unicodedata", "contextlib", "pathlib", "typing"}, (module, imported)
 
 
 # ---- the real worker's pure parts (OpenCV / numpy) ---------------------------------------------

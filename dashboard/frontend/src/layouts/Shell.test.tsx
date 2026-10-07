@@ -82,7 +82,7 @@ describe("application shell", () => {
   it("lists every registered page as a tab", () => {
     const tabs = shell("/teleop").match(/<a[^>]*class="topnav__link[^"]*"[^>]*>[^<]*<\/a>/g) ?? [];
     expect(tabs.map((t) => />([^<]*)<\/a>$/.exec(t)?.[1])).toEqual([
-      "Teleoperation", "Motions", "Sensors", "Safety", "Perception",
+      "Teleoperation", "Motions", "Sensors", "Safety", "Perception", "Faces",
       "Navigation", "Manipulation", "AI", "Replay", "Logs", "Settings",
     ]);
   });

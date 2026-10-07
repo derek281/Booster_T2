@@ -24,6 +24,7 @@ import type { ReplayImportResult, ReplaySessionList, ReplayState } from "@/types
 import type { NavigationGoalRecord, NavigationSnapshot, Pose } from "@/types/navigation";
 import type { PerceptionSnapshot } from "@/types/perception";
 import type { PerceptionFunctionKey, PerceptionRuntimeStatus } from "@/types/perceptionRuntime";
+import type { KnownPeople, KnownPerson } from "@/types/faces";
 import type { SafetySnapshot } from "@/types/safety";
 import type { SensorSnapshot } from "@/types/sensors";
 import type { ActiveRobotResponse, RobotDescriptor, RobotId } from "@/types/robots";
@@ -400,6 +401,16 @@ export const api = {
         }),
       ),
   }),
+  /** Known people of face recognition (dashboard data, not a robot command): rename, merge, delete. */
+  faces: {
+    list: () => request<KnownPeople>("/api/faces"),
+    rename: (personId: number, name: string) =>
+      request<KnownPerson>(`/api/faces/people/${personId}`, { method: "PATCH", body: JSON.stringify({ name }) }),
+    merge: (personId: number, into: number) => post<KnownPerson>(`/api/faces/people/${personId}/merge`, { into }),
+    deletePerson: (personId: number) => request<KnownPeople>(`/api/faces/people/${personId}`, { method: "DELETE" }),
+    deleteSample: (sampleId: number) => request<KnownPeople>(`/api/faces/samples/${sampleId}`, { method: "DELETE" }),
+    setAutoSave: (on: boolean) => request<KnownPeople>("/api/faces/settings", { method: "PUT", body: JSON.stringify({ auto_save: on }) }),
+  },
   /** Multi-robot registry (metadata only: never starts a robot runtime). */
   robots: {
     list: () => request<RobotDescriptor[]>("/api/robots"),

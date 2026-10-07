@@ -8,6 +8,7 @@
 import type { ComponentType } from "react";
 import type { IconName } from "@/components/Icon";
 import { AiPage } from "@/pages/AiPage";
+import { FacesPage } from "@/pages/FacesPage";
 import { ManipulationPage } from "@/pages/ManipulationPage";
 import { MotionsPage } from "@/pages/MotionsPage";
 import { NavigationPage } from "@/pages/NavigationPage";
@@ -65,8 +66,15 @@ export const PAGES: PageDefinition[] = [
     path: "/perception",
     label: "Perception",
     icon: "perception",
-    description: "Camera streams and perception outputs (not integrated yet)",
+    description: "Object detection, face names, pose skeletons and obstacles on the robot's cameras; only the checked functions run",
     component: PerceptionPage,
+  },
+  {
+    path: "/faces",
+    label: "Faces",
+    icon: "face",
+    description: "Known people of face recognition: unknown faces saved as Person N, renamed, merged or deleted here",
+    component: FacesPage,
   },
   {
     path: "/navigation",

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Link } from "react-router-dom";
 import { Icon, type IconName } from "@/components/Icon";
 import { StatusDot } from "@/components/StatusDot";
 import type { CameraStream } from "@/types/cameras";
@@ -212,11 +213,10 @@ export function FaceCard({ fn, results, galleryPeople, facesDir }: { fn: Percept
               <span className="plist__value">{unknown}</span>
             </li>
           </ul>
-          {galleryPeople === 0 && (
-            <p className="pcard__hint" title={facesDir}>
-              {`No known faces: add photos as ${facesDir}/<Name>/*.jpg, then switch Face Names off and on.`}
-            </p>
-          )}
+          <p className="pcard__hint" title={`Photos in ${facesDir}/<Name>/ are imported too`}>
+            {galleryPeople ? `${galleryPeople} known people · ` : "New faces are saved as Person 1, 2, … · "}
+            <Link to="/faces">Name them in Face Recognition</Link>
+          </p>
           <Confidence values={items.map((f) => f.confidence)} />
         </>
       ) : (

@@ -32,6 +32,14 @@ GLOBAL_ROUTES = {
     ("POST", "/api/config/import/preview"),
     ("POST", "/api/config/import/apply"),
     ("POST", "/api/config/rollback"),
+    # Known people of face recognition: dashboard data, never a robot command.
+    ("GET", "/api/faces"),
+    ("PATCH", "/api/faces/people/{person_id}"),
+    ("POST", "/api/faces/people/{person_id}/merge"),
+    ("DELETE", "/api/faces/people/{person_id}"),
+    ("DELETE", "/api/faces/samples/{sample_id}"),
+    ("PUT", "/api/faces/settings"),
+    ("GET", "/api/faces/samples/{sample_id}/image"),
 }
 # Routes whose identity field is not `robot_id`.
 IDENTITY_FIELDS = {

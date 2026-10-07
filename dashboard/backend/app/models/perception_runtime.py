@@ -62,8 +62,12 @@ class DetectedObject(BaseModel):
 
 
 class RecognizedFace(BaseModel):
-    # None = no gallery face matched ("Unknown").
+    # None = no known person matched ("Unknown").
     name: Optional[str] = None
+    # The known person (Face Recognition tab), None when unknown.
+    person_id: Optional[int] = None
+    # True on the frame where this face was saved as a new person ("Person N").
+    new: bool = False
     # Cosine similarity to the best gallery face (None without a gallery).
     similarity: Optional[float] = None
     confidence: float

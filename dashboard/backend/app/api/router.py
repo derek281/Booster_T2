@@ -6,11 +6,11 @@ Every /api error response has the common body ``{"detail": ApiErrorBody}``
 
 from fastapi import APIRouter
 
-from app.api import ai, config, health, logs, motions, replay, robot_scoped, robots, status, teleop
+from app.api import ai, config, faces, health, logs, motions, replay, robot_scoped, robots, status, teleop
 from app.api.errors import ERROR_RESPONSES
 
 api_router = APIRouter(prefix="/api", responses=ERROR_RESPONSES)
-for module in (health, status, teleop, motions, logs, config, ai, replay):
+for module in (health, status, teleop, motions, logs, config, ai, replay, faces):
     api_router.include_router(module.router)
 
 # Multi-robot registry, then the canonical robot-scoped routes. The registry's
