@@ -188,6 +188,18 @@ describe("motion catalog", () => {
     expect(html.match(/<div class="acard__thumb"[^>]*><img/g)?.length).toBe(cards);
   });
 
+  it("searches every category from the catalog, narrowing only the view", () => {
+    const search = (query: string) =>
+      renderToString(<MotionCatalogPanel motions={motions()} tab="posture" onTab={() => undefined} onlyAvailable query={query} />);
+    const html = search("wave");
+    expect(html).toContain('aria-label="Dry run Wave Hand"'); // a Built-in action, found from the Posture tab
+    expect(html).not.toContain("Prepare (Stand)");
+    expect(html).toContain("1 action(s) match");
+    expect(html).not.toContain('aria-selected="true"'); // no tab claims the results
+    expect(search("no such motion")).toContain("No actions match the search");
+    expect(search("  ")).toContain("Prepare (Stand)"); // blank = the selected tab again
+  });
+
   it("hides unavailable actions only in the view, and says so", () => {
     expect(renderCatalog("posture", true)).not.toContain("Get Up → Soccer");
     expect(renderCatalog("posture", false)).toContain("Get Up → Soccer");

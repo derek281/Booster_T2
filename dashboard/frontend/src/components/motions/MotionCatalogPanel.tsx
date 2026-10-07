@@ -98,7 +98,7 @@ export function MotionCatalogPanel({ motions, tab, onTab, onlyAvailable, command
       </nav>
       {searching && (
         <p className="catalog__search" role="status">
-          {visible.length} action(s) match “{query.trim()}” across all categories
+          {`${visible.length} action(s) match “${query.trim()}” across all categories`}
         </p>
       )}
       <div className="catalog">
@@ -112,7 +112,7 @@ export function MotionCatalogPanel({ motions, tab, onTab, onlyAvailable, command
             <section
               key={group}
               className="mgroup"
-              style={{ flexGrow: actions.length, flexBasis: `${actions.length * 170}px`, maxWidth: `${Math.max(actions.length, 2) * 280}px` }}
+              style={{ flexGrow: actions.length, flexBasis: `${actions.length * 170}px`, maxWidth: `${actions.length * 280}px` }}
               aria-label={group}
             >
               <h3 className="mgroup__title">
