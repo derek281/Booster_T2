@@ -60,7 +60,7 @@ def test_logs_and_config(mock_client):
     assert any("rejected" in e["message"] for e in warns)
     cfg = mock_client.get("/api/config").json()
     assert cfg["mode"] == "MOCK"
-    assert cfg["limits"] == {"vx_max": 1.5, "vy_max": 0.5, "vyaw_max": 1.0}
+    assert cfg["limits"] == {"vx_max": 2.0, "vy_max": 0.5, "vyaw_max": 1.0}
     assert cfg["teleop_defaults"] == {"vx": 0.08, "vy": 0.06, "vyaw": 0.15}
     assert cfg["identity"]["robot_model"] == "Booster T2"
     assert cfg["identity"]["workstation"]
