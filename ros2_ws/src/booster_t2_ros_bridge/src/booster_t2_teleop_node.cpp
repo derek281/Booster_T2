@@ -45,6 +45,13 @@ public:
                 false
             );
 
+        physical_execution_enabled_ =
+            declare_parameter<bool>(
+                "physical_execution_enabled",
+                false
+            );
+
+
         const int sdk_domain_id =
             declare_parameter<int>(
                 "sdk_domain_id",
@@ -80,9 +87,11 @@ public:
          *
          * The real official SDK backend is now structurally connected.
          *
-         * Physical execution remains impossible in this stage because
-         * wrapper execution stays disabled and every teleop request
-         * continues to use request.execute = false.
+         * The official SDK locomotion backend is registered here.
+         *
+         * Registration alone grants no motion authority. Physical execution
+         * requires the explicit master enable, a ready SDK backend, and the
+         * per-command execution gate below.
          */
         wrapper_.SetBackend(
             booster_t2::WrapperOperation::LOCOMOTION,
@@ -136,14 +145,14 @@ public:
         {
             std::string sdk_reason;
 
-            const bool sdk_ready =
+            sdk_backend_ready_ =
                 sdk_locomotion_backend_.Initialize(
                     sdk_domain_id,
                     sdk_network_interface,
                     sdk_reason
                 );
 
-            if(sdk_ready)
+            if(sdk_backend_ready_)
             {
                 RCLCPP_INFO(
                     get_logger(),
@@ -162,6 +171,9 @@ public:
         }
         else
         {
+            sdk_backend_ready_ =
+                false;
+
             RCLCPP_INFO(
                 get_logger(),
                 "Booster SDK locomotion backend initialization: disabled"
@@ -178,7 +190,9 @@ public:
          * physical execution.
          */
         wrapper_.SetExecutionEnabled(
-            false);
+            physical_execution_enabled_ &&
+            sdk_backend_ready_
+        );
 
 
         wrapper_.SetApplicationState(
@@ -254,7 +268,14 @@ public:
 
         RCLCPP_INFO(
             get_logger(),
-            "physical SDK execution: disabled");
+            "physical SDK execution: %s",
+            (
+                physical_execution_enabled_ &&
+                sdk_backend_ready_
+            )
+                ? "enabled"
+                : "disabled"
+        );
 
 
         RCLCPP_INFO(
@@ -277,6 +298,77 @@ public:
 
 
 private:
+
+    void RequestPhysicalStop(
+        const char* source
+    )
+    {
+        /*
+         * Fail-closed physical stop helper.
+         *
+         * If real SDK execution has not been explicitly enabled, there is
+         * nothing physical to dispatch here.
+         */
+        if(
+            !physical_execution_enabled_ ||
+            !sdk_backend_ready_ ||
+            !physical_motion_active_
+        )
+        {
+            return;
+        }
+
+        booster_t2::WrapperOperationRequest
+            request;
+
+        request.operation =
+            booster_t2::WrapperOperation::STOP;
+
+        /*
+         * STOP must actually execute when physical operation is armed.
+         * The wrapper itself still requires execution_enabled_.
+         */
+        request.execute =
+            true;
+
+        const auto result =
+            wrapper_.Request(
+                request);
+
+        if(!result.accepted)
+        {
+            RCLCPP_ERROR(
+                get_logger(),
+                "physical STOP rejected from %s: %s",
+                source,
+                result.reason.c_str()
+            );
+
+            return;
+        }
+
+        if(result.executed)
+        {
+            physical_motion_active_ =
+                false;
+
+            RCLCPP_WARN(
+                get_logger(),
+                "physical STOP executed from %s",
+                source
+            );
+        }
+        else
+        {
+            RCLCPP_WARN(
+                get_logger(),
+                "physical STOP accepted but not executed from %s: %s",
+                source,
+                result.reason.c_str()
+            );
+        }
+    }
+
 
     void HandleCmdVel(
         const geometry_msgs::msg::Twist::SharedPtr
@@ -333,18 +425,35 @@ private:
 
 
             /*
-             * Section 35 remains dry-run.
+             * Physical execution authority is fail-closed.
              *
-             * execute_enable is recorded in status but does
-             * not become physical execution authority here.
+             * Every condition below must be true before the wrapper may
+             * dispatch this velocity command to B1LocoClient::MoveCommand().
+             *
+             * The physical_execution_enabled parameter defaults to false.
              */
             request.execute =
-                false;
+                physical_execution_enabled_ &&
+                sdk_backend_ready_ &&
+                decision.valid &&
+                !decision.stop_required &&
+                decision.deadman &&
+                decision.execute_requested &&
+                decision.watchdog_ok &&
+                decision.finite &&
+                decision.limits_ok;
 
 
             const auto wrapper_result =
                 wrapper_.Request(
                     request);
+
+
+            if(wrapper_result.executed)
+            {
+                physical_motion_active_ =
+                    true;
+            }
 
 
             if(!wrapper_result.accepted)
@@ -382,6 +491,17 @@ private:
         teleop_core_.SetDeadman(
             message->data);
 
+        /*
+         * AUTO_STOP_DEADMAN_RELEASE
+         */
+        if(!message->data)
+        {
+            RequestPhysicalStop(
+                "deadman release"
+            );
+        }
+
+
 
         PublishDecision(
             teleop_core_.CurrentDecision());
@@ -395,6 +515,17 @@ private:
     {
         teleop_core_.SetExecuteRequested(
             message->data);
+
+        /*
+         * AUTO_STOP_EXECUTE_DISABLE
+         */
+        if(!message->data)
+        {
+            RequestPhysicalStop(
+                "execute request disabled"
+            );
+        }
+
 
 
         PublishDecision(
@@ -416,6 +547,20 @@ private:
          */
         const auto current =
             teleop_core_.EvaluateWatchdog();
+
+        /*
+         * AUTO_STOP_WATCHDOG
+         */
+        if(
+            current.stop_required &&
+            current.reason == "WATCHDOG_TIMEOUT"
+        )
+        {
+            RequestPhysicalStop(
+                "watchdog timeout"
+            );
+        }
+
 
 
         PublishDecision(
@@ -443,6 +588,17 @@ private:
 
     BoosterSdkLocomotionBackend
         sdk_locomotion_backend_;
+
+
+    bool sdk_backend_ready_ =
+        false;
+
+    bool physical_execution_enabled_ =
+        false;
+
+
+    bool physical_motion_active_ =
+        false;
 
 
     booster_t2::BoosterT2Wrapper
