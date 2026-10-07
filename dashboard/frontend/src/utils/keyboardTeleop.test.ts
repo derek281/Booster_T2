@@ -17,8 +17,8 @@ import {
   type TeleopEvent,
 } from "./keyboardTeleop";
 
-const LIMITS = { vx_max: 0.25, vy_max: 0.25, vyaw_max: 0.5 };
-const NORMAL = { vx: 0.08, vy: 0.06, vyaw: 0.15 };
+const LIMITS = { vx_max: 2.0, vy_max: 0.5, vyaw_max: 1.0 };
+const NORMAL = { vx: 0.80, vy: 0.30, vyaw: 0.50 };
 const down = (code: string, repeat = false): TeleopEvent => ({ type: "keydown", key: { code, repeat } });
 const up = (code: string): TeleopEvent => ({ type: "keyup", key: { code, repeat: false } });
 
@@ -99,9 +99,9 @@ describe("computeCommand", () => {
   const withKeys = (...codes: string[]) => run(codes.map((c) => down(c))).state;
 
   it("maps keys to axes with the preset magnitude", () => {
-    expect(computeCommand(withKeys("KeyW"), NORMAL, LIMITS).command).toEqual({ vx: 0.08, vy: 0, vyaw: 0 });
-    expect(computeCommand(withKeys("KeyD", "KeyE"), NORMAL, LIMITS).command).toEqual({ vx: 0, vy: -0.06, vyaw: -0.15 });
-    expect(computeCommand(withKeys("KeyA", "KeyQ"), NORMAL, LIMITS).command).toEqual({ vx: 0, vy: 0.06, vyaw: 0.15 });
+    expect(computeCommand(withKeys("KeyW"), NORMAL, LIMITS).command).toEqual({ vx: 0.80, vy: 0, vyaw: 0 });
+    expect(computeCommand(withKeys("KeyD", "KeyE"), NORMAL, LIMITS).command).toEqual({ vx: 0, vy: -0.30, vyaw: -0.50 });
+    expect(computeCommand(withKeys("KeyA", "KeyQ"), NORMAL, LIMITS).command).toEqual({ vx: 0, vy: 0.30, vyaw: 0.50 });
   });
 
   it("opposite keys cancel and idle is zero", () => {
@@ -113,12 +113,12 @@ describe("computeCommand", () => {
   it("applies fast/slow factors, slow wins, and clamps to limits", () => {
     const fastPreset = buildPresets(NORMAL)[2]!.velocity!;
     const fast = computeCommand(withKeys("ShiftLeft", "KeyW", "KeyQ"), fastPreset, LIMITS);
-    expect(fast.command.vx).toBe(0.25); // 0.15 * 2 = 0.30 -> clamped
-    expect(fast.command.vyaw).toBe(0.5); // 0.30 * 2 = 0.60 -> clamped
+    expect(fast.command.vx).toBeCloseTo(2.00); // Fast 2.00 * Shift 2 = 4.00 -> clamped to 2.00
+    expect(fast.command.vyaw).toBe(1.0); // Fast 1.00 * Shift 2 = 2.00 -> clamped to 1.00
     expect(fast.clamped).toBe(true);
     const both = computeCommand(withKeys("ShiftLeft", "KeyC", "KeyW"), NORMAL, LIMITS);
     expect(both.factor).toBe(0.5);
-    expect(both.command.vx).toBeCloseTo(0.04);
+    expect(both.command.vx).toBeCloseTo(0.40);
   });
 
   it("never exceeds limits for any preset and modifier", () => {

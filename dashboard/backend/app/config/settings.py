@@ -90,9 +90,9 @@ class LocomotionLimits:
 
 @dataclass(frozen=True)
 class TeleopDefaults:
-    vx: float = 0.08
-    vy: float = 0.06
-    vyaw: float = 0.15
+    vx: float = 0.80
+    vy: float = 0.30
+    vyaw: float = 0.50
 
 
 @dataclass(frozen=True)

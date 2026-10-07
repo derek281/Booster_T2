@@ -187,7 +187,7 @@ def test_restart_required_values_stay_pending(world):
 def test_invalid_read_only_protected_and_unknown_changes_are_refused(world, values, reason):
     r = world.patch({**values, "booster_t2.teleop_defaults.vy": 0.05})  # a valid value alongside: nothing is applied
     assert rejected(r) == {next(iter(values)): reason}
-    assert world.view()["revision"] == 0 and world.fields()["booster_t2.teleop_defaults.vy"]["effective_value"] == 0.06
+    assert world.view()["revision"] == 0 and world.fields()["booster_t2.teleop_defaults.vy"]["effective_value"] == 0.30
 
 
 def test_a_non_finite_number_is_refused(world):

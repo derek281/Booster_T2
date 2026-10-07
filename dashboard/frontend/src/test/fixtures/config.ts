@@ -19,7 +19,7 @@ export const CONFIG: DashboardConfig = {
     teleop_execute_enable: "/t/e",
   },
   limits: { vx_max: 2.0, vy_max: 0.5, vyaw_max: 1.0 },
-  teleop_defaults: { vx: 0.08, vy: 0.06, vyaw: 0.15 },
+  teleop_defaults: { vx: 0.80, vy: 0.30, vyaw: 0.50 },
   teleop_watchdog_ms: 500,
   deadman_lease_ms: 1000,
   stale_thresholds_ms: { robot_state: 1000, robot_states: 3000 },

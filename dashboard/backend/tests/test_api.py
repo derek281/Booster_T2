@@ -23,11 +23,11 @@ def test_mock_status_is_clearly_mock(mock_client):
 
 def test_teleop_flow_in_mock(mock_client):
     assert mock_client.post("/api/teleop/deadman", json={"held": True}).status_code == 200
-    r = mock_client.post("/api/teleop/cmd-vel", json={"vx": 0.08, "vy": 0.06, "vyaw": 0.15})
+    r = mock_client.post("/api/teleop/cmd-vel", json={"vx": 0.8, "vy": 0.3, "vyaw": 0.5})
     assert r.status_code == 200 and r.json()["forwarded"] is True
     status = mock_client.get("/api/teleop/status").json()
     assert status["state"] == "DRY_RUN"
-    assert status["command"] == {"vx": 0.08, "vy": 0.06, "vyaw": 0.15}
+    assert status["command"] == {"vx": 0.8, "vy": 0.3, "vyaw": 0.5}
     assert status["dry_run_only"] is True
     assert mock_client.post("/api/teleop/stop").status_code == 200
     status = mock_client.get("/api/teleop/status").json()
@@ -61,7 +61,7 @@ def test_logs_and_config(mock_client):
     cfg = mock_client.get("/api/config").json()
     assert cfg["mode"] == "MOCK"
     assert cfg["limits"] == {"vx_max": 2.0, "vy_max": 0.5, "vyaw_max": 1.0}
-    assert cfg["teleop_defaults"] == {"vx": 0.08, "vy": 0.06, "vyaw": 0.15}
+    assert cfg["teleop_defaults"] == {"vx": 0.8, "vy": 0.3, "vyaw": 0.5}
     assert cfg["identity"]["robot_model"] == "Booster T2"
     assert cfg["identity"]["workstation"]
 
