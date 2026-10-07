@@ -1,17 +1,34 @@
 #include "booster_t2/booster_sdk_robot.hpp"
 
+#include <cmath>
 #include <iostream>
 
+#include <booster/robot/b1/b1_loco_client.hpp>
 #include <booster/robot/channel/channel_factory.hpp>
+#include <booster/robot/rpc/error.hpp>
 
 namespace booster_t2 {
+
+namespace {
+
+bool RpcOk(int32_t code)
+{
+    return
+        code ==
+        booster::robot::kRpcStatusCodeSuccess;
+}
+
+}
+
+BoosterSdkRobot::BoosterSdkRobot() = default;
 
 BoosterSdkRobot::~BoosterSdkRobot()
 {
     shutdown();
 }
 
-bool BoosterSdkRobot::initialize(const RobotConfig& config)
+bool BoosterSdkRobot::initialize(
+    const RobotConfig& config)
 {
     config_ = config;
 
@@ -20,22 +37,14 @@ bool BoosterSdkRobot::initialize(const RobotConfig& config)
     state_.status = "HARDWARE_DISABLED";
 
     transport_initialized_ = false;
+    loco_client_.reset();
 
     /*
-     * IMPORTANT:
+     * Safe default:
      *
-     * We deliberately DO NOT call:
-     *
-     * booster::robot::ChannelFactory::Instance()->Init(
-     *     config_.domain_id,
-     *     config_.network_interface);
-     *
-     * while hardware support is disabled.
-     *
-     * This allows this class to compile against the real Booster SDK
-     * without opening DDS communication or trying to discover a robot.
+     * Do not create DDS transport or a vendor command client unless
+     * hardware access was explicitly enabled in configuration.
      */
-
     if (!config_.enable_hardware)
     {
         std::cout
@@ -49,32 +58,100 @@ bool BoosterSdkRobot::initialize(const RobotConfig& config)
         return true;
     }
 
-    /*
-     * REAL HARDWARE PATH
-     *
-     * PENDING until a physical Booster T2 is available.
-     *
-     * Future implementation:
-     *
-     * booster::robot::ChannelFactory::Instance()->Init(
-     *     config_.domain_id,
-     *     config_.network_interface);
-     *
-     * transport_initialized_ = true;
-     *
-     * Then initialize read-only state subscribers first.
-     *
-     * Do NOT initialize locomotion commands until the read-only
-     * hardware acceptance tests pass.
-     */
+    if (config_.network_interface.empty())
+    {
+        std::cerr
+            << "[BLOCKED] Booster network interface is empty"
+            << std::endl;
 
-    std::cerr
-        << "[PENDING] Physical Booster T2 hardware is required"
+        state_.status =
+            "INVALID_NETWORK_INTERFACE";
+
+        return false;
+    }
+
+    /*
+     * Official Booster SDK transport.
+     *
+     * This does not itself command robot motion.
+     */
+    booster::robot::ChannelFactory::Instance()->Init(
+        config_.domain_id,
+        config_.network_interface);
+
+    transport_initialized_ = true;
+
+    loco_client_ =
+        std::make_unique<
+            booster::robot::b1::B1LocoClient>();
+
+    loco_client_->Init();
+
+    if (!loco_client_->WaitForService(3000))
+    {
+        std::cerr
+            << "[BLOCKED] B1LocoClient service unavailable"
+            << std::endl;
+
+        state_.connected = false;
+        state_.mode = "OFFLINE";
+        state_.status = "LOCO_SERVICE_UNAVAILABLE";
+
+        loco_client_.reset();
+
+        return false;
+    }
+
+    /*
+     * Read the factory controller mode as the initial connectivity
+     * verification. No mode transition is requested here.
+     */
+    booster::robot::b1::GetModeResponse mode;
+
+    const int32_t mode_rc =
+        loco_client_->GetMode(mode);
+
+    if (!RpcOk(mode_rc))
+    {
+        std::cerr
+            << "[BLOCKED] Initial GetMode() failed: "
+            << mode_rc
+            << std::endl;
+
+        state_.connected = false;
+        state_.mode = "UNKNOWN";
+        state_.status = "MODE_QUERY_FAILED";
+
+        loco_client_.reset();
+
+        return false;
+    }
+
+    state_.connected = true;
+
+    state_.mode =
+        std::to_string(
+            static_cast<int>(
+                mode.mode_));
+
+    state_.status =
+        config_.enable_commands
+            ? "CONNECTED_COMMANDS_CONFIGURED"
+            : "CONNECTED_READ_ONLY";
+
+    std::cout
+        << "[PASS] Booster B1LocoClient connected"
         << std::endl;
 
-    state_.status = "HARDWARE_PENDING";
+    std::cout
+        << "[INFO] Physical command configuration: "
+        << (
+            config_.enable_commands
+                ? "enabled"
+                : "disabled")
+        << std::endl;
 
-    return false;
+    return true;
 }
 
 bool BoosterSdkRobot::isConnected() const
@@ -89,16 +166,23 @@ RobotState BoosterSdkRobot::getState() const
 
 void BoosterSdkRobot::shutdown()
 {
+    /*
+     * Do not invent a vendor DDS shutdown primitive.
+     *
+     * The current local SDK contract used by this project establishes
+     * ChannelFactory::Init(), but this stage does not claim a matching
+     * transport teardown API.
+     *
+     * Dropping the command client prevents further calls through this
+     * adapter. Process-global DDS ownership remains a process-lifecycle
+     * concern.
+     */
+    loco_client_.reset();
+
     state_.connected = false;
 
     if (transport_initialized_)
     {
-        /*
-         * Future hardware shutdown / channel cleanup belongs here.
-         *
-         * Do not implement or validate this until the physical T2
-         * communication path has been tested.
-         */
         transport_initialized_ = false;
     }
 
@@ -114,7 +198,8 @@ bool BoosterSdkRobot::commandsEnabled() const
         config_.enable_hardware &&
         config_.enable_commands &&
         transport_initialized_ &&
-        state_.connected;
+        state_.connected &&
+        static_cast<bool>(loco_client_);
 }
 
 bool BoosterSdkRobot::stop()
@@ -129,12 +214,29 @@ bool BoosterSdkRobot::stop()
     }
 
     /*
-     * PENDING:
-     * Map this to the verified Booster high-level stop API
-     * after physical-device validation.
+     * Verified high-level locomotion stop contract:
+     *
+     * zero velocity through B1LocoClient::Move().
+     *
+     * No LowCmd, MotorCmd, joint or torque command is used.
      */
+    const int32_t rc =
+        loco_client_->Move(
+            0.0F,
+            0.0F,
+            0.0F);
 
-    return false;
+    if (!RpcOk(rc))
+    {
+        std::cerr
+            << "[FAIL] Booster stop Move(0,0,0) rc="
+            << rc
+            << std::endl;
+
+        return false;
+    }
+
+    return true;
 }
 
 bool BoosterSdkRobot::move(
@@ -142,10 +244,6 @@ bool BoosterSdkRobot::move(
     double vy,
     double vyaw)
 {
-    (void)vx;
-    (void)vy;
-    (void)vyaw;
-
     if (!commandsEnabled())
     {
         std::cerr
@@ -155,14 +253,63 @@ bool BoosterSdkRobot::move(
         return false;
     }
 
-    /*
-     * PENDING:
-     * Map this to the official high-level locomotion API.
-     *
-     * No direct leg-joint control will be used in this project.
-     */
+    if (
+        !std::isfinite(vx) ||
+        !std::isfinite(vy) ||
+        !std::isfinite(vyaw))
+    {
+        std::cerr
+            << "[BLOCKED] move(): non-finite velocity"
+            << std::endl;
 
-    return false;
+        return false;
+    }
+
+    /*
+     * Thin official SDK adapter only.
+     *
+     * Authorization, deadman, command limits and watchdog logic belong
+     * to the supervisory layers above this class.
+     *
+     * Do NOT add:
+     *   LowCmd
+     *   MotorCmd
+     *   joint commands
+     *   torque control
+     *   gait generation
+     *   balance control
+     */
+    const int32_t rc =
+        loco_client_->Move(
+            static_cast<float>(vx),
+            static_cast<float>(vy),
+            static_cast<float>(vyaw));
+
+    if (!RpcOk(rc))
+    {
+        std::cerr
+            << "[FAIL] Booster Move() rc="
+            << rc
+            << std::endl;
+
+        /*
+         * Best-effort high-level stop after a rejected/failed Move().
+         */
+        const int32_t stop_rc =
+            loco_client_->Move(
+                0.0F,
+                0.0F,
+                0.0F);
+
+        std::cerr
+            << "[INFO] stop-after-failure rc="
+            << stop_rc
+            << std::endl;
+
+        return false;
+    }
+
+    return true;
 }
 
 bool BoosterSdkRobot::hardwareEnabled() const

@@ -27,6 +27,8 @@ compile_commands.json
 *.so.*
 *.a
 *.out
+*.before*
+*.backup*
 
 # Keep official prebuilt Booster SDK library
 !sdk/booster_robotics_sdk/lib/

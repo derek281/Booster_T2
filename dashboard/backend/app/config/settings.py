@@ -83,7 +83,7 @@ class LocomotionLimits:
 
     # Raised 2026-10-02 from 0.25 / 0.25 / 0.50 (kept in sync with
     # RosTeleopCore::kMaxV* and the C++ core validators).
-    vx_max: float = 1.50
+    vx_max: float = 2.0
     vy_max: float = 0.50
     vyaw_max: float = 1.00
 

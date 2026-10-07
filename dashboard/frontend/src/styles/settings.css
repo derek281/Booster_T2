@@ -1,85 +1,68 @@
-/*
- * Settings page (Stage 31): changes and browser preferences beside the
- * configuration sections (dashboard, common, each robot, protected).
- */
-.cfg__grid {
-  display: grid;
-  grid-template-columns: minmax(260px, 3fr) minmax(0, 9fr);
-  gap: var(--space-3);
-  align-items: start;
+/* Settings cards use the shared palette for both themes. */
+.cfg__grid { display: grid; grid-template-columns: minmax(260px, 300px) minmax(0, 1fr); gap: var(--space-6); align-items: start; }
+.cfg__side, .cfg__main { display: flex; flex-direction: column; gap: var(--space-5); min-width: 0; }
+.cfg__side { position: sticky; top: var(--space-5); }
+.settings .panel { overflow: hidden; }
+.settings .panel__header { padding: var(--space-5) var(--space-5) var(--space-3); border-bottom: 1px solid var(--border-subtle); }
+.settings .panel__body { padding: var(--space-5); }
+.cfg__intro { margin: 0 0 var(--space-3); font-size: var(--fs-sm); line-height: 1.65; overflow-wrap: anywhere; }
+.cfg__section-intro, .cfg__save-state { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-5); }
+.cfg__section-intro .cfg__intro { margin: 0; }
+.cfg__section-icon { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 40px; height: 40px; border-radius: var(--radius-md); color: var(--accent-strong); background: color-mix(in srgb, var(--accent) 10%, var(--bg-panel)); border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--border)); }
+.cfg-protected .cfg__section-icon { color: var(--text-muted); background: var(--bg-inset); border-color: var(--border); }
+.cfg__section-count { font-size: var(--fs-xs); color: var(--text-muted); }
+.cfg-changes { border-color: color-mix(in srgb, var(--accent) 30%, var(--border)); }
+.cfg__save-state strong { display: block; font-size: var(--fs-md); color: var(--text-strong); }
+.cfg__save-state .muted { display: block; margin-top: var(--space-1); font-size: var(--fs-xs); }
+.cfg__save-state:not(.cfg__save-state--pending) .cfg__section-icon { color: var(--tone-ok); background: color-mix(in srgb, var(--tone-ok) 8%, var(--bg-panel)); border-color: color-mix(in srgb, var(--tone-ok) 22%, var(--border)); }
+.cfg__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-4); }
+.settings .mbtn { min-height: 36px; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); }
+.cfg-changes .mbtn--accent { flex: 1; }
+.cfg__result { margin: 0 0 var(--space-3); padding-left: var(--space-4); font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.cfg__table { table-layout: fixed; }
+.cfg__table th:nth-child(1) { width: 27%; }
+.cfg__table th:nth-child(2) { width: 23%; }
+.cfg__table th:nth-child(3) { width: 15%; }
+.cfg__table th:nth-child(4) { width: 35%; }
+.settings .cfg__table th { padding: var(--space-3); text-align: left; background: var(--bg-inset); }
+.settings .cfg__table td { padding: var(--space-4) var(--space-3); vertical-align: top; text-align: left; white-space: normal; overflow-wrap: anywhere; line-height: 1.6; }
+.cfg__table tr:last-child td { border-bottom: 0; }
+.cfg__table .badge { margin: 2px 0; max-width: 100%; }
+.cfg__label { display: block; color: var(--text-strong); font-weight: var(--fw-medium); }
+.cfg__key, .cfg__configured, .cfg__note { display: block; font-size: var(--fs-xs); overflow-wrap: anywhere; }
+.cfg__key { margin-top: var(--space-1); }
+.cfg__configured { margin-top: var(--space-2); }
+.cfg__note { line-height: 1.6; }
+.cfg__note svg { vertical-align: -2px; margin-right: var(--space-1); }
+.cfg__edit { display: flex; flex-direction: column; gap: var(--space-2); font-size: var(--fs-sm); }
+.cfg__edit input[type="text"], .cfg__edit input[type="number"], .cfg__edit select { width: 100%; min-width: 0; min-height: 38px; padding: var(--space-2) var(--space-3); background: var(--bg-inset); border: 1px solid var(--border-strong); border-radius: var(--radius-md); color: var(--text); font: inherit; transition: border-color var(--dur-fast) var(--ease); }
+.cfg__edit input:hover, .cfg__edit select:hover { border-color: var(--accent); }
+.cfg__edit input:focus-visible, .cfg__edit select:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: 2px; }
+.cfg__edit input[type="checkbox"] { appearance: none; width: 36px; height: 20px; margin: var(--space-1) 0; padding: 2px; border-radius: var(--radius-pill); background: var(--border-strong); cursor: pointer; }
+.cfg__edit input[type="checkbox"]::before { content: ""; display: block; width: 16px; height: 16px; border-radius: var(--radius-pill); background: var(--text-strong); transition: transform var(--dur-fast) var(--ease); }
+.cfg__edit input[type="checkbox"]:checked { background: var(--accent); }
+.cfg__edit input[type="checkbox"]:checked::before { transform: translateX(16px); background: var(--on-accent); }
+.cfg-persist > .panel__body > .cfg__edit { margin-top: var(--space-4); padding: var(--space-4); border: 1px dashed var(--border-strong); border-radius: var(--radius-md); background: var(--bg-inset); }
+.cfg__edit input[type="file"] { width: 100%; min-width: 0; color: var(--text-muted); font-size: var(--fs-xs); }
+.cfg__edit input[type="file"]::file-selector-button { padding: var(--space-2) var(--space-3); margin-right: var(--space-2); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-panel-raised); color: var(--text); font: inherit; cursor: pointer; }
+.cfg-browser .cfg__edit { margin-bottom: var(--space-3); }
+.cfg__row--edited { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.cfg__row--edited td:first-child { box-shadow: inset 3px 0 var(--accent); }
+.cfg__row--rejected { outline: 1px solid var(--tone-error); outline-offset: -1px; }
+.cfg__preview { margin-top: var(--space-4); padding: var(--space-3); border: 1px dashed var(--border-strong); border-radius: var(--radius-md); }
+@media (max-width: 1200px) {
+  .cfg__grid { grid-template-columns: minmax(0, 1fr); }
+  .cfg__side { position: static; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
 }
-.cfg__side,
-.cfg__main {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  min-width: 0;
+@media (max-width: 800px) {
+  .cfg__side { display: flex; }
+  .settings .cfg__table, .cfg__table tbody { display: block; }
+  .cfg__table thead { display: none; }
+  .cfg__table tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); border-bottom: 1px solid var(--border); padding: var(--space-3) 0; }
+  .settings .cfg__table td { display: block; border: 0; padding: var(--space-2); }
+  .cfg__table td:first-child, .cfg__table td:last-child { grid-column: 1 / -1; }
+  .cfg__table td:nth-child(2)::before, .cfg__table td:nth-child(3)::before { content: attr(data-label); display: block; margin-bottom: var(--space-1); font-family: var(--font-ui); font-size: var(--fs-2xs); color: var(--text-muted); }
 }
-.cfg__side {
-  position: sticky;
-  top: var(--space-3);
-}
-.cfg__intro {
-  margin: 0 0 var(--space-2);
-  font-size: var(--fs-sm);
-}
-.cfg__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-bottom: var(--space-2);
-}
-.cfg__result {
-  margin: 0 0 var(--space-2);
-  padding-left: var(--space-4);
-  font-size: var(--fs-sm);
-}
-.cfg__table td {
-  vertical-align: top;
-}
-.cfg__label {
-  display: block;
-  color: var(--text-strong);
-}
-.cfg__key,
-.cfg__configured,
-.cfg__note {
-  display: block;
-  font-size: var(--fs-xs);
-  overflow-wrap: anywhere;
-}
-.cfg__edit {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.cfg__edit input[type="text"],
-.cfg__edit input[type="number"],
-.cfg__edit select {
-  max-width: 260px;
-  padding: 4px 6px;
-  background: var(--bg-inset);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  color: var(--text);
-  font: inherit;
-  font-size: var(--fs-sm);
-}
-.cfg__row--rejected {
-  outline: 1px solid var(--tone-error);
-}
-
-@media (max-width: 1100px) {
-  .cfg__grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .cfg__side {
-    position: static;
-  }
-}
-.cfg__preview {
-  margin-top: var(--space-2);
-  padding: var(--space-2);
-  border: 1px dashed var(--border-strong);
-  border-radius: var(--radius-sm);
+@media (prefers-reduced-motion: reduce) {
+  .cfg__edit input, .cfg__edit select, .cfg__edit input[type="checkbox"]::before { transition: none; }
 }

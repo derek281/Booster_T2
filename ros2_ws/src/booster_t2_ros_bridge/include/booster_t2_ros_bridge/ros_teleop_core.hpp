@@ -52,7 +52,7 @@ public:
     // Keep in sync with the C++ core validators and the dashboard settings.
 
     static constexpr double kMaxVx =
-        1.50;
+        2.00;
 
     static constexpr double kMaxVy =
         0.50;

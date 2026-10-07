@@ -111,7 +111,7 @@ export function buildPresets(normal: Velocity): Preset[] {
   return [
     { id: "slow", label: "Slow", key: "F1", velocity: { vx: 0.05, vy: 0.05, vyaw: 0.1 } },
     { id: "normal", label: "Normal", key: "F2", velocity: normal },
-    { id: "fast", label: "Fast", key: "F3", velocity: { vx: 0.15, vy: 0.12, vyaw: 0.3 } },
+    { id: "fast", label: "Fast", key: "F3", velocity: { vx: 2.0, vy: 0.12, vyaw: 0.3 } },
     { id: "custom", label: "Custom", key: "F4", velocity: null },
   ];
 }

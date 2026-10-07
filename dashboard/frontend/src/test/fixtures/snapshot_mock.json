@@ -290,7 +290,7 @@
     }
   ],
   "limits": {
-    "vx_max": 1.5,
+    "vx_max": 2.0,
     "vy_max": 0.5,
     "vyaw_max": 1.0
   }

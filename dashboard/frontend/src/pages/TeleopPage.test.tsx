@@ -180,7 +180,7 @@ describe("Teleop page (Stage 13)", () => {
 
   it("shows the speed limits from the backend configuration", () => {
     const html = load();
-    expect(html).toContain("±1.50 m/s");
+    expect(html).toContain("±2.00 m/s");
     expect(html).toContain("±0.50 m/s");
     expect(html).toContain("±1.00 rad/s");
   });

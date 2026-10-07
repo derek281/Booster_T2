@@ -34,3 +34,7 @@ PY="python3"
 echo "Backend: mode=$MODE  ->  open http://$HOST:$PORT"
 cd "$DASH/backend"
 exec "$PY" -m uvicorn app.main:app --host "$HOST" --port "$PORT"
+
+
+# TEMPORARY BOOSTER T2 CAMERA TEST TOPICS
+export DASHBOARD_CAMERA_TOPICS="/camera/color/image_raw,/camera/waist/color/image_raw"

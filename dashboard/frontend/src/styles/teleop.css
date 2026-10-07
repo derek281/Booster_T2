@@ -185,12 +185,10 @@
 }
 /* The robot's image fills the 16:9 frame without distortion (4:3 cameras get side bands). */
 .cam__image {
-  position: absolute;
-  inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: contain;
-  background: var(--bg-inset);
+  display: block;
+  object-fit: fill;
 }
 .cam__head {
   display: inline-flex;
@@ -707,4 +705,11 @@
   .teleop__grid .cmd-axis__limit {
     display: none;
   }
+}
+
+
+.cam__frame canvas {
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
 }
