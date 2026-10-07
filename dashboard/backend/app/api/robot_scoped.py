@@ -37,6 +37,7 @@ from app.models.logs import NativeAudit
 from app.models.manipulation import ManipulationRequest, ManipulationSnapshot
 from app.models.navigation import NavigationCancelRequest, NavigationGoalRecord, NavigationGoalRequest, NavigationSnapshot
 from app.models.perception import PerceptionSnapshot
+from app.models.perception_runtime import PerceptionFunctionsRequest, PerceptionRuntimeStatus
 from app.models.safety import SafetySnapshot
 from app.models.sensors import SensorSnapshot
 from app.models.status import DashboardSnapshot, TeleopStatusResponse
@@ -95,6 +96,34 @@ def robot_safety(robot_id: str, services: Services = Depends(get_services)) -> S
 def robot_perception(robot_id: str, services: Services = Depends(get_services)) -> PerceptionSnapshot:
     """Outputs of this robot's own perception system (Stage 25). Display only; never starts anything."""
     return services.perception.snapshot(robot_id)
+
+
+@router.get("/perception/runtime", response_model=PerceptionRuntimeStatus)
+def robot_perception_runtime(robot_id: str, services: Services = Depends(get_services)) -> PerceptionRuntimeStatus:
+    """The dashboard's own perception functions: which are on, their state and the latest results. Never starts anything."""
+    return services.perception_runtime.status(robot_id)
+
+
+@router.put("/perception/runtime", response_model=PerceptionRuntimeStatus)
+def robot_perception_runtime_configure(robot_id: str, body: PerceptionFunctionsRequest,
+                                       services: Services = Depends(get_services)) -> PerceptionRuntimeStatus:
+    """Switches perception functions on / off (the active robot only). Only those switched on run; none on = no worker."""
+    return services.perception_runtime.configure(robot_id, dict(body.functions))
+
+
+@router.get("/perception/runtime/frames/{which}", response_class=Response)
+def robot_perception_runtime_frame(robot_id: str, which: str, seq: int | None = Query(None),
+                                   services: Services = Depends(get_services)) -> Response:
+    """A processed frame as JPEG: ``color`` (the camera image) or ``depth`` (colourised); ``seq`` names the results it belongs to."""
+    if which not in ("color", "depth"):
+        raise ApiProblem(ErrorCode.NOT_FOUND, f"No processed frame '{which}' (color or depth)", robot_id=robot_id)
+    rid = services.robots.resolve(robot_id, allow_active=True).robot_id
+    found = services.perception_runtime.frame(rid, which, seq)
+    if found is None:
+        raise ApiProblem(ErrorCode.NOT_FOUND, f"No processed {which} frame" + (f" {seq}" if seq is not None else ""), robot_id=rid)
+    n, data = found
+    # No JSON body to carry robot_id: the header names the robot the image is from.
+    return Response(content=data, media_type="image/jpeg", headers={**NO_CACHE, "X-Robot-Id": rid, "X-Result-Seq": str(n)})
 
 
 @router.get("/navigation", response_model=NavigationSnapshot)

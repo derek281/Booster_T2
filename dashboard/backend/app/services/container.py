@@ -32,6 +32,7 @@ from app.services.manipulation_service import ManipulationService
 from app.services.motion_requests import MotionRequests
 from app.services.physical_policy import BOOSTER_SDK_POLICY, PRODUCTION_POLICY, PhysicalExecutionPolicy, PhysicalExecutionService
 from app.services.navigation_service import NavigationService
+from app.services.perception_runtime import PerceptionRuntime, RuntimeConfig
 from app.services.perception_service import PerceptionService
 from app.services.replay_service import ReplayService
 from app.services.robot_scope import RobotScope
@@ -60,6 +61,8 @@ class Services:
     safety: SafetyService
     # Robot-neutral perception outputs (Stage 25): display only, no perception stack.
     perception: PerceptionService
+    # The dashboard's own perception functions (Perception page): only those switched on run, in a worker process.
+    perception_runtime: PerceptionRuntime
     # Robot-scoped navigation state and commands (Stage 26), through the guard and physical policy.
     navigation: NavigationService
     # Robot-scoped manipulation state and requests (Stage 27), through the robot's motion path.
@@ -139,6 +142,7 @@ def build_services(
     health = HealthService(registry, manager)
     motion_requests = MotionRequests(scope, manager.physical)
     perception = PerceptionService(scope)
+    perception_runtime = PerceptionRuntime(registry, scope, logs, RuntimeConfig.from_environment(settings.data_dir))
     sensors = SensorService(scope)
     navigation = NavigationService(scope, manager, manager.physical, logs)
     manipulation = ManipulationService(scope, motion_requests, perception, logs)
@@ -166,6 +170,7 @@ def build_services(
         sensors=sensors,
         safety=SafetyService(scope, manager, health, manager.physical),
         perception=perception,
+        perception_runtime=perception_runtime,
         navigation=navigation,
         manipulation=manipulation,
         replay=ReplayService(registry, settings.data_dir, logs),

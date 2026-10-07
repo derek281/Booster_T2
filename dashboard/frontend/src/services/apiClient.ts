@@ -23,6 +23,7 @@ import type { ManipulationSnapshot } from "@/types/manipulation";
 import type { ReplayImportResult, ReplaySessionList, ReplayState } from "@/types/replay";
 import type { NavigationGoalRecord, NavigationSnapshot, Pose } from "@/types/navigation";
 import type { PerceptionSnapshot } from "@/types/perception";
+import type { PerceptionFunctionKey, PerceptionRuntimeStatus } from "@/types/perceptionRuntime";
 import type { SafetySnapshot } from "@/types/safety";
 import type { SensorSnapshot } from "@/types/sensors";
 import type { ActiveRobotResponse, RobotDescriptor, RobotId } from "@/types/robots";
@@ -181,6 +182,16 @@ export const safetyUrl = (robotId: RobotId) => robotUrl(robotId, "safety");
 /** The canonical robot-scoped perception route (Stage 25, read-only). */
 export const perceptionUrl = (robotId: RobotId) => robotUrl(robotId, "perception");
 export const camerasUrl = (robotId: RobotId) => robotUrl(robotId, "cameras");
+/** The dashboard's own perception functions (status + switching): `GET` / `PUT`. */
+export const perceptionRuntimeUrl = (robotId: RobotId) => robotUrl(robotId, "perception/runtime");
+
+/** Perception functions of one robot (`api.perceptionRuntime(robotId)`): the id is fixed, never `active`. */
+export interface PerceptionRuntimeClient {
+  readonly robotId: RobotId;
+  status: () => Promise<PerceptionRuntimeStatus>;
+  /** Switch functions on (true) / off (false); keys left out keep their state. */
+  configure: (functions: Partial<Record<PerceptionFunctionKey, boolean>>) => Promise<PerceptionRuntimeStatus>;
+}
 
 /**
  * The latest frame of a RAW camera stream (Teleop panels): the robot's pixel
@@ -354,6 +365,13 @@ export const api = {
   perception: (robotId: RobotId) => forRobot(robotId, () => request<PerceptionSnapshot>(perceptionUrl(robotId))),
   /** Camera streams of one explicitly named robot (Teleop panels): state only; images come over MJPEG. */
   cameras: (robotId: RobotId) => forRobot(robotId, () => request<CameraList>(camerasUrl(robotId))),
+  /** The dashboard's own perception functions for one explicitly named robot: only those switched on run. */
+  perceptionRuntime: (robotId: RobotId): PerceptionRuntimeClient => ({
+    robotId,
+    status: () => forRobot(robotId, () => request<PerceptionRuntimeStatus>(perceptionRuntimeUrl(robotId))),
+    configure: (functions) =>
+      forRobot(robotId, () => request<PerceptionRuntimeStatus>(perceptionRuntimeUrl(robotId), { method: "PUT", body: JSON.stringify({ functions }) })),
+  }),
   /** Navigation state and commands of one explicitly named robot (Stage 26). */
   navigation: (robotId: RobotId): NavigationClient => ({
     robotId,

@@ -45,6 +45,7 @@ IDENTITY_FIELDS = {
 BINARY_ROUTES = {
     ("GET", "/api/robots/{robot_id}/cameras/{key}/frame"),
     ("GET", "/api/robots/{robot_id}/cameras/{key}/stream.mjpg"),
+    ("GET", "/api/robots/{robot_id}/perception/runtime/frames/{which}"),
     # Microphone WAV stream (asserted in tests/test_audio.py).
     ("GET", "/api/robots/{robot_id}/audio/stream.wav"),
 }

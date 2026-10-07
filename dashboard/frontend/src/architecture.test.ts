@@ -139,22 +139,30 @@ describe("Safety page (Stage 24, observation only)", () => {
   });
 });
 
-describe("Perception page (Stage 25, display only)", () => {
-  const perceptionFiles = files.filter((f) => f.startsWith("components/perception/") || f === "pages/PerceptionPage.tsx" || f === "types/perception.ts");
+describe("Perception page (2026-10-07: the dashboard's own perception functions)", () => {
+  const perceptionFiles = files.filter(
+    (f) => f.startsWith("components/perception/") || f === "pages/PerceptionPage.tsx" || f === "types/perceptionRuntime.ts",
+  );
 
-  it("knows no robot and no detector: no robot names, vendor or YOLO-specific fields", () => {
+  it("knows no robot: no robot names, vendors or SDK clients", () => {
     expect(perceptionFiles.length).toBeGreaterThanOrEqual(3);
     for (const f of perceptionFiles) {
-      expect(code(f), f).not.toMatch(/booster|unitree|\bT2\b|\bR1\b|yolo|class_id|obj_conf|VisionClient|stereo/i);
+      expect(code(f), f).not.toMatch(/booster|unitree|\bT2\b|\bR1\b|VisionClient/i);
     }
   });
 
-  it("does not redesign streaming: no image transport, socket or object URL", () => {
-    for (const f of perceptionFiles) expect(code(f), f).not.toMatch(/<img|new WebSocket|createObjectURL|telemetrySocket|base64/);
+  it("shows only the frames the backend processed: no socket, object URL or raw camera decode", () => {
+    for (const f of perceptionFiles) expect(code(f), f).not.toMatch(/new WebSocket|createObjectURL|telemetrySocket|fetchCameraFrame|rawImage/);
   });
 
-  it("reads perception only through the robot-scoped GET client", () => {
-    expect(using(/\bapi\.perception\b/)).toEqual(["hooks/useRobotPerception.ts"]);
+  it("reads and switches perception functions only through the robot-scoped client", () => {
+    expect(using(/\bapi\.perceptionRuntime\b/)).toEqual(["hooks/usePerceptionRuntime.ts"]);
+    expect(code("hooks/usePerceptionRuntime.ts")).toMatch(/useRobotScopedSnapshot/);
+    expect(code("hooks/usePerceptionRuntime.ts")).toMatch(/current\.current === id && status\.robot_id === id/);
+  });
+
+  it("offers no command: perception switches only run or stop analysis", () => {
+    for (const f of perceptionFiles) expect(code(f), f).not.toMatch(/api\.(teleop|motions|manipulation|navigation|ai)\b|useKeyboardTeleop|useMotions/);
   });
 });
 

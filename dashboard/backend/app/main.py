@@ -82,6 +82,7 @@ def create_app(
             yield
         finally:
             await services.hub.stop()
+            services.perception_runtime.shutdown()
             await services.runtime_manager.stop_all()
             logging.getLogger("app").removeHandler(handler)
 

@@ -207,6 +207,18 @@
   --on-scrim: #e6ecf5;
   --framing-line: rgba(255, 255, 255, 0.45); /* camera framing grid */
   --mask-opaque: #000; /* mask-image stop: fully shown */
+  /* Perception overlays: one colour per class / track, drawn on camera images (both themes). */
+  --viz-1: #b44dff;
+  --viz-2: #2f8bff;
+  --viz-3: #ff3b3b;
+  --viz-4: #ffd60a;
+  --viz-5: #3ddc4b;
+  --viz-6: #22d3ee;
+  --viz-7: #ff4fd8;
+  --viz-8: #ff9f1c;
+  --viz-label-text: #0a0f18;
+  --viz-zone-caution: rgba(255, 59, 59, 0.22);
+  --viz-zone-slow: rgba(255, 214, 10, 0.14);
 
   /* Semantic feedback colours (aliases of the tone palette). */
   --success: var(--tone-ok);

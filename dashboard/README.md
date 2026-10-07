@@ -131,6 +131,31 @@ cd frontend && npm test              # 420 tests: utils, keyboard teleop rules, 
 cd frontend && npm run typecheck
 ```
 
+## Perception functions (Perception page)
+
+The Display Options checkboxes switch the dashboard's own perception functions on and off.
+A checked function runs on the active robot's camera frames; an unchecked one is not loaded
+and never runs. With nothing checked no perception process exists (no CPU, no memory).
+Everything is off when the backend starts.
+
+| Checkbox | Function | Input | Model file |
+|---|---|---|---|
+| Detections | YOLO object detection | colour camera (head first) | `yolov8n.pt` |
+| Face Names | YuNet face detection + SFace recognition | colour camera | `face_detection_yunet_2023mar.onnx`, `face_recognition_sface_2021dec.onnx` |
+| Pose Skeletons | YOLO pose estimation, IoU track ids | colour camera | `yolov8n-pose.pt` |
+| Obstacles | near surfaces in the depth image, zones < 1.0 m / 1.0–2.0 m | depth camera (waist first) | none |
+
+The functions run in one worker process (`backend/perception_worker`, nice 10), never in
+the API process. Models are read from `~/.local/share/robot_dashboard/perception/models`;
+a missing file shows as an error on that function only. Known faces:
+`~/.local/share/robot_dashboard/perception/faces/<Name>/*.jpg` (switch Face Names off and
+on after adding photos). Environment: `DASHBOARD_PERCEPTION_MODELS`, `DASHBOARD_PERCEPTION_FACES`,
+`DASHBOARD_PERCEPTION_THREADS` (default 4), `DASHBOARD_PERCEPTION_MAX_HZ` (default 10).
+Worker output goes to `~/.local/share/robot_dashboard/perception/worker.log`.
+
+Perception nodes started by hand outside the dashboard (for example
+`ros2 run humanoid_perception object_detection_node`) are not controlled by these checkboxes.
+
 ## Keyboard teleop (Teleop page)
 
 | Key | Action |
