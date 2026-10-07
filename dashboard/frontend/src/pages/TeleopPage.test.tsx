@@ -64,8 +64,8 @@ describe("Teleop page (Stage 13)", () => {
 
   it("is a robot-neutral Teleop page that names the active robot", () => {
     const html = load();
-    expect(html).toContain('<h1 class="page-header__title">Teleoperation</h1>');
-    expect(html).toContain("Keyboard teleoperation of the active robot, Booster T2.");
+    // The visible title is the top bar's; the page keeps a heading for assistive tech.
+    expect(html).toMatch(/<h1 class="visually-hidden">Teleoperation(<!-- -->)? of the active robot, Booster T2<\/h1>/);
     expect(html).not.toContain("Booster T2 Teleop");
     expect(html).not.toContain("ROS teleop core");
   });
@@ -75,8 +75,11 @@ describe("Teleop page (Stage 13)", () => {
     expect(card(html)).toMatchObject({ tone: "tone-ok", title: "Keyboard control active" });
     expect(html).not.toContain("tavail");
     expect(html).not.toContain(">Attention<");
-    expect(html).toMatch(/mode-badge tone-ok"[^>]*>.*KEYBOARD MODE/);
-    for (const title of ["Current command", "Keyboard controls", "Teleop path status", "Speed limits", "Help (keyboard shortcuts)"]) {
+    expect(html).toMatch(/badge--sm tone-ok"[^>]*>ACTIVE</); // keyboard controls
+    for (const title of [
+      "Current Command", "Command Presets", "Keyboard Controls", "Additional Cameras", "Robot Status",
+      "Teleop Path Status", "Velocity Presets (Keyboard)", "Speed Limits", "Help (Keyboard Shortcuts)",
+    ]) {
       expect(html).toContain(title);
     }
   });
@@ -96,7 +99,8 @@ describe("Teleop page (Stage 13)", () => {
     expect(card(html)).toMatchObject({ tone: "tone-warn", title: "Keyboard control blocked" });
     expect(unescape(card(html)?.detail)).toContain("Booster T2 is not the active robot; its commands are refused");
     expect(html).toContain("Keyboard control blocked");
-    expect(html).toMatch(/mode-badge tone-neutral"/);
+    expect(html).toMatch(/aria-label="Keyboard Controls"[\s\S]*?>BLOCKED</);
+    expect(html).toMatch(/<button type="button" class="cpreset "[^>]*disabled=""[^>]*>.*?Turn Left/);
     expect(html).toMatch(/keycap--disabled"><kbd class="keycap__key">W</);
   });
 
@@ -147,7 +151,7 @@ describe("Teleop page (Stage 13)", () => {
   it("marks an axis the robot's limits do not support", () => {
     const noLateral = { ...(mockSnapshot as DashboardSnapshot), limits: { vx_max: 1.5, vy_max: 0, vyaw_max: 1.0 } };
     const html = load({ snapshot: noLateral });
-    expect(html).toContain("Linear Y (lateral)</dt><dd class=\"mono\">Not supported");
+    expect(html).toContain("Linear Y (Left / Right)</dt><dd class=\"mono\">Not supported");
     expect(html).toMatch(/keycap--disabled"><kbd class="keycap__key">A<\/kbd><span class="keycap__caption">Left<\/span><span class="keycap__sub">not supported/);
   });
 
@@ -228,9 +232,15 @@ describe("Teleop page (Stage 13)", () => {
     expect(waist).toBeGreaterThan(head);
     expect(html).toContain(`src="${base}/head_color/stream.mjpg"`);
     expect(html).toContain(`src="${base}/waist_color/stream.mjpg"`);
-    expect(html.match(/class="seg seg--on"[^>]*>Color</g)?.length).toBe(2);
-    expect(html.match(/>Depth</g)?.length).toBe(2);
-    expect(html).toContain("640×480 · 30 fps");
+    // The main view shows the first stream (head colour) and lists every stream in its menu ...
+    expect(html).toMatch(/<option value="head_color" title="\/camera\/head\/color" selected="">Head camera \(Color\)<\/option>/);
+    expect(html.match(/<option value="\w+_(color|depth)"/g)).toHaveLength(4);
+    expect(html).toContain(">640×480<");
+    expect(html).toContain(">30 FPS<");
+    // ... and every stream is a thumbnail, the shown one marked.
+    const thumbs = html.match(/class="cam-thumb[^"]*"[^>]*>[\s\S]*?cam-thumb__label">[^<]*/g) ?? [];
+    expect(thumbs.map((t) => t.split(">").pop())).toEqual(["Head Color", "Head Depth", "Waist Color", "Waist Depth"]);
+    expect(html.match(/cam-thumb--active/g)).toHaveLength(1);
     expect(html).not.toContain("NO SOURCE");
   });
 

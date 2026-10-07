@@ -1,12 +1,8 @@
-/* ---- Shell: full-width top bar, sidebar + scrolling content below ---- */
+/* ---- Shell: full-width top bar (page tabs), scrolling content below ---- */
 .shell {
   display: grid;
-  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
   grid-template-rows: var(--topbar-height) minmax(0, 1fr);
   height: 100%;
-}
-.shell--collapsed {
-  grid-template-columns: var(--sidebar-collapsed) minmax(0, 1fr);
 }
 .shell__main {
   display: flex;
@@ -17,16 +13,17 @@
 .content {
   flex: 1;
   overflow: auto;
-  padding: var(--space-5) var(--space-6) var(--space-6);
+  padding: var(--space-4) var(--space-4) var(--space-5);
 }
 
-/* ---- Top bar: brand | active robot | global status | clock ---- */
+/* ---- Top bar: page title | page tabs | status · robot · status menu | STOP ---- */
 .topbar {
   position: relative;
-  z-index: 2;
-  grid-column: 1 / -1;
+  z-index: 5;
   display: flex;
-  align-items: stretch;
+  align-items: center;
+  gap: var(--space-4);
+  padding: 0 var(--space-4);
   background: var(--topbar-glass);
   backdrop-filter: blur(18px) saturate(150%);
   box-shadow: inset 0 -1px 0 var(--glass-edge);
@@ -48,18 +45,8 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  width: var(--sidebar-width);
   flex-shrink: 0;
-  padding: 0 var(--space-4);
-  border-right: 1px solid var(--border);
-}
-.topbar--collapsed .topbar__brand {
-  width: var(--sidebar-collapsed);
-  justify-content: center;
-  padding: 0;
-}
-.topbar--collapsed .topbar__brand-text {
-  display: none;
+  min-width: 0;
 }
 .topbar__logo {
   display: grid;
@@ -67,87 +54,193 @@
   width: 38px;
   height: 38px;
   flex-shrink: 0;
-  border-radius: var(--radius);
-  color: var(--robot-accent);
-  background: linear-gradient(140deg, color-mix(in srgb, var(--robot-accent) 26%, transparent), color-mix(in srgb, var(--robot-accent) 6%, transparent));
-  border: 1px solid color-mix(in srgb, var(--robot-accent) 38%, transparent);
-  box-shadow: 0 0 22px color-mix(in srgb, var(--robot-accent) 22%, transparent);
-  transition: color var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+  border-radius: 50%;
+  color: var(--on-accent);
+  background: radial-gradient(circle at 30% 25%, color-mix(in srgb, var(--robot-accent) 70%, white), var(--robot-accent) 70%);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--robot-accent) 45%, transparent);
 }
-.topbar__brand-text {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.2;
+.topbar__title {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--text-strong);
   white-space: nowrap;
 }
-.topbar__brand-text strong {
-  font-size: 17px;
-  letter-spacing: -0.01em;
-  color: var(--text-strong);
-}
 
-/* Active robot area (Stage 03 location; holds the Stage 04 RobotSelector). */
-.topbar__robot {
-  position: relative;
+/* Page tabs */
+.topnav {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+.topnav::-webkit-scrollbar {
+  display: none;
+}
+.topnav__list {
   display: flex;
   align-items: center;
-  min-width: 210px;
-  max-width: 300px;
-  padding: 0 var(--space-4);
-  border-right: 1px solid var(--border);
+  gap: 2px;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.topnav__link {
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+.topnav__link:hover {
+  background: var(--bg-hover);
+  color: var(--text-strong);
+}
+.topnav__link--active,
+.topnav__link--active:hover {
+  border-color: color-mix(in srgb, var(--accent-strong) 70%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 55%, transparent), color-mix(in srgb, var(--accent) 28%, transparent));
+  box-shadow: 0 0 18px var(--accent-glow), inset 0 1px 0 color-mix(in srgb, white 18%, transparent);
+  color: var(--text-strong);
+  font-weight: 600;
+}
+
+/* Right cluster */
+.topbar__end {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
   flex-shrink: 0;
 }
-/* Identity bar: which robot this console is operating. */
-.topbar__robot::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 14px;
-  bottom: 14px;
-  width: 3px;
+.topbar__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px;
+  border: 1px solid color-mix(in srgb, var(--tone) 60%, transparent);
   border-radius: var(--radius-pill);
-  background: var(--robot-accent);
-  box-shadow: 0 0 12px color-mix(in srgb, var(--robot-accent) 60%, transparent);
-}
-.topbar__brand-text span {
+  background: color-mix(in srgb, var(--tone) 14%, transparent);
+  color: var(--tone);
   font-size: var(--fs-sm);
-  color: var(--text-muted);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: default;
 }
-.topbar__items {
-  flex: 1;
+.topbar__pill-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--tone);
+  box-shadow: 0 0 8px var(--tone);
+}
+
+/* Active robot area (Stage 03 location; holds the Stage 04 RobotSelector), compact here. */
+.topbar__robot {
   display: flex;
   align-items: center;
   min-width: 0;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: thin;
+  max-width: 220px;
+}
+.topbar__robot .robot-selector__label,
+.topbar__robot .robot-selector__meta {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.topbar__robot .robot-selector__select {
+  min-width: 0;
+  padding: 4px 6px;
+  border-color: transparent;
+  background-color: transparent;
+  font-size: 15px;
+}
+
+/* Status menu: network icon; the full global status opens below it. */
+.topbar__status {
+  position: relative;
+}
+.topbar__status-button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  color: var(--tone);
+  list-style: none;
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease);
+}
+.topbar__status-button::-webkit-details-marker {
+  display: none;
+}
+.topbar__status-button:hover,
+.topbar__status[open] .topbar__status-button {
+  background: var(--bg-hover);
+}
+.topbar__status-count {
+  position: absolute;
+  top: 1px;
+  right: 0;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: var(--radius-pill);
+  background: var(--pill);
+  color: var(--pill-text);
+  font: 700 10px/16px var(--font-mono);
+  text-align: center;
+}
+.topbar__menu {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: max-content;
+  max-width: min(560px, calc(100vw - 32px));
+  padding: var(--space-4);
+  background: var(--bg-panel-raised);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-raised);
+}
+.topbar__items {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
 }
 .topbar__group {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 26px;
-  padding: 0 var(--space-5);
-  height: 100%;
-  border-right: 1px solid var(--border);
-  flex-shrink: 0;
-}
-.topbar__group--pills {
-  gap: 18px;
+  gap: var(--space-3) 22px;
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border);
 }
 .topbar__alerts {
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 3px;
-  padding: 0 var(--space-5);
-  height: 100%;
-  border-right: 1px solid var(--border);
+  gap: var(--space-4);
+  padding: 6px var(--space-2);
+  border-radius: var(--radius-sm);
   text-decoration: none;
-  flex-shrink: 0;
   font-size: var(--fs-sm);
   color: var(--text);
-}
-.topbar__alerts {
   transition: background var(--dur-fast) var(--ease);
 }
 .topbar__alerts:hover {
@@ -164,23 +257,64 @@
 }
 .topbar__clock {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  justify-content: center;
-  padding: 0 var(--space-5);
-  flex-shrink: 0;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+.topbar__version {
+  flex: 1;
+  font-size: var(--fs-xs);
+  color: var(--text-faint);
 }
 .topbar__date {
   font-size: var(--fs-sm);
   color: var(--text-muted);
 }
 .topbar__time {
-  font-size: 19px;
+  font-size: 17px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.01em;
   color: var(--text-strong);
 }
+
+/* Global STOP: the same high-level STOP request as the Space key. */
+.topbar__stop {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--tone-error);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--tone-error) 18%, transparent);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--tone-error) 30%, transparent);
+  color: var(--text-strong);
+  font: 700 var(--fs-md) var(--font-ui);
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+}
+.topbar__stop svg {
+  color: var(--tone-error);
+}
+.topbar__stop:hover:not(:disabled) {
+  background: var(--pill-error);
+  box-shadow: 0 0 24px color-mix(in srgb, var(--tone-error) 50%, transparent);
+}
+.topbar__stop:hover:not(:disabled) svg {
+  color: var(--pill-text-light);
+}
+.topbar__stop:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.topbar__stop:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
 .source-badge {
   display: inline-block;
   padding: 4px 10px;
@@ -194,124 +328,7 @@
   white-space: nowrap;
 }
 
-/* ---- Sidebar ---- */
-/* Floating glass sidebar. */
-.sidebar {
-  display: flex;
-  flex-direction: column;
-  margin: var(--space-3) 0 var(--space-3) var(--space-3);
-  background: linear-gradient(180deg, var(--panel-sheen), transparent 30%), var(--sidebar-glass);
-  backdrop-filter: blur(18px) saturate(140%);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  box-shadow: inset 0 1px 0 var(--glass-edge), var(--shadow-panel);
-  min-width: 0;
-  min-height: 0;
-  overflow: hidden;
-}
-.sidebar__nav {
-  list-style: none;
-  margin: 0;
-  padding: var(--space-3) 0;
-  flex: 1;
-  overflow-y: auto;
-}
-.sidebar__link {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 13px;
-  height: 42px;
-  margin: 3px var(--space-2);
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-md);
-  color: var(--text);
-  font-size: 14.5px;
-  text-decoration: none;
-  white-space: nowrap;
-  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
-}
-.sidebar__link svg {
-  flex-shrink: 0;
-  color: var(--text-muted);
-  transition: color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
-}
-.sidebar__link:hover {
-  background: var(--bg-hover);
-  color: var(--text-strong);
-}
-.sidebar__link:hover svg {
-  color: var(--text);
-  transform: translateX(1px);
-}
-.sidebar__link--active,
-.sidebar__link--active:hover {
-  background: linear-gradient(90deg, color-mix(in srgb, var(--robot-accent) 24%, transparent), color-mix(in srgb, var(--robot-accent) 6%, transparent));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--robot-accent) 28%, transparent);
-  color: var(--text-strong);
-  font-weight: 600;
-}
-.sidebar__link--active::before {
-  content: "";
-  position: absolute;
-  left: calc(-1 * var(--space-2));
-  top: 9px;
-  bottom: 9px;
-  width: 3px;
-  border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
-  background: var(--robot-accent);
-  box-shadow: 0 0 10px color-mix(in srgb, var(--robot-accent) 70%, transparent);
-}
-.sidebar__link--active svg,
-.sidebar__link--active:hover svg {
-  color: var(--robot-accent);
-  transform: none;
-}
-.sidebar__footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  border-top: 1px solid var(--border);
-}
-.sidebar__version {
-  font-size: var(--fs-xs);
-  color: var(--text-faint);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.sidebar__toggle {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  flex-shrink: 0;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
-  background: transparent;
-  color: var(--text-muted);
-  cursor: pointer;
-}
-.sidebar__toggle:hover {
-  color: var(--text);
-  background: var(--bg-hover);
-}
-.sidebar--collapsed .sidebar__label,
-.sidebar--collapsed .sidebar__version {
-  display: none;
-}
-.sidebar--collapsed .sidebar__link {
-  justify-content: center;
-  padding: 0;
-}
-.sidebar--collapsed .sidebar__footer {
-  justify-content: center;
-}
-
-/* Keyboard users can jump past the top bar and sidebar. */
+/* Keyboard users can jump past the top bar. */
 .skip-link {
   position: absolute;
   left: var(--space-3);
@@ -342,20 +359,43 @@
 }
 
 @media (max-width: 1500px) {
-  .topbar__robot {
-    min-width: 180px;
-    padding: 0 var(--space-3);
+  .topbar {
+    gap: var(--space-3);
   }
-  .topbar__group {
-    gap: 18px;
-    padding: 0 var(--space-4);
+  .topnav__link {
+    padding: 0 11px;
+    font-size: 13.5px;
   }
-  .topbar__group--pills {
-    gap: 12px;
+  .topbar__title {
+    font-size: 19px;
+  }
+}
+@media (max-width: 1760px) {
+  .topbar__title,
+  .topbar__pill {
+    display: none;
+  }
+  /* Tabs that do not fit scroll sideways; the fade shows there are more. */
+  .topnav {
+    mask-image: linear-gradient(90deg, var(--mask-opaque) calc(100% - 40px), transparent);
+  }
+}
+@media (max-width: 1100px) {
+  .topbar__end .source-badge {
+    display: none;
   }
 }
 @media (max-width: 720px) {
   .content {
     padding: var(--space-3);
+  }
+  .topbar {
+    padding: 0 var(--space-3);
+  }
+  .topbar__robot {
+    display: none;
+  }
+  .topbar__stop {
+    padding: 0 10px;
   }
 }

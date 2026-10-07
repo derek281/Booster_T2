@@ -1,7 +1,7 @@
 import { Icon } from "@/components/Icon";
 import type { KeyboardTeleop } from "@/hooks/useKeyboardTeleop";
 
-/** Header card: is the keyboard currently driving teleop, and if not, why. */
+/** Status line: is the keyboard currently driving teleop, and if not, why. */
 export function KeyboardActiveCard({ teleop, unavailable }: { teleop: KeyboardTeleop; unavailable: string | null }) {
   const { blockReason, state, lastError, enabled } = teleop;
   const tone = !enabled
@@ -22,10 +22,10 @@ export function KeyboardActiveCard({ teleop, unavailable }: { teleop: KeyboardTe
           ? "STOP latched"
           : "Keyboard control blocked"
         : "Keyboard control active";
-  const detail = !enabled ? (unavailable ?? "No teleop path for the active robot") : (lastError ?? blockReason ?? "Use the keys shown below. Press H for help.");
+  const detail = !enabled ? (unavailable ?? "No teleop path for the active robot") : (lastError ?? blockReason ?? "Hold Z (deadman) and use the keys above. Press H for help.");
   return (
     <div className={`kbcard ${tone}`} role="status" aria-live="polite">
-      <Icon name="keyboard" size={30} strokeWidth={1.5} />
+      <Icon name="keyboard" size={20} strokeWidth={1.6} />
       <div>
         <strong>{title}</strong>
         <span>{detail}</span>

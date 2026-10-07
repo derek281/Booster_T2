@@ -24,6 +24,10 @@
  * robot changes it is dropped locally (nothing is sent to either robot), and
  * nothing is sent until it belongs to the new robot. A request already made
  * keeps its robot; its late response does not update the new robot's view.
+ *
+ * The top bar's STOP ROBOT button (`useRobotStop`) goes through this page's
+ * reducer STOP while the page is mounted, so the STOP latch applies; on other
+ * pages it sends the same high-level STOP request directly.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, ApiError, type TeleopClient } from "@/services/apiClient";
@@ -44,6 +48,8 @@ import {
   type TeleopEffect,
   type TeleopEvent,
 } from "@/utils/keyboardTeleop";
+import { teleopAvailability } from "@/utils/teleopAvailability";
+import { useActiveRobotHealth } from "./useActiveRobotHealth";
 import { useLiveView } from "./useLiveView";
 import { useRobotConfig } from "@/hooks/useRobotIdentity";
 
@@ -60,6 +66,12 @@ function isTypingTarget(target: EventTarget | null): boolean {
 function describeError(err: unknown): string {
   return err instanceof ApiError ? err.message : "Request failed";
 }
+
+/** The mounted Teleop page's STOP (reducer path: latches and stops streaming), or null. */
+let pageStop: (() => void) | null = null;
+
+/** Keys the on-screen hold buttons may press (same reducer path as the keyboard). */
+export type HoldCode = "KeyQ" | "KeyE";
 
 export interface KeyboardTeleopOptions {
   /** The active robot has a dashboard teleop path; false = keyboard does nothing. */
@@ -196,6 +208,15 @@ export function useKeyboardTeleop({ enabled, commandBlock }: KeyboardTeleopOptio
     };
   }, [dispatch, target]);
 
+  // The top bar's STOP ROBOT uses this page's STOP while it is mounted.
+  useEffect(() => {
+    const stop = () => dispatch({ type: "stop" });
+    pageStop = stop;
+    return () => {
+      if (pageStop === stop) pageStop = null;
+    };
+  }, [dispatch]);
+
   // Another robot became active: drop what was held for the previous one.
   useEffect(() => {
     if (owner.current === robotId) return;
@@ -261,7 +282,47 @@ export function useKeyboardTeleop({ enabled, commandBlock }: KeyboardTeleopOptio
     stop: () => dispatch({ type: "stop" }),
     setPreset: (id: PresetId) => dispatch({ type: "preset", id }),
     toggleHelp: () => dispatch({ type: "toggleHelp" }),
+    /** On-screen hold button: the same key-down / key-up the keyboard would send. */
+    hold: (code: HoldCode, down: boolean) => {
+      if (down && !live.current.enabled) return;
+      dispatch({ type: down ? "keydown" : "keyup", key: { code, repeat: false } });
+    },
   };
 }
 
 export type KeyboardTeleop = ReturnType<typeof useKeyboardTeleop>;
+
+export interface RobotStop {
+  /** The active robot has a teleop path to send STOP to. */
+  available: boolean;
+  /** Why STOP cannot be sent, or the last STOP error; null otherwise. */
+  detail: string | null;
+  stop: () => void;
+}
+
+/**
+ * Global STOP (top bar): the same high-level STOP request as the Space key,
+ * for the active robot only. While the Teleop page is mounted it goes through
+ * that page's reducer, so the keyboard STOP latch applies too.
+ */
+export function useRobotStop(): RobotStop {
+  const robotId = useRobotStore((s) => s.active?.id ?? null);
+  const { health, stale } = useActiveRobotHealth();
+  const availability = teleopAvailability(health, stale);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => setError(null), [robotId]);
+  const available = robotId !== null && availability.hasPath;
+  const stop = () => {
+    if (!available || !robotId) return;
+    if (pageStop) {
+      pageStop();
+      return;
+    }
+    const client = api.teleop(robotId);
+    client.stop().then(
+      () => setError(null),
+      (err) => setError(`STOP: ${describeError(err)}`),
+    );
+  };
+  return { available, detail: available ? error : (health ? availability.reason : "Waiting for the robot status"), stop };
+}

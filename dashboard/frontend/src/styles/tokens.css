@@ -205,6 +205,8 @@
   --scrim: rgba(8, 12, 20, 0.75);
   --scrim-strong: rgba(4, 8, 16, 0.85);
   --on-scrim: #e6ecf5;
+  --framing-line: rgba(255, 255, 255, 0.45); /* camera framing grid */
+  --mask-opaque: #000; /* mask-image stop: fully shown */
 
   /* Semantic feedback colours (aliases of the tone palette). */
   --success: var(--tone-ok);

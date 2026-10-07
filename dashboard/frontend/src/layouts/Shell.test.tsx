@@ -38,7 +38,7 @@ function shell(path: string) {
 const topbar = () =>
   renderToStaticMarkup(
     <MemoryRouter>
-      <TopStatusBar collapsed={false} />
+      <TopStatusBar />
     </MemoryRouter>,
   );
 
@@ -49,11 +49,12 @@ describe("application shell", () => {
     useHealthStore.setState({ health: null, receivedAt: null, error: null });
   });
 
-  it("renders the frame: skip link, top bar, sidebar and one content viewport", () => {
+  it("renders the frame: skip link, top bar with the page tabs and one content viewport", () => {
     const html = shell("/overview");
     expect(html).toContain('<a class="skip-link" href="#main-content">');
-    expect(html).toContain('<header class="topbar ');
-    expect(html).toContain('<nav class="sidebar ');
+    expect(html).toContain('<header class="topbar">');
+    expect(html).toContain('<nav class="topnav" aria-label="Primary">');
+    expect(html).not.toContain("sidebar");
     expect(html).toMatch(/<main class="content" id="main-content"[^>]*><p>page body<\/p><\/main>/);
   });
 
@@ -68,12 +69,32 @@ describe("application shell", () => {
     expect(shell("/overview")).toContain('data-robot-accent="1"');
   });
 
-  it("marks exactly the current page as active in the sidebar", () => {
+  it("marks exactly the current page as active in the tabs and names it in the title", () => {
     const html = shell("/sensors");
-    const active = html.match(/<a[^>]*sidebar__link--active[^>]*>/g) ?? [];
+    const active = html.match(/<a[^>]*topnav__link--active[^>]*>/g) ?? [];
     expect(active).toHaveLength(1);
     expect(active[0]).toContain('href="/sensors"');
     expect(active[0]).toContain('aria-current="page"');
+    expect(html).toContain('<strong class="topbar__title">Sensors</strong>');
+    expect(shell("/teleop")).toContain('<strong class="topbar__title">Teleoperation</strong>');
+  });
+
+  it("lists every registered page as a tab", () => {
+    const tabs = shell("/teleop").match(/<a[^>]*class="topnav__link[^"]*"[^>]*>[^<]*<\/a>/g) ?? [];
+    expect(tabs.map((t) => />([^<]*)<\/a>$/.exec(t)?.[1])).toEqual([
+      "Teleoperation", "Motions", "Sensors", "Safety", "Perception",
+      "Navigation", "Manipulation", "AI", "Replay", "Logs", "Settings",
+    ]);
+  });
+
+  it("offers STOP ROBOT only while the active robot has a teleop path", () => {
+    const stop = (html: string) => /<button type="button" class="topbar__stop"[^>]*>/.exec(html)?.[0] ?? "";
+    ready();
+    expect(stop(topbar())).toContain('disabled=""'); // no health yet
+    freshHealth();
+    expect(stop(topbar())).not.toContain("disabled");
+    expect(topbar()).toContain("STOP ROBOT");
+    expect(topbar()).not.toMatch(/E-STOP|Emergency/i);
   });
 
   it("orders the top bar as brand, active robot, global status, clock", () => {
@@ -84,7 +105,7 @@ describe("application shell", () => {
   });
 
   it("does not hard-code a robot in the brand", () => {
-    const brand = /<div class="topbar__brand">.*?<\/div>/.exec(topbar())?.[0] ?? "";
+    const brand = /<div class="topbar__brand"[^>]*>.*?<\/div>/.exec(topbar())?.[0] ?? "";
     expect(brand).toContain("Control Center");
     expect(brand).not.toMatch(/Booster|Unitree/);
   });
@@ -182,7 +203,8 @@ describe("global status (Stage 11)", () => {
     const html = status(topbar());
     expect(indicator(html, "Robot")?.slice(1)).toEqual(["ok", "Connected"]);
     expect(indicator(html, "Mock feed")?.slice(1)).toEqual(["ok", "Connected"]);
-    expect(html).toContain(">MOCK<");
+    expect(topbar()).toMatch(/source-badge tone-mock"[^>]*>MOCK</);
+    expect(topbar()).toMatch(/topbar__pill tone-ok"[^>]*>.*?Connected</);
     expect(html).not.toContain("R1 runtime");
   });
 
@@ -193,7 +215,7 @@ describe("global status (Stage 11)", () => {
     expect(indicator(html, "Robot")?.slice(1)).toEqual(["neutral", "Offline"]);
     expect(indicator(html, "R1 runtime")?.slice(1)).toEqual(["neutral", "Offline"]);
     expect(indicator(html, "DDS")?.slice(1)).toEqual(["neutral", "Offline"]);
-    expect(html).not.toContain(">MOCK<");
+    expect(topbar()).not.toContain(">MOCK<");
     expect(html).not.toContain("Mock feed");
   });
 

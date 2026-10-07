@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ErrorBoundary } from "./ErrorBoundary";
-import { Icon } from "./Icon";
+import { Icon, type IconName } from "./Icon";
 
 interface PanelProps {
   title: string;
+  /** Optional glyph before the title. */
+  icon?: IconName;
   /** Right side of the header (badges, age indicators...). */
   meta?: ReactNode;
   /** Optional "View all →" style link in the header. */
@@ -17,11 +19,14 @@ interface PanelProps {
 }
 
 /** Card with a header. Each panel isolates its own render errors. */
-export function Panel({ title, meta, link, frozen, className = "", bodyClassName = "", children }: PanelProps) {
+export function Panel({ title, icon, meta, link, frozen, className = "", bodyClassName = "", children }: PanelProps) {
   return (
     <section className={`panel ${frozen ? "panel--frozen" : ""} ${className}`} aria-label={title}>
       <header className="panel__header">
-        <h2 className="panel__title">{title}</h2>
+        <h2 className="panel__title">
+          {icon && <Icon name={icon} size={17} />}
+          {title}
+        </h2>
         <div className="panel__meta">
           {meta}
           {link && (

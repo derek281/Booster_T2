@@ -2,7 +2,7 @@
  * Page registry: the single place to add a dashboard module.
  *
  * A new module (e.g. RealSense, person following) adds one entry here with its
- * page component; the sidebar and router pick it up automatically. Pages with
+ * page component; the top-bar tabs and router pick it up automatically. Pages with
  * `planned` but no `component` render a consistent placeholder.
  */
 import type { ComponentType } from "react";
@@ -22,6 +22,8 @@ import { TeleopPage } from "@/pages/TeleopPage";
 export interface PageDefinition {
   path: string;
   label: string;
+  /** Longer name for the top-bar tab and title; defaults to `label`. */
+  title?: string;
   icon: IconName;
   description: string;
   component?: ComponentType;
@@ -33,6 +35,7 @@ export const PAGES: PageDefinition[] = [
   {
     path: "/teleop",
     label: "Teleop",
+    title: "Teleoperation",
     icon: "teleop",
     description: "Keyboard teleoperation through the ROS 2 teleop core (dry-run)",
     component: TeleopPage,
@@ -119,6 +122,11 @@ export const APP_TITLE = "Humanoid Robot Control Center";
 export function pageForPath(pathname: string): PageDefinition | undefined {
   const path = pathname.replace(/\/+$/, "") || "/";
   return PAGES.find((page) => page.path === path);
+}
+
+/** The name shown in the top-bar tab and title. */
+export function pageTitle(page: PageDefinition): string {
+  return page.title ?? page.label;
 }
 
 /** Browser tab title for a route: "Teleop · Humanoid Robot Control Center". */

@@ -10,7 +10,7 @@ const pair = (a: MotionKey, b: MotionKey) => ({
 export function HelpPanel({ visible }: { visible: boolean }) {
   const shortcuts = [pair("forward", "backward"), pair("left", "right"), pair("rotateLeft", "rotateRight"), ...KEY_LEGEND];
   return (
-    <Panel title="Help (keyboard shortcuts)" className="help ta-help" meta={<span className="muted">H to {visible ? "hide" : "show"}</span>}>
+    <Panel title="Help (Keyboard Shortcuts)" icon="help" className="help ta-help" meta={<span className="muted">H to {visible ? "hide" : "show"}</span>}>
       {!visible ? (
         <p className="help__hidden muted">Help hidden. Press H to show the shortcuts.</p>
       ) : (

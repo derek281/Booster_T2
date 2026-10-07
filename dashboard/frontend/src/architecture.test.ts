@@ -31,7 +31,7 @@ describe("frontend architecture (Stage 05)", () => {
 
   it("never reloads the page and keeps no robot state in browser storage", () => {
     expect(using(/location\.reload/)).toEqual([]);
-    expect(using(/localStorage/)).toEqual(["layouts/useSidebarCollapsed.ts", "utils/theme.ts"]);
+    expect(using(/localStorage/)).toEqual(["utils/theme.ts"]);
   });
 
   it("never sets a payload robot_id from the active robot", () => {
@@ -44,8 +44,8 @@ describe("frontend architecture (Stage 05)", () => {
   });
 
   it("reads robot-specific config only through the identity gate", () => {
-    // Sidebar uses global config fields (version, mode). Stage 31: Settings reads the robot-neutral schema instead.
-    expect(using(/\(s\)\s*=>\s*s\.config\b/)).toEqual(["hooks/useRobotIdentity.ts", "layouts/Sidebar.tsx"]);
+    // The top bar's status menu uses global config fields (version, mode). Stage 31: Settings reads the robot-neutral schema instead.
+    expect(using(/\(s\)\s*=>\s*s\.config\b/)).toEqual(["hooks/useRobotIdentity.ts", "layouts/TopStatusBar.tsx"]);
   });
 
   it("sends teleop commands only through the robot-scoped client (Stage 14)", () => {

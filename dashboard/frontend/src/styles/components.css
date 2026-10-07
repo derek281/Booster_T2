@@ -106,11 +106,18 @@
   padding: 14px var(--space-4) 8px;
 }
 .panel__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 0;
   font-size: 15px;
   font-weight: 650;
   letter-spacing: -0.01em;
   color: var(--text-strong);
+}
+.panel__title svg {
+  flex-shrink: 0;
+  color: var(--accent-strong);
 }
 .panel__meta {
   display: flex;

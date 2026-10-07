@@ -5,6 +5,7 @@ import type { LiveView } from "@/hooks/useLiveView";
 import type { TeleopStatus } from "@/types/api";
 import type { ExecutionMode } from "@/types/common";
 import { fixed, formatAge, formatTimestamp } from "@/utils/format";
+import { MOTION_LABELS, type MotionKey } from "@/utils/keyboardTeleop";
 
 function CommandAxis({ label, value, unit, limit, color }: { label: string; value: number; unit: string; limit: number; color: string }) {
   const supported = limit > 0;
@@ -12,7 +13,9 @@ function CommandAxis({ label, value, unit, limit, color }: { label: string; valu
   return (
     <div className="cmd-axis" style={{ ["--metric-color" as string]: color }}>
       <div className="cmd-axis__value">
-        <span className="cmd-axis__label">{label}</span>
+        <span className="cmd-axis__label">
+          {label} ({unit})
+        </span>
         <span className="cmd-axis__number mono">
           {supported ? value.toFixed(2) : "—"} <small>{unit}</small>
         </span>
@@ -31,19 +34,23 @@ function CommandAxis({ label, value, unit, limit, color }: { label: string; valu
           {supported && <span className="metric__marker" style={{ left: `${50 + ratio * 50}%` }} />}
         </div>
         <div className="cmd-axis__ends mono">
-          <span>-{limit.toFixed(2)}</span>
-          <span>0</span>
-          <span>{limit.toFixed(2)}</span>
+          <span>{supported ? `-${limit.toFixed(2)}` : "n/a"}</span>
+          <span>0.00</span>
+          <span>{supported ? limit.toFixed(2) : "n/a"}</span>
         </div>
-      </div>
-      <div className="cmd-axis__limit">
-        Limit<span className="mono">{supported ? `±${limit.toFixed(2)}` : "n/a"}</span>
       </div>
     </div>
   );
 }
 
 const MODE_TEXT: Record<ExecutionMode, string> = { MOCK: "Mock", DRY_RUN: "Dry run" };
+
+/** "Forward + Rotate left", "STOP" or "None": what the held keys ask for. */
+function commandName(teleop: KeyboardTeleop): string {
+  if (teleop.state.stopLatched) return "STOP";
+  const held = (Object.keys(MOTION_LABELS) as MotionKey[]).filter((m) => teleop.state.motion[m]);
+  return held.length ? held.map((m) => MOTION_LABELS[m].caption).join(" + ") : "None";
+}
 
 /**
  * What the keyboard requests now and what the robot's teleop path last
@@ -73,29 +80,28 @@ export function CurrentCommandCard({
 
   return (
     <Panel
-      title="Current command"
+      title="Current Command"
+      icon="telemetry"
       className="cmd ta-cmd"
       meta={<StatusBadge state={sending ? "ACTIVE" : blockReason ? "UNAVAILABLE" : "IDLE"} label={sending ? "SENDING" : blockReason ? "NOT SENDING" : "IDLE"} size="sm" />}
     >
-      <h3 className="cmd__subhead">Requested by keyboard</h3>
-      <CommandAxis label="Linear X (vx)" value={command.command.vx} unit="m/s" limit={limits.vx_max} color="var(--series-vx)" />
-      <CommandAxis label="Linear Y (vy)" value={command.command.vy} unit="m/s" limit={limits.vy_max} color="var(--series-vy)" />
-      <CommandAxis label="Angular Z (vyaw)" value={command.command.vyaw} unit="rad/s" limit={limits.vyaw_max} color="var(--series-vyaw)" />
+      <p className="cmd__name" title="Requested by keyboard">
+        Command: <strong>{commandName(teleop)}</strong>
+      </p>
+      <CommandAxis label="Linear X" value={command.command.vx} unit="m/s" limit={limits.vx_max} color="var(--series-vy)" />
+      <CommandAxis label="Linear Y" value={command.command.vy} unit="m/s" limit={limits.vy_max} color="var(--series-vy)" />
+      <CommandAxis label="Angular Z" value={command.command.vyaw} unit="rad/s" limit={limits.vyaw_max} color="var(--series-vyaw)" />
 
-      <div className="cmd__reported">
-        <h3 className="cmd__subhead">
-          Reported by the teleop path <StatusBadge state={verdict} label={verdictText.toUpperCase()} size="sm" title={reported?.reason ?? undefined} />
-        </h3>
+      <div className="cmd__reported" title={reported?.reason ? `Decision ${reported.reason}` : undefined}>
+        <span className="cmd__subhead">Reported</span>
         {reported?.command ? (
-          <p className={`cmd__values mono ${stale ? "cmd__values--stale" : ""}`}>
+          <span className={`cmd__values mono ${stale ? "cmd__values--stale" : ""}`}>
             {`vx ${fixed(reported.command.vx)} · vy ${fixed(reported.command.vy)} · vyaw ${fixed(reported.command.vyaw)}`}
-          </p>
+          </span>
         ) : (
-          <p className="cmd__empty muted">{reported ? "No accepted command reported" : "No command data from the robot's teleop path"}</p>
+          <span className="cmd__empty muted">{reported ? "No accepted command reported" : "No command data from the robot's teleop path"}</span>
         )}
-        <p className="cmd__meta">
-          {`${reported?.reason ? `Decision ${reported.reason} · ` : ""}${age?.received ? `status ${formatAge(age.ageMs)} old` : "no status"}`}
-        </p>
+        <StatusBadge state={verdict} label={verdictText.toUpperCase()} size="sm" title={age?.received ? `status ${formatAge(age.ageMs)} old` : "no status"} />
       </div>
 
       <p className="cmd__foot">
@@ -107,7 +113,6 @@ export function CurrentCommandCard({
           ].join(" · ")}
           {command.clamped && <span className="cmd__clamped"> · clamped to limit</span>}
         </span>
-        <span className={blockReason ? "cmd__blocked" : "muted"}>{blockReason ?? "The robot's teleop path decides"}</span>
       </p>
     </Panel>
   );

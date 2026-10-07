@@ -15,10 +15,16 @@ export interface RobotSensorsView extends ScopedSnapshotView<SensorSnapshot> {
 
 /**
  * The active robot's sensors in the common model (Stage 23): polled from
- * `/api/robots/{robot_id}/sensors` with the shared robot-scoped read rules.
+ * `/api/robots/{robot_id}/sensors` with the shared robot-scoped read rules
+ * (every `intervalMs`; the Teleop robot status reads less often).
  */
-export function useRobotSensors(autoRefresh: boolean): RobotSensorsView {
-  const view = useRobotScopedSnapshot(useSensorStore, api.sensors, { autoRefresh, intervalMs: SENSOR_POLL_MS, what: "Sensor data" });
+export function useRobotSensors(autoRefresh: boolean, intervalMs = SENSOR_POLL_MS): RobotSensorsView {
+  const view = useRobotScopedSnapshot(useSensorStore, api.sensors, {
+    autoRefresh,
+    intervalMs,
+    noUpdateMs: Math.max(3000, 3 * intervalMs),
+    what: "Sensor data",
+  });
   const { snapshot, sinceMs, frozen, paused } = view;
   const ageOf = (f: Freshness | null) => sensorAge(f, sinceMs, frozen !== null);
   const health = (item: SensorGroup | RobotSensor | SensorSource) =>

@@ -23,9 +23,10 @@ export function TeleopStatusPanel({
   const sent = lastSentAt === null ? null : new Date(lastSentAt);
   return (
     <Panel
-      title="Teleop path status"
+      title="Teleop Path Status"
+      icon="teleop_path"
       frozen={view.frozen}
-      meta={<StatusBadge state={state} tone={teleopTone(state)} variant="solid" size="sm" />}
+      meta={<StatusBadge state={state} tone={teleopTone(state)} variant="solid" size="sm" title={t.reason ? `Reason: ${t.reason}` : undefined} />}
       className="tstat ta-status"
     >
       <BoolIndicator label="Command Valid" value={t.valid} trueText="Yes" falseText="No" falseTone="warn" stale={stale} />
@@ -36,25 +37,20 @@ export function TeleopStatusPanel({
       <BoolIndicator
         label="Dry Run Only"
         value={t.dry_run_only}
-        trueText="Yes (Physical Execution Disabled)"
-        falseText="No (PHYSICAL EXECUTION)"
+        trueText="Yes"
+        falseText="No (PHYSICAL)"
+        hint="Yes: physical execution is disabled; the teleop path validates only"
         trueTone="dryrun"
         falseTone="error"
         stale={stale}
       />
-      <div className="flag">
-        <span className="flag__label">Last Command Sent</span>
-        <span className="tstat__last">
-          <span className="mono">{sent ? `${sent.toLocaleDateString("sv-SE")} ${formatTimestamp(lastSentAt)}` : "—"}</span>
-          <span className={`mono ${stale ? "tstat__stale" : "tstat__fresh"}`} title="Age of the teleop status message">
-            {age.received ? `${stale ? "Stale" : "Fresh"} (${formatAge(age.ageMs)})` : "No status"}
-          </span>
+      <p className="tstat__foot mono">
+        <span>{sent ? `Last sent ${formatTimestamp(lastSentAt)}` : "Nothing sent yet"}</span>
+        <span className={stale ? "tstat__stale" : "tstat__fresh"} title="Age of the teleop status message">
+          {age.received ? `${stale ? "Stale" : "Fresh"} (${formatAge(age.ageMs)})` : "No status"}
         </span>
-      </div>
-      <div className="flag">
-        <span className="flag__label">Reason</span>
-        <span className="mono tstat__reason">{t.reason ?? "—"}</span>
-      </div>
+        {t.reason && <span className="tstat__reason" title="Reason">{t.reason}</span>}
+      </p>
     </Panel>
   );
 }
