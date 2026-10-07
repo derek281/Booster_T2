@@ -6,6 +6,8 @@ import {
   Activity,
   BatteryMedium,
   Box,
+  Eraser,
+  Inbox,
   CircleCheck,
   Lock,
   Search,
@@ -153,6 +155,8 @@ const ICONS = {
   check: CircleCheck,
   lock: Lock,
   search: Search,
+  inbox: Inbox,
+  eraser: Eraser,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof ICONS;

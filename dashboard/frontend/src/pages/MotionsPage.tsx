@@ -3,7 +3,7 @@ import { AvailabilityItem, AvailabilitySummary } from "@/components/Availability
 import { EmptyState } from "@/components/EmptyState";
 import { Icon } from "@/components/Icon";
 import { ActionLogPanel } from "@/components/motions/ActionLogPanel";
-import { ExecutionControlPanel } from "@/components/motions/ExecutionControlPanel";
+import { ActiveMotionPanel, ExecutionControlPanel } from "@/components/motions/ExecutionControlPanel";
 import { MotionCatalogPanel } from "@/components/motions/MotionCatalogPanel";
 import { RobotModelPanel } from "@/components/motions/RobotModelPanel";
 import { PageHeader } from "@/components/PageHeader";
@@ -130,12 +130,14 @@ export function MotionsPage() {
       {header}
       <AvailabilitySummary title="Motions" availability={availability} health={health} sinceReadMs={receivedAt === null ? 0 : now - receivedAt}>
         <AvailabilityItem
+          icon="check"
           label="Requests"
           state={availability.canCommand ? "AVAILABLE" : "UNAVAILABLE"}
           text={availability.canCommand ? "Accepted" : "Not accepted"}
           detail={availability.canCommand ? "Dry-run requests are accepted" : (health?.runtime.command_block_reason ?? availability.reason)}
         />
         <AvailabilityItem
+          icon="builtin_action"
           label="Execution"
           state={execution ? (execution.software_execution ? "AVAILABLE" : "DRY_RUN") : "UNKNOWN"}
           text={execution ? (execution.software_execution ? (execution.physical_execution ? "Execution path" : "Software only") : "Dry run only") : "Unknown"}
@@ -171,6 +173,7 @@ export function MotionsPage() {
             query={query}
           />
           <ExecutionControlPanel motions={motions} />
+          <ActiveMotionPanel motions={motions} />
           <ActionLogPanel motions={motions} />
         </div>
       )}

@@ -23,6 +23,7 @@ export function ActionLogPanel({ motions }: { motions: Motions }) {
           onClick={() => setClearedAfter(motions.log[0]?.seq ?? clearedAfter)}
           title="Hide current rows in this view (backend history is kept)"
         >
+          <Icon name="eraser" size={13} />
           Clear View
         </button>
       }
@@ -31,7 +32,7 @@ export function ActionLogPanel({ motions }: { motions: Motions }) {
         <div className="action-log__empty">
           <Icon name="list" size={26} strokeWidth={1.4} />
           <p className="muted">No motion requests recorded for this robot yet.</p>
-          <small>Dry runs and simulations you request appear here.</small>
+          <small>Actions you run will appear here with timestamps, status and results.</small>
         </div>
       ) : rows.length === 0 ? (
         <div className="action-log__empty">

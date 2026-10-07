@@ -8,7 +8,7 @@ import { renderToString } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it } from "vitest";
 import { ActionLogPanel } from "@/components/motions/ActionLogPanel";
-import { ExecutionControlPanel, executeBlockReason } from "@/components/motions/ExecutionControlPanel";
+import { ActiveMotionPanel, ExecutionControlPanel, executeBlockReason } from "@/components/motions/ExecutionControlPanel";
 import { MotionCatalogPanel } from "@/components/motions/MotionCatalogPanel";
 import type { Motions } from "@/hooks/useMotions";
 import { useHealthStore } from "@/stores/healthStore";
@@ -29,6 +29,9 @@ import type { DashboardSnapshot, HealthResponse } from "@/types/api";
 import type { MotionCatalog, MotionCategoryKey, MotionRequestRecord, MotionStatus } from "@/types/motions";
 import type { RobotDescriptor } from "@/types/robots";
 import { MotionsPage } from "./MotionsPage";
+
+/** Execution Control and Active Motion, the two panels that show the motion status. */
+const execPanels = (m: Motions) => renderToString(<><ExecutionControlPanel motions={m} /><ActiveMotionPanel motions={m} /></>);
 
 const catalog = catalogFixture as MotionCatalog;
 const ROBOTS = registered as RobotDescriptor[];
@@ -254,7 +257,7 @@ describe("motion catalog", () => {
 describe("execution and motion status (Stage 16)", () => {
   const status = statusFixture as MotionStatus;
   const withLast = (last: MotionRequestRecord | null) => motions({ status: { ...status, last } });
-  const panel = (m: Motions) => renderToString(<ExecutionControlPanel motions={m} />);
+  const panel = (m: Motions) => execPanels(m);
 
   it("shows the execution facts separately and offers no physical button", () => {
     const html = panel(motions({ status }));
@@ -349,7 +352,7 @@ describe("simulation (Stage 18)", () => {
   });
 
   it("shows the active simulated motion from the status", () => {
-    const html = renderToString(<ExecutionControlPanel motions={motions({ status: running })} />);
+    const html = execPanels(motions({ status: running }));
     expect(html).toContain("<strong>Wave Hand</strong>");
     expect(html).toContain(">RUNNING<");
     expect(html).toMatch(/sim-wave-1 · Simulation · /);
@@ -357,7 +360,7 @@ describe("simulation (Stage 18)", () => {
   });
 
   it("shows the completed result as the backend recorded it", () => {
-    const html = renderToString(<ExecutionControlPanel motions={motions({ status: completed })} />);
+    const html = execPanels(motions({ status: completed }));
     expect(html).toContain("No active motion");
     expect(html).toContain(">COMPLETED<");
     expect(html).toContain("sim-wave-1 · simulate · Simulation");
@@ -408,7 +411,7 @@ describe("Unitree R1 motions (Stage 19)", () => {
   });
 
   it("shows the R1 session prerequisites, never as met when they are not", () => {
-    const html = renderToString(<ExecutionControlPanel motions={m()} />);
+    const html = execPanels(m());
     expect(html).toContain("Prerequisites");
     for (const name of ["Commands enabled", "Initialized", "Armed"]) {
       expect(html).toMatch(new RegExp(`<dt title="[^"]*">${name}</dt><dd[^>]*><span class="badge[^"]*"[^>]*>NOT MET<`));
@@ -433,26 +436,29 @@ describe("lifecycle states in the panel (Stage 20)", () => {
     ["TIMED_OUT", "Wave Hand did not finish within 17 s"],
     ["UNCONFIRMED", "contact lost: outcome unknown"],
   ] as const)("shows %s with its reason, never as completed", (state, reason) => {
-    const html = renderToString(<ExecutionControlPanel motions={motions({ status: { ...(statusCompleted as MotionStatus), last: ended(state, reason) } })} />);
+    const html = execPanels(motions({ status: { ...(statusCompleted as MotionStatus), last: ended(state, reason) } }));
     expect(html).toContain(`>${state.replace("_", " ")}<`);
     expect(html).toContain(reason);
     expect(html).not.toContain(">COMPLETED<");
   });
 
   it("marks a status that is not current, and shows the last known state as such", () => {
-    const stale = renderToString(<ExecutionControlPanel motions={motions({ status: statusRunning as MotionStatus, statusError: "Backend unreachable" })} />);
+    const stale = execPanels(motions({ status: statusRunning as MotionStatus, statusError: "Backend unreachable" }));
     expect(stale).toContain('role="status">Status not current (Backend unreachable): last known state shown<');
     expect(stale).toMatch(/sim-wave-1 · Simulation · [^<]* · last known/);
-    const none = renderToString(<ExecutionControlPanel motions={motions({ statusError: "Backend unreachable" })} />);
+    const none = execPanels(motions({ statusError: "Backend unreachable" }));
     expect(none).toContain("Motion status unavailable: Backend unreachable");
-    expect(renderToString(<ExecutionControlPanel motions={motions({ status: statusRunning as MotionStatus })} />)).not.toContain("not current");
+    expect(execPanels(motions({ status: statusRunning as MotionStatus }))).not.toContain("not current");
   });
 });
 
 describe("physical execution policy (Stage 22)", () => {
   const booster = statusFixture as MotionStatus;
   const unitreeStatus = unitreeStatusFixture as MotionStatus;
-  const panel = (status: MotionStatus) => renderToString(<ExecutionControlPanel motions={motions({ status })} />);
+  const panel = (status: MotionStatus) => {
+    const m = motions({ status });
+    return execPanels(m);
+  };
 
   it("shows physical execution disabled with the backend's reasons and acceptance state", () => {
     const html = panel(booster);
@@ -486,7 +492,7 @@ describe("physical execution policy (Stage 22)", () => {
   });
 
   it("shows a physical refusal from the backend as such", () => {
-    const html = renderToString(<ExecutionControlPanel motions={motions({ status: booster, requestError: "Physical execution disabled: hardware backend configured, hardware acceptance complete" })} />);
+    const html = execPanels(motions({ status: booster, requestError: "Physical execution disabled: hardware backend configured, hardware acceptance complete" }));
     expect(html).toContain('role="alert">Request refused: Physical execution disabled: hardware backend configured, hardware acceptance complete<');
   });
 });

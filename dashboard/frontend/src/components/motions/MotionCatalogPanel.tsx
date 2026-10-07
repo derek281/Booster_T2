@@ -90,9 +90,6 @@ export function MotionCatalogPanel({ motions, tab, onTab, onlyAvailable, command
           >
             <Icon name={CATEGORY_ICON[c.key] ?? "motions"} size={16} />
             <span className="mtabs__label">{c.label}</span>
-            <span className={`mtabs__count ${c.available ? "" : "mtabs__count--none"}`}>
-              {c.available}/{c.total}
-            </span>
           </button>
         ))}
       </nav>
@@ -112,13 +109,20 @@ export function MotionCatalogPanel({ motions, tab, onTab, onlyAvailable, command
             <section
               key={group}
               className="mgroup"
-              style={{ flexGrow: actions.length, flexBasis: `${actions.length * 170}px`, maxWidth: `${actions.length * 280}px` }}
+              style={{ flexGrow: actions.length, flexBasis: `${actions.length * 150}px` }}
               aria-label={group}
             >
-              <h3 className="mgroup__title">
-                {group}
-                <span className="mgroup__count">{actions.length}</span>
-              </h3>
+              <header className="mgroup__head">
+                <span className="mgroup__icon" aria-hidden>
+                  <Icon name={CATEGORY_ICON[actions[0]!.category] ?? "motions"} size={18} />
+                </span>
+                <div>
+                  <h3 className="mgroup__title">{group}</h3>
+                  <p className="mgroup__sub">
+                    {`${actions.length} action${actions.length === 1 ? "" : "s"} · ${actions.filter((a) => a.availability === "DRY_RUN").length} available in ${categoryLabel.get(actions[0]!.category) ?? actions[0]!.category}`}
+                  </p>
+                </div>
+              </header>
               <div className="mgroup__cards" style={{ gridTemplateColumns: `repeat(${actions.length}, minmax(0, 1fr))` }}>
                 {actions.map((a) => (
                   <ActionCard
