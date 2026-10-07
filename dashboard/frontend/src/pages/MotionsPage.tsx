@@ -9,12 +9,14 @@ import { RobotModelPanel } from "@/components/motions/RobotModelPanel";
 import { PageHeader } from "@/components/PageHeader";
 import { Panel } from "@/components/Panel";
 import { useActiveRobotHealth } from "@/hooks/useActiveRobotHealth";
+import { useRobotStop } from "@/hooks/useKeyboardTeleop";
 import { useLiveView } from "@/hooks/useLiveView";
 import { useMotions } from "@/hooks/useMotions";
 import { useRobotStore } from "@/stores/robotStore";
 import type { MotionCategoryKey } from "@/types/motions";
 import { capabilityAvailability, executionBadges, type CapabilityWording } from "@/utils/capabilityAvailability";
 import { robotModelViews } from "@/utils/robotMedia";
+import { titleLabel } from "@/utils/status";
 
 export const MOTIONS_WORDING: CapabilityWording = {
   key: "motions",
@@ -48,6 +50,11 @@ export function MotionsPage() {
   const commandBlock = availability.canCommand ? null : availability.reason;
   const views = robot ? robotModelViews(robot.id) : [];
   const execution = motions.status?.execution ?? motions.catalog?.execution ?? null;
+  const robotStop = useRobotStop();
+  // Current mode: the active robot's own report from its live telemetry (identity-gated).
+  const live = view.snapshot && !view.frozen ? view.snapshot : null;
+  const mode = live?.robot.robot_mode ?? live?.robot_state.mode ?? null;
+  const physical = health?.runtime.physical_commands_enabled ?? false;
 
   const header = (
     <PageHeader
@@ -106,6 +113,16 @@ export function MotionsPage() {
             <button type="button" className="btn btn--accent motions__refresh" onClick={() => void motions.refreshCatalog()} disabled={motions.loading}>
               <Icon name="refresh" size={16} /> {motions.loading ? "Refreshing…" : "Refresh Catalog"}
             </button>
+            <button
+              type="button"
+              className="motions__stop"
+              disabled={!robotStop.available}
+              onClick={robotStop.stop}
+              title={robotStop.detail ?? "Send STOP to the active robot (the teleop STOP, as in the top bar). Built-in actions have no cancel."}
+            >
+              <Icon name="stop_robot" size={17} strokeWidth={2} />
+              STOP ROBOT
+            </button>
           </>
         )
       }
@@ -128,19 +145,38 @@ export function MotionsPage() {
   return (
     <div className="page motions">
       {header}
-      <AvailabilitySummary title="Motions" availability={availability} health={health} sinceReadMs={receivedAt === null ? 0 : now - receivedAt}>
+      <AvailabilitySummary
+        title="Motions"
+        availability={availability}
+        health={health}
+        sinceReadMs={receivedAt === null ? 0 : now - receivedAt}
+        builtIns={["connection"]}
+      >
+        <AvailabilityItem
+          icon="posture"
+          label="Current Mode"
+          state={mode ? "AVAILABLE" : "UNKNOWN"}
+          text={mode ? titleLabel(mode) : "Not reported"}
+          detail={
+            mode
+              ? [live?.robot_state.body_control && `Body control ${titleLabel(live.robot_state.body_control)}`, live?.robot_state.fall_state && `Fall state ${titleLabel(live.robot_state.fall_state)}`]
+                  .filter(Boolean)
+                  .join(" · ") || "Reported by the robot"
+              : (view.frozen ?? "The robot has not reported its mode")
+          }
+        />
         <AvailabilityItem
           icon="check"
-          label="Requests"
+          label="Execution Permission"
           state={availability.canCommand ? "AVAILABLE" : "UNAVAILABLE"}
           text={availability.canCommand ? "Accepted" : "Not accepted"}
           detail={availability.canCommand ? "Dry-run requests are accepted" : (health?.runtime.command_block_reason ?? availability.reason)}
         />
         <AvailabilityItem
-          icon="builtin_action"
-          label="Execution"
-          state={execution ? (execution.software_execution ? "AVAILABLE" : "DRY_RUN") : "UNKNOWN"}
-          text={execution ? (execution.software_execution ? (execution.physical_execution ? "Execution path" : "Software only") : "Dry run only") : "Unknown"}
+          icon="safety"
+          label="Safety"
+          state={physical ? "WARN" : "DRY_RUN"}
+          text={physical ? "Physical enabled" : execution?.software_execution ? "Software only" : "Dry run only"}
           detail={execution ? `${execution.detail}${execution.physical_execution ? "" : " Physical execution disabled."}` : "No motion catalog read"}
         />
       </AvailabilitySummary>
@@ -160,7 +196,7 @@ export function MotionsPage() {
         </Panel>
       ) : (
         <div className={`motions__grid ${views.length ? "" : "motions__grid--no-model"}`}>
-          {views.length > 0 && <RobotModelPanel robotName={robot.name} views={views} snap={view.snapshot} view={view} />}
+          {views.length > 0 && <RobotModelPanel robotName={robot.name} model={`${robot.manufacturer} ${robot.model}`} views={views} snap={view.snapshot} view={view} />}
           <MotionCatalogPanel
             motions={motions}
             tab={tab}
@@ -172,9 +208,11 @@ export function MotionsPage() {
             commandBlock={commandBlock}
             query={query}
           />
-          <ExecutionControlPanel motions={motions} />
-          <ActiveMotionPanel motions={motions} />
-          <ActionLogPanel motions={motions} />
+          <div className="motions__bottom">
+            <ExecutionControlPanel motions={motions} />
+            <ActiveMotionPanel motions={motions} />
+            <ActionLogPanel motions={motions} />
+          </div>
         </div>
       )}
     </div>

@@ -34,12 +34,15 @@ export function AvailabilitySummary({
   availability,
   health,
   sinceReadMs,
+  builtIns = ["connection", "runtime", "telemetry"],
   children,
 }: {
   title: string;
   availability: CapabilityAvailability;
   health: RobotHealthSnapshot | null;
   sinceReadMs: number;
+  /** Which shared health items to show before the page's own (all by default). */
+  builtIns?: ("connection" | "runtime" | "telemetry")[];
   children?: ReactNode;
 }) {
   const r = health?.runtime ?? null;
@@ -62,9 +65,9 @@ export function AvailabilitySummary({
       </div>
       {r && telemetry && (
         <div className="tavail__items">
-          <AvailabilityItem icon="network" label="Connection" state={r.connection_state} text={titleLabel(r.connection_state)} detail={r.hops.map((h) => `${h.label}: ${titleLabel(h.state)}`).join(" · ") || "No hops reported"} />
-          <AvailabilityItem icon="replay" label="Runtime" state={r.runtime_state} detail={r.detail} />
-          <AvailabilityItem icon="telemetry" label="Telemetry" state={telemetry.state} detail={telemetry.detail} />
+          {builtIns.includes("connection") && <AvailabilityItem icon="network" label="Connection" state={r.connection_state} text={titleLabel(r.connection_state)} detail={r.hops.map((h) => `${h.label}: ${titleLabel(h.state)}`).join(" · ") || "No hops reported"} />}
+          {builtIns.includes("runtime") && <AvailabilityItem icon="replay" label="Runtime" state={r.runtime_state} detail={r.detail} />}
+          {builtIns.includes("telemetry") && <AvailabilityItem icon="telemetry" label="Telemetry" state={telemetry.state} detail={telemetry.detail} />}
           {children}
         </div>
       )}

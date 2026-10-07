@@ -94,9 +94,9 @@ describe("Motions page (Stage 15)", () => {
   it("shows Booster motions as available with its panels", () => {
     const html = page();
     expect(headline(html)).toBe("AVAILABLE");
-    expect(item(html, "Requests")).toBe("ACCEPTED");
+    expect(item(html, "Execution Permission")).toBe("ACCEPTED");
     expect(html).toContain("Booster T2 accepts motion requests; dry runs and simulations are accepted; physical execution is disabled");
-    for (const text of ["Show Only Available", "Refresh Catalog", "Robot Model &amp; Joint Status", "Front View", "Side View", "Back View",
+    for (const text of ["Show Only Available", "Refresh Catalog", "Robot Model", "Robot Information", "STOP ROBOT", "Front View", "Side View", "Back View",
       "Execution Control", "Execution Mode", "Active Motion", "Stop Action", "Action Log", "Loading motion catalog…"]) {
       expect(html).toContain(text);
     }
@@ -114,7 +114,7 @@ describe("Motions page (Stage 15)", () => {
   it("shows commands disabled with the backend's reason", () => {
     const html = page({ health: ros({ commands_enabled: false, command_block_reason: "Booster T2 is not the active robot; its commands are refused", command_permissions: refused(["movement", "stop", "software"], "commands_disabled", "Booster T2 is not the active robot; its commands are refused") }) });
     expect(headline(html)).toBe("COMMANDS DISABLED");
-    expect(item(html, "Requests")).toBe("NOT ACCEPTED");
+    expect(item(html, "Execution Permission")).toBe("NOT ACCEPTED");
     expect(html).toContain("Booster T2 is not the active robot; its commands are refused");
   });
 
@@ -122,7 +122,7 @@ describe("Motions page (Stage 15)", () => {
     const block = "cmd_vel refused: booster_t2 is CONNECTING; only STOP is accepted";
     const html = page({ health: ros({ connection_state: "CONNECTING", commands_enabled: false, command_block_reason: block, command_permissions: refused(["movement"], "connecting", block) }) });
     expect(headline(html)).toBe("AVAILABLE");
-    expect(item(html, "Requests")).toBe("ACCEPTED");
+    expect(item(html, "Execution Permission")).toBe("ACCEPTED");
     expect(html).toContain("(robot connecting: software only)");
   });
 
@@ -130,7 +130,7 @@ describe("Motions page (Stage 15)", () => {
     const why = "motion request refused: the active robot is switching";
     const html = page({ health: ros({ commands_enabled: false, command_permissions: refused(["movement", "stop", "software"], "switching", why) }) });
     expect(headline(html)).toBe("COMMANDS DISABLED");
-    expect(item(html, "Requests")).toBe("NOT ACCEPTED");
+    expect(item(html, "Execution Permission")).toBe("NOT ACCEPTED");
     expect(html).toContain(why);
   });
 
@@ -159,9 +159,12 @@ describe("Motions page (Stage 15)", () => {
 describe("motion catalog", () => {
   it("shows the robot's own categories and actions, nothing invented", () => {
     const html = renderCatalog(null, true);
-    for (const text of ["Robot Modes", "Transitions", "Prepare (Stand)", "Get Up", "Lie Down", "Available"]) {
+    for (const text of ["Prepare (Stand)", "Get Up", "Lie Down", "Available"]) {
       expect(html).toContain(text);
     }
+    // One flat grid per tab: the catalog's groups are not sub-sections.
+    for (const group of ["Robot Modes", "Transitions"]) expect(html).not.toContain(group);
+    expect(html).not.toContain("mgroup");
     for (const tab of ["Posture", "Built-in Actions", "Head", "Arms", "Gripper", "Dexterous Hand", "Custom Trajectory"]) {
       expect(html).toContain(tab);
     }

@@ -100,8 +100,8 @@ export function ExecutionControlPanel({ motions }: { motions: Motions }) {
       <div className="exec__cols">
         <div className="exec__policy">
           {status?.physical ? (
-            <section className="exec__physical" aria-label="Physical execution policy">
-              <p className="exec__physical-head">
+            <details className="exec__physical">
+              <summary className="exec__physical-head" title="Show why">
                 <Icon name="info" size={15} />
                 <span className="exec__physical-title">Physical Execution</span>
                 <StatusBadge
@@ -110,22 +110,24 @@ export function ExecutionControlPanel({ motions }: { motions: Motions }) {
                   size="sm"
                 />
                 <StatusBadge state="TEST_LATER" tone="info" label={`ACCEPTANCE ${status.physical.hardware_acceptance.replace("_", " ")}`} size="sm" />
-              </p>
-              <ul className="exec__reasons">
-                {status.physical.reasons.map((r) => (
-                  <li key={r}>{r === "hardware_accepted" ? `${PHYSICAL_REASON_TEXT[r]} (${status.physical!.hardware_acceptance})` : (PHYSICAL_REASON_TEXT[r] ?? r)}</li>
-                ))}
-              </ul>
-              {status.physical.prerequisites.some((p) => !(p.key in PHYSICAL_REASON_TEXT)) && (
-                <dl className="exec__kv" aria-label="Robot physical prerequisites">
-                  {status.physical.prerequisites
-                    .filter((p) => !(p.key in PHYSICAL_REASON_TEXT))
-                    .map((p) => (
-                      <Fact key={p.key} label={p.name} ok={p.ok} yes="Met" no="Not met" title={p.detail || undefined} />
-                    ))}
-                </dl>
-              )}
-            </section>
+              </summary>
+              <section className="exec__physical-body" aria-label="Physical execution policy">
+                <ul className="exec__reasons">
+                  {status.physical.reasons.map((r) => (
+                    <li key={r}>{r === "hardware_accepted" ? `${PHYSICAL_REASON_TEXT[r]} (${status.physical!.hardware_acceptance})` : (PHYSICAL_REASON_TEXT[r] ?? r)}</li>
+                  ))}
+                </ul>
+                {status.physical.prerequisites.some((p) => !(p.key in PHYSICAL_REASON_TEXT)) && (
+                  <dl className="exec__kv" aria-label="Robot physical prerequisites">
+                    {status.physical.prerequisites
+                      .filter((p) => !(p.key in PHYSICAL_REASON_TEXT))
+                      .map((p) => (
+                        <Fact key={p.key} label={p.name} ok={p.ok} yes="Met" no="Not met" title={p.detail || undefined} />
+                      ))}
+                  </dl>
+                )}
+              </section>
+            </details>
           ) : (
             <p className="exec__msg muted">{status ? "No physical execution policy reported." : "Physical execution policy not read yet."}</p>
           )}

@@ -98,7 +98,7 @@ export function ActionCard({ action, robotId, selected, pending, commandBlock, b
             aria-label={`Simulate ${action.label}`}
             title={simBlocked ?? "Runs the action in simulation; nothing reaches the robot"}
           >
-            <Icon name="replay" size={14} />
+            <Icon name="replay" size={13} />
             Simulate
           </button>
         )}

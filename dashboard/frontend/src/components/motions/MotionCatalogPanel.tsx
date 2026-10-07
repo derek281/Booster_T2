@@ -31,10 +31,10 @@ const matches = (a: MotionAction, q: string) =>
   [a.label, a.description, a.group, a.id].some((text) => text?.toLowerCase().includes(q));
 
 /**
- * The active robot's own motion catalog: its categories as tabs, each group
- * a box sized by its card count. Nothing is added or assumed: categories,
- * actions and availability are what the robot's catalog reports. A search
- * only narrows the view.
+ * The active robot's own motion catalog: its categories as tabs, each tab one
+ * flat grid of its actions (the catalog's groups are not sub-sections here).
+ * Nothing is added or assumed: categories, actions and availability are what
+ * the robot's catalog reports. A search only narrows the view.
  */
 export function MotionCatalogPanel({ motions, tab, onTab, onlyAvailable, commandBlock = null, query = "" }: MotionCatalogPanelProps) {
   const { catalog, catalogError, last, pending, dryRun, simulate, status } = motions;
@@ -64,16 +64,10 @@ export function MotionCatalogPanel({ motions, tab, onTab, onlyAvailable, command
 
   const q = query.trim().toLowerCase();
   const searching = q.length > 0;
-  const categoryLabel = new Map(catalog.categories.map((c) => [c.key, c.label]));
   const selected = catalog.categories.find((c) => c.key === tab)?.key ?? catalog.categories[0]?.key;
   const inScope = catalog.actions.filter((a) => (searching ? matches(a, q) : a.category === selected));
   const visible = inScope.filter((a) => !onlyAvailable || a.availability !== "UNAVAILABLE");
   const hidden = inScope.length - visible.length;
-  const groups = visible.reduce<Map<string, MotionAction[]>>((acc, a) => {
-    const key = searching ? `${categoryLabel.get(a.category) ?? a.category} · ${a.group}` : a.group;
-    acc.set(key, [...(acc.get(key) ?? []), a]);
-    return acc;
-  }, new Map());
 
   return (
     <section className={`panel ma-catalog ${searching ? "ma-catalog--search" : ""}`} aria-label="Motion catalog">
@@ -88,8 +82,9 @@ export function MotionCatalogPanel({ motions, tab, onTab, onlyAvailable, command
             onClick={() => onTab(c.key)}
             title={`${c.available} of ${c.total} available on this robot`}
           >
-            <Icon name={CATEGORY_ICON[c.key] ?? "motions"} size={16} />
+            <Icon name={CATEGORY_ICON[c.key] ?? "motions"} size={17} />
             <span className="mtabs__label">{c.label}</span>
+            <span className="mtabs__count">{c.available}</span>
           </button>
         ))}
       </nav>
@@ -98,47 +93,26 @@ export function MotionCatalogPanel({ motions, tab, onTab, onlyAvailable, command
           {`${visible.length} action(s) match “${query.trim()}” across all categories`}
         </p>
       )}
-      <div className="catalog">
+      {/* One flat grid per tab: the catalog's groups are not shown as sub-sections. */}
+      <div className="catalog" role="tabpanel">
         {visible.length === 0 ? (
           <EmptyState
             title={searching ? "No actions match the search" : "No available actions in this category"}
             description={hidden ? `${hidden} unavailable action(s) hidden: turn off "Show Only Available" to see them.` : undefined}
           />
         ) : (
-          [...groups.entries()].map(([group, actions]) => (
-            <section
-              key={group}
-              className="mgroup"
-              style={{ flexGrow: actions.length, flexBasis: `${actions.length * 150}px` }}
-              aria-label={group}
-            >
-              <header className="mgroup__head">
-                <span className="mgroup__icon" aria-hidden>
-                  <Icon name={CATEGORY_ICON[actions[0]!.category] ?? "motions"} size={18} />
-                </span>
-                <div>
-                  <h3 className="mgroup__title">{group}</h3>
-                  <p className="mgroup__sub">
-                    {`${actions.length} action${actions.length === 1 ? "" : "s"} · ${actions.filter((a) => a.availability === "DRY_RUN").length} available in ${categoryLabel.get(actions[0]!.category) ?? actions[0]!.category}`}
-                  </p>
-                </div>
-              </header>
-              <div className="mgroup__cards" style={{ gridTemplateColumns: `repeat(${actions.length}, minmax(0, 1fr))` }}>
-                {actions.map((a) => (
-                  <ActionCard
-                    key={a.id}
-                    action={a}
-                    robotId={catalog.robot_id}
-                    selected={last?.action_id === a.id}
-                    pending={pending === a.id}
-                    commandBlock={commandBlock}
-                    busyWith={busyWith}
-                    onDryRun={() => void dryRun(a.id)}
-                    onSimulate={() => void simulate(a.id)}
-                  />
-                ))}
-              </div>
-            </section>
+          visible.map((a) => (
+            <ActionCard
+              key={a.id}
+              action={a}
+              robotId={catalog.robot_id}
+              selected={last?.action_id === a.id}
+              pending={pending === a.id}
+              commandBlock={commandBlock}
+              busyWith={busyWith}
+              onDryRun={() => void dryRun(a.id)}
+              onSimulate={() => void simulate(a.id)}
+            />
           ))
         )}
       </div>
