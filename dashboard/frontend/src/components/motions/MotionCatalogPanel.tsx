@@ -1,4 +1,5 @@
 import { EmptyState } from "@/components/EmptyState";
+import { Icon, type IconName } from "@/components/Icon";
 import type { Motions } from "@/hooks/useMotions";
 import type { MotionAction, MotionCategoryKey } from "@/types/motions";
 import { ActionCard } from "./ActionCard";
@@ -11,14 +12,31 @@ interface MotionCatalogPanelProps {
   onlyAvailable: boolean;
   /** Why the backend does not accept motion requests now, or null. */
   commandBlock?: string | null;
+  /** Search text: when set, matching actions of every category are shown. */
+  query?: string;
 }
+
+/** Tab glyph per well-known category key; any other category gets the generic one. */
+const CATEGORY_ICON: Record<string, IconName> = {
+  posture: "posture",
+  builtin: "builtin_action",
+  head: "head",
+  arms: "arms",
+  gripper: "gripper",
+  dexterous_hand: "dexterous_hand",
+  trajectory: "pipeline",
+};
+
+const matches = (a: MotionAction, q: string) =>
+  [a.label, a.description, a.group, a.id].some((text) => text?.toLowerCase().includes(q));
 
 /**
  * The active robot's own motion catalog: its categories as tabs, each group
  * a box sized by its card count. Nothing is added or assumed: categories,
- * actions and availability are what the robot's catalog reports.
+ * actions and availability are what the robot's catalog reports. A search
+ * only narrows the view.
  */
-export function MotionCatalogPanel({ motions, tab, onTab, onlyAvailable, commandBlock = null }: MotionCatalogPanelProps) {
+export function MotionCatalogPanel({ motions, tab, onTab, onlyAvailable, commandBlock = null, query = "" }: MotionCatalogPanelProps) {
   const { catalog, catalogError, last, pending, dryRun, simulate, status } = motions;
   const busyWith = status?.active ? status.active.label : null;
   if (!catalog) {
@@ -44,37 +62,49 @@ export function MotionCatalogPanel({ motions, tab, onTab, onlyAvailable, command
     );
   }
 
+  const q = query.trim().toLowerCase();
+  const searching = q.length > 0;
+  const categoryLabel = new Map(catalog.categories.map((c) => [c.key, c.label]));
   const selected = catalog.categories.find((c) => c.key === tab)?.key ?? catalog.categories[0]?.key;
-  const visible = catalog.actions.filter(
-    (a) => a.category === selected && (!onlyAvailable || a.availability !== "UNAVAILABLE"),
-  );
-  const hidden = catalog.actions.filter((a) => a.category === selected).length - visible.length;
+  const inScope = catalog.actions.filter((a) => (searching ? matches(a, q) : a.category === selected));
+  const visible = inScope.filter((a) => !onlyAvailable || a.availability !== "UNAVAILABLE");
+  const hidden = inScope.length - visible.length;
   const groups = visible.reduce<Map<string, MotionAction[]>>((acc, a) => {
-    acc.set(a.group, [...(acc.get(a.group) ?? []), a]);
+    const key = searching ? `${categoryLabel.get(a.category) ?? a.category} · ${a.group}` : a.group;
+    acc.set(key, [...(acc.get(key) ?? []), a]);
     return acc;
   }, new Map());
 
   return (
-    <section className="panel ma-catalog" aria-label="Motion catalog">
+    <section className={`panel ma-catalog ${searching ? "ma-catalog--search" : ""}`} aria-label="Motion catalog">
       <nav className="mtabs" role="tablist" aria-label="Motion categories">
         {catalog.categories.map((c) => (
           <button
             key={c.key}
             type="button"
             role="tab"
-            aria-selected={selected === c.key}
-            className={`mtabs__tab ${selected === c.key ? "mtabs__tab--on" : ""}`}
+            aria-selected={!searching && selected === c.key}
+            className={`mtabs__tab ${!searching && selected === c.key ? "mtabs__tab--on" : ""}`}
             onClick={() => onTab(c.key)}
             title={`${c.available} of ${c.total} available on this robot`}
           >
-            {c.label}
+            <Icon name={CATEGORY_ICON[c.key] ?? "motions"} size={16} />
+            <span className="mtabs__label">{c.label}</span>
+            <span className={`mtabs__count ${c.available ? "" : "mtabs__count--none"}`}>
+              {c.available}/{c.total}
+            </span>
           </button>
         ))}
       </nav>
+      {searching && (
+        <p className="catalog__search" role="status">
+          {visible.length} action(s) match “{query.trim()}” across all categories
+        </p>
+      )}
       <div className="catalog">
         {visible.length === 0 ? (
           <EmptyState
-            title="No available actions in this category"
+            title={searching ? "No actions match the search" : "No available actions in this category"}
             description={hidden ? `${hidden} unavailable action(s) hidden: turn off "Show Only Available" to see them.` : undefined}
           />
         ) : (
@@ -82,10 +112,13 @@ export function MotionCatalogPanel({ motions, tab, onTab, onlyAvailable, command
             <section
               key={group}
               className="mgroup"
-              style={{ flexGrow: actions.length, flexBasis: `${actions.length * 150}px`, maxWidth: `${actions.length * 260}px` }}
+              style={{ flexGrow: actions.length, flexBasis: `${actions.length * 170}px`, maxWidth: `${Math.max(actions.length, 2) * 280}px` }}
               aria-label={group}
             >
-              <h3 className="mgroup__title">{group}</h3>
+              <h3 className="mgroup__title">
+                {group}
+                <span className="mgroup__count">{actions.length}</span>
+              </h3>
               <div className="mgroup__cards" style={{ gridTemplateColumns: `repeat(${actions.length}, minmax(0, 1fr))` }}>
                 {actions.map((a) => (
                   <ActionCard

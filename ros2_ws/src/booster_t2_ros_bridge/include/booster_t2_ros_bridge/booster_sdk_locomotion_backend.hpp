@@ -40,7 +40,6 @@ private:
     booster::robot::b1::B1LocoClient client_;
 
     bool initialized_ = false;
-    bool service_available_ = false;
     bool walking_mode_ready_ = false;
 };
 

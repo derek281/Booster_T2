@@ -63,7 +63,9 @@ def _robot_hop(snap: DashboardSnapshot) -> ConnectionHop:
     # data stopped; the second is STALE (Stage 01: Freshness.stale -> STALE).
     if link.state == LinkState.DISCONNECTED and low is not None and low.received:
         state = ConnectionState.STALE
-    return ConnectionHop(key="robot", label="Robot", state=state, detail=link.detail)
+    # Robot telemetry is observation, not proof that an SDK request can be
+    # published. Keep its health visible without blocking the local teleop path.
+    return ConnectionHop(key="robot", label="Robot", state=state, detail=link.detail, command_path=False)
 
 
 def booster_evidence(snap: DashboardSnapshot) -> RuntimeEvidence:

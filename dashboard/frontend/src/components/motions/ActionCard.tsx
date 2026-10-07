@@ -1,3 +1,4 @@
+import { Icon } from "@/components/Icon";
 import { StatusDot } from "@/components/StatusDot";
 import type { CapabilityState } from "@/types/api";
 import type { MotionAction } from "@/types/motions";
@@ -62,6 +63,7 @@ export function ActionCard({ action, robotId, selected, pending, commandBlock, b
   return (
     <article className={`acard ${selected ? "acard--selected" : ""} ${supported ? "" : "acard--off"}`} title={notes}>
       <StatusDot state={action.availability} tone={avail.tone} label={avail.label} />
+      {selected && <span className="acard__last">Last request</span>}
       <div className="acard__thumb" aria-hidden>
         {pose && <img src={pose.src} alt="" className={pose.mirrored ? "acard__img--mirror" : undefined} loading="lazy" />}
       </div>
@@ -84,6 +86,7 @@ export function ActionCard({ action, robotId, selected, pending, commandBlock, b
           aria-label={`Dry run ${action.label}`}
           title={blocked ?? "Validates the request only; nothing is sent to the robot"}
         >
+          <Icon name="check" size={15} />
           {pending ? "Validating…" : "Dry run"}
         </button>
         {offersSimulate && (
@@ -95,6 +98,7 @@ export function ActionCard({ action, robotId, selected, pending, commandBlock, b
             aria-label={`Simulate ${action.label}`}
             title={simBlocked ?? "Runs the action in simulation; nothing reaches the robot"}
           >
+            <Icon name="replay" size={14} />
             Simulate
           </button>
         )}

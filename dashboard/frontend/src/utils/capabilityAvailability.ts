@@ -99,7 +99,7 @@ export function capabilityAvailability(
   // The backend decides (Stage 21 command policy); nothing here re-derives permission from the link.
   const permission = commandPermission(r, wording.kind);
   if (permission.allowed) {
-    const link = running && r.connection_state === "CONNECTED" ? "" : ` (robot ${running ? r.connection_state.toLowerCase() : `runtime ${r.runtime_state.toLowerCase()}`}: software only)`;
+    const link = running && r.connection_state === "CONNECTED" ? "" : ` (robot ${running ? r.connection_state.toLowerCase() : `runtime ${r.runtime_state.toLowerCase()}`}${wording.kind === "software" ? ": software only" : "; local command path ready"})`;
     return make("AVAILABLE", `${name} accepts ${wording.requests}; ${wording.accepted(r.execution_mode)}${link}`, true, true);
   }
   const why = permission.message ?? "commands are not accepted now";

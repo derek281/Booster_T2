@@ -6,6 +6,9 @@ import {
   Activity,
   BatteryMedium,
   Box,
+  CircleCheck,
+  Lock,
+  Search,
   Camera,
   ChevronDown,
   CircleHelp,
@@ -147,6 +150,9 @@ const ICONS = {
   rotate_right: RotateCw,
   teleop_path: Route,
   speed: Gauge,
+  check: CircleCheck,
+  lock: Lock,
+  search: Search,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof ICONS;

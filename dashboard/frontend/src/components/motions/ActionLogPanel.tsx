@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Icon } from "@/components/Icon";
 import { Panel } from "@/components/Panel";
 import { StatusBadge } from "@/components/StatusBadge";
 import type { Motions } from "@/hooks/useMotions";
@@ -13,6 +14,7 @@ export function ActionLogPanel({ motions }: { motions: Motions }) {
   return (
     <Panel
       title="Action Log"
+      icon="list"
       className="ma-log"
       meta={
         <button
@@ -26,9 +28,16 @@ export function ActionLogPanel({ motions }: { motions: Motions }) {
       }
     >
       {motions.log.length === 0 ? (
-        <p className="muted">No motion requests recorded for this robot yet.</p>
+        <div className="action-log__empty">
+          <Icon name="list" size={26} strokeWidth={1.4} />
+          <p className="muted">No motion requests recorded for this robot yet.</p>
+          <small>Dry runs and simulations you request appear here.</small>
+        </div>
       ) : rows.length === 0 ? (
-        <p className="muted">No requests in view (cleared; the backend history is kept).</p>
+        <div className="action-log__empty">
+          <Icon name="list" size={26} strokeWidth={1.4} />
+          <p className="muted">No requests in view (cleared; the backend history is kept).</p>
+        </div>
       ) : (
         <div className="table-wrap action-log">
           <table className="data-table">

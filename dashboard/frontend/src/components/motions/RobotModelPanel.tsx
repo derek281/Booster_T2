@@ -49,9 +49,10 @@ export function RobotModelPanel({
   const hint = low ? `${low.topic}${low.rate_hz ? ` at ${low.rate_hz.toFixed(0)} Hz` : ""}` : "/low_state";
 
   return (
-    <Panel title="Robot Model & Joint Status" className="ma-model" bodyClassName="model">
+    <Panel title="Robot Model & Joint Status" icon="robot" className="ma-model" bodyClassName="model">
       <figure className="model__figure">
-        <img src={current.src} alt={`${robotName} ${current.label.toLowerCase()} rendered from its model`} />
+        <span className="model__floor" aria-hidden />
+        <img key={current.key} src={current.src} alt={`${robotName} ${current.label.toLowerCase()} rendered from its model`} />
         <ul className="model__legend" title={`Joint summary from ${hint}${joints?.hottest_index != null ? `, hottest joint index ${joints.hottest_index}` : ""}`}>
           {legend.map((l) => (
             <li key={l.text} className={`tone-${l.tone}`}>

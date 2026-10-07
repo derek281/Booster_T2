@@ -165,8 +165,10 @@ def test_recovery_offline_connecting_connected_changes_permission_each_step():
     with Sim() as s:
         s.feed.robot_live(False)
         s.feed.cache.clear()  # the robot has sent nothing: robot hop OFFLINE
-        assert _permissions(s)["movement"] == (False, "robot_offline")
-        assert _error(s.client.post("/api/robots/booster_t2/teleop/cmd-vel", json={"vx": 0.05}), "RUNTIME_UNAVAILABLE")["details"]["reason"] == "robot_offline"
+        assert _permissions(s)["movement"] == (True, None)
+        assert s.client.get("/api/robots/booster_t2/runtime").json()["connection_state"] == "OFFLINE"
+        assert s.client.post("/api/robots/booster_t2/teleop/cmd-vel", json={"vx": 0.05}).status_code == 200
+        assert s.feed.published[-1] == ("cmd_vel", 0.05, 0.0, 0.0)
         s.feed.robot_live()
         s.feed.link = s.feed.link.model_copy(update={"state": "UNKNOWN", "detail": "Discovering ROS graph"})
         assert _permissions(s)["movement"] == (False, "connecting")
@@ -202,9 +204,9 @@ def test_stale_boundaries_follow_the_stage11_thresholds(monkeypatch):
         _age_at(s.feed, clock[0], low_state - 0.2)
         assert _permissions(s)["movement"] == (True, None)
         _age_at(s.feed, clock[0], low_state + 0.2)  # low_state stale, /robot_states still fresh: the robot hop is DEGRADED
-        assert _permissions(s)["movement"] == (False, "command_path_degraded")
+        assert _permissions(s)["movement"] == (True, None)
         _age_at(s.feed, clock[0], robot_states + 0.2)  # all robot data stopped: STALE
-        assert _permissions(s)["movement"] == (False, "telemetry_stale")
+        assert _permissions(s)["movement"] == (True, None)
         assert _permissions(s)["stop"] == (True, None) and _permissions(s)["software"] == (True, None)
         s.feed.robot_live()  # data again: connected
         clock[0] = time.monotonic()
@@ -215,7 +217,7 @@ def test_recovery_connected_stale_reconnecting_connected(monkeypatch):
     with Sim() as s:
         assert _permissions(s)["movement"] == (True, None)
         _age(s.feed, 5.0)
-        assert _permissions(s)["movement"] == (False, "telemetry_stale")
+        assert _permissions(s)["movement"] == (True, None)
         _force(s, monkeypatch, C.RECONNECTING)  # no adapter reports RECONNECTING today: forced on the hops
         assert _permissions(s)["movement"] == (False, "reconnecting") and _permissions(s)["stop"] == (True, None)
         monkeypatch.undo()

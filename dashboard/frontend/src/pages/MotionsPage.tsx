@@ -44,6 +44,7 @@ export function MotionsPage() {
   const motions = useMotions({ enabled: availability.hasPath });
   const [tab, setTab] = useState<MotionCategoryKey | null>(null);
   const [onlyAvailable, setOnlyAvailable] = useState(true);
+  const [query, setQuery] = useState("");
   const commandBlock = availability.canCommand ? null : availability.reason;
   const views = robot ? robotModelViews(robot.id) : [];
   const execution = motions.status?.execution ?? motions.catalog?.execution ?? null;
@@ -70,13 +71,25 @@ export function MotionsPage() {
       actions={
         availability.hasPath && (
           <>
-            <div className="info-card">
-              <Icon name="info" size={22} />
+            <div className="info-card" title="No custom motion controller">
+              <Icon name="info" size={18} />
               <div>
                 <strong>{robot ? `Using ${robot.name} built-in controllers` : "Using the robot's built-in controllers"}</strong>
                 <span>No custom motion controller</span>
               </div>
             </div>
+            <label className="msearch">
+              <Icon name="search" size={16} />
+              <input
+                type="search"
+                className="msearch__input"
+                placeholder="Search motions…"
+                aria-label="Search motions"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => e.key === "Escape" && setQuery("")}
+              />
+            </label>
             <button
               type="button"
               role="switch"
@@ -90,7 +103,7 @@ export function MotionsPage() {
               </span>
               Show Only Available
             </button>
-            <button type="button" className="btn btn--accent" onClick={() => void motions.refreshCatalog()} disabled={motions.loading}>
+            <button type="button" className="btn btn--accent motions__refresh" onClick={() => void motions.refreshCatalog()} disabled={motions.loading}>
               <Icon name="refresh" size={16} /> {motions.loading ? "Refreshing…" : "Refresh Catalog"}
             </button>
           </>
@@ -146,7 +159,17 @@ export function MotionsPage() {
       ) : (
         <div className={`motions__grid ${views.length ? "" : "motions__grid--no-model"}`}>
           {views.length > 0 && <RobotModelPanel robotName={robot.name} views={views} snap={view.snapshot} view={view} />}
-          <MotionCatalogPanel motions={motions} tab={tab} onTab={setTab} onlyAvailable={onlyAvailable} commandBlock={commandBlock} />
+          <MotionCatalogPanel
+            motions={motions}
+            tab={tab}
+            onTab={(key) => {
+              setTab(key);
+              setQuery("");
+            }}
+            onlyAvailable={onlyAvailable}
+            commandBlock={commandBlock}
+            query={query}
+          />
           <ExecutionControlPanel motions={motions} />
           <ActionLogPanel motions={motions} />
         </div>

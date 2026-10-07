@@ -31,23 +31,12 @@ BoosterSdkLocomotionBackend::Initialize(
 
     client_.Init();
 
-    service_available_ =
-        client_.WaitForService(3000);
-
-    if(!service_available_)
-    {
-        reason =
-            "B1LocoClient service unavailable";
-
-        initialized_ = false;
-
-        return false;
-    }
-
+    // Transport initialization must work before the robot is online.
+    // Each RPC reports its own timeout/failure; discovery at startup must not
+    // permanently disable commands when the robot later returns.
     initialized_ = true;
-
-    reason =
-        "B1LocoClient initialized";
+    walking_mode_ready_ = false;
+    reason = "B1LocoClient transport initialized (robot availability checked by RPC)";
 
     return true;
 }
@@ -57,8 +46,7 @@ bool
 BoosterSdkLocomotionBackend::Ready() const
 {
     return
-        initialized_ &&
-        service_available_;
+        initialized_;
 }
 
 
