@@ -152,6 +152,43 @@ source /opt/ros/humble/setup.bash
 colcon build --packages-select booster_t2_ros_bridge
 ```
 
+## Mapping (Navigation page)
+
+The Navigation page builds a map with **RTAB-Map** (ROS 2 Humble, 0.23) from the robot's **head
+RGB-D camera** and its **IMU**. The dashboard runs RTAB-Map on this computer only while mapping;
+it reads the robot's sensors and never commands the robot (no goals, no navigation stop).
+
+* **Start New Map** / **Continue Map** (the working map) / **Continue** (a saved map) start
+  `backend/mapping/t2_rtabmap.launch.py`; **Stop** lets RTAB-Map write its database first.
+* **Save Map** (when stopped) keeps the map under a name: `rtabmap.db`, `map.pgm` + `map.yaml`
+  (loadable by Nav2's map_server) and the grid the page draws.
+* Files: `$DASHBOARD_DATA_DIR/mapping` (default `~/.local/share/robot_dashboard/mapping`):
+  the working `rtabmap.db`, `maps/<name>/`, `rtabmap.log`.
+
+Inputs are picked from the ROS 2 graph (topics with a publisher) and shown in the Inputs panel:
+
+| Input | Source |
+|---|---|
+| Head colour, head depth | the head camera's `sensor_msgs/Image` topics; depth must be **registered to colour** (`aligned_depth_to_color`); compressed streams are read through image_transport. Override: `DASHBOARD_MAPPING_RGB_TOPIC`, `DASHBOARD_MAPPING_DEPTH_TOPIC`, `DASHBOARD_MAPPING_CAMERA_INFO_TOPIC` |
+| IMU | the robot's `/imu/data` when it publishes one, otherwise `/low_state`'s IMU (converted) |
+| Camera TF | the robot's `/tf` where it places the head camera; the T2 URDF (`assets/.../T2_31dof.urdf`) and the head joint angles from `/low_state` fill in the rest |
+| Ground | a gravity-aligned frame on the floor under the trunk (IMU roll / pitch, leg joint angles): obstacles are 0.08–1.9 m above the floor |
+| Robot clock | `/low_state` has no time stamp; it is stamped from the camera's clock. Sync the robot and this computer (chrony) for best results |
+
+It needs ROS 2 mode (`./scripts/start_dashboard.sh --ros`), `ros-humble-rtabmap-ros` and the
+built `ros2_ws` (`booster_interface`). By hand, without the dashboard:
+
+```bash
+source /opt/ros/humble/setup.bash && source ~/robot_project/booster_t2/ros2_ws/install/setup.bash
+ros2 launch ~/robot_project/booster_t2/dashboard/backend/mapping/t2_rtabmap.launch.py \
+  rgb_topic:=/camera/head/color/image_raw \
+  depth_topic:=/camera/head/aligned_depth_to_color/image_raw \
+  camera_info_topic:=/camera/head/color/camera_info new_map:=true
+```
+
+Tested end to end with a synthetic T2 (`backend/tests/sim_t2_room.py`, on an isolated
+`ROS_DOMAIN_ID`): 2.5 cm position error over a 21 m walk. Not yet run on the physical robot.
+
 ## Perception functions (Perception page)
 
 The Display Options checkboxes switch the dashboard's own perception functions on and off.
