@@ -34,6 +34,7 @@ from app.models.audio import AudioStatus, wav_header
 from app.models.cameras import CameraFrameMedia, CameraList
 from app.models.ai_tasks import AiContext, Task, TaskList, TaskProposalRequest
 from app.models.logs import NativeAudit
+from app.models.mapping import MappingRequest, MappingStatus
 from app.models.manipulation import ManipulationRequest, ManipulationSnapshot
 from app.models.navigation import NavigationCancelRequest, NavigationGoalRecord, NavigationGoalRequest, NavigationSnapshot
 from app.models.perception import PerceptionSnapshot
@@ -130,6 +131,52 @@ def robot_perception_runtime_frame(robot_id: str, which: str, seq: int | None = 
 def robot_navigation(robot_id: str, services: Services = Depends(get_services)) -> NavigationSnapshot:
     """Navigation state of this robot (Stage 26): map, localization, pose, path, goal, offered commands."""
     return services.navigation.snapshot(robot_id)
+
+
+def _grid_response(rid: str, grid, what: str) -> Response:  # type: ignore[no-untyped-def]
+    if grid is None:
+        raise ApiProblem(ErrorCode.NOT_FOUND, f"No occupancy grid for {what}", robot_id=rid)
+    # One byte per cell, row 0 at the origin (0 free, 100 occupied, 255 unknown); the headers describe it.
+    return Response(content=grid.data, media_type="application/octet-stream", headers={
+        **NO_CACHE, "X-Robot-Id": rid, "X-Map-Seq": str(grid.seq), "X-Map-Width": str(grid.width), "X-Map-Height": str(grid.height),
+        "X-Map-Resolution": f"{grid.resolution:.6f}", "X-Map-Origin-X": f"{grid.origin_x:.6f}", "X-Map-Origin-Y": f"{grid.origin_y:.6f}"})
+
+
+@router.get("/navigation/mapping", response_model=MappingStatus)
+def robot_mapping(robot_id: str, services: Services = Depends(get_services)) -> MappingStatus:
+    """RTAB-Map mapping run by the dashboard (head RGB-D + IMU): state, inputs, SLAM, pose, saved maps. Never starts anything."""
+    return services.mapping.status(robot_id)
+
+
+@router.put("/navigation/mapping", response_model=MappingStatus)
+def robot_mapping_configure(robot_id: str, body: MappingRequest, services: Services = Depends(get_services)) -> MappingStatus:
+    """Start (new map, continue the working map or a saved one) or stop mapping; the active robot only. Reads sensors only."""
+    return services.mapping.configure(robot_id, body)
+
+
+@router.get("/navigation/mapping/grid", response_class=Response)
+def robot_mapping_grid(robot_id: str, seq: int | None = Query(None), services: Services = Depends(get_services)) -> Response:
+    """The working map's occupancy grid (binary); ``seq`` names the grid the status described."""
+    rid = services.robots.resolve(robot_id, allow_active=True).robot_id
+    return _grid_response(rid, services.mapping.grid(rid, seq), "the working map" + (f" (seq {seq})" if seq is not None else ""))
+
+
+@router.put("/navigation/maps/{name}", response_model=MappingStatus)
+def robot_map_save(robot_id: str, name: str, services: Services = Depends(get_services)) -> MappingStatus:
+    """Save the stopped working map under ``name`` (database, map.pgm / map.yaml, grid)."""
+    return services.mapping.save(robot_id, name)
+
+
+@router.delete("/navigation/maps/{name}", response_model=MappingStatus)
+def robot_map_delete(robot_id: str, name: str, services: Services = Depends(get_services)) -> MappingStatus:
+    return services.mapping.delete(robot_id, name)
+
+
+@router.get("/navigation/maps/{name}/grid", response_class=Response)
+def robot_saved_map_grid(robot_id: str, name: str, services: Services = Depends(get_services)) -> Response:
+    """A saved map's occupancy grid (binary, as ``/navigation/mapping/grid``)."""
+    rid = services.robots.resolve(robot_id, allow_active=True).robot_id
+    return _grid_response(rid, services.mapping.saved_grid(rid, name), f"the saved map '{name}'")
 
 
 @router.get("/manipulation", response_model=ManipulationSnapshot)

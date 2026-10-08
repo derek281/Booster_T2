@@ -213,6 +213,15 @@ class BoosterT2Adapter(RobotAdapter):
             store.touch()
         return store.snapshot(self.robot_id, f"/api/robots/{self.robot_id}/audio")
 
+    def mapping_source(self) -> Any:
+        # Only the ROS feed sees the robot's head camera and IMU; the mock feed never fakes a map.
+        return getattr(self._paths.runtime, "mapping", None)
+
+    def mapping_detail(self) -> str:
+        if self.data_source is None:
+            return "Booster T2 feed not attached in this backend"
+        return "Mock mode: mapping needs the robot's head camera and IMU (start the dashboard with --ros)"
+
     def sensor_snapshot(self) -> SensorSnapshot:
         """The attached feed's sensor data in the common model (Stage 23); reads only."""
         from app.robots.booster_t2.sensors import booster_sensor_snapshot

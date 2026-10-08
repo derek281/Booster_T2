@@ -63,6 +63,8 @@ CONTRACT = {
     "camera_streams", "camera_frame",
     # microphone (Sensors page): status + level, live store for listeners; capture sessions on demand
     "audio_status", "audio_source",
+    # RTAB-Map mapping (Navigation page): the robot feed's mapping store, or why there is none
+    "mapping_source", "mapping_detail",
     "config_fields",
     # dual-robot mock mode: a runtime holding no process resources may be co-hosted beside a mock owner
     "simulated_runtime",

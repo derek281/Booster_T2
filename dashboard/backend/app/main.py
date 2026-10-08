@@ -10,6 +10,8 @@ ROS, DDS or an SDK directly. API conventions: docs/stage06_common_backend_api.md
 
 from __future__ import annotations
 
+import asyncio
+
 import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -83,6 +85,8 @@ def create_app(
         finally:
             await services.hub.stop()
             services.perception_runtime.shutdown()
+            # RTAB-Map writes its database when it stops: wait for it (off the event loop).
+            await asyncio.to_thread(services.mapping.shutdown)
             await services.runtime_manager.stop_all()
             logging.getLogger("app").removeHandler(handler)
 

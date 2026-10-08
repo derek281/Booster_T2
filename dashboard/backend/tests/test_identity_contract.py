@@ -56,6 +56,9 @@ BINARY_ROUTES = {
     ("GET", "/api/robots/{robot_id}/perception/runtime/frames/{which}"),
     # Microphone WAV stream (asserted in tests/test_audio.py).
     ("GET", "/api/robots/{robot_id}/audio/stream.wav"),
+    # Occupancy grids of RTAB-Map mapping (asserted in tests/test_mapping_runtime.py).
+    ("GET", "/api/robots/{robot_id}/navigation/mapping/grid"),
+    ("GET", "/api/robots/{robot_id}/navigation/maps/{name}/grid"),
 }
 # Robot commands and the body that passes validation (so the guard is reached).
 _TELEOP_BODIES = {

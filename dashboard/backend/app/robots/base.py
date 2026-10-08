@@ -338,6 +338,17 @@ class RobotAdapter(ABC):
         """The live microphone store (``AudioStore``: lease, chunks, format) for listeners, or None; default: none."""
         return None
 
+    # ---- RTAB-Map mapping (Navigation page) -------------------------------------------------
+
+    def mapping_source(self) -> Any:
+        """The live mapping store (``MappingStore``: the graph's camera / IMU topics, RTAB-Map's status
+        and grid), or None when this robot cannot be mapped here; default: none."""
+        return None
+
+    def mapping_detail(self) -> str:
+        """Why ``mapping_source`` is None."""
+        return f"{self.descriptor.name}: mapping (RTAB-Map) is set up for the Booster T2's head camera and IMU only"
+
     # ---- configuration (Stage 31) ------------------------------------------------------
 
     def config_fields(self) -> list[FieldSpec]:

@@ -15,9 +15,10 @@ from app.config.settings import Settings
 from app.models.status import DataSource, Link, LinkState
 from app.robots.booster_t2.adapter import BOOSTER_T2_ID
 from app.robots.booster_t2.audio import AudioStore
-from app.robots.booster_t2.cameras import CameraStore, discover_cameras
+from app.robots.booster_t2.cameras import CameraStore, classify_topic, discover_cameras
 from app.robots.booster_t2.ros.topic_cache import TopicCache
 from app.robots.booster_t2.subtitle_log import SubtitleLog
+from app.services.mapping_store import GRAPH_TYPES, GraphTopic, MappingStore
 
 logger = logging.getLogger(__name__)
 
@@ -39,6 +40,9 @@ class RosManager:
         # The robot's microphone (Sensors page); capture sessions are opened while it is read.
         self.audio = AudioStore()
         self._audio_bridge: Any = None
+        # RTAB-Map mapping (Navigation page): its outputs and the graph's camera / IMU topics.
+        self.mapping = MappingStore(classify=classify_topic)
+        self._mapping_bridge: Any = None
         self._context: Any = None
         self._node: Any = None
         self._executor: Any = None
@@ -126,6 +130,13 @@ class RosManager:
                     "(colcon build --packages-select booster_msgs) and source ros2_ws/install/setup.bash."
                 )
                 logger.error("audio bridge not started: %s", exc)
+            try:
+                from app.robots.booster_t2.ros.mapping_bridge import MappingBridge
+
+                self._mapping_bridge = MappingBridge(self._node, self.mapping)
+            except ImportError as exc:
+                self.mapping.set_setup_error(f"Mapping unavailable: nav_msgs not importable ({exc})")
+                logger.error("mapping bridge not started: %s", exc)
             # Graph queries run on the executor thread; the API reads a copy.
             self._node.create_timer(1.0, self._refresh_graph)
             self._executor = SingleThreadedExecutor(context=self._context)
@@ -157,9 +168,13 @@ class RosManager:
         }
         with self._graph_lock:
             self._publisher_counts = counts
+        graph = self._node.get_topic_names_and_types()
+        # The image, camera info and IMU topics that have publishers decide what mapping can use.
+        self.mapping.set_graph([GraphTopic(name, tuple(types), self._node.count_publishers(name))
+                                for name, types in graph if GRAPH_TYPES.intersection(types)])
         if self._camera_bridge is not None:
             only = set(self._settings.camera_topics) or None
-            for spec in discover_cameras(self._node.get_topic_names_and_types(), only):
+            for spec in discover_cameras(graph, only):
                 if self.cameras.add(spec):
                     self._camera_bridge.subscribe(spec)
                     logger.info("camera stream %s: %s", spec.key, spec.topic)

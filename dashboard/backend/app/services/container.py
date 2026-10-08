@@ -34,6 +34,7 @@ from app.services.physical_policy import BOOSTER_SDK_POLICY, PRODUCTION_POLICY, 
 from app.services.navigation_service import NavigationService
 from app.services.faces_service import FacesService
 from app.services.host_stats import HostStats
+from app.services.mapping_runtime import MappingConfig, MappingRuntime
 from app.services.perception_runtime import PerceptionRuntime, RuntimeConfig
 from app.services.perception_service import PerceptionService
 from app.services.replay_service import ReplayService
@@ -69,6 +70,8 @@ class Services:
     faces: FacesService
     # Robot-scoped navigation state and commands (Stage 26), through the guard and physical policy.
     navigation: NavigationService
+    # The dashboard's own RTAB-Map mapping (Navigation page): runs only while the page maps.
+    mapping: MappingRuntime
     # Robot-scoped manipulation state and requests (Stage 27), through the robot's motion path.
     manipulation: ManipulationService
     # AI task orchestration (Stage 28): plans validated against common catalogs, run through the services above.
@@ -152,6 +155,7 @@ def build_services(
     # Compute on the Sensors page: the dashboard computer's load (robots do not report their own).
     sensors = SensorService(scope, HostStats(perception_cpu=perception_runtime.worker_cpu_percent) if settings.host_stats else None)
     navigation = NavigationService(scope, manager, manager.physical, logs)
+    mapping = MappingRuntime(registry, scope, logs, MappingConfig.from_settings(settings))
     manipulation = ManipulationService(scope, motion_requests, perception, logs)
     config = ConfigService(settings, registry, health, motion_requests, store, os.environ, logs, specs=specs,
                            startup_persisted=startup_keys, issues=config_issues, initial_values=persisted)
@@ -180,6 +184,7 @@ def build_services(
         perception_runtime=perception_runtime,
         faces=faces,
         navigation=navigation,
+        mapping=mapping,
         manipulation=manipulation,
         replay=ReplayService(registry, settings.data_dir, logs),
         tasks=TaskService(scope, health, sensors, perception, navigation, manipulation, motion_requests, MockPlanner(), logs=logs),

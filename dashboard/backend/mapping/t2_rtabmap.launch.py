@@ -92,7 +92,8 @@ def _nodes(context, *_args, **_kwargs):
     rgbd_sync = Node(
         package="rtabmap_sync", executable="rgbd_sync", name="rgbd_sync", namespace=NAMESPACE, output="screen", ros_arguments=QUIET,
         parameters=[{"approx_sync": True, "approx_sync_max_interval": 0.05, "qos": BEST_EFFORT, "qos_camera_info": BEST_EFFORT,
-                     "decimation": int(arg("decimation")), "topic_queue_size": 2, "sync_queue_size": 10}],
+                     "decimation": int(arg("decimation")), "topic_queue_size": 2, "sync_queue_size": 10,
+                     "image_transport": arg("image_transport"), "depth_transport": arg("depth_transport")}],
         remappings=[("rgb/image", arg("rgb_topic")), ("depth/image", arg("depth_topic")), ("rgb/camera_info", arg("camera_info_topic"))],
     )
     odometry = Node(
@@ -120,6 +121,8 @@ def generate_launch_description():
         DeclareLaunchArgument("database_path", default_value=os.path.expanduser("~/.local/share/robot_dashboard/mapping/rtabmap.db")),
         DeclareLaunchArgument("new_map", default_value="true", description="true: start a new map; false: continue the database"),
         DeclareLaunchArgument("decimation", default_value="1", description="Image decimation in rgbd_sync (2 halves the resolution)"),
+        DeclareLaunchArgument("image_transport", default_value="raw", description="raw | compressed (rgb_topic is then the base topic)"),
+        DeclareLaunchArgument("depth_transport", default_value="raw", description="raw | compressedDepth"),
         DeclareLaunchArgument("odom_max_hz", default_value="15.0", description="Odometry processing rate limit"),
         DeclareLaunchArgument("low_state_topic", default_value="/low_state"),
         DeclareLaunchArgument("robot_imu_topic", default_value="/imu/data"),
