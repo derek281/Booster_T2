@@ -13,7 +13,7 @@ import { useRobotStore } from "@/stores/robotStore";
 import { useAiContextStore, useAiTasksStore } from "@/stores/aiStore";
 import { useConfigStore } from "@/stores/configStore";
 import { useManipulationStore } from "@/stores/manipulationStore";
-import { useNavigationStore } from "@/stores/navigationStore";
+import { useMappingStore } from "@/stores/mappingStore";
 import { useSensorStore } from "@/stores/sensorStore";
 import { useTelemetryStore } from "@/stores/telemetryStore";
 import registered from "@/test/fixtures/robots.json";
@@ -22,7 +22,7 @@ import boosterAiContext from "@/test/fixtures/ai_context_booster.json";
 import configSchema from "@/test/fixtures/config_schema.json";
 import boosterAiTasks from "@/test/fixtures/ai_tasks_booster.json";
 import boosterManipulation from "@/test/fixtures/manipulation_booster_dry_run.json";
-import boosterNavigation from "@/test/fixtures/navigation_booster_odometry.json";
+import boosterMapping from "@/test/fixtures/mapping_booster_live.json";
 import boosterSensors from "@/test/fixtures/sensors_booster_mock.json";
 import { CONFIG } from "@/test/fixtures/config";
 import { boosterRos, healthWith } from "@/test/healthFixtures";
@@ -31,7 +31,7 @@ import type { RobotDescriptor } from "@/types/robots";
 import type { AiContext, TaskList } from "@/types/aiTasks";
 import type { ConfigView } from "@/types/config";
 import type { ManipulationSnapshot } from "@/types/manipulation";
-import type { NavigationSnapshot } from "@/types/navigation";
+import type { MappingStatus } from "@/types/mapping";
 import type { SensorSnapshot } from "@/types/sensors";
 import { AiPage } from "./AiPage";
 import { ManipulationPage } from "./ManipulationPage";
@@ -72,7 +72,7 @@ function render(Page: ComponentType, snapshot: DashboardSnapshot | null, active:
     error: null,
   });
   useSensorStore.setState({ snapshot: sameIdentity<SensorSnapshot>(snapshot, boosterSensors), receivedAt: snapshot ? performance.now() : null, error: null });
-  useNavigationStore.setState({ snapshot: sameIdentity<NavigationSnapshot>(snapshot, boosterNavigation), receivedAt: snapshot ? performance.now() : null, error: null });
+  useMappingStore.setState({ snapshot: sameIdentity<MappingStatus>(snapshot, boosterMapping), receivedAt: snapshot ? performance.now() : null, error: null });
   useManipulationStore.setState({ snapshot: sameIdentity<ManipulationSnapshot>(snapshot, boosterManipulation), receivedAt: snapshot ? performance.now() : null, error: null });
   useAiContextStore.setState({ snapshot: sameIdentity<AiContext>(snapshot, boosterAiContext), receivedAt: snapshot ? performance.now() : null, error: null });
   useAiTasksStore.setState({ snapshot: sameIdentity<TaskList>(snapshot, boosterAiTasks), receivedAt: snapshot ? performance.now() : null, error: null });
@@ -93,7 +93,7 @@ function render(Page: ComponentType, snapshot: DashboardSnapshot | null, active:
 const PAGES: [string, ComponentType, string][] = [
   ["Overview", OverviewPage, "max 45 °C"],
   ["Sensors", SensorsPage, "head_yaw"],
-  ["Navigation", NavigationPage, "2.00 m"],
+  ["Navigation", NavigationPage, "69 (60 in memory)"],
   ["Manipulation", ManipulationPage, "Open Left Hand"],
   ["AI", AiPage, "Requestable actions"],
 ];

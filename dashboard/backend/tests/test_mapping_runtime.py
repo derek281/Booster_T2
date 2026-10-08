@@ -279,6 +279,7 @@ def test_stop_lets_rtabmap_save_and_keeps_the_map(env):
     s = env.runtime.status("booster_t2")
     assert any("Saving database" in line for line in s.log)
     assert s.path[-1] == (3.0, 4.0) and s.pose is None and s.slam.nodes == 12  # the last run stays on the page
+    assert (s.slam.time_ms, s.slam.rate_hz, s.odometry) == (None, None, None)  # nothing updates any more
     assert s.can_save and s.can_start and not (env.root / "launch.pid").exists()
     assert (env.root / "grid.bin").read_bytes() == grid_cells()
     assert any(e.message == "Mapping stopped" for e in env.logs.query(category="navigation"))

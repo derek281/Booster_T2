@@ -1,0 +1,31 @@
+{
+ "robot_id": "booster_t2",
+ "server_time": 1791424571761.301,
+ "available": false,
+ "active": true,
+ "state": "UNAVAILABLE",
+ "detail": "Mock mode: mapping needs the robot's head camera and IMU (start the dashboard with --ros)",
+ "mode": null,
+ "elapsed_s": null,
+ "pid": null,
+ "cpu_percent": null,
+ "inputs": [],
+ "odometry": null,
+ "slam": null,
+ "body": null,
+ "pose": null,
+ "path": [],
+ "grid": null,
+ "database": {
+  "path": "/home/member1/.local/share/robot_dashboard/mapping/rtabmap.db",
+  "exists": false,
+  "size_mb": null,
+  "unsaved": false,
+  "loaded_from": null
+ },
+ "maps": [],
+ "log": [],
+ "can_start": false,
+ "can_stop": false,
+ "can_save": false
+}

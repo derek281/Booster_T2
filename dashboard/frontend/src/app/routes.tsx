@@ -80,7 +80,7 @@ export const PAGES: PageDefinition[] = [
     path: "/navigation",
     label: "Navigation",
     icon: "navigation",
-    description: "Odometry pose and trail; navigation stack not integrated yet",
+    description: "RTAB-Map mapping with the head depth camera and IMU: start, stop, save and continue maps",
     component: NavigationPage,
   },
   {

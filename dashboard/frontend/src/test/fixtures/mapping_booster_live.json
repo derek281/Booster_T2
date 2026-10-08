@@ -1,0 +1,402 @@
+{
+ "robot_id": "booster_t2",
+ "server_time": 1791424384870.0603,
+ "available": true,
+ "active": true,
+ "state": "MAPPING",
+ "detail": "Mapping: walk the robot slowly; revisit places to close loops",
+ "mode": "new",
+ "elapsed_s": 108.3,
+ "pid": 211617,
+ "cpu_percent": 93.6,
+ "inputs": [
+  {
+   "key": "color",
+   "label": "Head colour",
+   "state": "OK",
+   "source": "/camera/head/color/image_raw",
+   "value": "480\u00d7272 \u00b7 8 FPS",
+   "detail": ""
+  },
+  {
+   "key": "depth",
+   "label": "Head depth",
+   "state": "OK",
+   "source": "/camera/head/aligned_depth_to_color/image_raw",
+   "value": "480\u00d7272 \u00b7 8 FPS",
+   "detail": ""
+  },
+  {
+   "key": "camera_info",
+   "label": "Camera info",
+   "state": "OK",
+   "source": "/camera/head/color/camera_info",
+   "value": "480\u00d7272 \u00b7 8 Hz",
+   "detail": "Frame head_camera_color_optical_frame"
+  },
+  {
+   "key": "imu",
+   "label": "IMU",
+   "state": "OK",
+   "source": "/low_state",
+   "value": "45 Hz",
+   "detail": "/low_state's IMU, converted (100 Hz in), frame trunk"
+  },
+  {
+   "key": "tf",
+   "label": "Camera TF",
+   "state": "OK",
+   "source": "head_camera_color_optical_frame",
+   "value": null,
+   "detail": "Published: head joints from /low_state, the URDF head camera mount, head_camera_color_optical_frame as the URDF camera frame"
+  },
+  {
+   "key": "clock",
+   "label": "Robot clock",
+   "state": "WARNING",
+   "source": null,
+   "value": "-1.18 s",
+   "detail": "The robot's clock differs from this computer's: /low_state is stamped by estimate (sync the clocks with chrony for best results)"
+  }
+ ],
+ "odometry": {
+  "tracking": "OK",
+  "inliers": 527,
+  "features": 827,
+  "time_ms": 49.7,
+  "rate_hz": 8.5,
+  "lost_events": 0
+ },
+ "slam": {
+  "nodes": 69,
+  "working_memory": 60,
+  "loop_closures": 37,
+  "last_loop_id": 40,
+  "time_ms": 139.3,
+  "rate_hz": 1.0,
+  "path_length_m": 22.21
+ },
+ "body": {
+  "height_m": 0.982,
+  "roll": 0.018,
+  "pitch": 0.034,
+  "head_yaw": 0.21,
+  "head_pitch": -0.25
+ },
+ "pose": {
+  "frame": "map",
+  "x": -2.669,
+  "y": 0.316,
+  "z": -0.097,
+  "yaw": -2.813
+ },
+ "path": [
+  [
+   0.14,
+   -0.828
+  ],
+  [
+   0.253,
+   -0.56
+  ],
+  [
+   0.222,
+   -0.33
+  ],
+  [
+   0.091,
+   -0.115
+  ],
+  [
+   -0.168,
+   0.092
+  ],
+  [
+   -0.449,
+   0.251
+  ],
+  [
+   -0.764,
+   0.363
+  ],
+  [
+   -1.164,
+   0.443
+  ],
+  [
+   -1.524,
+   0.471
+  ],
+  [
+   -2.029,
+   0.452
+  ],
+  [
+   -2.406,
+   0.394
+  ],
+  [
+   -2.778,
+   0.286
+  ],
+  [
+   -3.095,
+   0.134
+  ],
+  [
+   -3.348,
+   -0.041
+  ],
+  [
+   -3.501,
+   -0.231
+  ],
+  [
+   -3.554,
+   -0.453
+  ],
+  [
+   -3.566,
+   -0.701
+  ],
+  [
+   -3.462,
+   -0.911
+  ],
+  [
+   -3.266,
+   -1.107
+  ],
+  [
+   -3.032,
+   -1.252
+  ],
+  [
+   -2.656,
+   -1.409
+  ],
+  [
+   -2.279,
+   -1.499
+  ],
+  [
+   -1.909,
+   -1.543
+  ],
+  [
+   -1.484,
+   -1.545
+  ],
+  [
+   -1.124,
+   -1.499
+  ],
+  [
+   -0.736,
+   -1.412
+  ],
+  [
+   -0.381,
+   -1.283
+  ],
+  [
+   -0.058,
+   -1.073
+  ],
+  [
+   0.132,
+   -0.867
+  ],
+  [
+   0.229,
+   -0.653
+  ],
+  [
+   0.242,
+   -0.436
+  ],
+  [
+   0.17,
+   -0.216
+  ],
+  [
+   0.003,
+   -0.022
+  ],
+  [
+   -0.258,
+   0.158
+  ],
+  [
+   -0.579,
+   0.304
+  ],
+  [
+   -0.938,
+   0.404
+  ],
+  [
+   -1.355,
+   0.458
+  ],
+  [
+   -1.778,
+   0.462
+  ],
+  [
+   -2.175,
+   0.437
+  ],
+  [
+   -2.561,
+   0.349
+  ],
+  [
+   -2.897,
+   0.243
+  ],
+  [
+   -3.179,
+   0.101
+  ],
+  [
+   -3.374,
+   -0.08
+  ],
+  [
+   -3.528,
+   -0.287
+  ],
+  [
+   -3.59,
+   -0.505
+  ],
+  [
+   -3.546,
+   -0.762
+  ],
+  [
+   -3.41,
+   -0.963
+  ],
+  [
+   -3.217,
+   -1.139
+  ],
+  [
+   -2.941,
+   -1.288
+  ],
+  [
+   -2.624,
+   -1.406
+  ],
+  [
+   -2.236,
+   -1.494
+  ],
+  [
+   -1.823,
+   -1.54
+  ],
+  [
+   -1.452,
+   -1.524
+  ],
+  [
+   -1.058,
+   -1.473
+  ],
+  [
+   -0.683,
+   -1.384
+  ],
+  [
+   -0.357,
+   -1.242
+  ],
+  [
+   -0.097,
+   -1.081
+  ],
+  [
+   0.093,
+   -0.887
+  ],
+  [
+   0.198,
+   -0.682
+  ],
+  [
+   0.219,
+   -0.47
+  ],
+  [
+   0.146,
+   -0.257
+  ],
+  [
+   0.006,
+   -0.071
+  ],
+  [
+   -0.237,
+   0.11
+  ],
+  [
+   -0.533,
+   0.252
+  ],
+  [
+   -0.87,
+   0.354
+  ],
+  [
+   -1.221,
+   0.42
+  ],
+  [
+   -1.595,
+   0.445
+  ],
+  [
+   -2.066,
+   0.416
+  ],
+  [
+   -2.457,
+   0.343
+  ]
+ ],
+ "grid": {
+  "seq": 69,
+  "width": 182,
+  "height": 143,
+  "resolution_m": 0.05000000074505806,
+  "origin_x": -6.221843719482422,
+  "origin_y": -4.004765510559082,
+  "url": "/api/robots/booster_t2/navigation/mapping/grid?seq=69",
+  "age_s": 0.8,
+  "free_m2": 37.72,
+  "occupied_m2": 5.03
+ },
+ "database": {
+  "path": "/home/member1/.local/share/robot_dashboard/mapping/rtabmap.db",
+  "exists": true,
+  "size_mb": 16.5,
+  "unsaved": true,
+  "loaded_from": null
+ },
+ "maps": [],
+ "log": [
+  "[rgbd_odometry-3] [WARN] [1791424358.661545843] [booster_t2.mapping.rgbd_odometry]: Dropping image/scan data with stamp 1791424359.586329 (delay=-0.924786). Something is wrong because the clock difference with the previous topic received (0.001414s) is much lower than the expected one (0.084930s) estimated from the topic stamps (previous stamp=1791424359.501400). If you are processing a large bag with flaky replaying delay, consider setting parameter \"always_process_most_recent_frame:=false\" to avoid aggressively dropping data.",
+  "[rgbd_odometry-3] [WARN] [1791424358.662623396] [booster_t2.mapping.rgbd_odometry]: Dropping image/scan data with stamp 1791424359.678012 (delay=-1.015391). Something is wrong because the clock difference with the previous topic received (0.001077s) is much lower than the expected one (0.091682s) estimated from the topic stamps (previous stamp=1791424359.586329). If you are processing a large bag with flaky replaying delay, consider setting parameter \"always_process_most_recent_frame:=false\" to avoid aggressively dropping data.",
+  "[rgbd_odometry-3] [WARN] [1791424358.663723187] [booster_t2.mapping.rgbd_odometry]: Dropping image/scan data with stamp 1791424359.763620 (delay=-1.099899). Something is wrong because the clock difference with the previous topic received (0.001100s) is much lower than the expected one (0.085608s) estimated from the topic stamps (previous stamp=1791424359.678012). If you are processing a large bag with flaky replaying delay, consider setting parameter \"always_process_most_recent_frame:=false\" to avoid aggressively dropping data.",
+  "[rgbd_odometry-3] [WARN] [1791424358.664608782] [booster_t2.mapping.rgbd_odometry]: Dropping image/scan data with stamp 1791424359.844944 (delay=-1.180338). Something is wrong because the clock difference with the previous topic received (0.000886s) is much lower than the expected one (0.081324s) estimated from the topic stamps (previous stamp=1791424359.763620). If you are processing a large bag with flaky replaying delay, consider setting parameter \"always_process_most_recent_frame:=false\" to avoid aggressively dropping data.",
+  "[rgbd_odometry-3] [ WARN] (2026-10-07 18:52:38.259) MsgConversion.cpp:2026::getTransform() (getting transform \"t2_ground\" -> \"head_camera_color_optical_frame\") Lookup would require extrapolation into the future.  Requested time 1791424359.216933 but the latest data is at time 1791424359.173550, when looking up transform from frame [head_camera_color_optical_frame] to frame [t2_ground] (wait_for_transform=0.200000)",
+  "[rgbd_odometry-3] [ WARN] (2026-10-07 18:52:38.464) MsgConversion.cpp:2026::getTransform() (getting transform \"t2_ground\" -> \"head_camera_color_optical_frame\") Lookup would require extrapolation into the future.  Requested time 1791424359.340109 but the latest data is at time 1791424359.173550, when looking up transform from frame [head_camera_color_optical_frame] to frame [t2_ground] (wait_for_transform=0.200000)"
+ ],
+ "can_start": false,
+ "can_stop": true,
+ "can_save": false
+}

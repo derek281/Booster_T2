@@ -34,7 +34,7 @@ interface TelemetryState {
   setProtocolError: (message: string | null) => void;
   appendLogs: (entries: LogEntry[]) => void;
   setConfig: (config: DashboardConfig | null, error: string | null) => void;
-  /** Drop robot-scoped history: on a successful robot switch. (The map trail lives in navigationStore, Stage 26.) */
+  /** Drop robot-scoped history: on a successful robot switch. */
   resetRobotData: () => void;
 }
 

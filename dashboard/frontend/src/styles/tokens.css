@@ -219,6 +219,17 @@
   --viz-label-text: #0a0f18;
   --viz-zone-caution: rgba(255, 59, 59, 0.22);
   --viz-zone-slow: rgba(255, 214, 10, 0.14);
+  /* Occupancy maps (Navigation): drawn on a dark area in both themes. */
+  --map-bg: #0b1322;
+  --map-free: #33486b;
+  --map-occupied: #f2f6fc;
+  --map-unknown: transparent;
+  --map-grid-line: rgba(255, 255, 255, 0.07);
+  --map-axis: rgba(255, 255, 255, 0.22);
+  --map-path: #3ddc4b;
+  --map-start: #ffd60a;
+  --map-robot: #2f8bff;
+  --map-robot-edge: #ffffff;
 
   /* Semantic feedback colours (aliases of the tone palette). */
   --success: var(--tone-ok);

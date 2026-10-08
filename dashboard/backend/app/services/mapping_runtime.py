@@ -380,7 +380,7 @@ class MappingRuntime:
             pid=run.proc.pid if running and run else None, cpu_percent=run.cpu_percent if running and run else None,
             inputs=inputs,
             odometry=_odometry(status) if fresh else None,
-            slam=_slam(shown) if shown else None,
+            slam=_slam(shown, live=fresh) if shown else None,
             body=BodyStatus(**(status or {}).get("body", {})) if fresh else None,
             pose=_pose(status) if fresh else None,
             path=[(float(x), float(y)) for x, y in (shown or {}).get("path", [])],
@@ -791,12 +791,13 @@ def _odometry(status: dict[str, Any]) -> OdometryStatus:
                           rate_hz=o.get("rate_hz"), lost_events=int(o.get("lost_events") or 0))
 
 
-def _slam(status: dict[str, Any]) -> SlamStatus:
+def _slam(status: dict[str, Any], live: bool = True) -> SlamStatus:
+    """The SLAM graph; after a run only what describes the map (no update time or rate)."""
     s = status.get("slam", {})
     path = status.get("path", [])
     length = sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(path, path[1:])) if len(path) > 1 else None
     return SlamStatus(nodes=s.get("node_id"), working_memory=s.get("working_memory"), loop_closures=int(s.get("loop_closures") or 0),
-                      last_loop_id=s.get("last_loop_id"), time_ms=s.get("time_ms"), rate_hz=s.get("rate_hz"),
+                      last_loop_id=s.get("last_loop_id"), time_ms=s.get("time_ms") if live else None, rate_hz=s.get("rate_hz") if live else None,
                       path_length_m=round(length, 2) if length is not None else None)
 
 

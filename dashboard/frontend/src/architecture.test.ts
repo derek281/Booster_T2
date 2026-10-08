@@ -168,25 +168,32 @@ describe("Perception page (2026-10-07: the dashboard's own perception functions)
   });
 });
 
-describe("Navigation page (Stage 26)", () => {
-  const navFiles = files.filter((f) => f.startsWith("components/navigation/") || f === "pages/NavigationPage.tsx" || f === "services/robotNavigation.ts" || f === "hooks/useRobotNavigation.ts");
+describe("Navigation page (RTAB-Map mapping)", () => {
+  const navFiles = files.filter(
+    (f) =>
+      f.startsWith("components/navigation/") ||
+      ["pages/NavigationPage.tsx", "hooks/useRobotMapping.ts", "hooks/useOccupancyGrid.ts", "stores/mappingStore.ts", "utils/occupancyGrid.ts"].includes(f),
+  );
 
-  it("never reaches the teleop path: navigation stop is the robot's navigation cancel", () => {
-    expect(navFiles.length).toBeGreaterThanOrEqual(5);
-    for (const f of navFiles) expect(code(f), f).not.toMatch(/api\.teleop|teleopCommandUrl|\/teleop\/|useKeyboardTeleop|cmdVel/);
-  });
-
-  it("sends navigation commands only for an explicit robot through the robot-scoped client", () => {
-    expect(using(/\bapi\.navigation\(/).sort()).toEqual(["components/navigation/NavPanels.tsx", "hooks/useRobotNavigation.ts"]);
-    expect(code("components/navigation/NavPanels.tsx")).toMatch(/api\.navigation\(commandRobot\)/);
-    expect(code("components/navigation/NavPanels.tsx")).not.toMatch(/api\.navigation\(\s*["'`]/);
-    expect(using(/navigation\/goal|navigation\/cancel/)).toEqual(["services/apiClient.ts"]);
-  });
-
-  it("reads no Booster-shaped telemetry and knows no robot or ROS names", () => {
+  it("never reaches a command path: mapping reads the robot's sensors only", () => {
+    expect(navFiles.length).toBeGreaterThanOrEqual(7);
     for (const f of navFiles) {
-      expect(code(f), f).not.toMatch(/useSensorView|useLiveView|DashboardSnapshot|robot_state|odometer|booster|unitree|\bnav2\b|move_base/i);
+      expect(code(f), f).not.toMatch(/api\.(teleop|motions|manipulation|ai)\b|teleopCommandUrl|\/teleop\/|useKeyboardTeleop|cmdVel|navigation\/goal|navigation\/cancel/);
     }
+  });
+
+  it("reads and runs mapping only through the robot-scoped client", () => {
+    expect(using(/\bapi\.mapping\b/)).toEqual(["hooks/useRobotMapping.ts"]);
+    expect(code("hooks/useRobotMapping.ts")).toMatch(/useRobotScopedSnapshot/);
+    expect(code("hooks/useRobotMapping.ts")).toMatch(/current\.current === id && status\.robot_id === id/);
+    expect(using(/\bfetchMapGrid\b/)).toEqual(["hooks/useOccupancyGrid.ts", "services/apiClient.ts"]);
+    expect(code("hooks/useOccupancyGrid.ts")).toMatch(/headers\.get\("X-Robot-Id"\) !== activeId/);
+    // The page sends no navigation goal and no navigation stop (no robot offers them).
+    expect(using(/navigation\/goal|navigation\/cancel|\bapi\.navigation\b/)).toEqual([]);
+  });
+
+  it("knows no robot, topic or frame names: the backend's status says them", () => {
+    for (const f of navFiles) expect(code(f), f).not.toMatch(/booster|unitree|\bT2\b|low_state|imu\/data|\/camera\/|\bnav2\b|move_base/i);
   });
 });
 

@@ -1,43 +1,42 @@
+import { useEffect, useState } from "react";
 import { EmptyState } from "@/components/EmptyState";
-import { MapPanel } from "@/components/navigation/MapPanel";
-import { GoalPanel, NavigationAvailabilityPanel, NavigationWarningsPanel, PosePanel, StatePathPanel } from "@/components/navigation/NavPanels";
+import { MappingControlPanel, MappingInputsPanel, SavedMapsPanel, SlamPanel } from "@/components/navigation/MappingPanels";
+import { OccupancyMapPanel } from "@/components/navigation/OccupancyMap";
 import { PageHeader } from "@/components/PageHeader";
-import { useRobotNavigation } from "@/hooks/useRobotNavigation";
+import { useRobotMapping } from "@/hooks/useRobotMapping";
 import { useRobotStore } from "@/stores/robotStore";
 
 /**
- * Navigation of the active robot in the common model (Stage 26,
- * `/api/robots/{robot_id}/navigation`). The robot's own navigation plans and
- * drives; the dashboard shows its state and, only when offered, sends
- * robot-scoped goals and navigation stops through the backend's guards.
+ * Navigation: RTAB-Map mapping of the active robot with its head depth camera and IMU
+ * (`/api/robots/{robot_id}/navigation/mapping`). The dashboard runs RTAB-Map only while
+ * mapping; it reads the robot's sensors and never commands the robot.
  */
 export function NavigationPage() {
   const robot = useRobotStore((s) => s.active);
-  const view = useRobotNavigation();
-  const snap = view.snapshot;
+  const mapping = useRobotMapping();
+  const [preview, setPreview] = useState<string | null>(null);
+  const status = mapping.snapshot;
+  const previewMap = status?.maps.find((m) => m.name === preview) ?? null;
+
+  useEffect(() => setPreview(null), [robot?.id]);
+
   return (
     <div className="page navigation">
-      <PageHeader title="Navigation" subtitle={`Navigation state of ${robot?.name ?? "the active robot"}: map, pose, goal and path`} />
-      {view.frozen && (
+      <PageHeader title="Navigation" subtitle={`RTAB-Map mapping of ${robot?.name ?? "the active robot"} with the head depth camera and IMU`} />
+      {mapping.frozen && (
         <div className="sensors__paused" role="status">
-          {view.frozen}
+          {mapping.frozen}
         </div>
       )}
-      {!snap ? (
-        <EmptyState title={robot ? `No navigation data for ${robot.name}` : "No active robot"} description={view.missing ?? "Reading navigation state…"} />
+      {!status ? (
+        <EmptyState title={robot ? `No mapping status for ${robot.name}` : "No active robot"} description={mapping.missing ?? "Reading the mapping status…"} />
       ) : (
         <div className="navigation__grid">
-          <NavigationAvailabilityPanel snapshot={snap} />
-          <MapPanel
-            health={view.health(snap.pose)}
-            frame={snap.pose.values?.frame ?? null}
-            goal={snap.goal?.pose ?? null}
-            mapAvailable={snap.map.available}
-          />
-          <PosePanel snapshot={snap} view={view} />
-          <GoalPanel key={snap.robot_id} snapshot={snap} />
-          <StatePathPanel snapshot={snap} view={view} />
-          <NavigationWarningsPanel snapshot={snap} view={view} />
+          <MappingControlPanel status={status} view={mapping} />
+          <OccupancyMapPanel status={status} preview={previewMap} onClosePreview={() => setPreview(null)} />
+          <MappingInputsPanel status={status} />
+          <SlamPanel status={status} />
+          <SavedMapsPanel status={status} view={mapping} preview={previewMap ? preview : null} onPreview={setPreview} />
         </div>
       )}
     </div>

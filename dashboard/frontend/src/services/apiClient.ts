@@ -22,7 +22,7 @@ import type { AiContext, Task, TaskList } from "@/types/aiTasks";
 import type { ConfigChangeResult, ConfigExport, ConfigImportPreview, ConfigValue, ConfigView } from "@/types/config";
 import type { ManipulationSnapshot } from "@/types/manipulation";
 import type { ReplayImportResult, ReplaySessionList, ReplayState } from "@/types/replay";
-import type { NavigationGoalRecord, NavigationSnapshot, Pose } from "@/types/navigation";
+import type { MappingMode, MappingStatus } from "@/types/mapping";
 import type { PerceptionSnapshot } from "@/types/perception";
 import type { PerceptionFunctionKey, PerceptionRuntimeStatus } from "@/types/perceptionRuntime";
 import type { KnownPeople, KnownPerson } from "@/types/faces";
@@ -207,20 +207,33 @@ export async function fetchCameraFrame(url: string): Promise<{ headers: Headers;
   if (!resp.ok) return null;
   return { headers: resp.headers, data: await resp.arrayBuffer() };
 }
-/** The canonical robot-scoped navigation routes (Stage 26). */
-export const navigationUrls = {
-  state: (robotId: RobotId) => robotUrl(robotId, "navigation"),
-  goal: (robotId: RobotId) => robotUrl(robotId, "navigation/goal"),
-  cancel: (robotId: RobotId) => robotUrl(robotId, "navigation/cancel"),
+/** RTAB-Map mapping run by the dashboard (Navigation page): status, start / stop, saved maps. */
+export const mappingUrls = {
+  status: (robotId: RobotId) => robotUrl(robotId, "navigation/mapping"),
+  map: (robotId: RobotId, name: string) => robotUrl(robotId, `navigation/maps/${encodeURIComponent(name)}`),
 };
 
-/** Navigation of one robot (`api.navigation(robotId)`, Stage 26): the id is fixed, never `active`. */
-export interface NavigationClient {
+/** Mapping of one robot (`api.mapping(robotId)`): the id is fixed, never `active`. Reads the robot's sensors only. */
+export interface MappingClient {
   readonly robotId: RobotId;
-  state: () => Promise<NavigationSnapshot>;
-  goal: (pose: Pose, mode: MotionMode, requestId?: string) => Promise<NavigationGoalRecord>;
-  /** Navigation stop: cancel the robot's navigation goal. Never the teleop STOP. */
-  cancel: (goalId?: string, requestId?: string) => Promise<NavigationGoalRecord>;
+  status: () => Promise<MappingStatus>;
+  /** Start a new map, or continue the working map (or the saved map `map`). */
+  start: (mode: MappingMode, map?: string) => Promise<MappingStatus>;
+  /** Stop: RTAB-Map writes its database, then exits. */
+  stop: () => Promise<MappingStatus>;
+  /** Save the stopped working map under `name`. */
+  save: (name: string) => Promise<MappingStatus>;
+  remove: (name: string) => Promise<MappingStatus>;
+}
+
+/**
+ * Occupancy grid cells (one byte per cell) at `url` (a status `grid.url` or a saved map's
+ * `grid_url`), with the response headers that describe them (X-Robot-Id, X-Map-*). Null when absent.
+ */
+export async function fetchMapGrid(url: string): Promise<{ headers: Headers; data: ArrayBuffer } | null> {
+  const resp = await fetch(`${BASE}${url}`, { cache: "no-store" });
+  if (!resp.ok) return null;
+  return { headers: resp.headers, data: await resp.arrayBuffer() };
 }
 
 /** The canonical robot-scoped manipulation routes (Stage 27). */
@@ -378,20 +391,18 @@ export const api = {
     configure: (functions) =>
       forRobot(robotId, () => request<PerceptionRuntimeStatus>(perceptionRuntimeUrl(robotId), { method: "PUT", body: JSON.stringify({ functions }) })),
   }),
-  /** Navigation state and commands of one explicitly named robot (Stage 26). */
-  navigation: (robotId: RobotId): NavigationClient => ({
-    robotId,
-    state: () => forRobot(robotId, () => request<NavigationSnapshot>(navigationUrls.state(robotId))),
-    goal: (pose: Pose, mode: MotionMode, requestId?: string) =>
-      forRobot(robotId, () => post<NavigationGoalRecord>(navigationUrls.goal(robotId), { pose, mode, ...(requestId ? { request_id: requestId } : {}) })),
-    cancel: (goalId?: string, requestId?: string) =>
-      forRobot(robotId, () =>
-        post<NavigationGoalRecord>(navigationUrls.cancel(robotId), {
-          ...(goalId ? { goal_id: goalId } : {}),
-          ...(requestId ? { request_id: requestId } : {}),
-        }),
-      ),
-  }),
+  /** RTAB-Map mapping for one explicitly named robot (Navigation page). */
+  mapping: (robotId: RobotId): MappingClient => {
+    const put = (body: unknown) => request<MappingStatus>(mappingUrls.status(robotId), { method: "PUT", body: JSON.stringify(body) });
+    return {
+      robotId,
+      status: () => forRobot(robotId, () => request<MappingStatus>(mappingUrls.status(robotId))),
+      start: (mode, map) => forRobot(robotId, () => put({ run: true, mode, ...(map ? { map } : {}) })),
+      stop: () => forRobot(robotId, () => put({ run: false })),
+      save: (name) => forRobot(robotId, () => request<MappingStatus>(mappingUrls.map(robotId, name), { method: "PUT" })),
+      remove: (name) => forRobot(robotId, () => request<MappingStatus>(mappingUrls.map(robotId, name), { method: "DELETE" })),
+    };
+  },
   /** Manipulation state and high-level requests of one explicitly named robot (Stage 27). */
   manipulation: (robotId: RobotId): ManipulationClient => ({
     robotId,
