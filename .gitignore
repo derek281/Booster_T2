@@ -93,3 +93,8 @@ Thumbs.db
 
 # Additional source backup
 *.before_opencv
+
+# Generated CI reports
+/03_validation/ci/reports/
+
+/03_validation/ocr/final_results/

@@ -1,0 +1,50 @@
+project:
+  name: booster_t2_sim
+  workspace: perception_ws
+  package: booster_t2_perception
+
+environment:
+  ros_distro: humble
+  ros_setup: /opt/ros/humble/setup.bash
+  python_executable: python3
+  ros_domain_id: 90
+  offline_ros_domain_id: 91
+  ros_localhost_only: true
+  automatic_installation: false
+
+ci:
+  default_profile: full
+  stop_on_failure: true
+  report_directory: 03_validation/ci/reports
+
+timeouts:
+  static_verification: 60
+  dependency_verification: 120
+  package_build: 300
+  regression_tests: 180
+  production_verification: 480
+
+profiles:
+  quick:
+    static_verification: true
+    dependency_verification: true
+    package_build: false
+    regression_tests: true
+    production_verification: false
+    offline_verification: false
+
+  full:
+    static_verification: true
+    dependency_verification: true
+    package_build: true
+    regression_tests: true
+    production_verification: true
+    offline_verification: false
+
+  offline:
+    static_verification: true
+    dependency_verification: true
+    package_build: true
+    regression_tests: true
+    production_verification: true
+    offline_verification: true
