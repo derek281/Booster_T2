@@ -354,6 +354,10 @@ def main(args=None):
 
         pass
 
+    except rclpy.executors.ExternalShutdownException:
+
+        pass
+
     finally:
 
         if node is not None:

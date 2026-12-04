@@ -1,7 +1,3 @@
-cd ~/booster_t2_sim
-
-cat >> .gitignore <<'EOF'
-
 # ==========================================
 # Booster T2 Project Git Ignore Configuration
 # ==========================================
@@ -9,12 +5,10 @@ cat >> .gitignore <<'EOF'
 # 01. Downloaded external repositories
 /01_online/
 
-# 02. Offline installation packages
-/02_offline/
-
-# Preserve offline Docker build configuration
-!/02_offline/
+# 02. Offline installation payloads
 /02_offline/*
+
+# Preserve ARM64 Docker build configuration
 !/02_offline/booster-t2-arm64/
 /02_offline/booster-t2-arm64/*
 !/02_offline/booster-t2-arm64/Dockerfile
@@ -66,22 +60,36 @@ __pycache__/
 /03_validation/ocr/static_results/
 /03_validation/ocr/benchmark/
 /03_validation/ocr/synthetic_ocr*
+/03_validation/ocr/annotated/
 
-# 10. Generated test video
+# 10. Generated package verification evidence
+/03_validation/package/reports/annotation/
+/03_validation/package/reports/*.json
+/03_validation/package/reports/*.log
+
+# Markdown verification reports remain trackable
+
+# 11. Source backup files
+*.original
+*.before_normalization
+*.bak
+
+# 12. Generated test video
 /perception_ws/fixtures/videos/test_camera.avi
 
-# 11. Logs and temporary files
+# 13. Logs and temporary files
 *.log
 *.tmp
 *.swp
 
-# 12. Sensitive environment files
+# 14. Sensitive environment files
 .env
 .env.*
 !.env.example
 
-# 13. Operating system files
+# 15. Operating system files
 .DS_Store
 Thumbs.db
 
-EOF
+# Additional source backup
+*.before_opencv
