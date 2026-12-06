@@ -105,6 +105,7 @@ class OCRNode(Node):
         self.processed_frames = 0
         self.skipped_duplicates = 0
         self.failed_frames = 0
+        self.invalid_timestamps = 0
         self.total_processing_time = 0.0
 
         self.bridge = CvBridge()
@@ -330,17 +331,37 @@ class OCRNode(Node):
             + message.header.stamp.nanosec
         )
 
-        frame_age = None
+        # Validate the source timestamp before inference.
+        if (
+            stamp_ns <= 0
+            or not 0 <= message.header.stamp.nanosec < 1000000000
+        ):
 
-        if stamp_ns > 0:
+            self.invalid_timestamps += 1
 
-            age = (
-                self.get_clock().now().nanoseconds
-                - stamp_ns
-            ) / 1e9
+            self.get_logger().warning(
+                "OCR rejected invalid camera timestamp"
+            )
 
-            if age >= 0:
-                frame_age = age
+            return
+
+        age = (
+            self.get_clock().now().nanoseconds
+            - stamp_ns
+        ) / 1e9
+
+        # Allow small future-clock differences up to 50 ms.
+        if age < -0.050:
+
+            self.invalid_timestamps += 1
+
+            self.get_logger().warning(
+                f"OCR rejected future timestamp: {age:.6f}s"
+            )
+
+            return
+
+        frame_age = max(0.0, age)
 
         # 02. Convert ROS image to OpenCV.
 
@@ -379,17 +400,21 @@ class OCRNode(Node):
 
         elapsed = time.perf_counter() - start_time
 
-        result_latency = None
+        result_latency = (
+            self.get_clock().now().nanoseconds
+            - stamp_ns
+        ) / 1e9
 
-        if frame_age is not None:
+        if result_latency < 0:
 
-            latency = (
-                self.get_clock().now().nanoseconds
-                - stamp_ns
-            ) / 1e9
+            self.invalid_timestamps += 1
 
-            if latency >= 0:
-                result_latency = latency
+            self.get_logger().warning(
+                "OCR rejected negative result latency: "
+                f"{result_latency:.6f}s"
+            )
+
+            return
 
         # 06. Generate structured recognition results.
 
@@ -507,6 +532,7 @@ class OCRNode(Node):
         print("Processed frames:", self.processed_frames)
         print("Skipped duplicates:", self.skipped_duplicates)
         print("Failed frames:", self.failed_frames)
+        print("Invalid timestamps:", self.invalid_timestamps)
 
         if self.processed_frames > 0:
 

@@ -98,3 +98,18 @@ Thumbs.db
 /03_validation/ci/reports/
 
 /03_validation/ocr/final_results/
+
+/03_validation/yolo/static_results/
+
+/03_validation/yolo/reports/*
+!/03_validation/yolo/reports/*.md
+
+/03_validation/yolo/cuda_diagnostic.log
+
+/03_validation/yolo/camera_results/
+
+/03_validation/yolo/production_results/
+
+/03_validation/yolo/combined_fixtures/
+
+/03_validation/yolo/benchmark_results/

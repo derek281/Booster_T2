@@ -38,6 +38,7 @@ setup(
     },
     entry_points={
         'console_scripts': [
+            'yolo_node = booster_t2_perception.yolo_node:main',
             'fake_camera_node = booster_t2_perception.fake_camera_node:main',
             'extended_camera_node = booster_t2_perception.extended_camera_node:main',
             'opencv_perception_node = booster_t2_perception.opencv_perception_node:main',

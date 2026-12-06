@@ -1,0 +1,18 @@
+yolo_node:
+  ros__parameters:
+    image_topic: /camera/image_raw
+    result_topic: /yolo/results
+    annotated_image_topic: /yolo/image
+    device: cuda:0
+    image_size: 640
+    min_confidence: 0.25
+    iou_threshold: 0.45
+    max_detections: 100
+    max_processing_hz: 10.0
+    publish_annotated_image: true
+    skip_duplicates: false
+    log_interval_seconds: 5.0
+    half_precision: true
+    max_frame_age_ms: 150.0
+    max_result_age_ms: 200.0
+    future_stamp_tolerance_ms: 50.0
