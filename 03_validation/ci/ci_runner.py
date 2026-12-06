@@ -106,6 +106,13 @@ class CIRunner:
 
         self.env["PYTHONUNBUFFERED"] = "1"
 
+        self.env["YOLO_OFFLINE"] = (
+            "true"
+            if self.environment["yolo_offline"]
+            else "false"
+        )
+
+
         self.stop_on_failure = self.config[
             "ci"
         ]["stop_on_failure"]
@@ -332,12 +339,28 @@ class CIRunner:
 
         stages = []
 
+        if self.settings["fixture_preparation"]:
+
+            stages.append({
+                "name": "00_fixture_preparation",
+                "command": [
+                    self.python,
+                    "-u",
+                    str(CI_DIR / "prepare_fixtures.py"),
+                ],
+                "timeout": self.timeouts[
+                    "fixture_preparation"
+                ],
+                "use_workspace": False,
+            })
+
         if self.settings["dependency_verification"]:
 
             stages.append({
                 "name": "01_dependencies",
                 "command": [
                     self.python,
+                    "-u",
                     str(
                         PACKAGE_DIR
                         / "verify_dependencies.py"
@@ -401,6 +424,7 @@ class CIRunner:
             ]
 
             if self.profile == "quick":
+
                 command.extend(["-m", "unit"])
 
             stages.append({
@@ -411,21 +435,48 @@ class CIRunner:
                 ],
             })
 
-        if self.settings["production_verification"]:
+        production_modes = (
+            (
+                "production_verification",
+                "05_ocr_production",
+                "ocr",
+            ),
+            (
+                "yolo_production_verification",
+                "06_yolo_production",
+                "yolo",
+            ),
+        )
+
+        for key, stage_name, mode in production_modes:
+
+            if not self.settings[key]:
+
+                continue
+
+            if not self.environment["isolate_production"]:
+
+                raise RuntimeError(
+                    "Production isolation is mandatory"
+                )
 
             stages.append({
-                "name": "05_production_verification",
+                "name": stage_name,
                 "command": [
-                    self.python,
-                    "-u",
+                    "bash",
                     str(
-                        PACKAGE_DIR
-                        / "offline_process_supervisor.py"
+                        CI_DIR
+                        / "run_isolated_production.sh"
                     ),
+                    mode,
+                    str(
+                        self.environment[
+                            "production_ros_domain_id"
+                        ]
+                    ),
+                    self.python,
                 ],
-                "timeout": self.timeouts[
-                    "production_verification"
-                ],
+                "timeout": self.timeouts[key],
             })
 
         return stages

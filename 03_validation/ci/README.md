@@ -1,73 +1,104 @@
-# Booster T2 Local Continuous Integration
+# Booster T2 Unified Local CI
 
-## Baseline
+## Scope
 
-- Ubuntu 22.04
-- ROS 2 Humble
-- Python 3.10
-- WSL2 x86_64
-- OCR baseline: v0.3.0-ocr-offline
-
-## Usage
-
-Run from the project root:
-
-```bash
-./03_validation/ci/run_ci.sh quick
-./03_validation/ci/run_ci.sh full
-./03_validation/ci/run_ci.sh offline
-```
+Camera, OCR and YOLO perception verification
+on the WSL2 Ubuntu 22.04 development PC.
 
 ## Profiles
 
-### Quick
+| Profile | Stages | Regression baseline |
+|---|---:|---:|
+| quick | 4 | 174 unit tests |
+| full | 7 | 213 tests |
+| offline | 7 | 213 tests |
 
-- Dependency verification
-- Static package verification
-- Unit regression tests
-- Requires an existing installed workspace
+## Execution
 
-### Full
+From the project root:
 
-- Dependency verification
-- ROS 2 package build
-- Static package verification
-- Unit and real inference tests
-- Production runtime verification
-- JSON and annotation verification
-- Graceful production shutdown
+    bash 03_validation/ci/run_ci.sh quick
 
-### Offline
+    bash 03_validation/ci/run_ci.sh full
 
-Runs the full verification workflow inside isolated
-network and IPC namespaces.
+    bash 03_validation/ci/run_ci.sh offline
 
-Only the loopback network interface is enabled.
-No external network access is required.
+The quick profile requires an existing built workspace.
+
+The full profile builds the workspace and executes
+all regression and production verification stages.
+
+The offline profile isolates the entire CI workflow.
+
+Both production stages use dedicated network,
+IPC and PID namespaces.
+
+## Production stages
+
+- OCR-only runtime, JSON and annotation verification.
+- YOLO-only production verification.
+- Combined OCR and YOLO production verification.
+
+The YOLO production validator executes the last
+two tests within one CI stage.
+
+## Local dependencies
+
+- ROS 2 Humble
+- Python 3.10
+- OpenCV and NumPy
+- PaddlePaddle, PaddleOCR and PaddleX
+- PyTorch and Ultralytics
+- CUDA-compatible GPU
+- Pytest and PyYAML
+
+## Local models
+
+- PP-OCRv5_mobile_det
+- PP-OCRv5_mobile_rec
+- 02_offline/models/yolo/yolo11n.pt
+
+The selected YOLO production configuration is
+CUDA device 0, FP16 and image size 640.
+
+## Fixtures
+
+prepare_fixtures.py validates five original images
+and prepares two combined test images.
+
+No automatic downloads are performed.
 
 ## Reports
 
-Each execution creates a timestamped directory under:
+CI reports are generated under:
 
     03_validation/ci/reports/
 
-Reports include:
+Each execution generates:
 
+- summary.json
+- SUMMARY.md
+- pytest_results.xml
 - Individual stage logs
-- Pytest JUnit XML
-- JSON summary
-- Markdown summary
 
-## Policy
+Production validators also retain their own reports.
 
-- No automatic package installation
-- Local OCR models only
-- Stop on critical verification failure
-- No physical robot required
-- No automatic production source modifications
+## Policies
+
+- No automatic package installation.
+- No automatic model downloads.
+- Stop on verification failure.
+- Prevent overlapping CI executions.
+- Preserve production network isolation.
+- Keep generated reports out of Git.
 
 ## Limitations
 
-This CI configuration targets the current Humble
-development environment. ARM64 and ROS 2 Kilted
-deployment require separate verification.
+The current configuration targets the development PC.
+
+ARM64 deployment requires separate validation.
+
+Physical Booster T2 operation is not verified.
+
+The FP32/FP16 performance comparison is maintained
+as a separate benchmark, not a routine CI stage.

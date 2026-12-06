@@ -276,6 +276,146 @@ echo "===== 10. TEST FIXTURE ====="
 check_file \
     "$WORKSPACE/fixtures/images/ocr/ocr_02_bilingual.jpg"
 
+# BEGIN UNIFIED YOLO STATIC VERIFICATION
+
+echo
+echo "===== 11. YOLO SOURCE FILES ====="
+
+check_file "$MODULE_DIR/yolo_engine.py"
+check_file "$MODULE_DIR/yolo_node.py"
+
+echo
+echo "===== 12. YOLO CONFIGURATION AND LAUNCH FILES ====="
+
+check_file "$PACKAGE_DIR/config/yolo.yaml"
+
+check_file "$PACKAGE_DIR/launch/yolo_perception.launch.py"
+
+check_file "$PACKAGE_DIR/launch/combined_perception.launch.py"
+
+echo
+echo "===== 13. YOLO LAUNCH SYNTAX ====="
+
+for filename in \
+    yolo_perception.launch.py \
+    combined_perception.launch.py
+do
+
+    file="$PACKAGE_DIR/launch/$filename"
+
+    if python3 -m py_compile "$file"; then
+        pass "Python syntax: $filename"
+    else
+        fail "Python syntax: $filename"
+    fi
+
+done
+
+echo
+echo "===== 14. INSTALLED YOLO RESOURCES ====="
+
+if YOLO_SHARE="$(ros2 pkg prefix --share "$PACKAGE_NAME")"; then
+
+    check_file "$YOLO_SHARE/config/yolo.yaml"
+
+    check_file "$YOLO_SHARE/launch/yolo_perception.launch.py"
+
+    check_file "$YOLO_SHARE/launch/combined_perception.launch.py"
+
+    for resource in \
+        config/yolo.yaml \
+        launch/yolo_perception.launch.py \
+        launch/combined_perception.launch.py
+    do
+
+        if cmp -s \
+            "$PACKAGE_DIR/$resource" \
+            "$YOLO_SHARE/$resource"
+        then
+            pass "Installed resource matches: $resource"
+        else
+            fail "Installed resource differs: $resource"
+        fi
+
+    done
+
+else
+
+    fail "Cannot locate installed YOLO resources"
+
+fi
+
+echo
+echo "===== 15. YOLO EXECUTABLE ====="
+
+if YOLO_EXECUTABLES="$(ros2 pkg executables "$PACKAGE_NAME")"; then
+
+    if grep -Fxq \
+        "$PACKAGE_NAME yolo_node" \
+        <<< "$YOLO_EXECUTABLES"
+    then
+        pass "Executable: yolo_node"
+    else
+        fail "Executable missing: yolo_node"
+    fi
+
+else
+
+    fail "Cannot list YOLO executable"
+
+fi
+
+echo
+echo "===== 16. YOLO LAUNCH ARGUMENTS ====="
+
+for filename in \
+    yolo_perception.launch.py \
+    combined_perception.launch.py
+do
+
+    if ros2 launch "$PACKAGE_NAME" \
+        "$filename" \
+        --show-args
+    then
+        pass "Launch configuration: $filename"
+    else
+        fail "Launch configuration: $filename"
+    fi
+
+done
+
+echo
+echo "===== 17. YOLO TEST FIXTURES ====="
+
+for filename in \
+    yolo_01_office.jpg \
+    yolo_02_bus.jpg \
+    yolo_03_people.jpg \
+    yolo_05_fasteners.jpg
+do
+
+    check_file \
+        "$WORKSPACE/fixtures/images/yolo/$filename"
+
+done
+
+check_file \
+    "$PROJECT_ROOT/03_validation/yolo/combined_fixtures/01_bilingual.jpg"
+
+check_file \
+    "$PROJECT_ROOT/03_validation/yolo/combined_fixtures/02_bus.jpg"
+
+echo
+echo "===== 18. PRODUCTION VALIDATION SCRIPTS ====="
+
+check_file \
+    "$PROJECT_ROOT/03_validation/yolo/verify_production_yolo.py"
+
+check_file \
+    "$PROJECT_ROOT/03_validation/yolo/inference_regression_worker.py"
+
+# END UNIFIED YOLO STATIC VERIFICATION
+
 # 15. Display final verification summary.
 
 echo
