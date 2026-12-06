@@ -1,0 +1,25 @@
+ocr_node:
+  ros__parameters:
+
+    # 01. ROS 2 topics
+
+    image_topic: "/camera/image_raw"
+    result_topic: "/ocr/results"
+    annotated_image_topic: "/ocr/image"
+
+    # 02. OCR inference
+
+    ocr_width: 480
+    ocr_height: 360
+    min_confidence: 0.70
+
+    # 03. Continuous processing
+
+    max_processing_hz: 2.0
+    skip_duplicates: false
+
+    # 04. Visualization
+
+    publish_annotated_image: true
+    font_path: ""
+    font_size: 18

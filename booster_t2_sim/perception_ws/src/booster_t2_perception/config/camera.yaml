@@ -1,0 +1,13 @@
+fake_camera_node:
+  ros__parameters:
+
+    mode: "image"
+
+    width: 640
+    height: 480
+
+    fps: 10.0
+
+    sequence_interval: 3.0
+
+    source: ""

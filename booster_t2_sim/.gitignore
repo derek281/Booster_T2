@@ -1,0 +1,115 @@
+# ==========================================
+# Booster T2 Project Git Ignore Configuration
+# ==========================================
+
+# 01. Downloaded external repositories
+/01_online/
+
+# 02. Offline installation payloads
+/02_offline/*
+
+# Preserve ARM64 Docker build configuration
+!/02_offline/booster-t2-arm64/
+/02_offline/booster-t2-arm64/*
+!/02_offline/booster-t2-arm64/Dockerfile
+!/02_offline/booster-t2-arm64/Dockerfile.apt-original
+
+# 03. Generated SDK build files
+/build/
+
+# 04. ROS 2 generated workspace files
+/perception_ws/build/
+/perception_ws/install/
+/perception_ws/log/
+
+# 05. Python virtual environments
+.venv/
+venv/
+.venv-ready/
+
+# 06. Python generated files
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# 07. Downloaded installation packages
+*.deb
+*.whl
+*.tar
+*.tar.gz
+*.tar.xz
+*.zip
+*.7z
+*.part
+
+# 08. Large AI model files
+*.pt
+*.pth
+*.onnx
+*.pdiparams
+*.safetensors
+*.engine
+
+# 09. Generated validation results
+/03_validation/backups/
+/03_validation/camera/
+/03_validation/ocr/static_results/
+/03_validation/ocr/benchmark/
+/03_validation/ocr/synthetic_ocr*
+/03_validation/ocr/annotated/
+
+# 10. Generated package verification evidence
+/03_validation/package/reports/annotation/
+/03_validation/package/reports/*.json
+/03_validation/package/reports/*.log
+
+# Markdown verification reports remain trackable
+
+# 11. Source backup files
+*.original
+*.before_normalization
+*.bak
+
+# 12. Generated test video
+/perception_ws/fixtures/videos/test_camera.avi
+
+# 13. Logs and temporary files
+*.log
+*.tmp
+*.swp
+
+# 14. Sensitive environment files
+.env
+.env.*
+!.env.example
+
+# 15. Operating system files
+.DS_Store
+Thumbs.db
+
+# Additional source backup
+*.before_opencv
+
+# Generated CI reports
+/03_validation/ci/reports/
+
+/03_validation/ocr/final_results/
+
+/03_validation/yolo/static_results/
+
+/03_validation/yolo/reports/*
+!/03_validation/yolo/reports/*.md
+
+/03_validation/yolo/cuda_diagnostic.log
+
+/03_validation/yolo/camera_results/
+
+/03_validation/yolo/production_results/
+
+/03_validation/yolo/combined_fixtures/
+
+/03_validation/yolo/benchmark_results/
