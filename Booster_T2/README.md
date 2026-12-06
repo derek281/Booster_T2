@@ -1,16 +1,36 @@
 # Build the workspace once:
 
 ```bash
-# Load ROS 2 Humble, then build every package in ros2_ws/src
-# (booster_t2_ros_bridge, booster_ros2_interface, booster_sdk_msgs, humanoid_perception).
-# Re-run after changing any C++/Python source or package.xml/CMakeLists.txt.
-cd ~/robot_project/booster_t2/ros2_ws && source /opt/ros/humble/setup.bash && colcon build
+# From the repository root, build the core library required by the ROS bridge.
+cmake -S Booster_T2 -B Booster_T2/build
+cmake --build Booster_T2/build --target booster_t2_core
+
+# Build the shared ROS 2 Humble workspace.
+cd Booster_T2/ros2_ws
+source /opt/ros/humble/setup.bash
+colcon build --symlink-install
 ```
+
+All ROS perception nodes now live in `booster_t2_perception`. For example, run
+`ros2 launch booster_t2_perception object_detection.launch.py` after sourcing the
+workspace overlay. The former humanoid camera launch files use the image-sequence
+profile. For direct execution, use
+`ros2 run booster_t2_perception image_sequence_camera_node`.
+Perception tools that write logs default to the `perception` subdirectory of the
+ROS log directory.
+
+The offline camera launch files read sample images from the installed package.
+The OCR node loads the bundled PP-OCRv5 mobile models from the package. The
+source assets are under `booster_t2_perception/offline_pkg/05_MODELS`.
+The offline YOLO launch uses the bundled YOLOv8n checkpoint when no YOLO11n
+offline model is available. To select a specific checkpoint, pass
+`model_path:=/path/to/model.pt` when launching.
 
 # Start the bridge and teleop nodes, then the dashboard:
 
 ```bash
-cd ~/robot_project/booster_t2/ros2_ws
+# From the repository root
+cd Booster_T2/ros2_ws
 
 source /opt/ros/humble/setup.bash
 source install/setup.bash
@@ -35,7 +55,8 @@ ros2 run booster_t2_ros_bridge booster_t2_teleop_node \
   -p sdk_network_interface:="$BOOSTER_IFACE"
 
 
-cd ~/robot_project/booster_t2/dashboard && ./scripts/start_dashboard.sh --ros
+# In a separate shell, from the repository root
+cd Booster_T2/dashboard && ./scripts/start_dashboard.sh --ros
 ```
 ```
 # Load ROS 2 and the overlay built above (needed in every new shell).
@@ -67,7 +88,8 @@ After updating the action bridge, rebuild and restart the dashboard and any
 previously started teleop/action nodes:
 
 ```bash
-cd ~/robot_project/booster_t2/ros2_ws
+# From the repository root
+cd Booster_T2/ros2_ws
 source /opt/ros/humble/setup.bash
 colcon build --packages-select booster_t2_ros_bridge --symlink-install
 source install/setup.bash

@@ -1,4 +1,0 @@
-image_debug_node:
-  ros__parameters:
-    input_topic: "/camera/color/image_raw"
-    debug_image_topic: "/perception/debug_image"

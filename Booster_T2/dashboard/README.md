@@ -224,7 +224,7 @@ faces" switches saving off. A face is a known person at cosine similarity ≥ 0.
 imported once when Face Names starts (`DASHBOARD_PERCEPTION_FACES`, `DASHBOARD_PERCEPTION_FACES_DB`).
 
 Perception nodes started by hand outside the dashboard (for example
-`ros2 run humanoid_perception object_detection_node`) are not controlled by these checkboxes.
+`ros2 run booster_t2_perception object_detection_node`) are not controlled by these checkboxes.
 
 ## Keyboard teleop (Teleop page)
 

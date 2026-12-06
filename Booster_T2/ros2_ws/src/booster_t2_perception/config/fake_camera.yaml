@@ -1,0 +1,10 @@
+fake_camera_node:
+  ros__parameters:
+
+    image_hold_sec: 3.0
+
+    publish_rate_hz: 10.0
+
+    output_topic: "/camera/waist/color/image_raw"
+
+    frame_id: "camera_color_optical_frame"

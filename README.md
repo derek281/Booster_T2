@@ -1,62 +1,24 @@
 # Booster T2 Robotics Project
 
-## Overview
+The Booster T2 robot stack integrates the Booster Robotics SDK, ROS 2 Humble,
+and an operator dashboard. The shared ROS 2 workspace includes the robot
+bridges, message interfaces, and a perception package for live and offline use.
 
-This repository contains two independent development projects
-for the Booster T2 humanoid robot.
+## Repository structure
 
-## 01. Original Booster T2 Project
+```text
+Booster_T2/
+└── Booster_T2/
+    ├── dashboard/
+    ├── python/
+    ├── ros2_ws/
+    │   └── src/
+    │       └── booster_t2_perception/
+    ├── sdk/
+    └── src/
+```
 
-Directory: [Booster_T2](./Booster_T2/)
-
-Main development areas:
-
-- Booster Robotics SDK integration
-- Robot motion control
-- ROS 2 integration
-- Robot dashboard
-- Sensor integration
-- Camera perception
-- Navigation and RTAB-Map
-- Robot testing and validation
-
-## 02. Booster T2 Simulation Project
-
-Directory: [booster_t2_sim](./booster_t2_sim/)
-
-Main development areas:
-
-- Offline development environment
-- ARM64 Docker configuration
-- ROS 2 perception pipeline
-- Virtual camera
-- OCR text recognition
-- YOLO object detection
-- GPU inference optimization
-- FP16 production configuration
-- Automated CI and regression testing
-- Offline production validation
-
-## Repository Structure
-
-    Booster_T2/
-    |-- Booster_T2/
-    |-- booster_t2_sim/
-    `-- README.md
-
-## Development Policy
-
-- Maintain independent project environments.
-- Preserve both projects' Git histories.
-- Support offline installation and validation.
-- Exclude generated build files and large dependencies.
-- Verify software before physical robot deployment.
-
-## Original Project Documentation
-
-See [Original Booster T2 README](./Booster_T2/README.md).
-
-## Simulation Project
-
-See [Simulation Project](./booster_t2_sim/).
-
+The [robot stack runbook](./Booster_T2/README.md) covers workspace builds and
+dashboard startup. The [perception package](./Booster_T2/ros2_ws/src/booster_t2_perception/)
+includes virtual cameras, OCR, YOLO detection and segmentation, face detection,
+and fusion nodes.
