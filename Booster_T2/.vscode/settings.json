@@ -1,3 +1,5 @@
 {
-    "cmake.sourceDirectory": "/home/member1/robot_project/booster_t2/sdk/booster_robotics_sdk"
+    "cmake.sourceDirectory": "${workspaceFolder}/sdk/booster_robotics_sdk",
+    "cmake.configureOnOpen": false,
+    "python.defaultInterpreterPath": "/usr/bin/python3"
 }
