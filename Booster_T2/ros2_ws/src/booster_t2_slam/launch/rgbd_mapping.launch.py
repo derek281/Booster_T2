@@ -1,0 +1,110 @@
+#!/usr/bin/env python3
+
+import os
+
+from ament_index_python.packages import get_package_share_directory
+from launch import LaunchDescription
+from launch.actions import DeclareLaunchArgument
+from launch.actions import IncludeLaunchDescription
+from launch.launch_description_sources import PythonLaunchDescriptionSource
+from launch.substitutions import LaunchConfiguration
+
+def generate_launch_description():
+    use_sim_time = LaunchConfiguration("use_sim_time")
+    rviz = LaunchConfiguration("rviz")
+    rtabmap_viz = LaunchConfiguration("rtabmap_viz")
+
+    official_launch = os.path.join(
+        get_package_share_directory("rtabmap_launch"),
+        "launch",
+        "rtabmap.launch.py",
+    )
+
+    database_path = LaunchConfiguration("database_path")
+
+    rtabmap = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(official_launch),
+        launch_arguments={
+            # Runtime
+            "use_sim_time": use_sim_time,
+            "localization": "false",
+            "namespace": "rtabmap",
+
+            # Robot and TF frames
+            "frame_id": "camera_link",
+            "map_frame_id": "map",
+
+            # Keep this empty so RTAB-Map reads the /odom topic.
+            "odom_frame_id": "",
+            "odom_topic": "/rtabmap/odom",
+            "vo_frame_id": "odom",
+
+            # RTAB-Map publishes map -> odom.
+            "publish_tf_map": "true",
+
+            # Start the built-in visual odometry estimator.
+            "visual_odometry": "true",
+            "icp_odometry": "false",
+            "publish_tf_odom": "true",
+
+            # Pre-synchronize RGB, depth and CameraInfo.
+            "approx_sync": "false",
+            "rgbd_sync": "true",
+            "approx_rgbd_sync": "true",
+            "subscribe_rgbd": "true",
+            "rgbd_topic": "rgbd_image",
+            "topic_queue_size": "10",
+            "queue_size": "10",
+
+            # Booster T2 RGB-D camera topics
+            "rgb_topic": "/boostercamera/head/rgb",
+            "depth_topic": "/boostercamera/head/depth",
+            "camera_info_topic": "/boostercamera/head/rgb/camera_info",
+
+            # Do not subscribe to LiDAR in this visual-only test.
+            "subscribe_scan": "false",
+            "subscribe_scan_cloud": "false",
+
+            # Use raw camera topics.
+            "compressed": "false",
+            "qos": "2",
+
+            # Preserve the Booster T2 mapping database.
+            "database_path": database_path,
+            "args": "--Reg/Force3DoF false --Grid/FromDepth true --Grid/3D true --Grid/CellSize 0.05 --Grid/RangeMax 6.0",
+
+            # Optional visualization
+            "rviz": rviz,
+            "rtabmap_viz": rtabmap_viz,
+        }.items(),
+    )
+
+    return LaunchDescription([
+        DeclareLaunchArgument(
+            "use_sim_time",
+            default_value="false",
+            description="Use simulated ROS time",
+        ),
+
+        DeclareLaunchArgument(
+            "rviz",
+            default_value="false",
+            description="Start RViz2 with RTAB-Map configuration",
+        ),
+
+        DeclareLaunchArgument(
+            "rtabmap_viz",
+            default_value="false",
+            description="Start the RTAB-Map graphical interface",
+        ),
+
+        DeclareLaunchArgument(
+            "database_path",
+            default_value=os.path.expanduser(
+                "~/.ros/booster_t2_rgbd_mapping.db"
+            ),
+            description="SLAM database path",
+        ),
+
+        rtabmap,
+    ])
