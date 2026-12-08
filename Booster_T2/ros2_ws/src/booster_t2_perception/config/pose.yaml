@@ -1,0 +1,10 @@
+pose_estimation_node:
+  ros__parameters:
+    image_topic: "/camera/image_raw"
+    result_topic: "/pose/results"
+    annotated_image_topic: "/pose/image"
+    device: "cpu"
+    image_size: 640
+    min_confidence: 0.25
+    max_processing_hz: 5.0
+    publish_annotated_image: true

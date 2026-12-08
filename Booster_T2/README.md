@@ -13,9 +13,11 @@ colcon build --symlink-install
 
 All ROS perception nodes now live in `booster_t2_perception`. For example, run
 `ros2 launch booster_t2_perception object_detection.launch.py` after sourcing the
-workspace overlay. The former humanoid camera launch files use the image-sequence
-profile. For direct execution, use
-`ros2 run booster_t2_perception image_sequence_camera_node`.
+workspace overlay. All fake camera launches use `fake_camera_node`, which
+supports `synthetic`, `image`, `sequence`, and `video` modes. For direct
+execution, run `ros2 run booster_t2_perception fake_camera_node`. Set
+`mode:=image` and `source:=/absolute/path/to/image.jpg` with `--ros-args -p`
+to publish a still image.
 Perception tools that write logs default to the `perception` subdirectory of the
 ROS log directory.
 
@@ -25,6 +27,33 @@ source assets are under `booster_t2_perception/offline_pkg/05_MODELS`.
 The offline YOLO launch uses the bundled YOLOv8n checkpoint when no YOLO11n
 offline model is available. To select a specific checkpoint, pass
 `model_path:=/path/to/model.pt` when launching.
+
+After building, run 2D human pose estimation from the repository root:
+
+```bash
+source /opt/ros/humble/setup.bash
+source Booster_T2/ros2_ws/install/setup.bash
+ros2 launch booster_t2_perception pose_estimation.launch.py
+```
+
+The launch defaults to a bundled sample image and runs YOLOv8n-pose on CPU. To use a live
+camera, pass `use_fake_camera:=false image_topic:=/your/camera/topic`.
+The node publishes stamped JSON with person boxes and keypoints in input-image
+pixels on `/pose/results`, and an annotated image on `/pose/image`.
+The bundled checkpoint returns 17 keypoints per person in COCO order.
+
+To recognize gestures, start the pose launch with a live camera. In a second
+terminal, source the same workspace overlay and run:
+
+```bash
+ros2 run booster_t2_perception gesture_recognition_node
+```
+
+The node reads `/pose/results` and publishes stamped `hand_raise` and `wave`
+events on `/perception/gestures`. It uses COCO shoulder and wrist keypoints and
+requires exactly one visible person. Gesture history resets when the person is
+lost, the frame stream pauses, or another person enters view. The bundled
+still-image demo can check pose inference. Wave recognition needs moving frames.
 
 # Start the bridge and teleop nodes, then the dashboard:
 

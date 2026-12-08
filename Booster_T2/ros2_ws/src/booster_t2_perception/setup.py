@@ -36,6 +36,7 @@ setup(
                 'offline_pkg/05_MODELS/yolo26m-objv1-150.pt',
                 'offline_pkg/05_MODELS/yolov8n-seg.pt',
                 'offline_pkg/05_MODELS/yolov8n.pt',
+                'offline_pkg/05_MODELS/yolov8n-pose.pt',
             ],
         ),
         (
@@ -68,10 +69,10 @@ setup(
         'console_scripts': [
             'yolo_node = booster_t2_perception.yolo_node:main',
             'fake_camera_node = booster_t2_perception.fake_camera_node:main',
-            'extended_camera_node = booster_t2_perception.extended_camera_node:main',
             'opencv_perception_node = booster_t2_perception.opencv_perception_node:main',
             'ocr_node = booster_t2_perception.ocr_node:main',
-            'image_sequence_camera_node = booster_t2_perception.image_sequence_camera_node:main',
+            'pose_estimation_node = booster_t2_perception.pose_estimation_node:main',
+            'gesture_recognition_node = booster_t2_perception.gesture_recognition_node:main',
             'image_debug_node = booster_t2_perception.image_debug_node:main',
             'face_detector_node = booster_t2_perception.face_detector_node:main',
             'object_detection_node = booster_t2_perception.object_detection_node:main',

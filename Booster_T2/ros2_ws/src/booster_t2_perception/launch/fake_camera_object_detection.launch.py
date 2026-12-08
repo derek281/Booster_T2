@@ -22,7 +22,7 @@ def generate_launch_description():
 
     fake_camera_node = Node(
         package="booster_t2_perception",
-        executable="image_sequence_camera_node",
+        executable="fake_camera_node",
         name="fake_camera_node",
         output="screen",
         parameters=[fake_camera_config],

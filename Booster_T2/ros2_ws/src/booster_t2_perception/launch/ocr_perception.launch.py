@@ -85,7 +85,7 @@ def generate_launch_description():
 
         package="booster_t2_perception",
 
-        executable="extended_camera_node",
+        executable="fake_camera_node",
 
         name="fake_camera_node",
 
