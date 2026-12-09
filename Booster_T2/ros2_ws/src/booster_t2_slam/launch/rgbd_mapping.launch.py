@@ -78,6 +78,7 @@ def generate_launch_description():
 
             # Optional visualization
             "rviz": rviz,
+            "rviz_cfg": LaunchConfiguration("rviz_cfg"),
             "rtabmap_viz": rtabmap_viz,
         }.items(),
     )
@@ -99,6 +100,12 @@ def generate_launch_description():
             "rviz",
             default_value="false",
             description="Start RViz2 with RTAB-Map configuration",
+        ),
+
+        DeclareLaunchArgument(
+            "rviz_cfg",
+            default_value=os.path.join(os.path.dirname(official_launch), "config", "rgbd.rviz"),
+            description="RViz display configuration",
         ),
 
         DeclareLaunchArgument(

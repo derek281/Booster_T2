@@ -22,6 +22,11 @@
       <static>true</static>
       <pose>0 0 1.362322 0 0.6084217732 0</pose>
       <link name="camera_link">
+        <visual name="camera_housing">
+          <pose>-0.09 0 0 0 0 0</pose>
+          <geometry><box><size>0.14 0.26 0.14</size></box></geometry>
+          <material><ambient>0.9 0.4 0.05 1</ambient><diffuse>0.9 0.4 0.05 1</diffuse></material>
+        </visual>
         <sensor name="head_rgbd" type="rgbd_camera">
           <always_on>true</always_on>
           <update_rate>15</update_rate>

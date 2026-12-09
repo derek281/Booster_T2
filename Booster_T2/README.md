@@ -128,9 +128,11 @@ ros2 launch booster_t2_slam gazebo_rgbd_mapping.launch.py \
   database_path:="$HOME/.ros/booster_t2_gazebo_$(date +%Y%m%d_%H%M%S).db"
 ```
 
-Add `move_camera:=false` to verify the camera streams with the rig stationary,
-or `rviz:=true` to view the map. In a second shell, source the same setup files
-and set the same ROS environment before checking the streams.
+Add `gazebo_gui:=true rviz:=true` to watch the orange camera rig move through
+the room in Gazebo while RViz shows its RGB image, depth image, visual odometry,
+and the 3D map. Add `move_camera:=false` to inspect the camera streams with the
+rig stationary. In a second shell, source the same setup files and set the same
+ROS environment before checking the streams.
 
 ```bash
 ros2 topic echo /clock --once

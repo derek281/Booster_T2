@@ -22,6 +22,11 @@ def generate_launch_description():
 
     return LaunchDescription([
         DeclareLaunchArgument("move_camera", default_value="true"),
+        DeclareLaunchArgument(
+            "gazebo_gui",
+            default_value="false",
+            description="Open a Gazebo window showing the camera rig and room",
+        ),
         DeclareLaunchArgument("rviz", default_value="false"),
         DeclareLaunchArgument(
             "database_path",
@@ -30,6 +35,11 @@ def generate_launch_description():
         ExecuteProcess(
             cmd=["gz", "sim", "-s", "-r", "--headless-rendering", str(world)],
             on_exit=[Shutdown(reason="Gazebo server stopped")],
+            output="screen",
+        ),
+        ExecuteProcess(
+            cmd=["gz", "sim", "-g", "--gui-config", str(share / "config" / "gazebo_room.config")],
+            condition=IfCondition(LaunchConfiguration("gazebo_gui")),
             output="screen",
         ),
         Node(
@@ -51,6 +61,7 @@ def generate_launch_description():
                 "approx_rgbd_sync": "false",
                 "database_path": LaunchConfiguration("database_path"),
                 "rviz": LaunchConfiguration("rviz"),
+                "rviz_cfg": str(share / "config" / "gazebo_rgbd.rviz"),
             }.items(),
         ),
         Node(
