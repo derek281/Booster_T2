@@ -31,7 +31,7 @@ def generate_launch_description():
             "namespace": "rtabmap",
 
             # Robot and TF frames
-            "frame_id": "camera_link",
+            "frame_id": LaunchConfiguration("frame_id"),
             "map_frame_id": "map",
 
             # Keep this empty so RTAB-Map reads the /odom topic.
@@ -84,6 +84,10 @@ def generate_launch_description():
     )
 
     return LaunchDescription([
+        DeclareLaunchArgument(
+            "frame_id", default_value="camera_link", description="Frame tracked by visual odometry",
+        ),
+
         DeclareLaunchArgument(
             "use_sim_time",
             default_value="false",

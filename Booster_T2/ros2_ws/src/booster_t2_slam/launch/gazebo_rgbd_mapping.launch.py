@@ -29,6 +29,9 @@ def generate_launch_description():
         ),
         DeclareLaunchArgument("rviz", default_value="false"),
         DeclareLaunchArgument(
+            "navigation", default_value="false", description="Enable Nav2 path planning",
+        ),
+        DeclareLaunchArgument(
             "database_path",
             default_value=str(Path.home() / ".ros" / "booster_t2_gazebo_rgbd.db"),
         ),
@@ -54,15 +57,29 @@ def generate_launch_description():
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(str(share / "launch" / "camera_tf.launch.py")),
         ),
+        Node(
+            package="tf2_ros",
+            executable="static_transform_publisher",
+            name="gazebo_camera_mount_tf",
+            arguments=[
+                "--z", "1.362322", "--pitch", "0.6084217732",
+                "--frame-id", "base_footprint", "--child-frame-id", "camera_link",
+            ],
+        ),
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(str(share / "launch" / "rgbd_mapping.launch.py")),
             launch_arguments={
                 "use_sim_time": "true",
                 "approx_rgbd_sync": "false",
+                "frame_id": "base_footprint",
                 "database_path": LaunchConfiguration("database_path"),
                 "rviz": LaunchConfiguration("rviz"),
                 "rviz_cfg": str(share / "config" / "gazebo_rgbd.rviz"),
             }.items(),
+        ),
+        IncludeLaunchDescription(
+            PythonLaunchDescriptionSource(str(share / "launch" / "rgbd_navigation.launch.py")),
+            condition=IfCondition(LaunchConfiguration("navigation")),
         ),
         Node(
             package="booster_t2_slam",

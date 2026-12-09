@@ -151,3 +151,29 @@ synchronization in this launch.
 `/booster_rgbd/ground_truth` publishes the simulated rig pose separately
 from TF and the RTAB-Map odometry input. Align the initial poses before
 comparing the estimated trajectory with Gazebo ground truth.
+
+### Plan a route on the RGB-D map
+
+Install the planner, its NavFn plugin, and the lifecycle manager.
+
+```bash
+sudo apt install ros-kilted-nav2-planner ros-kilted-nav2-navfn-planner \
+  ros-kilted-nav2-lifecycle-manager
+```
+
+Rebuild and source the SLAM package as above, then start mapping and planning
+together. Use a new database so the map is built with the ground-level
+`base_footprint` frame and the fixed head-camera transform.
+
+```bash
+ros2 launch booster_t2_slam gazebo_rgbd_mapping.launch.py \
+  gazebo_gui:=true rviz:=true navigation:=true \
+  database_path:="$HOME/.ros/booster_t2_nav_$(date +%Y%m%d_%H%M%S).db"
+```
+
+Let the camera finish its mapping circuit. In RViz, enable **SLAM occupancy
+grid** and use **2D Goal Pose** to click and drag on a mapped free cell.
+**Planned route** shows the path from the SLAM-estimated robot footprint.
+Nav2 uses the 2D occupancy grid, inflates obstacles, and avoids unknown space.
+The camera rig stays parked after the mapping circuit. The planner publishes
+the path on `/rgbd_navigation/path` for inspection.
