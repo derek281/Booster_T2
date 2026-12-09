@@ -104,3 +104,45 @@ use the Inspire six-axis profile (type 0); open = 1000, close = 350, and custom
 grasp interpolates between them. Other hand models need their own profiles.
 Custom trajectory load/activate/unload remain unavailable until a trajectory
 artifact and its ID are configured. Unsupported T2 APIs remain unavailable.
+
+## Gazebo RGB-D mapping on ROS 2 Kilted
+
+The Gazebo scene uses a camera rig at the Booster T2 head camera's nominal
+height of 1.362322 m, calculated from the URDF with all joints at zero. The
+camera points about 35° below horizontal. Its resolution and field of view
+are simulation settings. After an eight-second hold, the rig follows one
+48-second circuit at fixed height, revisits the starting view, and stops.
+
+Install Gazebo Ionic and the ROS bridge with `sudo apt install ros-kilted-ros-gz`.
+Then build and run from the repository root.
+
+```bash
+cd Booster_T2/ros2_ws
+source /opt/ros/kilted/setup.bash
+colcon build --symlink-install --packages-select booster_t2_slam
+source install/setup.bash
+
+export ROS_DOMAIN_ID=123 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+mkdir -p "$HOME/.ros"
+ros2 launch booster_t2_slam gazebo_rgbd_mapping.launch.py \
+  database_path:="$HOME/.ros/booster_t2_gazebo_$(date +%Y%m%d_%H%M%S).db"
+```
+
+Add `move_camera:=false` to verify the camera streams with the rig stationary,
+or `rviz:=true` to view the map. In a second shell, source the same setup files
+and set the same ROS environment before checking the streams.
+
+```bash
+ros2 topic echo /clock --once
+ros2 topic echo /boostercamera/head/rgb/camera_info --once
+ros2 topic hz /boostercamera/head/rgb
+ros2 topic hz /boostercamera/head/depth
+ros2 run tf2_ros tf2_echo camera_link camera_optical_frame
+```
+
+During a moving run, check `/rtabmap/odom` for visual tracking,
+`/rtabmap/mapData` for the map graph, and `/rtabmap/info` for
+`loop_closure_id` when the rig revisits the starting view.
+`/booster_rgbd/ground_truth` publishes the simulated rig pose separately
+from TF and the RTAB-Map odometry input. Align the initial poses before
+comparing the estimated trajectory with Gazebo ground truth.

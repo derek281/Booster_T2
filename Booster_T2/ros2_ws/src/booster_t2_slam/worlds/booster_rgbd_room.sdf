@@ -1,0 +1,318 @@
+<?xml version="1.0"?>
+<sdf version="1.12">
+  <world name="booster_rgbd">
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+    <scene>
+      <ambient>0.55 0.55 0.55 1</ambient>
+      <background>0.75 0.80 0.85 1</background>
+    </scene>
+    <light name="ceiling_light" type="directional">
+      <direction>-0.4 -0.25 -1</direction>
+      <diffuse>0.85 0.85 0.85 1</diffuse>
+      <specular>0.1 0.1 0.1 1</specular>
+    </light>
+
+    <!-- Zero-joint T2 URDF geometry gives 1.362322 m above the soles. -->
+    <model name="booster_rgbd_rig">
+      <static>true</static>
+      <pose>0 0 1.362322 0 0.6084217732 0</pose>
+      <link name="camera_link">
+        <sensor name="head_rgbd" type="rgbd_camera">
+          <always_on>true</always_on>
+          <update_rate>15</update_rate>
+          <topic>/booster_rgbd</topic>
+          <gz_frame_id>camera_optical_frame</gz_frame_id>
+          <camera>
+            <optical_frame_id>camera_optical_frame</optical_frame_id>
+            <horizontal_fov>1.35</horizontal_fov>
+            <image><width>640</width><height>480</height><format>R8G8B8</format></image>
+            <clip><near>0.1</near><far>8.0</far></clip>
+          </camera>
+        </sensor>
+      </link>
+      <plugin filename="gz-sim-pose-publisher-system" name="gz::sim::systems::PosePublisher">
+        <publish_model_pose>true</publish_model_pose>
+        <publish_link_pose>false</publish_link_pose>
+        <use_pose_vector_msg>true</use_pose_vector_msg>
+        <update_frequency>15</update_frequency>
+        <topic>/booster_rgbd/ground_truth</topic>
+      </plugin>
+    </model>
+
+    <model name="room">
+      <static>true</static>
+      <link name="interior">
+        <visual name="floor">
+          <pose>0 1.25 -0.05 0 0 0</pose>
+          <geometry><box><size>7 7 0.1</size></box></geometry>
+          <material><ambient>0.57 0.54 0.48 1</ambient><diffuse>0.57 0.54 0.48 1</diffuse></material>
+        </visual>
+        <visual name="east_wall">
+          <pose>3.5 1.25 1.45 0 0 0</pose>
+          <geometry><box><size>0.15 7 2.9</size></box></geometry>
+          <material><ambient>0.80 0.74 0.64 1</ambient><diffuse>0.80 0.74 0.64 1</diffuse></material>
+        </visual>
+        <visual name="west_wall">
+          <pose>-3.5 1.25 1.45 0 0 0</pose>
+          <geometry><box><size>0.15 7 2.9</size></box></geometry>
+          <material><ambient>0.68 0.75 0.76 1</ambient><diffuse>0.68 0.75 0.76 1</diffuse></material>
+        </visual>
+        <visual name="north_wall">
+          <pose>0 4.75 1.45 0 0 0</pose>
+          <geometry><box><size>7 0.15 2.9</size></box></geometry>
+          <material><ambient>0.77 0.70 0.69 1</ambient><diffuse>0.77 0.70 0.69 1</diffuse></material>
+        </visual>
+        <visual name="south_wall">
+          <pose>0 -2.25 1.45 0 0 0</pose>
+          <geometry><box><size>7 0.15 2.9</size></box></geometry>
+          <material><ambient>0.71 0.77 0.66 1</ambient><diffuse>0.71 0.77 0.66 1</diffuse></material>
+        </visual>
+        <visual name="cabinet">
+          <pose>2.8 2.1 0.7 0 0 0.1</pose>
+          <geometry><box><size>0.65 1.2 1.4</size></box></geometry>
+          <material><ambient>0.28 0.39 0.64 1</ambient><diffuse>0.28 0.39 0.64 1</diffuse></material>
+        </visual>
+        <visual name="bench">
+          <pose>-2.55 1.1 0.42 0 0 -0.12</pose>
+          <geometry><box><size>0.85 1.9 0.84</size></box></geometry>
+          <material><ambient>0.60 0.32 0.16 1</ambient><diffuse>0.60 0.32 0.16 1</diffuse></material>
+        </visual>
+        <visual name="crate">
+          <pose>0.5 3.65 0.38 0 0 0.42</pose>
+          <geometry><box><size>0.8 0.85 0.76</size></box></geometry>
+          <material><ambient>0.65 0.56 0.18 1</ambient><diffuse>0.65 0.56 0.18 1</diffuse></material>
+        </visual>
+        <visual name="shelf">
+          <pose>-0.45 -1.64 0.6 0 0 0</pose>
+          <geometry><box><size>1.45 0.5 1.2</size></box></geometry>
+          <material><ambient>0.28 0.53 0.37 1</ambient><diffuse>0.28 0.53 0.37 1</diffuse></material>
+        </visual>
+        <visual name="tool_case">
+          <pose>2.2 -1.35 0.2 0 0 -0.3</pose>
+          <geometry><box><size>0.6 0.5 0.4</size></box></geometry>
+          <material><ambient>0.57 0.20 0.18 1</ambient><diffuse>0.57 0.20 0.18 1</diffuse></material>
+        </visual>
+        <visual name="storage_bin">
+          <pose>-2.6 3.35 0.45 0 0 0.3</pose>
+          <geometry><box><size>0.8 0.8 0.9</size></box></geometry>
+          <material><ambient>0.30 0.47 0.52 1</ambient><diffuse>0.30 0.47 0.52 1</diffuse></material>
+        </visual>
+        <visual name="floor_mark_01">
+          <pose>0.864 -1.695 0.002 0 0 -0.675</pose>
+          <geometry><box><size>0.201 0.188 0.004</size></box></geometry>
+          <material><ambient>0.23 0.25 0.28 1</ambient><diffuse>0.23 0.25 0.28 1</diffuse></material>
+        </visual>
+        <visual name="floor_mark_02">
+          <pose>1.096 3.682 0.002 0 0 -1.239</pose>
+          <geometry><box><size>0.247 0.075 0.004</size></box></geometry>
+          <material><ambient>0.85 0.78 0.61 1</ambient><diffuse>0.85 0.78 0.61 1</diffuse></material>
+        </visual>
+        <visual name="floor_mark_03">
+          <pose>-1.744 1.283 0.002 0 0 -1.420</pose>
+          <geometry><box><size>0.196 0.174 0.004</size></box></geometry>
+          <material><ambient>0.35 0.40 0.55 1</ambient><diffuse>0.35 0.40 0.55 1</diffuse></material>
+        </visual>
+        <visual name="floor_mark_04">
+          <pose>0.279 -0.483 0.002 0 0 0.268</pose>
+          <geometry><box><size>0.336 0.071 0.004</size></box></geometry>
+          <material><ambient>0.72 0.43 0.29 1</ambient><diffuse>0.72 0.43 0.29 1</diffuse></material>
+        </visual>
+        <visual name="floor_mark_05">
+          <pose>1.896 2.478 0.002 0 0 -0.479</pose>
+          <geometry><box><size>0.186 0.223 0.004</size></box></geometry>
+          <material><ambient>0.23 0.25 0.28 1</ambient><diffuse>0.23 0.25 0.28 1</diffuse></material>
+        </visual>
+        <visual name="floor_mark_06">
+          <pose>-1.013 -1.275 0.002 0 0 -1.210</pose>
+          <geometry><box><size>0.345 0.167 0.004</size></box></geometry>
+          <material><ambient>0.85 0.78 0.61 1</ambient><diffuse>0.85 0.78 0.61 1</diffuse></material>
+        </visual>
+        <visual name="floor_mark_07">
+          <pose>1.904 2.674 0.002 0 0 0.109</pose>
+          <geometry><box><size>0.374 0.131 0.004</size></box></geometry>
+          <material><ambient>0.35 0.40 0.55 1</ambient><diffuse>0.35 0.40 0.55 1</diffuse></material>
+        </visual>
+        <visual name="floor_mark_08">
+          <pose>0.323 3.292 0.002 0 0 0.356</pose>
+          <geometry><box><size>0.348 0.162 0.004</size></box></geometry>
+          <material><ambient>0.72 0.43 0.29 1</ambient><diffuse>0.72 0.43 0.29 1</diffuse></material>
+        </visual>
+        <visual name="floor_mark_09">
+          <pose>1.268 -1.566 0.002 0 0 -0.816</pose>
+          <geometry><box><size>0.217 0.083 0.004</size></box></geometry>
+          <material><ambient>0.23 0.25 0.28 1</ambient><diffuse>0.23 0.25 0.28 1</diffuse></material>
+        </visual>
+        <visual name="floor_mark_10">
+          <pose>-1.657 -1.224 0.002 0 0 -0.666</pose>
+          <geometry><box><size>0.296 0.128 0.004</size></box></geometry>
+          <material><ambient>0.85 0.78 0.61 1</ambient><diffuse>0.85 0.78 0.61 1</diffuse></material>
+        </visual>
+        <visual name="floor_mark_11">
+          <pose>-0.805 -0.551 0.002 0 0 -0.699</pose>
+          <geometry><box><size>0.365 0.174 0.004</size></box></geometry>
+          <material><ambient>0.35 0.40 0.55 1</ambient><diffuse>0.35 0.40 0.55 1</diffuse></material>
+        </visual>
+        <visual name="floor_mark_12">
+          <pose>0.677 -0.789 0.002 0 0 0.687</pose>
+          <geometry><box><size>0.188 0.131 0.004</size></box></geometry>
+          <material><ambient>0.72 0.43 0.29 1</ambient><diffuse>0.72 0.43 0.29 1</diffuse></material>
+        </visual>
+        <visual name="floor_mark_13">
+          <pose>3.035 2.118 0.002 0 0 0.171</pose>
+          <geometry><box><size>0.307 0.205 0.004</size></box></geometry>
+          <material><ambient>0.23 0.25 0.28 1</ambient><diffuse>0.23 0.25 0.28 1</diffuse></material>
+        </visual>
+        <visual name="floor_mark_14">
+          <pose>1.711 -0.430 0.002 0 0 -1.404</pose>
+          <geometry><box><size>0.223 0.113 0.004</size></box></geometry>
+          <material><ambient>0.85 0.78 0.61 1</ambient><diffuse>0.85 0.78 0.61 1</diffuse></material>
+        </visual>
+        <visual name="floor_mark_15">
+          <pose>-1.792 3.996 0.002 0 0 1.129</pose>
+          <geometry><box><size>0.222 0.175 0.004</size></box></geometry>
+          <material><ambient>0.35 0.40 0.55 1</ambient><diffuse>0.35 0.40 0.55 1</diffuse></material>
+        </visual>
+        <visual name="floor_mark_16">
+          <pose>-0.647 3.820 0.002 0 0 -0.123</pose>
+          <geometry><box><size>0.211 0.109 0.004</size></box></geometry>
+          <material><ambient>0.72 0.43 0.29 1</ambient><diffuse>0.72 0.43 0.29 1</diffuse></material>
+        </visual>
+        <visual name="floor_mark_17">
+          <pose>0.380 -0.221 0.002 0 0 0.254</pose>
+          <geometry><box><size>0.356 0.134 0.004</size></box></geometry>
+          <material><ambient>0.23 0.25 0.28 1</ambient><diffuse>0.23 0.25 0.28 1</diffuse></material>
+        </visual>
+        <visual name="floor_mark_18">
+          <pose>-1.740 4.335 0.002 0 0 0.029</pose>
+          <geometry><box><size>0.171 0.078 0.004</size></box></geometry>
+          <material><ambient>0.85 0.78 0.61 1</ambient><diffuse>0.85 0.78 0.61 1</diffuse></material>
+        </visual>
+        <visual name="floor_mark_19">
+          <pose>-2.420 2.040 0.002 0 0 0.876</pose>
+          <geometry><box><size>0.247 0.080 0.004</size></box></geometry>
+          <material><ambient>0.35 0.40 0.55 1</ambient><diffuse>0.35 0.40 0.55 1</diffuse></material>
+        </visual>
+        <visual name="floor_mark_20">
+          <pose>-0.734 4.326 0.002 0 0 0.087</pose>
+          <geometry><box><size>0.373 0.208 0.004</size></box></geometry>
+          <material><ambient>0.72 0.43 0.29 1</ambient><diffuse>0.72 0.43 0.29 1</diffuse></material>
+        </visual>
+        <visual name="floor_mark_21">
+          <pose>-3.029 2.618 0.002 0 0 0.545</pose>
+          <geometry><box><size>0.274 0.113 0.004</size></box></geometry>
+          <material><ambient>0.23 0.25 0.28 1</ambient><diffuse>0.23 0.25 0.28 1</diffuse></material>
+        </visual>
+        <visual name="floor_mark_22">
+          <pose>0.874 -1.158 0.002 0 0 -0.196</pose>
+          <geometry><box><size>0.254 0.223 0.004</size></box></geometry>
+          <material><ambient>0.85 0.78 0.61 1</ambient><diffuse>0.85 0.78 0.61 1</diffuse></material>
+        </visual>
+        <visual name="floor_mark_23">
+          <pose>2.330 -0.217 0.002 0 0 0.002</pose>
+          <geometry><box><size>0.191 0.216 0.004</size></box></geometry>
+          <material><ambient>0.35 0.40 0.55 1</ambient><diffuse>0.35 0.40 0.55 1</diffuse></material>
+        </visual>
+        <visual name="floor_mark_24">
+          <pose>2.297 0.000 0.002 0 0 0.417</pose>
+          <geometry><box><size>0.290 0.094 0.004</size></box></geometry>
+          <material><ambient>0.72 0.43 0.29 1</ambient><diffuse>0.72 0.43 0.29 1</diffuse></material>
+        </visual>
+        <visual name="floor_mark_25">
+          <pose>1.628 1.494 0.002 0 0 0.836</pose>
+          <geometry><box><size>0.272 0.070 0.004</size></box></geometry>
+          <material><ambient>0.23 0.25 0.28 1</ambient><diffuse>0.23 0.25 0.28 1</diffuse></material>
+        </visual>
+        <visual name="floor_mark_26">
+          <pose>-1.090 -1.729 0.002 0 0 1.287</pose>
+          <geometry><box><size>0.352 0.203 0.004</size></box></geometry>
+          <material><ambient>0.85 0.78 0.61 1</ambient><diffuse>0.85 0.78 0.61 1</diffuse></material>
+        </visual>
+        <visual name="floor_mark_27">
+          <pose>-1.193 -1.491 0.002 0 0 1.134</pose>
+          <geometry><box><size>0.368 0.084 0.004</size></box></geometry>
+          <material><ambient>0.35 0.40 0.55 1</ambient><diffuse>0.35 0.40 0.55 1</diffuse></material>
+        </visual>
+        <visual name="floor_mark_28">
+          <pose>-0.087 -1.421 0.002 0 0 0.782</pose>
+          <geometry><box><size>0.326 0.091 0.004</size></box></geometry>
+          <material><ambient>0.72 0.43 0.29 1</ambient><diffuse>0.72 0.43 0.29 1</diffuse></material>
+        </visual>
+        <visual name="floor_mark_29">
+          <pose>-0.153 1.559 0.002 0 0 -0.705</pose>
+          <geometry><box><size>0.351 0.138 0.004</size></box></geometry>
+          <material><ambient>0.23 0.25 0.28 1</ambient><diffuse>0.23 0.25 0.28 1</diffuse></material>
+        </visual>
+        <visual name="floor_mark_30">
+          <pose>-1.787 1.494 0.002 0 0 0.690</pose>
+          <geometry><box><size>0.196 0.120 0.004</size></box></geometry>
+          <material><ambient>0.85 0.78 0.61 1</ambient><diffuse>0.85 0.78 0.61 1</diffuse></material>
+        </visual>
+        <visual name="floor_mark_31">
+          <pose>3.070 2.179 0.002 0 0 -0.186</pose>
+          <geometry><box><size>0.269 0.089 0.004</size></box></geometry>
+          <material><ambient>0.35 0.40 0.55 1</ambient><diffuse>0.35 0.40 0.55 1</diffuse></material>
+        </visual>
+        <visual name="floor_mark_32">
+          <pose>-1.707 0.246 0.002 0 0 0.265</pose>
+          <geometry><box><size>0.203 0.105 0.004</size></box></geometry>
+          <material><ambient>0.72 0.43 0.29 1</ambient><diffuse>0.72 0.43 0.29 1</diffuse></material>
+        </visual>
+        <visual name="floor_mark_33">
+          <pose>-2.660 2.063 0.002 0 0 -0.813</pose>
+          <geometry><box><size>0.358 0.208 0.004</size></box></geometry>
+          <material><ambient>0.23 0.25 0.28 1</ambient><diffuse>0.23 0.25 0.28 1</diffuse></material>
+        </visual>
+        <visual name="floor_mark_34">
+          <pose>-2.661 -0.374 0.002 0 0 0.507</pose>
+          <geometry><box><size>0.199 0.091 0.004</size></box></geometry>
+          <material><ambient>0.85 0.78 0.61 1</ambient><diffuse>0.85 0.78 0.61 1</diffuse></material>
+        </visual>
+        <visual name="floor_mark_35">
+          <pose>2.700 1.690 0.002 0 0 -0.082</pose>
+          <geometry><box><size>0.330 0.199 0.004</size></box></geometry>
+          <material><ambient>0.35 0.40 0.55 1</ambient><diffuse>0.35 0.40 0.55 1</diffuse></material>
+        </visual>
+        <visual name="floor_mark_36">
+          <pose>-1.919 -1.249 0.002 0 0 -0.207</pose>
+          <geometry><box><size>0.247 0.145 0.004</size></box></geometry>
+          <material><ambient>0.72 0.43 0.29 1</ambient><diffuse>0.72 0.43 0.29 1</diffuse></material>
+        </visual>
+        <visual name="floor_mark_37">
+          <pose>1.420 2.325 0.002 0 0 1.452</pose>
+          <geometry><box><size>0.173 0.134 0.004</size></box></geometry>
+          <material><ambient>0.23 0.25 0.28 1</ambient><diffuse>0.23 0.25 0.28 1</diffuse></material>
+        </visual>
+        <visual name="floor_mark_38">
+          <pose>-0.996 3.492 0.002 0 0 -0.754</pose>
+          <geometry><box><size>0.194 0.142 0.004</size></box></geometry>
+          <material><ambient>0.85 0.78 0.61 1</ambient><diffuse>0.85 0.78 0.61 1</diffuse></material>
+        </visual>
+        <visual name="floor_mark_39">
+          <pose>-0.484 -0.123 0.002 0 0 -0.751</pose>
+          <geometry><box><size>0.362 0.141 0.004</size></box></geometry>
+          <material><ambient>0.35 0.40 0.55 1</ambient><diffuse>0.35 0.40 0.55 1</diffuse></material>
+        </visual>
+        <visual name="floor_mark_40">
+          <pose>2.240 1.562 0.002 0 0 -1.348</pose>
+          <geometry><box><size>0.380 0.204 0.004</size></box></geometry>
+          <material><ambient>0.72 0.43 0.29 1</ambient><diffuse>0.72 0.43 0.29 1</diffuse></material>
+        </visual>
+        <visual name="floor_mark_41">
+          <pose>2.908 3.893 0.002 0 0 1.046</pose>
+          <geometry><box><size>0.188 0.148 0.004</size></box></geometry>
+          <material><ambient>0.23 0.25 0.28 1</ambient><diffuse>0.23 0.25 0.28 1</diffuse></material>
+        </visual>
+        <visual name="floor_mark_42">
+          <pose>-1.775 0.636 0.002 0 0 -1.324</pose>
+          <geometry><box><size>0.237 0.228 0.004</size></box></geometry>
+          <material><ambient>0.85 0.78 0.61 1</ambient><diffuse>0.85 0.78 0.61 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+  </world>
+</sdf>

@@ -1,0 +1,56 @@
+"""Run the Booster T2 head-height camera rig and RTAB-Map in Gazebo."""
+
+from pathlib import Path
+
+from ament_index_python.packages import get_package_share_directory
+from launch import LaunchDescription
+from launch.actions import DeclareLaunchArgument, ExecuteProcess, IncludeLaunchDescription
+from launch.conditions import IfCondition
+from launch.launch_description_sources import PythonLaunchDescriptionSource
+from launch.substitutions import LaunchConfiguration
+from launch_ros.actions import Node
+
+
+def generate_launch_description():
+    share = Path(get_package_share_directory("booster_t2_slam"))
+    world = share / "worlds" / "booster_rgbd_room.sdf"
+
+    return LaunchDescription([
+        DeclareLaunchArgument("move_camera", default_value="true"),
+        DeclareLaunchArgument("rviz", default_value="false"),
+        DeclareLaunchArgument(
+            "database_path",
+            default_value=str(Path.home() / ".ros" / "booster_t2_gazebo_rgbd.db"),
+        ),
+        ExecuteProcess(
+            cmd=["gz", "sim", "-s", "-r", "--headless-rendering", str(world)],
+            output="screen",
+        ),
+        Node(
+            package="ros_gz_bridge",
+            executable="parameter_bridge",
+            arguments=["/world/booster_rgbd/set_pose@ros_gz_interfaces/srv/SetEntityPose"],
+            parameters=[{
+                "config_file": str(share / "config" / "gazebo_rgbd_bridge.yaml"),
+            }],
+            output="screen",
+        ),
+        IncludeLaunchDescription(
+            PythonLaunchDescriptionSource(str(share / "launch" / "camera_tf.launch.py")),
+        ),
+        IncludeLaunchDescription(
+            PythonLaunchDescriptionSource(str(share / "launch" / "rgbd_mapping.launch.py")),
+            launch_arguments={
+                "use_sim_time": "true",
+                "database_path": LaunchConfiguration("database_path"),
+                "rviz": LaunchConfiguration("rviz"),
+            }.items(),
+        ),
+        Node(
+            package="booster_t2_slam",
+            executable="gazebo_camera_route",
+            parameters=[{"use_sim_time": True}],
+            condition=IfCondition(LaunchConfiguration("move_camera")),
+            output="screen",
+        ),
+    ])

@@ -20,9 +20,12 @@ setup(
             "share/" + package_name + "/launch",
             glob("launch/*.launch.py"),
         ),
+        ("share/" + package_name + "/worlds", glob("worlds/*.sdf")),
+        ("share/" + package_name + "/config", glob("config/*.yaml")),
     ],
     entry_points={
         "console_scripts": [
+            "gazebo_camera_route = booster_t2_slam.gazebo_camera_route:main",
             "rgbd_playback_node = booster_t2_slam.rgbd_playback_node:main",
         ],
     },

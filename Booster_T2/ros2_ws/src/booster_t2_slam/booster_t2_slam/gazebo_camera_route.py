@@ -1,0 +1,87 @@
+"""Drive a simulated camera around a closed path using Gazebo's pose service."""
+
+import math
+
+import rclpy
+from rclpy.node import Node
+from ros_gz_interfaces.msg import Entity
+from ros_gz_interfaces.srv import SetEntityPose
+
+
+CAMERA_HEIGHT = 1.362322
+ROUTE_RADIUS = 1.25
+CAMERA_PITCH = 0.6084217732
+ROUTE_PERIOD = 48.0
+START_DELAY = 8.0
+
+
+def camera_pose(elapsed):
+    """Return the camera position and orientation for one circuit."""
+    angle = math.tau * min(max(elapsed, 0.0), ROUTE_PERIOD) / ROUTE_PERIOD
+    x = ROUTE_RADIUS * math.sin(angle)
+    y = ROUTE_RADIUS * (1 - math.cos(angle))
+
+    # Gazebo cameras face +X. Positive pitch rotates that direction downward.
+    sin_pitch, cos_pitch = math.sin(CAMERA_PITCH / 2), math.cos(CAMERA_PITCH / 2)
+    sin_yaw, cos_yaw = math.sin(angle / 2), math.cos(angle / 2)
+    return (x, y, CAMERA_HEIGHT), (
+        -sin_yaw * sin_pitch, cos_yaw * sin_pitch,
+        sin_yaw * cos_pitch, cos_yaw * cos_pitch,
+    )
+
+
+class GazeboCameraRoute(Node):
+    def __init__(self):
+        super().__init__("gazebo_camera_route")
+        self.client = self.create_client(SetEntityPose, "/world/booster_rgbd/set_pose")
+        self.started_at = None
+        self.pending = None
+        self.timer = self.create_timer(0.05, self.step)
+
+    def step(self):
+        if self.pending is not None or not self.client.service_is_ready():
+            return
+
+        now = self.get_clock().now()
+        if self.started_at is None:
+            self.started_at = now
+
+        elapsed = (now - self.started_at).nanoseconds / 1e9 - START_DELAY
+        if elapsed < 0:
+            return
+
+        position, orientation = camera_pose(elapsed)
+        request = SetEntityPose.Request()
+        request.entity.name = "booster_rgbd_rig"
+        request.entity.type = Entity.MODEL
+        request.pose.position.x, request.pose.position.y, request.pose.position.z = position
+        pose = request.pose.orientation
+        pose.x, pose.y, pose.z, pose.w = orientation
+
+        self.pending = self.client.call_async(request)
+        self.pending.add_done_callback(self.pose_set)
+        if elapsed >= ROUTE_PERIOD:
+            self.timer.cancel()
+
+    def pose_set(self, future):
+        self.pending = None
+        try:
+            if future.result().success:
+                if self.timer.is_canceled():
+                    self.get_logger().info("Camera circuit complete.")
+                return
+            self.get_logger().error("Gazebo rejected the camera pose.")
+        except Exception as error:
+            self.get_logger().error(f"Gazebo pose service failed: {error}")
+        self.timer.cancel()
+
+
+def main():
+    with rclpy.init():
+        node = GazeboCameraRoute()
+        try:
+            rclpy.spin(node)
+        except (KeyboardInterrupt, rclpy.executors.ExternalShutdownException):
+            pass
+        finally:
+            node.destroy_node()
