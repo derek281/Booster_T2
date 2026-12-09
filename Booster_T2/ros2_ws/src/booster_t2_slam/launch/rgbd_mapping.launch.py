@@ -50,11 +50,11 @@ def generate_launch_description():
             # Pre-synchronize RGB, depth and CameraInfo.
             "approx_sync": "false",
             "rgbd_sync": "true",
-            "approx_rgbd_sync": "true",
+            "approx_rgbd_sync": LaunchConfiguration("approx_rgbd_sync"),
             "subscribe_rgbd": "true",
             "rgbd_topic": "rgbd_image",
             "topic_queue_size": "10",
-            "queue_size": "10",
+            "sync_queue_size": "10",
 
             # Booster T2 RGB-D camera topics
             "rgb_topic": "/boostercamera/head/rgb",
@@ -71,7 +71,10 @@ def generate_launch_description():
 
             # Preserve the Booster T2 mapping database.
             "database_path": database_path,
-            "args": "--Reg/Force3DoF false --Grid/FromDepth true --Grid/3D true --Grid/CellSize 0.05 --Grid/RangeMax 6.0",
+            "args": (
+                "--Reg/Force3DoF false --Grid/Sensor 1 --Grid/3D true "
+                "--Grid/CellSize 0.05 --Grid/RangeMax 6.0"
+            ),
 
             # Optional visualization
             "rviz": rviz,
@@ -84,6 +87,12 @@ def generate_launch_description():
             "use_sim_time",
             default_value="false",
             description="Use simulated ROS time",
+        ),
+
+        DeclareLaunchArgument(
+            "approx_rgbd_sync",
+            default_value="true",
+            description="Allow RGB, depth, and camera info timestamps to differ",
         ),
 
         DeclareLaunchArgument(

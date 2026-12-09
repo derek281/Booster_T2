@@ -4,7 +4,12 @@ from pathlib import Path
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, ExecuteProcess, IncludeLaunchDescription
+from launch.actions import (
+    DeclareLaunchArgument,
+    ExecuteProcess,
+    IncludeLaunchDescription,
+    Shutdown,
+)
 from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
@@ -24,6 +29,7 @@ def generate_launch_description():
         ),
         ExecuteProcess(
             cmd=["gz", "sim", "-s", "-r", "--headless-rendering", str(world)],
+            on_exit=[Shutdown(reason="Gazebo server stopped")],
             output="screen",
         ),
         Node(
@@ -42,6 +48,7 @@ def generate_launch_description():
             PythonLaunchDescriptionSource(str(share / "launch" / "rgbd_mapping.launch.py")),
             launch_arguments={
                 "use_sim_time": "true",
+                "approx_rgbd_sync": "false",
                 "database_path": LaunchConfiguration("database_path"),
                 "rviz": LaunchConfiguration("rviz"),
             }.items(),

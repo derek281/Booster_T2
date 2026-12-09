@@ -141,8 +141,11 @@ ros2 run tf2_ros tf2_echo camera_link camera_optical_frame
 ```
 
 During a moving run, check `/rtabmap/odom` for visual tracking,
-`/rtabmap/mapData` for the map graph, and `/rtabmap/info` for
+`/rtabmap/mapData` for the map graph, `/rtabmap/cloud_map` for the 3D map,
+and `/rtabmap/info` for
 `loop_closure_id` when the rig revisits the starting view.
+`/boostercamera/head/rgb`, depth, and camera info use exact timestamp
+synchronization in this launch.
 `/booster_rgbd/ground_truth` publishes the simulated rig pose separately
 from TF and the RTAB-Map odometry input. Align the initial poses before
 comparing the estimated trajectory with Gazebo ground truth.
