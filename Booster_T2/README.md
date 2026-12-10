@@ -255,6 +255,11 @@ another expression. The object also includes `happy_probability` and
 `sad_probability`. Faces are scored even when their name is unknown. Treat
 the score as an estimate of the visible expression.
 
+## ROS 2 human pose estimation
+
+The [33-point pose guide](docs/human_pose.md) covers the MediaPipe squat demo,
+live camera input, and ROS landmark and overlay topics.
+
 ## RGB-D fastener perception
 
 `fastener_perception_node` segments bolts, hex nuts, and flat washers into
@@ -310,7 +315,38 @@ Copy your extracted CMU dataset into `Booster_T2/data/cmu_bvh/`. Keep its
 subject folders, for example `Booster_T2/data/cmu_bvh/013/13_26.bvh`. Git
 ignores this directory so large datasets can live beside the project.
 
-Start with a short waving or reaching clip. From the repository root, set
+For the lower-body preview, the MuJoCo window includes a **CMU action categories**
+panel. Select a category and a clip to play it automatically. Use **Pause**,
+**Replay**, or **Loop** to control playback. Drag the viewport to orbit the T2
+and scroll to zoom.
+
+```bash
+project="$HOME/booster_t2_merged/Booster_T2"
+cd "$project/ros2_ws"
+source /opt/ros/kilted/setup.bash
+colcon build --symlink-install --packages-select booster_t2_retarget
+source install/setup.bash
+
+ros2 launch booster_t2_retarget bvh_retarget.launch.py \
+  python_executable:="$HOME/booster_t2_venv/bin/python" \
+  dataset_dir:="$project/data/cmu_bvh" \
+  model_path:="$project/assets/booster_assets/robots/T2/T2_31dof/T2_31dof.xml" \
+  mode:=lower viewer:=true loop:=true speed:=0.75
+```
+
+The browser searches subject folders recursively. Include
+`cmu-mocap-index-text.txt` at the dataset root for CMU action descriptions
+and categories. Descriptive filenames and folder names can also supply
+categories. The included local sample IDs are `07_01` (walk), `09_01` (run),
+`16_01` (jump), `13_29` (exercises including squats), and `10_01` (soccer).
+[CMU motion capture library](https://mocap.cs.cmu.edu/) · [BVH conversion and index](https://github.com/una-dinosauria/cmu-mocap)
+
+Lower-body playback moves the hips, knees, and ankles and adjusts the pelvis
+height to show squats and jumps. The T2 plays the motion in place. MuJoCo applies
+the poses kinematically, so the preview does not evaluate balance, ground
+reaction forces, or safe execution on hardware.
+
+For upper-body playback, start with a short waving or reaching clip. From the repository root, set
 `bvh_file` to a file you copied. This WSL installation has MuJoCo in
 `~/booster_t2_venv`.
 

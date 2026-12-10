@@ -10,8 +10,15 @@ from launch_ros.parameter_descriptions import ParameterValue
 def generate_launch_description():
     """Declare an input BVH, a T2 model, and playback options."""
     return LaunchDescription([
-        DeclareLaunchArgument('bvh_path', description='Path to one CMU BVH clip'),
+        DeclareLaunchArgument(
+            'bvh_path', default_value='', description='Path to one CMU BVH clip',
+        ),
+        DeclareLaunchArgument(
+            'dataset_dir', default_value='',
+            description='Local CMU dataset for the action browser',
+        ),
         DeclareLaunchArgument('model_path', description='Path to the T2 MuJoCo XML'),
+        DeclareLaunchArgument('mode', default_value='upper', choices=['upper', 'lower']),
         DeclareLaunchArgument('python_executable', default_value='',
                               description='Optional Python interpreter with MuJoCo installed'),
         DeclareLaunchArgument('viewer', default_value='false'),
@@ -24,8 +31,8 @@ def generate_launch_description():
             parameters=[{
                 name: ParameterValue(LaunchConfiguration(name), value_type=value_type)
                 for name, value_type in {
-                    'bvh_path': str, 'model_path': str, 'viewer': bool,
-                    'loop': bool, 'speed': float,
+                    'bvh_path': str, 'dataset_dir': str, 'model_path': str, 'mode': str,
+                    'viewer': bool, 'loop': bool, 'speed': float,
                 }.items()
             }],
             output='screen',

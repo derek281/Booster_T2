@@ -47,7 +47,7 @@ def unit(vectors):
     return vectors / lengths
 
 
-def fit_arm(model, data, side, addresses, bounds, targets, max_step):
+def fit_arm(model, data, side, addresses, bounds, targets, max_step, initial=None):
     """Solve bounded arm inverse kinematics in source frame order."""
     markers = [
         model.body(f'{side}_{body}_link').id
@@ -55,7 +55,7 @@ def fit_arm(model, data, side, addresses, bounds, targets, max_step):
     ]
     neutral = np.zeros(4)
     neutral[1] = -1.3 if side == 'left' else 1.3
-    previous = np.clip(neutral, bounds[0], bounds[1])
+    previous = np.clip(neutral if initial is None else initial, *bounds)
     result = np.empty((len(targets), 4))
 
     for index, target in enumerate(targets):
@@ -66,7 +66,7 @@ def fit_arm(model, data, side, addresses, bounds, targets, max_step):
             return np.concatenate(((directions - target).ravel(), 0.035 * (angles - previous)))
 
         lower, upper = bounds
-        if index:
+        if index or initial is not None:
             lower = np.maximum(lower, previous - max_step)
             upper = np.minimum(upper, previous + max_step)
         solution = least_squares(
