@@ -177,3 +177,20 @@ grid** and use **2D Goal Pose** to click and drag on a mapped free cell.
 Nav2 uses the 2D occupancy grid, inflates obstacles, and avoids unknown space.
 The camera rig stays parked after the mapping circuit. The planner publishes
 the path on `/rgbd_navigation/path` for inspection.
+
+### Follow a route in Gazebo
+
+Launch with `navigation:=true follow_path:=true gazebo_gui:=true rviz:=true`.
+Wait for `Camera circuit complete`, then set a **2D Goal Pose** in mapped free
+space. The Gazebo rig turns and moves along the yellow path using the SLAM
+pose. It stops on arrival, loss of fresh pose or costmap data, or an obstacle
+on the next step. Send a new goal to request a new plan.
+
+```bash
+ros2 topic pub --once /rgbd_navigation/cancel std_msgs/msg/Empty '{}'
+```
+
+The follower drives the fixed-height Gazebo camera rig through the simulator
+pose service. Physical Booster T2 walking requires its locomotion controller
+and must be validated on the robot with the live camera and existing teleop
+execution controls.

@@ -6,6 +6,8 @@ import rclpy
 from rclpy.node import Node
 from ros_gz_interfaces.msg import Entity
 from ros_gz_interfaces.srv import SetEntityPose
+from rclpy.qos import DurabilityPolicy, QoSProfile
+from std_msgs.msg import Bool
 
 
 CAMERA_HEIGHT = 1.362322
@@ -21,19 +23,39 @@ def camera_pose(elapsed):
     x = ROUTE_RADIUS * math.sin(angle)
     y = ROUTE_RADIUS * (1 - math.cos(angle))
 
+    position = (x, y, CAMERA_HEIGHT)
+    return position, camera_orientation(angle)
+
+
+def camera_orientation(yaw):
     # Gazebo cameras face +X. Positive pitch rotates that direction downward.
     sin_pitch, cos_pitch = math.sin(CAMERA_PITCH / 2), math.cos(CAMERA_PITCH / 2)
-    sin_yaw, cos_yaw = math.sin(angle / 2), math.cos(angle / 2)
-    return (x, y, CAMERA_HEIGHT), (
+    sin_yaw, cos_yaw = math.sin(yaw / 2), math.cos(yaw / 2)
+    return (
         -sin_yaw * sin_pitch, cos_yaw * sin_pitch,
         sin_yaw * cos_pitch, cos_yaw * cos_pitch,
     )
+
+
+def camera_pose_request(position, orientation):
+    request = SetEntityPose.Request()
+    request.entity.name = "booster_rgbd_rig"
+    request.entity.type = Entity.MODEL
+    request.pose.position.x, request.pose.position.y, request.pose.position.z = position
+    pose = request.pose.orientation
+    pose.x, pose.y, pose.z, pose.w = orientation
+    return request
 
 
 class GazeboCameraRoute(Node):
     def __init__(self):
         super().__init__("gazebo_camera_route")
         self.client = self.create_client(SetEntityPose, "/world/booster_rgbd/set_pose")
+        self.finished = self.create_publisher(
+            Bool, "/booster_rgbd/mapping_complete",
+            QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL),
+        )
+        self.finished.publish(Bool(data=False))
         self.started_at = None
         self.pending = None
         self.timer = self.create_timer(0.05, self.step)
@@ -51,13 +73,7 @@ class GazeboCameraRoute(Node):
             return
 
         position, orientation = camera_pose(elapsed)
-        request = SetEntityPose.Request()
-        request.entity.name = "booster_rgbd_rig"
-        request.entity.type = Entity.MODEL
-        request.pose.position.x, request.pose.position.y, request.pose.position.z = position
-        pose = request.pose.orientation
-        pose.x, pose.y, pose.z, pose.w = orientation
-
+        request = camera_pose_request(position, orientation)
         self.pending = self.client.call_async(request)
         self.pending.add_done_callback(self.pose_set)
         if elapsed >= ROUTE_PERIOD:
@@ -68,6 +84,7 @@ class GazeboCameraRoute(Node):
         try:
             if future.result().success:
                 if self.timer.is_canceled():
+                    self.finished.publish(Bool(data=True))
                     self.get_logger().info("Camera circuit complete.")
                 return
             self.get_logger().error("Gazebo rejected the camera pose.")

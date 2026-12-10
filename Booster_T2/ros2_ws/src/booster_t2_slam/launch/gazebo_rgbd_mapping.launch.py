@@ -12,8 +12,9 @@ from launch.actions import (
 )
 from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import LaunchConfiguration
+from launch.substitutions import AndSubstitution, LaunchConfiguration
 from launch_ros.actions import Node
+from launch_ros.parameter_descriptions import ParameterValue
 
 
 def generate_launch_description():
@@ -30,6 +31,9 @@ def generate_launch_description():
         DeclareLaunchArgument("rviz", default_value="false"),
         DeclareLaunchArgument(
             "navigation", default_value="false", description="Enable Nav2 path planning",
+        ),
+        DeclareLaunchArgument(
+            "follow_path", default_value="false", description="Move the simulated rig along the plan",
         ),
         DeclareLaunchArgument(
             "database_path",
@@ -80,6 +84,20 @@ def generate_launch_description():
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(str(share / "launch" / "rgbd_navigation.launch.py")),
             condition=IfCondition(LaunchConfiguration("navigation")),
+        ),
+        Node(
+            package="booster_t2_slam",
+            executable="gazebo_path_follower",
+            parameters=[{
+                "use_sim_time": True,
+                "wait_for_mapping_route": ParameterValue(
+                    LaunchConfiguration("move_camera"), value_type=bool,
+                ),
+            }],
+            condition=IfCondition(AndSubstitution(
+                LaunchConfiguration("navigation"), LaunchConfiguration("follow_path"),
+            )),
+            output="screen",
         ),
         Node(
             package="booster_t2_slam",
