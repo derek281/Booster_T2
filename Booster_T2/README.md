@@ -250,3 +250,52 @@ sad probabilities produce **50**, including when the model mostly predicts
 another expression. The object also includes `happy_probability` and
 `sad_probability`. Faces are scored even when their name is unknown. Treat
 the score as an estimate of the visible expression.
+
+## RGB-D fastener perception
+
+`fastener_perception_node` segments bolts, hex nuts, and flat washers into
+individual instances. The package includes visual prompts prepared from the
+bundled fastener photo for the official YOLOE-11s segmentation checkpoint.
+[YOLOE documentation](https://docs.ultralytics.com/models/yoloe/)
+
+Download the checkpoint once, then build and launch from the repository root.
+Use the existing YOLO Python environment on WSL.
+
+```bash
+mkdir -p "$HOME/.local/share/booster_t2/models"
+curl -fL https://github.com/ultralytics/assets/releases/download/v8.3.0/yoloe-11s-seg.pt \
+  -o "$HOME/.local/share/booster_t2/models/yoloe-11s-seg.pt"
+
+cd Booster_T2/ros2_ws
+source /opt/ros/kilted/setup.bash
+colcon build --symlink-install --packages-select booster_t2_perception
+source install/setup.bash
+ros2 launch booster_t2_perception fastener_perception.launch.py \
+  python_executable:="$HOME/booster_t2_yolo_venv/bin/python" \
+  model_path:="$HOME/.local/share/booster_t2/models/yoloe-11s-seg.pt"
+```
+
+Set `image_topic`, `depth_topic`, and `camera_info_topic` to the workcell
+camera's rectified RGB, registered depth, and RGB calibration topics. The
+images must share the color optical frame and resolution and have timestamps
+within 30 ms. Depth can be `16UC1` in millimeters or `32FC1` in meters.
+Use an overhead camera for size measurements. The reported length and width
+describe the visible outline at the observed depth. Caliper measurements and
+a part catalog are needed to validate nominal thread sizes.
+
+- `/perception/fasteners/results` publishes JSON with class, confidence,
+  visible length and width in millimeters, and a surface point in the
+  camera frame when usable depth is available.
+- `/perception/fasteners/instances` publishes a `16UC1` image. Each visible
+  instance has the ID shown in the JSON. Background and ambiguous overlap
+  pixels have value 0.
+- `candidate_id` selects the nearest measured instance with visible
+  clearance from other detected parts and the image edge. A null value
+  means no instance passed those checks. Use `clearance_px` to tune the
+  image-space separation filter for the camera.
+
+For a custom bolt, nut, and washer segmentation checkpoint, pass its
+`model_path` and set `prompt_embeddings:=""`. A physical sorting controller
+can consume the candidate after transforming it to the robot frame and
+validating the grasp. Validate the model and metric estimates against your
+parts, pile conditions, and camera before using those outputs for picking.

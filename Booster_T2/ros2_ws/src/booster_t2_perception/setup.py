@@ -36,6 +36,7 @@ setup(
                 'offline_pkg/05_MODELS/yolo26m-objv1-150.pt',
                 'offline_pkg/05_MODELS/yolov8n-seg.pt',
                 'offline_pkg/05_MODELS/yolov8n.pt',
+                'offline_pkg/05_MODELS/fastener_yoloe11s_prompts.npy',
             ],
         ),
         (
@@ -75,6 +76,7 @@ setup(
             'image_debug_node = booster_t2_perception.image_debug_node:main',
             'face_detector_node = booster_t2_perception.face_detector_node:main',
             'face_recognition_node = booster_t2_perception.face_recognition_node:main',
+            'fastener_perception_node = booster_t2_perception.fastener_perception_node:main',
             'object_detection_node = booster_t2_perception.object_detection_node:main',
             'yolo_segmentation_node = booster_t2_perception.yolo_segmentation_node:main',
             'perception_fusion_node = booster_t2_perception.perception_fusion_node:main',
