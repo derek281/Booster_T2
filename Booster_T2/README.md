@@ -194,3 +194,59 @@ The follower drives the fixed-height Gazebo camera rig through the simulator
 pose service. Physical Booster T2 walking requires its locomotion controller
 and must be validated on the robot with the live camera and existing teleop
 execution controls.
+
+## ROS 2 face recognition
+
+`face_recognition_node` reads a color image topic and compares detected faces
+against local reference photos. It uses the same YuNet and SFace model files
+as the dashboard. Reuse your existing copies or download them from OpenCV Zoo.
+[YuNet model](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet)
+· [SFace model](https://github.com/opencv/opencv_zoo/tree/main/models/face_recognition_sface)
+
+Put `face_detection_yunet_2023mar.onnx` and
+`face_recognition_sface_2021dec.onnx` in your model directory. Arrange
+reference photos as `<gallery>/<identity>/*.jpg` or `*.png`. Use photos with
+one visible face each. The node loads the gallery at startup.
+
+From the repository root, build and launch with an OpenCV version that supports
+the 2023 YuNet model. On this WSL setup, the existing OCR environment provides
+OpenCV 4.10. The launch argument selects its Python while using the sourced
+Kilted ROS packages.
+
+```bash
+cd Booster_T2/ros2_ws
+source /opt/ros/kilted/setup.bash
+colcon build --symlink-install --packages-select booster_t2_perception
+source install/setup.bash
+
+ros2 launch booster_t2_perception face_recognition.launch.py \
+  python_executable:="$HOME/booster_t2_ocr_venv/bin/python" \
+  models_dir:="$HOME/.local/share/booster_t2/models" \
+  gallery_dir:="$HOME/.local/share/booster_t2/face_gallery" \
+  camera_topic:=/camera/color/image_raw
+```
+
+Use `camera_topic:=/boostercamera/head/rgb` for the Gazebo RGB-D launch. In
+another ROS terminal on the same domain, inspect
+`ros2 topic echo /humanoid/perception/face_recognition`. Each JSON result
+preserves the camera timestamp and frame ID and reports each face's bounds and
+similarity. A result with `"name": null` means the face did not match an
+enrolled identity at the default cosine similarity threshold of 0.55.
+
+### Score facial expressions
+
+Download `facial_expression_recognition_mobilefacenet_2022july.onnx` to your
+model directory and add this argument to the face recognition launch command.
+[OpenCV Zoo expression model](https://github.com/opencv/opencv_zoo/tree/main/models/facial_expression_recognition)
+
+```bash
+expression_model:="$HOME/.local/share/booster_t2/models/facial_expression_recognition_mobilefacenet_2022july.onnx"
+```
+
+Each detected face then includes an `expression` object with the leading
+expression label and a numeric `score` from **0** (sadness) to **100**
+(happiness). The score is `50 + 50 × (P(happy) − P(sad))`. Equal happy and
+sad probabilities produce **50**, including when the model mostly predicts
+another expression. The object also includes `happy_probability` and
+`sad_probability`. Faces are scored even when their name is unknown. Treat
+the score as an estimate of the visible expression.

@@ -74,6 +74,7 @@ setup(
             'image_sequence_camera_node = booster_t2_perception.image_sequence_camera_node:main',
             'image_debug_node = booster_t2_perception.image_debug_node:main',
             'face_detector_node = booster_t2_perception.face_detector_node:main',
+            'face_recognition_node = booster_t2_perception.face_recognition_node:main',
             'object_detection_node = booster_t2_perception.object_detection_node:main',
             'yolo_segmentation_node = booster_t2_perception.yolo_segmentation_node:main',
             'perception_fusion_node = booster_t2_perception.perception_fusion_node:main',
