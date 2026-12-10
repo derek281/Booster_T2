@@ -299,3 +299,41 @@ For a custom bolt, nut, and washer segmentation checkpoint, pass its
 can consume the candidate after transforming it to the robot frame and
 validating the grasp. Validate the model and metric estimates against your
 parts, pile conditions, and camera before using those outputs for picking.
+
+## Preview CMU BVH motion on the T2 in MuJoCo
+
+Copy your extracted CMU dataset into `Booster_T2/data/cmu_bvh/`. Keep its
+subject folders, for example `Booster_T2/data/cmu_bvh/013/13_26.bvh`. Git
+ignores this directory so large datasets can live beside the project.
+
+Start with a short waving or reaching clip. From the repository root, set
+`bvh_file` to a file you copied. This WSL installation has MuJoCo in
+`~/booster_t2_venv`.
+
+```bash
+project="$(pwd)/Booster_T2"
+bvh_file="$project/data/cmu_bvh/013/13_26.bvh"
+model="$project/assets/booster_assets/robots/T2/T2_31dof/T2_31dof.xml"
+
+cd "$project/ros2_ws"
+source /opt/ros/kilted/setup.bash
+colcon build --symlink-install --packages-select booster_t2_retarget
+source install/setup.bash
+
+ros2 launch booster_t2_retarget bvh_retarget.launch.py \
+  python_executable:="$HOME/booster_t2_venv/bin/python" \
+  bvh_path:="$bvh_file" model_path:="$model" \
+  viewer:=true loop:=true speed:=0.5
+```
+
+The retargeter uses the Y-up CMU skeleton. It fits both arm chains in
+torso-relative coordinates and converts head orientation into T2 yaw and
+pitch. The MuJoCo viewer shows a fixed-base T2 with shoulder, elbow, and
+head motion. The preview enforces the model's joint ranges and limits
+pose changes to 4 radians per source second to reduce abrupt jumps. Use
+`viewer:=false loop:=false` for a single headless playback and inspect
+`/booster_t2/retarget/joint_states` in a second ROS terminal.
+
+This preview applies joint positions kinematically. Collision clearance,
+actuator behavior, and balance need separate validation before a physical
+playback.
