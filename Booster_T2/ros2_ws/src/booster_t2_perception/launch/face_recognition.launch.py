@@ -17,6 +17,8 @@ def generate_launch_description():
             'gallery_dir', description='Directory with one photo folder per identity',
         ),
         DeclareLaunchArgument('camera_topic', default_value='/camera/color/image_raw'),
+        DeclareLaunchArgument('playback', default_value='false',
+                              description='Open the interactive camera and enrollment window'),
         DeclareLaunchArgument(
             'expression_model', default_value='',
             description='Path to the OpenCV Zoo MobileFaceNet expression ONNX model',
@@ -33,6 +35,7 @@ def generate_launch_description():
                 ),
                 'models_dir': ParameterValue(LaunchConfiguration('models_dir'), value_type=str),
                 'gallery_dir': ParameterValue(LaunchConfiguration('gallery_dir'), value_type=str),
+                'playback': ParameterValue(LaunchConfiguration('playback'), value_type=bool),
                 'expression_model': ParameterValue(
                     LaunchConfiguration('expression_model'), value_type=str,
                 ),

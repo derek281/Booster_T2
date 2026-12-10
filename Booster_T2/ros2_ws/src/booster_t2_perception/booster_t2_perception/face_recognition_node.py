@@ -12,10 +12,12 @@ from rclpy.qos import HistoryPolicy, QoSProfile, ReliabilityPolicy
 from sensor_msgs.msg import Image
 from std_msgs.msg import String
 
+from .face_enrollment import FaceEnrollment, reference_files
 
-IMAGE_EXTENSIONS = {'.jpg', '.jpeg', '.png'}
+
 DETECTION_MODEL = 'face_detection_yunet_2023mar.onnx'
 RECOGNITION_MODEL = 'face_recognition_sface_2021dec.onnx'
+EXPRESSION_MODEL = 'facial_expression_recognition_mobilefacenet_2022july.onnx'
 EXPRESSION_LABELS = ('angry', 'disgust', 'fearful', 'happy', 'neutral', 'sad', 'surprised')
 
 
@@ -41,13 +43,14 @@ class FaceRecognitionNode(Node):
 
     def configure(self):
         """Load local models and reference photos before subscribing."""
-        camera = self.declare_parameter('camera_topic', '/camera/color/image_raw').value
+        self.camera_topic = self.declare_parameter('camera_topic', '/camera/color/image_raw').value
         output = self.declare_parameter(
             'results_topic', '/humanoid/perception/face_recognition',
         ).value
         models_dir = self.declare_parameter('models_dir', '').value
         gallery_dir = self.declare_parameter('gallery_dir', '').value
         expression_model = self.declare_parameter('expression_model', '').value
+        self.playback = self.declare_parameter('playback', False).value
         detection_threshold = self.declare_parameter('detection_threshold', 0.70).value
         self.match_threshold = self.declare_parameter('match_threshold', 0.55).value
         if not 0.0 < detection_threshold <= 1.0 or not 0.0 < self.match_threshold <= 1.0:
@@ -64,23 +67,31 @@ class FaceRecognitionNode(Node):
         )
         self.recognizer = cv2.FaceRecognizerSF.create(str(models / RECOGNITION_MODEL), '')
         self.expression = None
-        if expression_model:
-            model_path = Path(expression_model).expanduser()
+        model_path = Path(expression_model).expanduser() if expression_model else None
+        if model_path is None and self.playback and (models / EXPRESSION_MODEL).is_file():
+            model_path = models / EXPRESSION_MODEL
+        if model_path is not None:
             if not model_path.is_file():
                 raise ValueError(f'Missing expression model: {model_path}')
             self.expression = cv2.dnn.readNetFromONNX(str(model_path))
-        self.names, self.embeddings = self.load_gallery(Path(gallery_dir).expanduser())
+        gallery = Path(gallery_dir).expanduser()
+        self.enrollment = None
+        self.preview_frame = None
+        if self.playback:
+            gallery.mkdir(parents=True, exist_ok=True)
+            self.enrollment = FaceEnrollment(gallery, self.match_threshold)
+        self.names, self.embeddings = self.load_gallery(gallery)
         self.bridge = CvBridge()
         self.publisher = self.create_publisher(String, output, 10)
         self.create_subscription(
-            Image, camera, self.on_image,
+            Image, self.camera_topic, self.on_image,
             QoSProfile(
                 history=HistoryPolicy.KEEP_LAST, depth=1,
                 reliability=ReliabilityPolicy.BEST_EFFORT,
             ),
         )
         self.get_logger().info(
-            f'Recognizing {len(set(self.names))} enrolled identities on {camera} '
+            f'Recognizing {len(set(self.names))} enrolled identities on {self.camera_topic} '
             f'with {len(self.names)} reference photos. Results: {output}.',
         )
 
@@ -113,9 +124,7 @@ class FaceRecognitionNode(Node):
         for person in sorted(gallery.iterdir()):
             if person.name.startswith('.') or not person.is_dir():
                 continue
-            for photo in sorted(person.iterdir()):
-                if not photo.is_file() or photo.suffix.lower() not in IMAGE_EXTENSIONS:
-                    continue
+            for photo in reference_files(person):
                 image = cv2.imread(str(photo))
                 faces = self.detect(image) if image is not None else ()
                 embedding = None
@@ -128,9 +137,26 @@ class FaceRecognitionNode(Node):
                     continue
                 names.append(person.name)
                 embeddings.append(embedding)
-        if not embeddings:
+        if not embeddings and not self.playback:
             raise ValueError(f'No usable gallery photos found in {gallery}')
-        return names, np.stack(embeddings)
+        return names, np.stack(embeddings) if embeddings else None
+
+    def enroll(self, person_id, name):
+        """Save references and add the identity to subsequent live matches."""
+        name, vectors = self.enrollment.save(person_id, name)
+        self.embeddings = (
+            vectors if self.embeddings is None else np.vstack((self.embeddings, vectors))
+        )
+        self.names.extend([name] * len(vectors))
+        return name, len(vectors)
+
+    def rename_identity(self, current_name, name):
+        """Persist a new name and use it for all matches to that person's photos."""
+        if current_name not in self.names:
+            raise ValueError('The selected name is no longer in this gallery.')
+        name = self.enrollment.rename(current_name, name)
+        self.names = [name if existing == current_name else existing for existing in self.names]
+        return name
 
     def on_image(self, message):
         """Recognize faces in a frame and publish them with its source header."""
@@ -138,6 +164,7 @@ class FaceRecognitionNode(Node):
             image = self.bridge.imgmsg_to_cv2(message, desired_encoding='bgr8')
             height, width = image.shape[:2]
             faces = []
+            used_ids = set()
             for face in self.detect(image):
                 if not np.all(np.isfinite(face)):
                     continue
@@ -149,7 +176,7 @@ class FaceRecognitionNode(Node):
                 aligned = self.recognizer.alignCrop(image, face)
                 embedding = self.embed(aligned)
                 similarity, name = None, None
-                if embedding is not None:
+                if embedding is not None and self.embeddings is not None:
                     scores = self.embeddings @ embedding
                     best = int(np.argmax(scores))
                     similarity = float(np.clip(scores[best], -1.0, 1.0))
@@ -161,6 +188,13 @@ class FaceRecognitionNode(Node):
                     'score': float(face[14]),
                     'bbox': {'x1': x1, 'y1': y1, 'x2': x2, 'y2': y2},
                 }
+                if self.enrollment is not None and name is None:
+                    person_id = self.enrollment.observe(
+                        image, (x1, y1, x2, y2), embedding, detection['score'], used_ids,
+                    )
+                    if person_id is not None:
+                        used_ids.add(person_id)
+                        detection['unknown_id'] = person_id
                 if self.expression is not None:
                     try:
                         detection['expression'] = self.estimate_expression(aligned)
@@ -185,7 +219,14 @@ class FaceRecognitionNode(Node):
             'face_count': len(faces),
             'faces': faces,
         }
-        self.publisher.publish(String(data=json.dumps(payload, separators=(',', ':'))))
+        try:
+            self.publisher.publish(String(data=json.dumps(payload, separators=(',', ':'))))
+        except RuntimeError:
+            if self.context.ok():
+                raise
+            return
+        if self.playback:
+            self.preview_frame = (image, faces)
 
 
 def main(args=None):
@@ -198,8 +239,16 @@ def main(args=None):
             except (ValueError, OSError, cv2.error) as error:
                 node.get_logger().error(f'Could not start face recognition: {error}')
                 return 1
-            rclpy.spin(node)
+            if node.playback:
+                from .face_playback import run_playback
+
+                run_playback(node)
+            else:
+                rclpy.spin(node)
         except (KeyboardInterrupt, rclpy.executors.ExternalShutdownException):
             pass
+        except (ImportError, RuntimeError) as error:
+            node.get_logger().error(f'Could not run face playback: {error}')
+            return 1
         finally:
             node.destroy_node()

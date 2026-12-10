@@ -197,6 +197,9 @@ execution controls.
 
 ## ROS 2 face recognition
 
+For interactive camera playback, photo enrollment, and troubleshooting, see the
+[face recognition guide](docs/face_recognition.md).
+
 `face_recognition_node` reads a color image topic and compares detected faces
 against local reference photos. It uses the same YuNet and SFace model files
 as the dashboard. Reuse your existing copies or download them from OpenCV Zoo.
@@ -223,7 +226,8 @@ ros2 launch booster_t2_perception face_recognition.launch.py \
   python_executable:="$HOME/booster_t2_ocr_venv/bin/python" \
   models_dir:="$HOME/.local/share/booster_t2/models" \
   gallery_dir:="$HOME/.local/share/booster_t2/face_gallery" \
-  camera_topic:=/camera/color/image_raw
+  camera_topic:=/camera/color/image_raw \
+  playback:=true
 ```
 
 Use `camera_topic:=/boostercamera/head/rgb` for the Gazebo RGB-D launch. In
