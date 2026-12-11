@@ -14,12 +14,15 @@ ALLEY_END = 8.4
 BEND = 3.7
 OUTLET = 4.1
 STOP = 6.7
+SPORTS_TURN_DEPTH = 7.15
+SPORTS_WALL_POSITION = 7.30
+SPORTS_STOP_POSITION = 6.2
 # Name, opening coordinates, and outward direction for each side of the loop.
 ALLEYS = (
     ("hardware", (5.0, 0.0), (0, -1)),
     ("portrait_east", (12.0, 3.4), (1, 0)),
     ("portrait_north", (7.0, 8.0), (0, 1)),
-    ("football", (0.0, 4.6), (-1, 0)),
+    ("sports", (0.0, 4.6), (-1, 0)),
 )
 CORNERS = ((12.0, 0.0), (12.0, 8.0), (0.0, 8.0), (0.0, 0.0))
 # Each entry gives the survey detour before and after that corner.
@@ -110,16 +113,23 @@ def model_link(world, name):
     return element(model, "link", name="structure")
 
 
-def floor_and_walls(world):
-    branches = [
-        rotated_rectangle(alley, *rectangle)
-        for alley in ALLEYS
-        for rectangle in (
-            (-ALLEY_HALF, 0.0, ALLEY_HALF, OUTLET + ALLEY_HALF),
-            (-ALLEY_HALF, OUTLET - ALLEY_HALF, BEND + ALLEY_HALF, OUTLET + ALLEY_HALF),
-            (BEND - ALLEY_HALF, OUTLET, BEND + ALLEY_HALF, ALLEY_END),
-        )
+def alley_rectangles(alley):
+    end = SPORTS_TURN_DEPTH + ALLEY_HALF if alley[0] == "sports" else ALLEY_END
+    rectangles = [
+        (-ALLEY_HALF, 0.0, ALLEY_HALF, OUTLET + ALLEY_HALF),
+        (-ALLEY_HALF, OUTLET - ALLEY_HALF, BEND + ALLEY_HALF, OUTLET + ALLEY_HALF),
+        (BEND - ALLEY_HALF, OUTLET, BEND + ALLEY_HALF, end),
     ]
+    if alley[0] == "sports":
+        rectangles.append((
+            BEND, SPORTS_TURN_DEPTH - ALLEY_HALF,
+            SPORTS_WALL_POSITION, SPORTS_TURN_DEPTH + ALLEY_HALF,
+        ))
+    return [rotated_rectangle(alley, *rectangle) for rectangle in rectangles]
+
+
+def floor_and_walls(world):
+    branches = [rectangle for alley in ALLEYS for rectangle in alley_rectangles(alley)]
     xs = sorted({x for rect in (OUTER, INNER, *branches) for x in rect[::2]})
     ys = sorted({y for rect in (OUTER, INNER, *branches) for y in rect[1::2]})
     occupied = set()
@@ -181,6 +191,9 @@ def sign(link, name, position, yaw, width, height, filename):
 def alley_exhibits(world):
     for index, alley in enumerate(ALLEYS):
         name, _, (dx, dy) = alley
+        if name == "sports":
+            sports_exhibits(world, alley, index)
+            continue
         yaw = atan2(-dy, -dx)
         terminal = model_link(world, name + "_display")
         end = ALLEY_END - 0.12
@@ -209,10 +222,35 @@ def alley_exhibits(world):
                     kind = ("bolt", "nut", "washer")[item % 3]
                     fastener(terminal, kind, f"{kind}_{row}_{item}", x, y, size,
                              yaw + (row + item) * 0.41)
-        else:
-            place = locate(alley, BEND + 0.15, ALLEY_END - 0.55)
-            shape(terminal, "football", (*place, 0.112, 0, 0, 0), "sphere", 0.11,
-                  texture="model://corridor_textures/football.png")
+
+
+def sports_exhibits(world, alley, tag_id):
+    display = model_link(world, "sports_balls")
+    display_depth = OUTLET + 0.83
+    top = 0.63
+    shape(display, "plinth", (*locate(alley, 1.95, display_depth), top / 2, 0, 0, pi / 2),
+          "box", (1.87, 0.43, top), color=(0.22, 0.29, 0.33, 1))
+    for name, x, radius, yaw in (
+        ("football", 1.28, 0.11, 0.4), ("volleyball", 1.95, 0.105, 1.5),
+        ("basketball", 2.62, 0.12, -0.5),
+    ):
+        location = locate(alley, x, display_depth)
+        shape(display, name, (*location, top + radius, 0.35, 0.2, yaw), "sphere", radius,
+              texture=f"model://corridor_textures/{name}.png")
+
+    barrier = model_link(world, "sports_terminal_barrier")
+    # Overlap both walls, from the ground to the ceiling.
+    front = SPORTS_WALL_POSITION - 0.16
+    shape(barrier, "solid_panel", (*locate(alley, SPORTS_WALL_POSITION, SPORTS_TURN_DEPTH),
+                                   1.25, 0, 0, 0), "box",
+          (2 * ALLEY_HALF + 0.18, 0.30, 2.50), color=(0.62, 0.25, 0.13, 1))
+    for z in (0.48, 1.70):
+        shape(barrier, f"warning_band_{z}", (*locate(alley, front, SPORTS_TURN_DEPTH),
+                                             z, 0, 0, 0), "box",
+              (2 * ALLEY_HALF - 0.18, 0.035, 0.14), color=(0.98, 0.67, 0.12, 1),
+              collision=False)
+    sign(barrier, "tag", (*locate(alley, front - 0.046, SPORTS_TURN_DEPTH), 1.18), pi / 2,
+         0.38, 0.38, f"model://corridor_textures/tag36h11-{tag_id:02d}.png")
 
 
 def fastener(link, kind, name, x, y, scale, angle):
@@ -279,9 +317,9 @@ def loop_fixtures(world):
              f"model://corridor_textures/{texture}")
 
 
-def football_gateway(world):
+def sports_gateway(world):
     alley = ALLEYS[3]
-    link = model_link(world, "football_gateway")
+    link = model_link(world, "sports_gateway")
     depth = 2.35
     paint = (0.12, 0.49, 0.45, 1)
     for side in (-1, 1):
@@ -328,7 +366,7 @@ def main():
     floor_and_walls(world)
     loop_fixtures(world)
     alley_exhibits(world)
-    football_gateway(world)
+    sports_gateway(world)
     ET.indent(root, space="  ")
     world_file.write_text(
         '<?xml version="1.0"?>\n' + ET.tostring(root, encoding="unicode") + "\n",
@@ -337,11 +375,21 @@ def main():
 
     points = []
     checkpoints = []
+    names = []
     for alley, corner, (before, after) in zip(ALLEYS, CORNERS, DETOURS, strict=True):
-        route = [locate(alley, *point) for point in
-                 ((0, 0), (0, OUTLET), (BEND, OUTLET), (BEND, STOP))]
+        legs = [(0, 0), (0, OUTLET), (BEND, OUTLET), (BEND, STOP)]
+        stations = [(len(legs) - 1, alley[0])]
+        if alley[0] == "sports":
+            legs = [
+                (0, 0), (0, OUTLET), (0.35, OUTLET), (BEND, OUTLET),
+                (BEND, SPORTS_TURN_DEPTH), (SPORTS_STOP_POSITION, SPORTS_TURN_DEPTH),
+            ]
+            stations = [(2, "sports_balls"), (5, "solid_barrier")]
+        for index, name in stations:
+            checkpoints.append(len(points) + index)
+            names.append(name)
+        route = [locate(alley, *point) for point in legs]
         points.extend(route)
-        checkpoints.append(len(points) - 1)
         points.extend(reversed(route[:-1]))
         points.extend(before)
         points.append(corner)
@@ -353,7 +401,7 @@ def main():
                      "    survey_waypoints: [")
         stream.write(", ".join(f"{coordinate:.2f}" for point in points for coordinate in point))
         stream.write(f"]\n    inspection_indices: {checkpoints}\n")
-        stream.write(f"    inspection_names: {[alley[0] for alley in ALLEYS]}\n")
+        stream.write(f"    inspection_names: {names}\n")
         stream.write(f"    navigation_goal_index: {points.index(CORNERS[1])}\n")
 
 

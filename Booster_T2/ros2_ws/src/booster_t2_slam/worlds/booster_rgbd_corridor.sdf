@@ -31,10 +31,10 @@
       <static>true</static>
       <link name="structure">
         <visual name="foundation">
-          <pose>6 4 -0.08 0 0 0</pose>
+          <pose>6.05 4 -0.08 0 0 0</pose>
           <geometry>
             <box>
-              <size>30.8 26.8 0.16</size>
+              <size>30.7 26.8 0.16</size>
             </box>
           </geometry>
           <material>
@@ -43,19 +43,19 @@
           </material>
         </visual>
         <collision name="foundation_collision">
-          <pose>6 4 -0.08 0 0 0</pose>
+          <pose>6.05 4 -0.08 0 0 0</pose>
           <geometry>
             <box>
-              <size>30.8 26.8 0.16</size>
+              <size>30.7 26.8 0.16</size>
             </box>
           </geometry>
         </collision>
         <visual name="floor_0_0">
-          <pose>-6.825 0.9 0.002 0 0 0</pose>
+          <pose>-7.15 -0.325 0.002 0 0 0</pose>
           <geometry>
             <mesh>
               <uri>model://corridor_textures/quad.obj</uri>
-              <scale>3.15 2.3 1</scale>
+              <scale>2.3 4.75 1</scale>
             </mesh>
           </geometry>
           <material>
@@ -70,6 +70,25 @@
           </material>
         </visual>
         <visual name="floor_1_0">
+          <pose>-5.625 0.9 0.002 0 0 0</pose>
+          <geometry>
+            <mesh>
+              <uri>model://corridor_textures/quad.obj</uri>
+              <scale>0.75 2.3 1</scale>
+            </mesh>
+          </geometry>
+          <material>
+            <ambient>1 1 1 1</ambient>
+            <diffuse>1 1 1 1</diffuse>
+            <pbr>
+              <metal>
+                <albedo_map>model://corridor_textures/floor-tiles.png</albedo_map>
+                <roughness>0.88</roughness>
+              </metal>
+            </pbr>
+          </material>
+        </visual>
+        <visual name="floor_2_0">
           <pose>-4.675 2.75 0.002 0 0 0</pose>
           <geometry>
             <mesh>
@@ -88,7 +107,7 @@
             </pbr>
           </material>
         </visual>
-        <visual name="floor_2_0">
+        <visual name="floor_3_0">
           <pose>-3.525 2.75 0.002 0 0 0</pose>
           <geometry>
             <mesh>
@@ -107,7 +126,7 @@
             </pbr>
           </material>
         </visual>
-        <visual name="floor_3_0">
+        <visual name="floor_4_0">
           <pose>-2.175 4.6 0.002 0 0 0</pose>
           <geometry>
             <mesh>
@@ -126,7 +145,7 @@
             </pbr>
           </material>
         </visual>
-        <visual name="floor_4_0">
+        <visual name="floor_5_0">
           <pose>-0.7 4 0.002 0 0 0</pose>
           <geometry>
             <mesh>
@@ -145,7 +164,7 @@
             </pbr>
           </material>
         </visual>
-        <visual name="floor_5_0">
+        <visual name="floor_6_0">
           <pose>0.7 4 0.002 0 0 0</pose>
           <geometry>
             <mesh>
@@ -164,7 +183,7 @@
             </pbr>
           </material>
         </visual>
-        <visual name="floor_6_0">
+        <visual name="floor_7_0">
           <pose>1.775 0 0.002 0 0 0</pose>
           <geometry>
             <mesh>
@@ -183,7 +202,7 @@
             </pbr>
           </material>
         </visual>
-        <visual name="floor_6_1">
+        <visual name="floor_7_1">
           <pose>1.775 8 0.002 0 0 0</pose>
           <geometry>
             <mesh>
@@ -202,7 +221,7 @@
             </pbr>
           </material>
         </visual>
-        <visual name="floor_7_0">
+        <visual name="floor_8_0">
           <pose>3 0 0.002 0 0 0</pose>
           <geometry>
             <mesh>
@@ -221,7 +240,7 @@
             </pbr>
           </material>
         </visual>
-        <visual name="floor_7_1">
+        <visual name="floor_8_1">
           <pose>3 8 0.002 0 0 0</pose>
           <geometry>
             <mesh>
@@ -240,7 +259,7 @@
             </pbr>
           </material>
         </visual>
-        <visual name="floor_7_2">
+        <visual name="floor_8_2">
           <pose>3 13.675 0.002 0 0 0</pose>
           <geometry>
             <mesh>
@@ -259,7 +278,7 @@
             </pbr>
           </material>
         </visual>
-        <visual name="floor_8_0">
+        <visual name="floor_9_0">
           <pose>4.15 -1.925 0.002 0 0 0</pose>
           <geometry>
             <mesh>
@@ -278,7 +297,7 @@
             </pbr>
           </material>
         </visual>
-        <visual name="floor_8_1">
+        <visual name="floor_9_1">
           <pose>4.15 8 0.002 0 0 0</pose>
           <geometry>
             <mesh>
@@ -297,7 +316,7 @@
             </pbr>
           </material>
         </visual>
-        <visual name="floor_8_2">
+        <visual name="floor_9_2">
           <pose>4.15 13.675 0.002 0 0 0</pose>
           <geometry>
             <mesh>
@@ -316,7 +335,7 @@
             </pbr>
           </material>
         </visual>
-        <visual name="floor_9_0">
+        <visual name="floor_10_0">
           <pose>5.15 -1.925 0.002 0 0 0</pose>
           <geometry>
             <mesh>
@@ -335,7 +354,7 @@
             </pbr>
           </material>
         </visual>
-        <visual name="floor_9_1">
+        <visual name="floor_10_1">
           <pose>5.15 8 0.002 0 0 0</pose>
           <geometry>
             <mesh>
@@ -354,7 +373,7 @@
             </pbr>
           </material>
         </visual>
-        <visual name="floor_9_2">
+        <visual name="floor_10_2">
           <pose>5.15 12.1 0.002 0 0 0</pose>
           <geometry>
             <mesh>
@@ -373,7 +392,7 @@
             </pbr>
           </material>
         </visual>
-        <visual name="floor_10_0">
+        <visual name="floor_11_0">
           <pose>6 -1.925 0.002 0 0 0</pose>
           <geometry>
             <mesh>
@@ -392,7 +411,7 @@
             </pbr>
           </material>
         </visual>
-        <visual name="floor_10_1">
+        <visual name="floor_11_1">
           <pose>6 9.925 0.002 0 0 0</pose>
           <geometry>
             <mesh>
@@ -411,7 +430,7 @@
             </pbr>
           </material>
         </visual>
-        <visual name="floor_11_0">
+        <visual name="floor_12_0">
           <pose>6.85 -4.1 0.002 0 0 0</pose>
           <geometry>
             <mesh>
@@ -430,7 +449,7 @@
             </pbr>
           </material>
         </visual>
-        <visual name="floor_11_1">
+        <visual name="floor_12_1">
           <pose>6.85 0 0.002 0 0 0</pose>
           <geometry>
             <mesh>
@@ -449,7 +468,7 @@
             </pbr>
           </material>
         </visual>
-        <visual name="floor_11_2">
+        <visual name="floor_12_2">
           <pose>6.85 9.925 0.002 0 0 0</pose>
           <geometry>
             <mesh>
@@ -468,7 +487,7 @@
             </pbr>
           </material>
         </visual>
-        <visual name="floor_12_0">
+        <visual name="floor_13_0">
           <pose>7.85 -5.675 0.002 0 0 0</pose>
           <geometry>
             <mesh>
@@ -487,7 +506,7 @@
             </pbr>
           </material>
         </visual>
-        <visual name="floor_12_1">
+        <visual name="floor_13_1">
           <pose>7.85 0 0.002 0 0 0</pose>
           <geometry>
             <mesh>
@@ -506,7 +525,7 @@
             </pbr>
           </material>
         </visual>
-        <visual name="floor_12_2">
+        <visual name="floor_13_2">
           <pose>7.85 9.925 0.002 0 0 0</pose>
           <geometry>
             <mesh>
@@ -525,7 +544,7 @@
             </pbr>
           </material>
         </visual>
-        <visual name="floor_13_0">
+        <visual name="floor_14_0">
           <pose>9 -5.675 0.002 0 0 0</pose>
           <geometry>
             <mesh>
@@ -544,7 +563,7 @@
             </pbr>
           </material>
         </visual>
-        <visual name="floor_13_1">
+        <visual name="floor_14_1">
           <pose>9 0 0.002 0 0 0</pose>
           <geometry>
             <mesh>
@@ -563,7 +582,7 @@
             </pbr>
           </material>
         </visual>
-        <visual name="floor_13_2">
+        <visual name="floor_14_2">
           <pose>9 8 0.002 0 0 0</pose>
           <geometry>
             <mesh>
@@ -582,7 +601,7 @@
             </pbr>
           </material>
         </visual>
-        <visual name="floor_14_0">
+        <visual name="floor_15_0">
           <pose>10.225 0 0.002 0 0 0</pose>
           <geometry>
             <mesh>
@@ -601,7 +620,7 @@
             </pbr>
           </material>
         </visual>
-        <visual name="floor_14_1">
+        <visual name="floor_15_1">
           <pose>10.225 8 0.002 0 0 0</pose>
           <geometry>
             <mesh>
@@ -620,7 +639,7 @@
             </pbr>
           </material>
         </visual>
-        <visual name="floor_15_0">
+        <visual name="floor_16_0">
           <pose>11.3 4 0.002 0 0 0</pose>
           <geometry>
             <mesh>
@@ -639,7 +658,7 @@
             </pbr>
           </material>
         </visual>
-        <visual name="floor_16_0">
+        <visual name="floor_17_0">
           <pose>12.7 4 0.002 0 0 0</pose>
           <geometry>
             <mesh>
@@ -658,7 +677,7 @@
             </pbr>
           </material>
         </visual>
-        <visual name="floor_17_0">
+        <visual name="floor_18_0">
           <pose>14.175 3.4 0.002 0 0 0</pose>
           <geometry>
             <mesh>
@@ -677,7 +696,7 @@
             </pbr>
           </material>
         </visual>
-        <visual name="floor_18_0">
+        <visual name="floor_19_0">
           <pose>15.525 5.25 0.002 0 0 0</pose>
           <geometry>
             <mesh>
@@ -696,7 +715,7 @@
             </pbr>
           </material>
         </visual>
-        <visual name="floor_19_0">
+        <visual name="floor_20_0">
           <pose>16.675 5.25 0.002 0 0 0</pose>
           <geometry>
             <mesh>
@@ -715,7 +734,7 @@
             </pbr>
           </material>
         </visual>
-        <visual name="floor_20_0">
+        <visual name="floor_21_0">
           <pose>18.825 7.1 0.002 0 0 0</pose>
           <geometry>
             <mesh>
@@ -735,10 +754,10 @@
           </material>
         </visual>
         <visual name="wall_0_0">
-          <pose>-8.4 0.9 1.25 0 0 1.5707963</pose>
+          <pose>-8.3 -0.325 1.25 0 0 1.5707963</pose>
           <geometry>
             <box>
-              <size>2.48 0.18 2.5</size>
+              <size>4.93 0.18 2.5</size>
             </box>
           </geometry>
           <material>
@@ -747,18 +766,18 @@
           </material>
         </visual>
         <collision name="wall_0_0_collision">
-          <pose>-8.4 0.9 1.25 0 0 1.5707963</pose>
+          <pose>-8.3 -0.325 1.25 0 0 1.5707963</pose>
           <geometry>
             <box>
-              <size>2.48 0.18 2.5</size>
+              <size>4.93 0.18 2.5</size>
             </box>
           </geometry>
         </collision>
         <visual name="wall_0_0_stripe">
-          <pose>-8.314 0.9 0.61 0 0 1.5707963</pose>
+          <pose>-8.214 -0.325 0.61 0 0 1.5707963</pose>
           <geometry>
             <box>
-              <size>2.3 0.025 0.14</size>
+              <size>4.75 0.025 0.14</size>
             </box>
           </geometry>
           <material>
@@ -767,10 +786,10 @@
           </material>
         </visual>
         <visual name="wall_1_0">
-          <pose>-5.25 3.9 1.25 0 0 1.5707963</pose>
+          <pose>-6 -1.475 1.25 0 0 1.5707963</pose>
           <geometry>
             <box>
-              <size>3.88 0.18 2.5</size>
+              <size>2.63 0.18 2.5</size>
             </box>
           </geometry>
           <material>
@@ -779,18 +798,18 @@
           </material>
         </visual>
         <collision name="wall_1_0_collision">
-          <pose>-5.25 3.9 1.25 0 0 1.5707963</pose>
+          <pose>-6 -1.475 1.25 0 0 1.5707963</pose>
           <geometry>
             <box>
-              <size>3.88 0.18 2.5</size>
+              <size>2.63 0.18 2.5</size>
             </box>
           </geometry>
         </collision>
         <visual name="wall_1_0_stripe">
-          <pose>-5.164 3.9 0.61 0 0 1.5707963</pose>
+          <pose>-6.086 -1.475 0.61 0 0 1.5707963</pose>
           <geometry>
             <box>
-              <size>3.7 0.025 0.14</size>
+              <size>2.45 0.025 0.14</size>
             </box>
           </geometry>
           <material>
@@ -799,7 +818,7 @@
           </material>
         </visual>
         <visual name="wall_2_0">
-          <pose>-2.95 1.6 1.25 0 0 1.5707963</pose>
+          <pose>-5.25 3.9 1.25 0 0 1.5707963</pose>
           <geometry>
             <box>
               <size>3.88 0.18 2.5</size>
@@ -811,7 +830,7 @@
           </material>
         </visual>
         <collision name="wall_2_0_collision">
-          <pose>-2.95 1.6 1.25 0 0 1.5707963</pose>
+          <pose>-5.25 3.9 1.25 0 0 1.5707963</pose>
           <geometry>
             <box>
               <size>3.88 0.18 2.5</size>
@@ -819,7 +838,7 @@
           </geometry>
         </collision>
         <visual name="wall_2_0_stripe">
-          <pose>-3.036 1.6 0.61 0 0 1.5707963</pose>
+          <pose>-5.164 3.9 0.61 0 0 1.5707963</pose>
           <geometry>
             <box>
               <size>3.7 0.025 0.14</size>
@@ -831,10 +850,10 @@
           </material>
         </visual>
         <visual name="wall_3_0">
-          <pose>-1.4 1.025 1.25 0 0 1.5707963</pose>
+          <pose>-2.95 1.6 1.25 0 0 1.5707963</pose>
           <geometry>
             <box>
-              <size>5.03 0.18 2.5</size>
+              <size>3.88 0.18 2.5</size>
             </box>
           </geometry>
           <material>
@@ -843,50 +862,18 @@
           </material>
         </visual>
         <collision name="wall_3_0_collision">
-          <pose>-1.4 1.025 1.25 0 0 1.5707963</pose>
+          <pose>-2.95 1.6 1.25 0 0 1.5707963</pose>
           <geometry>
             <box>
-              <size>5.03 0.18 2.5</size>
+              <size>3.88 0.18 2.5</size>
             </box>
           </geometry>
         </collision>
         <visual name="wall_3_0_stripe">
-          <pose>-1.314 1.025 0.61 0 0 1.5707963</pose>
+          <pose>-3.036 1.6 0.61 0 0 1.5707963</pose>
           <geometry>
             <box>
-              <size>4.85 0.025 0.14</size>
-            </box>
-          </geometry>
-          <material>
-            <ambient>0.47 0.34 0.52 1</ambient>
-            <diffuse>0.47 0.34 0.52 1</diffuse>
-          </material>
-        </visual>
-        <visual name="wall_3_1">
-          <pose>-1.4 7.575 1.25 0 0 1.5707963</pose>
-          <geometry>
-            <box>
-              <size>3.83 0.18 2.5</size>
-            </box>
-          </geometry>
-          <material>
-            <ambient>0.77 0.74 0.68 1</ambient>
-            <diffuse>0.77 0.74 0.68 1</diffuse>
-          </material>
-        </visual>
-        <collision name="wall_3_1_collision">
-          <pose>-1.4 7.575 1.25 0 0 1.5707963</pose>
-          <geometry>
-            <box>
-              <size>3.83 0.18 2.5</size>
-            </box>
-          </geometry>
-        </collision>
-        <visual name="wall_3_1_stripe">
-          <pose>-1.314 7.575 0.61 0 0 1.5707963</pose>
-          <geometry>
-            <box>
-              <size>3.65 0.025 0.14</size>
+              <size>3.7 0.025 0.14</size>
             </box>
           </geometry>
           <material>
@@ -895,10 +882,10 @@
           </material>
         </visual>
         <visual name="wall_4_0">
-          <pose>1.4 4 1.25 0 0 1.5707963</pose>
+          <pose>-1.4 1.025 1.25 0 0 1.5707963</pose>
           <geometry>
             <box>
-              <size>5.38 0.18 2.5</size>
+              <size>5.03 0.18 2.5</size>
             </box>
           </geometry>
           <material>
@@ -907,18 +894,50 @@
           </material>
         </visual>
         <collision name="wall_4_0_collision">
-          <pose>1.4 4 1.25 0 0 1.5707963</pose>
+          <pose>-1.4 1.025 1.25 0 0 1.5707963</pose>
           <geometry>
             <box>
-              <size>5.38 0.18 2.5</size>
+              <size>5.03 0.18 2.5</size>
             </box>
           </geometry>
         </collision>
         <visual name="wall_4_0_stripe">
-          <pose>1.314 4 0.61 0 0 1.5707963</pose>
+          <pose>-1.314 1.025 0.61 0 0 1.5707963</pose>
           <geometry>
             <box>
-              <size>5.2 0.025 0.14</size>
+              <size>4.85 0.025 0.14</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.15 0.42 0.51 1</ambient>
+            <diffuse>0.15 0.42 0.51 1</diffuse>
+          </material>
+        </visual>
+        <visual name="wall_4_1">
+          <pose>-1.4 7.575 1.25 0 0 1.5707963</pose>
+          <geometry>
+            <box>
+              <size>3.83 0.18 2.5</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.77 0.74 0.68 1</ambient>
+            <diffuse>0.77 0.74 0.68 1</diffuse>
+          </material>
+        </visual>
+        <collision name="wall_4_1_collision">
+          <pose>-1.4 7.575 1.25 0 0 1.5707963</pose>
+          <geometry>
+            <box>
+              <size>3.83 0.18 2.5</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="wall_4_1_stripe">
+          <pose>-1.314 7.575 0.61 0 0 1.5707963</pose>
+          <geometry>
+            <box>
+              <size>3.65 0.025 0.14</size>
             </box>
           </geometry>
           <material>
@@ -927,10 +946,10 @@
           </material>
         </visual>
         <visual name="wall_5_0">
-          <pose>2.15 13.675 1.25 0 0 1.5707963</pose>
+          <pose>1.4 4 1.25 0 0 1.5707963</pose>
           <geometry>
             <box>
-              <size>5.63 0.18 2.5</size>
+              <size>5.38 0.18 2.5</size>
             </box>
           </geometry>
           <material>
@@ -939,18 +958,18 @@
           </material>
         </visual>
         <collision name="wall_5_0_collision">
-          <pose>2.15 13.675 1.25 0 0 1.5707963</pose>
+          <pose>1.4 4 1.25 0 0 1.5707963</pose>
           <geometry>
             <box>
-              <size>5.63 0.18 2.5</size>
+              <size>5.38 0.18 2.5</size>
             </box>
           </geometry>
         </collision>
         <visual name="wall_5_0_stripe">
-          <pose>2.236 13.675 0.61 0 0 1.5707963</pose>
+          <pose>1.314 4 0.61 0 0 1.5707963</pose>
           <geometry>
             <box>
-              <size>5.45 0.025 0.14</size>
+              <size>5.2 0.025 0.14</size>
             </box>
           </geometry>
           <material>
@@ -959,10 +978,10 @@
           </material>
         </visual>
         <visual name="wall_6_0">
-          <pose>3.85 -3.325 1.25 0 0 1.5707963</pose>
+          <pose>2.15 13.675 1.25 0 0 1.5707963</pose>
           <geometry>
             <box>
-              <size>4.03 0.18 2.5</size>
+              <size>5.63 0.18 2.5</size>
             </box>
           </geometry>
           <material>
@@ -971,18 +990,18 @@
           </material>
         </visual>
         <collision name="wall_6_0_collision">
-          <pose>3.85 -3.325 1.25 0 0 1.5707963</pose>
+          <pose>2.15 13.675 1.25 0 0 1.5707963</pose>
           <geometry>
             <box>
-              <size>4.03 0.18 2.5</size>
+              <size>5.63 0.18 2.5</size>
             </box>
           </geometry>
         </collision>
         <visual name="wall_6_0_stripe">
-          <pose>3.936 -3.325 0.61 0 0 1.5707963</pose>
+          <pose>2.236 13.675 0.61 0 0 1.5707963</pose>
           <geometry>
             <box>
-              <size>3.85 0.025 0.14</size>
+              <size>5.45 0.025 0.14</size>
             </box>
           </geometry>
           <material>
@@ -991,10 +1010,10 @@
           </material>
         </visual>
         <visual name="wall_7_0">
-          <pose>4.45 14.825 1.25 0 0 1.5707963</pose>
+          <pose>3.85 -3.325 1.25 0 0 1.5707963</pose>
           <geometry>
             <box>
-              <size>3.33 0.18 2.5</size>
+              <size>4.03 0.18 2.5</size>
             </box>
           </geometry>
           <material>
@@ -1003,18 +1022,18 @@
           </material>
         </visual>
         <collision name="wall_7_0_collision">
-          <pose>4.45 14.825 1.25 0 0 1.5707963</pose>
+          <pose>3.85 -3.325 1.25 0 0 1.5707963</pose>
           <geometry>
             <box>
-              <size>3.33 0.18 2.5</size>
+              <size>4.03 0.18 2.5</size>
             </box>
           </geometry>
         </collision>
         <visual name="wall_7_0_stripe">
-          <pose>4.364 14.825 0.61 0 0 1.5707963</pose>
+          <pose>3.936 -3.325 0.61 0 0 1.5707963</pose>
           <geometry>
             <box>
-              <size>3.15 0.025 0.14</size>
+              <size>3.85 0.025 0.14</size>
             </box>
           </geometry>
           <material>
@@ -1023,10 +1042,10 @@
           </material>
         </visual>
         <visual name="wall_8_0">
-          <pose>5.85 10.175 1.25 0 0 1.5707963</pose>
+          <pose>4.45 14.825 1.25 0 0 1.5707963</pose>
           <geometry>
             <box>
-              <size>1.73 0.18 2.5</size>
+              <size>3.33 0.18 2.5</size>
             </box>
           </geometry>
           <material>
@@ -1035,18 +1054,18 @@
           </material>
         </visual>
         <collision name="wall_8_0_collision">
-          <pose>5.85 10.175 1.25 0 0 1.5707963</pose>
+          <pose>4.45 14.825 1.25 0 0 1.5707963</pose>
           <geometry>
             <box>
-              <size>1.73 0.18 2.5</size>
+              <size>3.33 0.18 2.5</size>
             </box>
           </geometry>
         </collision>
         <visual name="wall_8_0_stripe">
-          <pose>5.936 10.175 0.61 0 0 1.5707963</pose>
+          <pose>4.364 14.825 0.61 0 0 1.5707963</pose>
           <geometry>
             <box>
-              <size>1.55 0.025 0.14</size>
+              <size>3.15 0.025 0.14</size>
             </box>
           </geometry>
           <material>
@@ -1055,7 +1074,7 @@
           </material>
         </visual>
         <visual name="wall_9_0">
-          <pose>6.15 -2.175 1.25 0 0 1.5707963</pose>
+          <pose>5.85 10.175 1.25 0 0 1.5707963</pose>
           <geometry>
             <box>
               <size>1.73 0.18 2.5</size>
@@ -1067,7 +1086,7 @@
           </material>
         </visual>
         <collision name="wall_9_0_collision">
-          <pose>6.15 -2.175 1.25 0 0 1.5707963</pose>
+          <pose>5.85 10.175 1.25 0 0 1.5707963</pose>
           <geometry>
             <box>
               <size>1.73 0.18 2.5</size>
@@ -1075,7 +1094,7 @@
           </geometry>
         </collision>
         <visual name="wall_9_0_stripe">
-          <pose>6.064 -2.175 0.61 0 0 1.5707963</pose>
+          <pose>5.936 10.175 0.61 0 0 1.5707963</pose>
           <geometry>
             <box>
               <size>1.55 0.025 0.14</size>
@@ -1087,10 +1106,10 @@
           </material>
         </visual>
         <visual name="wall_10_0">
-          <pose>7.55 -6.825 1.25 0 0 1.5707963</pose>
+          <pose>6.15 -2.175 1.25 0 0 1.5707963</pose>
           <geometry>
             <box>
-              <size>3.33 0.18 2.5</size>
+              <size>1.73 0.18 2.5</size>
             </box>
           </geometry>
           <material>
@@ -1099,18 +1118,18 @@
           </material>
         </visual>
         <collision name="wall_10_0_collision">
-          <pose>7.55 -6.825 1.25 0 0 1.5707963</pose>
+          <pose>6.15 -2.175 1.25 0 0 1.5707963</pose>
           <geometry>
             <box>
-              <size>3.33 0.18 2.5</size>
+              <size>1.73 0.18 2.5</size>
             </box>
           </geometry>
         </collision>
         <visual name="wall_10_0_stripe">
-          <pose>7.636 -6.825 0.61 0 0 1.5707963</pose>
+          <pose>6.064 -2.175 0.61 0 0 1.5707963</pose>
           <geometry>
             <box>
-              <size>3.15 0.025 0.14</size>
+              <size>1.55 0.025 0.14</size>
             </box>
           </geometry>
           <material>
@@ -1119,10 +1138,10 @@
           </material>
         </visual>
         <visual name="wall_11_0">
-          <pose>8.15 11.325 1.25 0 0 1.5707963</pose>
+          <pose>7.55 -6.825 1.25 0 0 1.5707963</pose>
           <geometry>
             <box>
-              <size>4.03 0.18 2.5</size>
+              <size>3.33 0.18 2.5</size>
             </box>
           </geometry>
           <material>
@@ -1131,18 +1150,18 @@
           </material>
         </visual>
         <collision name="wall_11_0_collision">
-          <pose>8.15 11.325 1.25 0 0 1.5707963</pose>
+          <pose>7.55 -6.825 1.25 0 0 1.5707963</pose>
           <geometry>
             <box>
-              <size>4.03 0.18 2.5</size>
+              <size>3.33 0.18 2.5</size>
             </box>
           </geometry>
         </collision>
         <visual name="wall_11_0_stripe">
-          <pose>8.064 11.325 0.61 0 0 1.5707963</pose>
+          <pose>7.636 -6.825 0.61 0 0 1.5707963</pose>
           <geometry>
             <box>
-              <size>3.85 0.025 0.14</size>
+              <size>3.15 0.025 0.14</size>
             </box>
           </geometry>
           <material>
@@ -1151,10 +1170,10 @@
           </material>
         </visual>
         <visual name="wall_12_0">
-          <pose>9.85 -5.675 1.25 0 0 1.5707963</pose>
+          <pose>8.15 11.325 1.25 0 0 1.5707963</pose>
           <geometry>
             <box>
-              <size>5.63 0.18 2.5</size>
+              <size>4.03 0.18 2.5</size>
             </box>
           </geometry>
           <material>
@@ -1163,18 +1182,18 @@
           </material>
         </visual>
         <collision name="wall_12_0_collision">
-          <pose>9.85 -5.675 1.25 0 0 1.5707963</pose>
+          <pose>8.15 11.325 1.25 0 0 1.5707963</pose>
           <geometry>
             <box>
-              <size>5.63 0.18 2.5</size>
+              <size>4.03 0.18 2.5</size>
             </box>
           </geometry>
         </collision>
         <visual name="wall_12_0_stripe">
-          <pose>9.764 -5.675 0.61 0 0 1.5707963</pose>
+          <pose>8.064 11.325 0.61 0 0 1.5707963</pose>
           <geometry>
             <box>
-              <size>5.45 0.025 0.14</size>
+              <size>3.85 0.025 0.14</size>
             </box>
           </geometry>
           <material>
@@ -1183,10 +1202,10 @@
           </material>
         </visual>
         <visual name="wall_13_0">
-          <pose>10.6 4 1.25 0 0 1.5707963</pose>
+          <pose>9.85 -5.675 1.25 0 0 1.5707963</pose>
           <geometry>
             <box>
-              <size>5.38 0.18 2.5</size>
+              <size>5.63 0.18 2.5</size>
             </box>
           </geometry>
           <material>
@@ -1195,18 +1214,18 @@
           </material>
         </visual>
         <collision name="wall_13_0_collision">
-          <pose>10.6 4 1.25 0 0 1.5707963</pose>
+          <pose>9.85 -5.675 1.25 0 0 1.5707963</pose>
           <geometry>
             <box>
-              <size>5.38 0.18 2.5</size>
+              <size>5.63 0.18 2.5</size>
             </box>
           </geometry>
         </collision>
         <visual name="wall_13_0_stripe">
-          <pose>10.686 4 0.61 0 0 1.5707963</pose>
+          <pose>9.764 -5.675 0.61 0 0 1.5707963</pose>
           <geometry>
             <box>
-              <size>5.2 0.025 0.14</size>
+              <size>5.45 0.025 0.14</size>
             </box>
           </geometry>
           <material>
@@ -1215,10 +1234,10 @@
           </material>
         </visual>
         <visual name="wall_14_0">
-          <pose>13.4 0.425 1.25 0 0 1.5707963</pose>
+          <pose>10.6 4 1.25 0 0 1.5707963</pose>
           <geometry>
             <box>
-              <size>3.83 0.18 2.5</size>
+              <size>5.38 0.18 2.5</size>
             </box>
           </geometry>
           <material>
@@ -1227,50 +1246,18 @@
           </material>
         </visual>
         <collision name="wall_14_0_collision">
-          <pose>13.4 0.425 1.25 0 0 1.5707963</pose>
+          <pose>10.6 4 1.25 0 0 1.5707963</pose>
           <geometry>
             <box>
-              <size>3.83 0.18 2.5</size>
+              <size>5.38 0.18 2.5</size>
             </box>
           </geometry>
         </collision>
         <visual name="wall_14_0_stripe">
-          <pose>13.314 0.425 0.61 0 0 1.5707963</pose>
+          <pose>10.686 4 0.61 0 0 1.5707963</pose>
           <geometry>
             <box>
-              <size>3.65 0.025 0.14</size>
-            </box>
-          </geometry>
-          <material>
-            <ambient>0.3 0.47 0.33 1</ambient>
-            <diffuse>0.3 0.47 0.33 1</diffuse>
-          </material>
-        </visual>
-        <visual name="wall_14_1">
-          <pose>13.4 6.975 1.25 0 0 1.5707963</pose>
-          <geometry>
-            <box>
-              <size>5.03 0.18 2.5</size>
-            </box>
-          </geometry>
-          <material>
-            <ambient>0.77 0.74 0.68 1</ambient>
-            <diffuse>0.77 0.74 0.68 1</diffuse>
-          </material>
-        </visual>
-        <collision name="wall_14_1_collision">
-          <pose>13.4 6.975 1.25 0 0 1.5707963</pose>
-          <geometry>
-            <box>
-              <size>5.03 0.18 2.5</size>
-            </box>
-          </geometry>
-        </collision>
-        <visual name="wall_14_1_stripe">
-          <pose>13.314 6.975 0.61 0 0 1.5707963</pose>
-          <geometry>
-            <box>
-              <size>4.85 0.025 0.14</size>
+              <size>5.2 0.025 0.14</size>
             </box>
           </geometry>
           <material>
@@ -1279,10 +1266,10 @@
           </material>
         </visual>
         <visual name="wall_15_0">
-          <pose>14.95 6.4 1.25 0 0 1.5707963</pose>
+          <pose>13.4 0.425 1.25 0 0 1.5707963</pose>
           <geometry>
             <box>
-              <size>3.88 0.18 2.5</size>
+              <size>3.83 0.18 2.5</size>
             </box>
           </geometry>
           <material>
@@ -1291,18 +1278,50 @@
           </material>
         </visual>
         <collision name="wall_15_0_collision">
-          <pose>14.95 6.4 1.25 0 0 1.5707963</pose>
+          <pose>13.4 0.425 1.25 0 0 1.5707963</pose>
           <geometry>
             <box>
-              <size>3.88 0.18 2.5</size>
+              <size>3.83 0.18 2.5</size>
             </box>
           </geometry>
         </collision>
         <visual name="wall_15_0_stripe">
-          <pose>15.036 6.4 0.61 0 0 1.5707963</pose>
+          <pose>13.314 0.425 0.61 0 0 1.5707963</pose>
           <geometry>
             <box>
-              <size>3.7 0.025 0.14</size>
+              <size>3.65 0.025 0.14</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.47 0.34 0.52 1</ambient>
+            <diffuse>0.47 0.34 0.52 1</diffuse>
+          </material>
+        </visual>
+        <visual name="wall_15_1">
+          <pose>13.4 6.975 1.25 0 0 1.5707963</pose>
+          <geometry>
+            <box>
+              <size>5.03 0.18 2.5</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.77 0.74 0.68 1</ambient>
+            <diffuse>0.77 0.74 0.68 1</diffuse>
+          </material>
+        </visual>
+        <collision name="wall_15_1_collision">
+          <pose>13.4 6.975 1.25 0 0 1.5707963</pose>
+          <geometry>
+            <box>
+              <size>5.03 0.18 2.5</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="wall_15_1_stripe">
+          <pose>13.314 6.975 0.61 0 0 1.5707963</pose>
+          <geometry>
+            <box>
+              <size>4.85 0.025 0.14</size>
             </box>
           </geometry>
           <material>
@@ -1311,7 +1330,7 @@
           </material>
         </visual>
         <visual name="wall_16_0">
-          <pose>17.25 4.1 1.25 0 0 1.5707963</pose>
+          <pose>14.95 6.4 1.25 0 0 1.5707963</pose>
           <geometry>
             <box>
               <size>3.88 0.18 2.5</size>
@@ -1323,7 +1342,7 @@
           </material>
         </visual>
         <collision name="wall_16_0_collision">
-          <pose>17.25 4.1 1.25 0 0 1.5707963</pose>
+          <pose>14.95 6.4 1.25 0 0 1.5707963</pose>
           <geometry>
             <box>
               <size>3.88 0.18 2.5</size>
@@ -1331,7 +1350,7 @@
           </geometry>
         </collision>
         <visual name="wall_16_0_stripe">
-          <pose>17.164 4.1 0.61 0 0 1.5707963</pose>
+          <pose>15.036 6.4 0.61 0 0 1.5707963</pose>
           <geometry>
             <box>
               <size>3.7 0.025 0.14</size>
@@ -1343,10 +1362,10 @@
           </material>
         </visual>
         <visual name="wall_17_0">
-          <pose>20.4 7.1 1.25 0 0 1.5707963</pose>
+          <pose>17.25 4.1 1.25 0 0 1.5707963</pose>
           <geometry>
             <box>
-              <size>2.48 0.18 2.5</size>
+              <size>3.88 0.18 2.5</size>
             </box>
           </geometry>
           <material>
@@ -1355,18 +1374,18 @@
           </material>
         </visual>
         <collision name="wall_17_0_collision">
-          <pose>20.4 7.1 1.25 0 0 1.5707963</pose>
+          <pose>17.25 4.1 1.25 0 0 1.5707963</pose>
           <geometry>
             <box>
-              <size>2.48 0.18 2.5</size>
+              <size>3.88 0.18 2.5</size>
             </box>
           </geometry>
         </collision>
         <visual name="wall_17_0_stripe">
-          <pose>20.314 7.1 0.61 0 0 1.5707963</pose>
+          <pose>17.164 4.1 0.61 0 0 1.5707963</pose>
           <geometry>
             <box>
-              <size>2.3 0.025 0.14</size>
+              <size>3.7 0.025 0.14</size>
             </box>
           </geometry>
           <material>
@@ -1375,7 +1394,7 @@
           </material>
         </visual>
         <visual name="wall_18_0">
-          <pose>8.7 -8.4 1.25 0 0 0</pose>
+          <pose>20.4 7.1 1.25 0 0 1.5707963</pose>
           <geometry>
             <box>
               <size>2.48 0.18 2.5</size>
@@ -1387,7 +1406,7 @@
           </material>
         </visual>
         <collision name="wall_18_0_collision">
-          <pose>8.7 -8.4 1.25 0 0 0</pose>
+          <pose>20.4 7.1 1.25 0 0 1.5707963</pose>
           <geometry>
             <box>
               <size>2.48 0.18 2.5</size>
@@ -1395,7 +1414,7 @@
           </geometry>
         </collision>
         <visual name="wall_18_0_stripe">
-          <pose>8.7 -8.314 0.61 0 0 0</pose>
+          <pose>20.314 7.1 0.61 0 0 1.5707963</pose>
           <geometry>
             <box>
               <size>2.3 0.025 0.14</size>
@@ -1407,10 +1426,10 @@
           </material>
         </visual>
         <visual name="wall_19_0">
-          <pose>5.7 -5.25 1.25 0 0 0</pose>
+          <pose>8.7 -8.4 1.25 0 0 0</pose>
           <geometry>
             <box>
-              <size>3.88 0.18 2.5</size>
+              <size>2.48 0.18 2.5</size>
             </box>
           </geometry>
           <material>
@@ -1419,18 +1438,18 @@
           </material>
         </visual>
         <collision name="wall_19_0_collision">
-          <pose>5.7 -5.25 1.25 0 0 0</pose>
+          <pose>8.7 -8.4 1.25 0 0 0</pose>
           <geometry>
             <box>
-              <size>3.88 0.18 2.5</size>
+              <size>2.48 0.18 2.5</size>
             </box>
           </geometry>
         </collision>
         <visual name="wall_19_0_stripe">
-          <pose>5.7 -5.164 0.61 0 0 0</pose>
+          <pose>8.7 -8.314 0.61 0 0 0</pose>
           <geometry>
             <box>
-              <size>3.7 0.025 0.14</size>
+              <size>2.3 0.025 0.14</size>
             </box>
           </geometry>
           <material>
@@ -1439,7 +1458,7 @@
           </material>
         </visual>
         <visual name="wall_20_0">
-          <pose>8 -2.95 1.25 0 0 0</pose>
+          <pose>5.7 -5.25 1.25 0 0 0</pose>
           <geometry>
             <box>
               <size>3.88 0.18 2.5</size>
@@ -1451,7 +1470,7 @@
           </material>
         </visual>
         <collision name="wall_20_0_collision">
-          <pose>8 -2.95 1.25 0 0 0</pose>
+          <pose>5.7 -5.25 1.25 0 0 0</pose>
           <geometry>
             <box>
               <size>3.88 0.18 2.5</size>
@@ -1459,7 +1478,7 @@
           </geometry>
         </collision>
         <visual name="wall_20_0_stripe">
-          <pose>8 -3.036 0.61 0 0 0</pose>
+          <pose>5.7 -5.164 0.61 0 0 0</pose>
           <geometry>
             <box>
               <size>3.7 0.025 0.14</size>
@@ -1471,10 +1490,10 @@
           </material>
         </visual>
         <visual name="wall_21_0">
-          <pose>1.225 -1.4 1.25 0 0 0</pose>
+          <pose>8 -2.95 1.25 0 0 0</pose>
           <geometry>
             <box>
-              <size>5.43 0.18 2.5</size>
+              <size>3.88 0.18 2.5</size>
             </box>
           </geometry>
           <material>
@@ -1483,50 +1502,18 @@
           </material>
         </visual>
         <collision name="wall_21_0_collision">
-          <pose>1.225 -1.4 1.25 0 0 0</pose>
+          <pose>8 -2.95 1.25 0 0 0</pose>
           <geometry>
             <box>
-              <size>5.43 0.18 2.5</size>
+              <size>3.88 0.18 2.5</size>
             </box>
           </geometry>
         </collision>
         <visual name="wall_21_0_stripe">
-          <pose>1.225 -1.314 0.61 0 0 0</pose>
+          <pose>8 -3.036 0.61 0 0 0</pose>
           <geometry>
             <box>
-              <size>5.25 0.025 0.14</size>
-            </box>
-          </geometry>
-          <material>
-            <ambient>0.61 0.33 0.15 1</ambient>
-            <diffuse>0.61 0.33 0.15 1</diffuse>
-          </material>
-        </visual>
-        <visual name="wall_21_1">
-          <pose>9.775 -1.4 1.25 0 0 0</pose>
-          <geometry>
-            <box>
-              <size>7.43 0.18 2.5</size>
-            </box>
-          </geometry>
-          <material>
-            <ambient>0.77 0.74 0.68 1</ambient>
-            <diffuse>0.77 0.74 0.68 1</diffuse>
-          </material>
-        </visual>
-        <collision name="wall_21_1_collision">
-          <pose>9.775 -1.4 1.25 0 0 0</pose>
-          <geometry>
-            <box>
-              <size>7.43 0.18 2.5</size>
-            </box>
-          </geometry>
-        </collision>
-        <visual name="wall_21_1_stripe">
-          <pose>9.775 -1.314 0.61 0 0 0</pose>
-          <geometry>
-            <box>
-              <size>7.25 0.025 0.14</size>
+              <size>3.7 0.025 0.14</size>
             </box>
           </geometry>
           <material>
@@ -1535,10 +1522,10 @@
           </material>
         </visual>
         <visual name="wall_22_0">
-          <pose>-5.675 -0.25 1.25 0 0 0</pose>
+          <pose>-7.15 -2.7 1.25 0 0 0</pose>
           <geometry>
             <box>
-              <size>5.63 0.18 2.5</size>
+              <size>2.48 0.18 2.5</size>
             </box>
           </geometry>
           <material>
@@ -1547,18 +1534,18 @@
           </material>
         </visual>
         <collision name="wall_22_0_collision">
-          <pose>-5.675 -0.25 1.25 0 0 0</pose>
+          <pose>-7.15 -2.7 1.25 0 0 0</pose>
           <geometry>
             <box>
-              <size>5.63 0.18 2.5</size>
+              <size>2.48 0.18 2.5</size>
             </box>
           </geometry>
         </collision>
         <visual name="wall_22_0_stripe">
-          <pose>-5.675 -0.164 0.61 0 0 0</pose>
+          <pose>-7.15 -2.614 0.61 0 0 0</pose>
           <geometry>
             <box>
-              <size>5.45 0.025 0.14</size>
+              <size>2.3 0.025 0.14</size>
             </box>
           </geometry>
           <material>
@@ -1567,10 +1554,10 @@
           </material>
         </visual>
         <visual name="wall_23_0">
-          <pose>6 1.4 1.25 0 0 0</pose>
+          <pose>1.225 -1.4 1.25 0 0 0</pose>
           <geometry>
             <box>
-              <size>9.38 0.18 2.5</size>
+              <size>5.43 0.18 2.5</size>
             </box>
           </geometry>
           <material>
@@ -1579,18 +1566,50 @@
           </material>
         </visual>
         <collision name="wall_23_0_collision">
-          <pose>6 1.4 1.25 0 0 0</pose>
+          <pose>1.225 -1.4 1.25 0 0 0</pose>
           <geometry>
             <box>
-              <size>9.38 0.18 2.5</size>
+              <size>5.43 0.18 2.5</size>
             </box>
           </geometry>
         </collision>
         <visual name="wall_23_0_stripe">
-          <pose>6 1.314 0.61 0 0 0</pose>
+          <pose>1.225 -1.314 0.61 0 0 0</pose>
           <geometry>
             <box>
-              <size>9.2 0.025 0.14</size>
+              <size>5.25 0.025 0.14</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.47 0.34 0.52 1</ambient>
+            <diffuse>0.47 0.34 0.52 1</diffuse>
+          </material>
+        </visual>
+        <visual name="wall_23_1">
+          <pose>9.775 -1.4 1.25 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>7.43 0.18 2.5</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.77 0.74 0.68 1</ambient>
+            <diffuse>0.77 0.74 0.68 1</diffuse>
+          </material>
+        </visual>
+        <collision name="wall_23_1_collision">
+          <pose>9.775 -1.4 1.25 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>7.43 0.18 2.5</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="wall_23_1_stripe">
+          <pose>9.775 -1.314 0.61 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>7.25 0.025 0.14</size>
             </box>
           </geometry>
           <material>
@@ -1599,10 +1618,10 @@
           </material>
         </visual>
         <visual name="wall_24_0">
-          <pose>-6.825 2.05 1.25 0 0 0</pose>
+          <pose>-4.475 -0.25 1.25 0 0 0</pose>
           <geometry>
             <box>
-              <size>3.33 0.18 2.5</size>
+              <size>3.23 0.18 2.5</size>
             </box>
           </geometry>
           <material>
@@ -1611,18 +1630,18 @@
           </material>
         </visual>
         <collision name="wall_24_0_collision">
-          <pose>-6.825 2.05 1.25 0 0 0</pose>
+          <pose>-4.475 -0.25 1.25 0 0 0</pose>
           <geometry>
             <box>
-              <size>3.33 0.18 2.5</size>
+              <size>3.23 0.18 2.5</size>
             </box>
           </geometry>
         </collision>
         <visual name="wall_24_0_stripe">
-          <pose>-6.825 1.964 0.61 0 0 0</pose>
+          <pose>-4.475 -0.164 0.61 0 0 0</pose>
           <geometry>
             <box>
-              <size>3.15 0.025 0.14</size>
+              <size>3.05 0.025 0.14</size>
             </box>
           </geometry>
           <material>
@@ -1631,10 +1650,10 @@
           </material>
         </visual>
         <visual name="wall_25_0">
-          <pose>15.325 2.25 1.25 0 0 0</pose>
+          <pose>6 1.4 1.25 0 0 0</pose>
           <geometry>
             <box>
-              <size>4.03 0.18 2.5</size>
+              <size>9.38 0.18 2.5</size>
             </box>
           </geometry>
           <material>
@@ -1643,18 +1662,18 @@
           </material>
         </visual>
         <collision name="wall_25_0_collision">
-          <pose>15.325 2.25 1.25 0 0 0</pose>
+          <pose>6 1.4 1.25 0 0 0</pose>
           <geometry>
             <box>
-              <size>4.03 0.18 2.5</size>
+              <size>9.38 0.18 2.5</size>
             </box>
           </geometry>
         </collision>
         <visual name="wall_25_0_stripe">
-          <pose>15.325 2.336 0.61 0 0 0</pose>
+          <pose>6 1.314 0.61 0 0 0</pose>
           <geometry>
             <box>
-              <size>3.85 0.025 0.14</size>
+              <size>9.2 0.025 0.14</size>
             </box>
           </geometry>
           <material>
@@ -1663,10 +1682,10 @@
           </material>
         </visual>
         <visual name="wall_26_0">
-          <pose>-2.175 3.45 1.25 0 0 0</pose>
+          <pose>-6.775 2.05 1.25 0 0 0</pose>
           <geometry>
             <box>
-              <size>1.73 0.18 2.5</size>
+              <size>3.23 0.18 2.5</size>
             </box>
           </geometry>
           <material>
@@ -1675,18 +1694,18 @@
           </material>
         </visual>
         <collision name="wall_26_0_collision">
-          <pose>-2.175 3.45 1.25 0 0 0</pose>
+          <pose>-6.775 2.05 1.25 0 0 0</pose>
           <geometry>
             <box>
-              <size>1.73 0.18 2.5</size>
+              <size>3.23 0.18 2.5</size>
             </box>
           </geometry>
         </collision>
         <visual name="wall_26_0_stripe">
-          <pose>-2.175 3.536 0.61 0 0 0</pose>
+          <pose>-6.775 1.964 0.61 0 0 0</pose>
           <geometry>
             <box>
-              <size>1.55 0.025 0.14</size>
+              <size>3.05 0.025 0.14</size>
             </box>
           </geometry>
           <material>
@@ -1695,10 +1714,10 @@
           </material>
         </visual>
         <visual name="wall_27_0">
-          <pose>14.175 4.55 1.25 0 0 0</pose>
+          <pose>15.325 2.25 1.25 0 0 0</pose>
           <geometry>
             <box>
-              <size>1.73 0.18 2.5</size>
+              <size>4.03 0.18 2.5</size>
             </box>
           </geometry>
           <material>
@@ -1707,18 +1726,18 @@
           </material>
         </visual>
         <collision name="wall_27_0_collision">
-          <pose>14.175 4.55 1.25 0 0 0</pose>
+          <pose>15.325 2.25 1.25 0 0 0</pose>
           <geometry>
             <box>
-              <size>1.73 0.18 2.5</size>
+              <size>4.03 0.18 2.5</size>
             </box>
           </geometry>
         </collision>
         <visual name="wall_27_0_stripe">
-          <pose>14.175 4.464 0.61 0 0 0</pose>
+          <pose>15.325 2.336 0.61 0 0 0</pose>
           <geometry>
             <box>
-              <size>1.55 0.025 0.14</size>
+              <size>3.85 0.025 0.14</size>
             </box>
           </geometry>
           <material>
@@ -1727,10 +1746,10 @@
           </material>
         </visual>
         <visual name="wall_28_0">
-          <pose>-3.325 5.75 1.25 0 0 0</pose>
+          <pose>-2.175 3.45 1.25 0 0 0</pose>
           <geometry>
             <box>
-              <size>4.03 0.18 2.5</size>
+              <size>1.73 0.18 2.5</size>
             </box>
           </geometry>
           <material>
@@ -1739,18 +1758,18 @@
           </material>
         </visual>
         <collision name="wall_28_0_collision">
-          <pose>-3.325 5.75 1.25 0 0 0</pose>
+          <pose>-2.175 3.45 1.25 0 0 0</pose>
           <geometry>
             <box>
-              <size>4.03 0.18 2.5</size>
+              <size>1.73 0.18 2.5</size>
             </box>
           </geometry>
         </collision>
         <visual name="wall_28_0_stripe">
-          <pose>-3.325 5.664 0.61 0 0 0</pose>
+          <pose>-2.175 3.536 0.61 0 0 0</pose>
           <geometry>
             <box>
-              <size>3.85 0.025 0.14</size>
+              <size>1.55 0.025 0.14</size>
             </box>
           </geometry>
           <material>
@@ -1759,10 +1778,10 @@
           </material>
         </visual>
         <visual name="wall_29_0">
-          <pose>18.825 5.95 1.25 0 0 0</pose>
+          <pose>14.175 4.55 1.25 0 0 0</pose>
           <geometry>
             <box>
-              <size>3.33 0.18 2.5</size>
+              <size>1.73 0.18 2.5</size>
             </box>
           </geometry>
           <material>
@@ -1771,18 +1790,18 @@
           </material>
         </visual>
         <collision name="wall_29_0_collision">
-          <pose>18.825 5.95 1.25 0 0 0</pose>
+          <pose>14.175 4.55 1.25 0 0 0</pose>
           <geometry>
             <box>
-              <size>3.33 0.18 2.5</size>
+              <size>1.73 0.18 2.5</size>
             </box>
           </geometry>
         </collision>
         <visual name="wall_29_0_stripe">
-          <pose>18.825 6.036 0.61 0 0 0</pose>
+          <pose>14.175 4.464 0.61 0 0 0</pose>
           <geometry>
             <box>
-              <size>3.15 0.025 0.14</size>
+              <size>1.55 0.025 0.14</size>
             </box>
           </geometry>
           <material>
@@ -1791,10 +1810,10 @@
           </material>
         </visual>
         <visual name="wall_30_0">
-          <pose>6 6.6 1.25 0 0 0</pose>
+          <pose>-3.325 5.75 1.25 0 0 0</pose>
           <geometry>
             <box>
-              <size>9.38 0.18 2.5</size>
+              <size>4.03 0.18 2.5</size>
             </box>
           </geometry>
           <material>
@@ -1803,18 +1822,18 @@
           </material>
         </visual>
         <collision name="wall_30_0_collision">
-          <pose>6 6.6 1.25 0 0 0</pose>
+          <pose>-3.325 5.75 1.25 0 0 0</pose>
           <geometry>
             <box>
-              <size>9.38 0.18 2.5</size>
+              <size>4.03 0.18 2.5</size>
             </box>
           </geometry>
         </collision>
         <visual name="wall_30_0_stripe">
-          <pose>6 6.686 0.61 0 0 0</pose>
+          <pose>-3.325 5.664 0.61 0 0 0</pose>
           <geometry>
             <box>
-              <size>9.2 0.025 0.14</size>
+              <size>3.85 0.025 0.14</size>
             </box>
           </geometry>
           <material>
@@ -1823,10 +1842,10 @@
           </material>
         </visual>
         <visual name="wall_31_0">
-          <pose>17.675 8.25 1.25 0 0 0</pose>
+          <pose>18.825 5.95 1.25 0 0 0</pose>
           <geometry>
             <box>
-              <size>5.63 0.18 2.5</size>
+              <size>3.33 0.18 2.5</size>
             </box>
           </geometry>
           <material>
@@ -1835,18 +1854,18 @@
           </material>
         </visual>
         <collision name="wall_31_0_collision">
-          <pose>17.675 8.25 1.25 0 0 0</pose>
+          <pose>18.825 5.95 1.25 0 0 0</pose>
           <geometry>
             <box>
-              <size>5.63 0.18 2.5</size>
+              <size>3.33 0.18 2.5</size>
             </box>
           </geometry>
         </collision>
         <visual name="wall_31_0_stripe">
-          <pose>17.675 8.164 0.61 0 0 0</pose>
+          <pose>18.825 6.036 0.61 0 0 0</pose>
           <geometry>
             <box>
-              <size>5.45 0.025 0.14</size>
+              <size>3.15 0.025 0.14</size>
             </box>
           </geometry>
           <material>
@@ -1855,10 +1874,10 @@
           </material>
         </visual>
         <visual name="wall_32_0">
-          <pose>2.225 9.4 1.25 0 0 0</pose>
+          <pose>6 6.6 1.25 0 0 0</pose>
           <geometry>
             <box>
-              <size>7.43 0.18 2.5</size>
+              <size>9.38 0.18 2.5</size>
             </box>
           </geometry>
           <material>
@@ -1867,50 +1886,18 @@
           </material>
         </visual>
         <collision name="wall_32_0_collision">
-          <pose>2.225 9.4 1.25 0 0 0</pose>
+          <pose>6 6.6 1.25 0 0 0</pose>
           <geometry>
             <box>
-              <size>7.43 0.18 2.5</size>
+              <size>9.38 0.18 2.5</size>
             </box>
           </geometry>
         </collision>
         <visual name="wall_32_0_stripe">
-          <pose>2.225 9.314 0.61 0 0 0</pose>
+          <pose>6 6.686 0.61 0 0 0</pose>
           <geometry>
             <box>
-              <size>7.25 0.025 0.14</size>
-            </box>
-          </geometry>
-          <material>
-            <ambient>0.15 0.42 0.51 1</ambient>
-            <diffuse>0.15 0.42 0.51 1</diffuse>
-          </material>
-        </visual>
-        <visual name="wall_32_1">
-          <pose>10.775 9.4 1.25 0 0 0</pose>
-          <geometry>
-            <box>
-              <size>5.43 0.18 2.5</size>
-            </box>
-          </geometry>
-          <material>
-            <ambient>0.77 0.74 0.68 1</ambient>
-            <diffuse>0.77 0.74 0.68 1</diffuse>
-          </material>
-        </visual>
-        <collision name="wall_32_1_collision">
-          <pose>10.775 9.4 1.25 0 0 0</pose>
-          <geometry>
-            <box>
-              <size>5.43 0.18 2.5</size>
-            </box>
-          </geometry>
-        </collision>
-        <visual name="wall_32_1_stripe">
-          <pose>10.775 9.314 0.61 0 0 0</pose>
-          <geometry>
-            <box>
-              <size>5.25 0.025 0.14</size>
+              <size>9.2 0.025 0.14</size>
             </box>
           </geometry>
           <material>
@@ -1919,10 +1906,10 @@
           </material>
         </visual>
         <visual name="wall_33_0">
-          <pose>4 10.95 1.25 0 0 0</pose>
+          <pose>17.675 8.25 1.25 0 0 0</pose>
           <geometry>
             <box>
-              <size>3.88 0.18 2.5</size>
+              <size>5.63 0.18 2.5</size>
             </box>
           </geometry>
           <material>
@@ -1931,18 +1918,18 @@
           </material>
         </visual>
         <collision name="wall_33_0_collision">
-          <pose>4 10.95 1.25 0 0 0</pose>
+          <pose>17.675 8.25 1.25 0 0 0</pose>
           <geometry>
             <box>
-              <size>3.88 0.18 2.5</size>
+              <size>5.63 0.18 2.5</size>
             </box>
           </geometry>
         </collision>
         <visual name="wall_33_0_stripe">
-          <pose>4 11.036 0.61 0 0 0</pose>
+          <pose>17.675 8.164 0.61 0 0 0</pose>
           <geometry>
             <box>
-              <size>3.7 0.025 0.14</size>
+              <size>5.45 0.025 0.14</size>
             </box>
           </geometry>
           <material>
@@ -1951,10 +1938,10 @@
           </material>
         </visual>
         <visual name="wall_34_0">
-          <pose>6.3 13.25 1.25 0 0 0</pose>
+          <pose>2.225 9.4 1.25 0 0 0</pose>
           <geometry>
             <box>
-              <size>3.88 0.18 2.5</size>
+              <size>7.43 0.18 2.5</size>
             </box>
           </geometry>
           <material>
@@ -1963,18 +1950,50 @@
           </material>
         </visual>
         <collision name="wall_34_0_collision">
-          <pose>6.3 13.25 1.25 0 0 0</pose>
+          <pose>2.225 9.4 1.25 0 0 0</pose>
           <geometry>
             <box>
-              <size>3.88 0.18 2.5</size>
+              <size>7.43 0.18 2.5</size>
             </box>
           </geometry>
         </collision>
         <visual name="wall_34_0_stripe">
-          <pose>6.3 13.164 0.61 0 0 0</pose>
+          <pose>2.225 9.314 0.61 0 0 0</pose>
           <geometry>
             <box>
-              <size>3.7 0.025 0.14</size>
+              <size>7.25 0.025 0.14</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.3 0.47 0.33 1</ambient>
+            <diffuse>0.3 0.47 0.33 1</diffuse>
+          </material>
+        </visual>
+        <visual name="wall_34_1">
+          <pose>10.775 9.4 1.25 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>5.43 0.18 2.5</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.77 0.74 0.68 1</ambient>
+            <diffuse>0.77 0.74 0.68 1</diffuse>
+          </material>
+        </visual>
+        <collision name="wall_34_1_collision">
+          <pose>10.775 9.4 1.25 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>5.43 0.18 2.5</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="wall_34_1_stripe">
+          <pose>10.775 9.314 0.61 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>5.25 0.025 0.14</size>
             </box>
           </geometry>
           <material>
@@ -1983,6 +2002,70 @@
           </material>
         </visual>
         <visual name="wall_35_0">
+          <pose>4 10.95 1.25 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>3.88 0.18 2.5</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.77 0.74 0.68 1</ambient>
+            <diffuse>0.77 0.74 0.68 1</diffuse>
+          </material>
+        </visual>
+        <collision name="wall_35_0_collision">
+          <pose>4 10.95 1.25 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>3.88 0.18 2.5</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="wall_35_0_stripe">
+          <pose>4 11.036 0.61 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>3.7 0.025 0.14</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.47 0.34 0.52 1</ambient>
+            <diffuse>0.47 0.34 0.52 1</diffuse>
+          </material>
+        </visual>
+        <visual name="wall_36_0">
+          <pose>6.3 13.25 1.25 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>3.88 0.18 2.5</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.77 0.74 0.68 1</ambient>
+            <diffuse>0.77 0.74 0.68 1</diffuse>
+          </material>
+        </visual>
+        <collision name="wall_36_0_collision">
+          <pose>6.3 13.25 1.25 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>3.88 0.18 2.5</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="wall_36_0_stripe">
+          <pose>6.3 13.164 0.61 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>3.7 0.025 0.14</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.15 0.42 0.51 1</ambient>
+            <diffuse>0.15 0.42 0.51 1</diffuse>
+          </material>
+        </visual>
+        <visual name="wall_37_0">
           <pose>3.3 16.4 1.25 0 0 0</pose>
           <geometry>
             <box>
@@ -1994,7 +2077,7 @@
             <diffuse>0.77 0.74 0.68 1</diffuse>
           </material>
         </visual>
-        <collision name="wall_35_0_collision">
+        <collision name="wall_37_0_collision">
           <pose>3.3 16.4 1.25 0 0 0</pose>
           <geometry>
             <box>
@@ -2002,7 +2085,7 @@
             </box>
           </geometry>
         </collision>
-        <visual name="wall_35_0_stripe">
+        <visual name="wall_37_0_stripe">
           <pose>3.3 16.314 0.61 0 0 0</pose>
           <geometry>
             <box>
@@ -2010,8 +2093,8 @@
             </box>
           </geometry>
           <material>
-            <ambient>0.47 0.34 0.52 1</ambient>
-            <diffuse>0.47 0.34 0.52 1</diffuse>
+            <ambient>0.61 0.33 0.15 1</ambient>
+            <diffuse>0.61 0.33 0.15 1</diffuse>
           </material>
         </visual>
       </link>
@@ -4535,50 +4618,31 @@
         </visual>
       </link>
     </model>
-    <model name="football_display">
+    <model name="sports_balls">
       <static>true</static>
       <link name="structure">
-        <visual name="tag_frame">
-          <pose>-8.28 1.59 1.28 0 0 0</pose>
+        <visual name="plinth">
+          <pose>-4.93 2.65 0.315 0 0 1.5707963</pose>
           <geometry>
             <box>
-              <size>0.045 0.455 0.455</size>
+              <size>1.87 0.43 0.63</size>
             </box>
           </geometry>
           <material>
-            <ambient>0.13 0.17 0.21 1</ambient>
-            <diffuse>0.13 0.17 0.21 1</diffuse>
+            <ambient>0.22 0.29 0.33 1</ambient>
+            <diffuse>0.22 0.29 0.33 1</diffuse>
           </material>
         </visual>
-        <collision name="tag_frame_collision">
-          <pose>-8.28 1.59 1.28 0 0 0</pose>
+        <collision name="plinth_collision">
+          <pose>-4.93 2.65 0.315 0 0 1.5707963</pose>
           <geometry>
             <box>
-              <size>0.045 0.455 0.455</size>
+              <size>1.87 0.43 0.63</size>
             </box>
           </geometry>
         </collision>
-        <visual name="tag">
-          <pose>-8.255 1.59 1.28 1.5707963 0 1.5707963</pose>
-          <geometry>
-            <mesh>
-              <uri>model://corridor_textures/quad.obj</uri>
-              <scale>0.38 0.38 1</scale>
-            </mesh>
-          </geometry>
-          <material>
-            <ambient>1 1 1 1</ambient>
-            <diffuse>1 1 1 1</diffuse>
-            <pbr>
-              <metal>
-                <albedo_map>model://corridor_textures/tag36h11-03.png</albedo_map>
-                <roughness>0.88</roughness>
-              </metal>
-            </pbr>
-          </material>
-        </visual>
         <visual name="football">
-          <pose>-7.85 0.75 0.112 0 0 0</pose>
+          <pose>-4.93 3.32 0.74 0.35 0.2 0.4</pose>
           <geometry>
             <sphere>
               <radius>0.11</radius>
@@ -4596,16 +4660,156 @@
           </material>
         </visual>
         <collision name="football_collision">
-          <pose>-7.85 0.75 0.112 0 0 0</pose>
+          <pose>-4.93 3.32 0.74 0.35 0.2 0.4</pose>
           <geometry>
             <sphere>
               <radius>0.11</radius>
             </sphere>
           </geometry>
         </collision>
+        <visual name="volleyball">
+          <pose>-4.93 2.65 0.735 0.35 0.2 1.5</pose>
+          <geometry>
+            <sphere>
+              <radius>0.105</radius>
+            </sphere>
+          </geometry>
+          <material>
+            <ambient>1 1 1 1</ambient>
+            <diffuse>1 1 1 1</diffuse>
+            <pbr>
+              <metal>
+                <albedo_map>model://corridor_textures/volleyball.png</albedo_map>
+                <roughness>0.88</roughness>
+              </metal>
+            </pbr>
+          </material>
+        </visual>
+        <collision name="volleyball_collision">
+          <pose>-4.93 2.65 0.735 0.35 0.2 1.5</pose>
+          <geometry>
+            <sphere>
+              <radius>0.105</radius>
+            </sphere>
+          </geometry>
+        </collision>
+        <visual name="basketball">
+          <pose>-4.93 1.98 0.75 0.35 0.2 -0.5</pose>
+          <geometry>
+            <sphere>
+              <radius>0.12</radius>
+            </sphere>
+          </geometry>
+          <material>
+            <ambient>1 1 1 1</ambient>
+            <diffuse>1 1 1 1</diffuse>
+            <pbr>
+              <metal>
+                <albedo_map>model://corridor_textures/basketball.png</albedo_map>
+                <roughness>0.88</roughness>
+              </metal>
+            </pbr>
+          </material>
+        </visual>
+        <collision name="basketball_collision">
+          <pose>-4.93 1.98 0.75 0.35 0.2 -0.5</pose>
+          <geometry>
+            <sphere>
+              <radius>0.12</radius>
+            </sphere>
+          </geometry>
+        </collision>
       </link>
     </model>
-    <model name="football_gateway">
+    <model name="sports_terminal_barrier">
+      <static>true</static>
+      <link name="structure">
+        <visual name="solid_panel">
+          <pose>-7.15 -2.7 1.25 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>2.48 0.3 2.5</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.62 0.25 0.13 1</ambient>
+            <diffuse>0.62 0.25 0.13 1</diffuse>
+          </material>
+        </visual>
+        <collision name="solid_panel_collision">
+          <pose>-7.15 -2.7 1.25 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>2.48 0.3 2.5</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="warning_band_0.48">
+          <pose>-7.15 -2.54 0.48 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>2.12 0.035 0.14</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.98 0.67 0.12 1</ambient>
+            <diffuse>0.98 0.67 0.12 1</diffuse>
+          </material>
+        </visual>
+        <visual name="warning_band_1.7">
+          <pose>-7.15 -2.54 1.7 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>2.12 0.035 0.14</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.98 0.67 0.12 1</ambient>
+            <diffuse>0.98 0.67 0.12 1</diffuse>
+          </material>
+        </visual>
+        <visual name="tag_frame">
+          <pose>-7.15 -2.494 1.18 0 0 1.5707963</pose>
+          <geometry>
+            <box>
+              <size>0.045 0.455 0.455</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.13 0.17 0.21 1</ambient>
+            <diffuse>0.13 0.17 0.21 1</diffuse>
+          </material>
+        </visual>
+        <collision name="tag_frame_collision">
+          <pose>-7.15 -2.494 1.18 0 0 1.5707963</pose>
+          <geometry>
+            <box>
+              <size>0.045 0.455 0.455</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="tag">
+          <pose>-7.15 -2.469 1.18 1.5707963 0 3.1415927</pose>
+          <geometry>
+            <mesh>
+              <uri>model://corridor_textures/quad.obj</uri>
+              <scale>0.38 0.38 1</scale>
+            </mesh>
+          </geometry>
+          <material>
+            <ambient>1 1 1 1</ambient>
+            <diffuse>1 1 1 1</diffuse>
+            <pbr>
+              <metal>
+                <albedo_map>model://corridor_textures/tag36h11-03.png</albedo_map>
+                <roughness>0.88</roughness>
+              </metal>
+            </pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="sports_gateway">
       <static>true</static>
       <link name="structure">
         <visual name="post_-1">

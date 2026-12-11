@@ -125,7 +125,7 @@ class CorridorMission(Node):
                 if index in self.inspections:
                     now = self.get_clock().now().nanoseconds
                     self.inspection_until = now + int(INSPECTION_SECONDS * 1e9)
-                    self.get_logger().info(f"Inspecting dead end: {self.inspections[index]}.")
+                    self.get_logger().info(f"Inspecting survey station: {self.inspections[index]}.")
                 self.commands.publish(command)
                 return
             error = math.remainder(math.atan2(dy, dx) - heading, math.tau)

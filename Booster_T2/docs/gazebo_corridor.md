@@ -2,23 +2,27 @@
 
 The corridor has a 12 × 8 m rectangular centerline around a central block and
 four side passages. The world spans about 29 × 25 m before the ground border.
-Each side passage makes two turns before its terminal exhibit comes into view.
+The south, east, and north passages each make two turns before their terminal
+exhibits come into view. The west sports passage makes three turns after
+the cart enters it.
 Walls, desks, benches, and storage crates have physical collision geometry.
 A differential-drive cart carries the RGB-D camera 1.362322 m above the floor,
 at the Booster T2's nominal head camera height.
 
 Three freestanding barriers block the original centerline on the south,
 east, and north sides. The survey follows preset detours around them, and Nav2
-uses the mapped obstacle positions. The west passage has a doorway with a
-1.50 m wide opening, 1.95 m of vertical clearance, and a 5.5 cm ramped threshold.
-The cart drives through the opening on the way to the football.
+uses the mapped obstacle positions. In the west passage, the cart drives
+through the first section's 1.50 m wide doorway with 1.95 m of vertical
+clearance and a 5.5 cm ramped threshold. It pauses in the second section
+to view a football, a volleyball, and a basketball. After the third turn
+it stops in front of a floor-to-ceiling barrier, then turns back.
 
 | Side | Dead-end exhibit |
 |---|---|
 | South | Two workbenches with bolts, nuts, and washers in three scales |
 | East | A portrait of the first person from the face demo |
 | North | A portrait of the second person from the face demo |
-| West | A black-and-white football |
+| West | A three-ball display and a solid terminal barrier |
 
 The loop also has three fictional expression portraits. The loop and side
 passages have six AprilTag landmarks in total.
@@ -110,7 +114,7 @@ ros2 topic pub --once /rgbd_navigation/cancel std_msgs/msg/Empty '{}'
 | `/booster_corridor/wheel_odom` and `/booster_corridor/imu` | Raw simulated motion inputs |
 
 The tag observer reports image detections. The workbench objects and the
-football are visual simulation targets. The demo runs RGB-D SLAM and occupancy
+sports balls are visual simulation targets. The demo runs RGB-D SLAM and occupancy
 mapping. A new database path starts a fresh map.
 
 ## Portrait textures
