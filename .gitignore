@@ -14,3 +14,5 @@
 /Booster_T2/ros2_ws/.gazebo-runtime/
 
 /Booster_T2/data/cmu_bvh/
+
+/.booster-runtime/
