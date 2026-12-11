@@ -23,10 +23,16 @@ a window and print travel and heading changes.
 bash Booster_T2/tools/run_t2_walk.sh --gazebo
 ```
 
-Gazebo shows the T2 walking along the first straight section of the
-corridor. MuJoCo runs the walking policy and foot-contact physics, and
-Gazebo renders the synchronized T2 model and its head-mounted RGB-D
-camera. The walking sequence ends with the robot standing in place.
+The T2 follows the same survey waypoints as the wheeled robot, including
+the detours around the freestanding barriers. It visits the hardware,
+both portraits, and the sports display. It crosses the west alley's
+ramp, stops in front of the blocking desk, and returns to the start.
+Allow about 12 minutes of simulation time for the full survey.
+
+MuJoCo runs the walking policy and uses the corridor's collision geometry
+for contacts. Contact with a solid obstacle stops the run. Gazebo renders
+the synchronized T2 model and its head-mounted RGB-D camera. The survey
+uses preset waypoints and simulated position feedback.
 
 RViz opens with the following live displays:
 
@@ -73,7 +79,7 @@ git clone https://github.com/BoosterRobotics/booster_deploy.git .booster-runtime
 git -C .booster-runtime/booster_deploy checkout 7bb1462e2ac742eba5c01659b815e2e99fbe617f
 python3 -m venv --system-site-packages .booster-runtime/walk-venv
 .booster-runtime/walk-venv/bin/python -m pip install --index-url https://download.pytorch.org/whl/cpu torch
-.booster-runtime/walk-venv/bin/python -m pip install mujoco
+.booster-runtime/walk-venv/bin/python -m pip install mujoco scipy pyyaml
 BOOSTER_T2_WALK_PYTHON="$PWD/.booster-runtime/walk-venv/bin/python" \
   bash Booster_T2/tools/run_t2_walk.sh
 ```

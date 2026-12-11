@@ -21,7 +21,8 @@ import torch
 from tasks.locomotion.robots.t2 import T2WalkTaskCfg
 
 from run_t2_gazebo_preview import SLAM, corridor_view, gazebo_model
-from run_t2_walk import DEMO, WalkController, phase_result
+from run_t2_walk import WalkController
+from t2_corridor_course import CorridorSurvey, with_corridor_collisions
 
 
 CAMERA = """
@@ -152,24 +153,28 @@ def walk(node, controller, names, server, camera, pending, windows):
     if pending:
         raise RuntimeError(f"Camera feeds unavailable: {', '.join(sorted(pending))}")
     period = controller.cfg.policy_dt
+    survey = CorridorSurvey(controller.mj_model)
     controller.update_state()
     controller.start()
-    print("T2 corridor walk started. Watch the RGB, Depth, and Live RGB-D cloud displays in RViz.", flush=True)
-    for label, seconds, command in DEMO:
-        start = controller.mj_data.qpos[:7].copy()
-        for index in range(round(seconds / period)):
-            if not rclpy.ok() or any(window.poll() is not None for window in windows):
-                return
-            tick = time.monotonic()
-            controller.step(command)
-            if index % 2 == 0 and not sync_poses(node, controller, names):
-                raise RuntimeError("Gazebo stopped accepting synchronized T2 poses.")
-            rclpy.spin_once(camera, timeout_sec=0)
-            time.sleep(max(0.0, period - (time.monotonic() - tick)))
-        phase_result(label, start, controller.mj_data.qpos)
+    print(f"T2 corridor survey started with {len(survey.points)} waypoints.", flush=True)
+    frame = 0
+    while not survey.done:
+        if not rclpy.ok() or any(window.poll() is not None for window in windows):
+            return
+        tick = time.monotonic()
+        before = survey.index
+        controller.step(survey.command(controller.mj_data))
+        if survey.index != before:
+            print(f"Reached corridor waypoint {survey.index}/{len(survey.points)}.", flush=True)
+        if frame % 2 == 0 and not sync_poses(node, controller, names):
+            raise RuntimeError("Gazebo stopped accepting synchronized T2 poses.")
+        frame += 1
+        rclpy.spin_once(camera, timeout_sec=0)
+        time.sleep(max(0.0, period - (time.monotonic() - tick)))
     if not sync_poses(node, controller, names):
         raise RuntimeError("Gazebo did not accept the final standing pose.")
-    print("Walk complete. The T2 is standing. Press Ctrl+C to close the demo.", flush=True)
+    print(f"Corridor survey complete. Inspected {', '.join(survey.inspected)}. "
+          "The T2 is standing at the start. Press Ctrl+C to close the demo.", flush=True)
 
 
 def main():
@@ -184,11 +189,16 @@ def main():
     )))
     config = SLAM / "config"
     torch.set_num_threads(1)
-    controller = WalkController(T2WalkTaskCfg())
-    controller.verify_model_order()
     try:
         with ExitStack() as stack:
             directory = Path(stack.enter_context(TemporaryDirectory(prefix="t2-gazebo-walk-")))
+            model_path, collisions = with_corridor_collisions(directory)
+            task = T2WalkTaskCfg()
+            task.robot.mjcf_path = str(model_path)
+            controller = WalkController(task)
+            stack.callback(controller.stop)
+            controller.verify_model_order()
+            print(f"Loaded {collisions} corridor collision shapes into MuJoCo.", flush=True)
             world, names = corridor_world(directory, controller)
             server = start_process(stack, ["gz", "sim", "-s", "-r", "--headless-rendering", str(world)])
             start_process(stack, [
@@ -222,8 +232,6 @@ def main():
                 rclpy.spin_once(camera, timeout_sec=0.2)
     except (KeyboardInterrupt, rclpy.executors.ExternalShutdownException):
         pass
-    finally:
-        controller.stop()
 
 
 if __name__ == "__main__":
