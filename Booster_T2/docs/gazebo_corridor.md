@@ -7,6 +7,12 @@ Walls, desks, benches, and storage crates have physical collision geometry.
 A differential-drive cart carries the RGB-D camera 1.362322 m above the floor,
 at the Booster T2's nominal head camera height.
 
+Three freestanding barriers block the original centerline on the south,
+east, and north sides. The survey follows preset detours around them, and Nav2
+uses the mapped obstacle positions. The west passage has a doorway with a
+1.50 m wide opening, 1.95 m of vertical clearance, and a 5.5 cm ramped threshold.
+The cart drives through the opening on the way to the football.
+
 | Side | Dead-end exhibit |
 |---|---|
 | South | Two workbenches with bolts, nuts, and washers in three scales |
@@ -57,9 +63,20 @@ Use `gz sim --versions`, `ros2 pkg prefix ros_gz_bridge`, and
 fresh terminal and rebuild with just `/opt/ros/kilted/setup.bash` sourced, as
 shown above. Then load the runtime and workspace for the demo.
 
+### Use six-degree-of-freedom SLAM in the corridor
+
+Add `six_dof:=true` to the launch command and use a new database. In this
+mode the odometry combines wheel travel with all three IMU orientation axes
+and estimates elevation as the cart crosses the threshold. RTAB-Map can
+register the RGB-D map in six degrees of freedom. RViz shows the 3D map
+and the 2D occupancy grid that Nav2 uses for ground navigation.
+
+The corridor uses the simulated wheel/IMU estimate as the motion input. The
+separate room demo estimates motion from the RGB-D camera.
+
 1. The cart follows a scripted survey circuit, drives into each branch, and
    pauses facing the exhibit. Gazebo ground truth guides this first pass.
-   RTAB-Map uses wheel travel and simulated IMU heading for motion between
+   By default, RTAB-Map uses wheel travel and simulated IMU heading for motion between
    RGB-D frames. It builds the occupancy grid from the camera and restricts
    loop-closure candidates to nearby poses with similar headings so distant
    look-alike passages stay distinct. The full survey takes several minutes

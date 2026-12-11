@@ -16,7 +16,7 @@ from launch.actions import (
 )
 from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import LaunchConfiguration
+from launch.substitutions import IfElseSubstitution, LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 
@@ -51,11 +51,16 @@ def generate_launch_description():
     world = share / "worlds" / "booster_rgbd_corridor.sdf"
     config = share / "config"
     mapping_route = LaunchConfiguration("survey")
+    six_dof = LaunchConfiguration("six_dof")
     sim_time = {"use_sim_time": True}
 
     return LaunchDescription([
         DeclareLaunchArgument("gazebo_gui", default_value="false"),
         DeclareLaunchArgument("rviz", default_value="false"),
+        DeclareLaunchArgument(
+            "six_dof", default_value="false",
+            description="Use wheel/IMU 3D odometry and unconstrained RGB-D map registration",
+        ),
         DeclareLaunchArgument("survey", default_value="true"),
         DeclareLaunchArgument("auto_navigate", default_value="true"),
         DeclareLaunchArgument("apriltags", default_value="true"),
@@ -68,7 +73,11 @@ def generate_launch_description():
         ),
         DeclareLaunchArgument(
             "database_path",
-            default_value=str(Path.home() / ".ros" / "booster_t2_corridor.db"),
+            default_value=IfElseSubstitution(
+                six_dof,
+                if_value=str(Path.home() / ".ros" / "booster_t2_corridor_6dof.db"),
+                else_value=str(Path.home() / ".ros" / "booster_t2_corridor.db"),
+            ),
         ),
         OpaqueFunction(function=check_gazebo_dependencies),
         AppendEnvironmentVariable("GZ_SIM_RESOURCE_PATH", str(models), prepend=True),
@@ -106,7 +115,7 @@ def generate_launch_description():
         Node(
             package="booster_t2_slam",
             executable="gazebo_corridor_odometry",
-            parameters=[sim_time],
+            parameters=[sim_time, {"six_dof": ParameterValue(six_dof, value_type=bool)}],
             output="screen",
         ),
         IncludeLaunchDescription(
@@ -132,8 +141,13 @@ def generate_launch_description():
                 "database_path": LaunchConfiguration("database_path"),
                 "rviz": LaunchConfiguration("rviz"),
                 "rviz_cfg": str(config / "gazebo_corridor.rviz"),
-                "slam_args": (
-                    "--Reg/Force3DoF true --RGBD/CreateOccupancyGrid true "
+                "slam_args": [
+                    IfElseSubstitution(
+                        six_dof,
+                        if_value="--Reg/Force3DoF false --Mem/UseOdomGravity true ",
+                        else_value="--Reg/Force3DoF true ",
+                    ),
+                    "--RGBD/CreateOccupancyGrid true "
                     "--Grid/Sensor 1 --Grid/3D true --Grid/RangeMax 6.0 "
                     "--Grid/CellSize 0.05 --Grid/MaxGroundHeight 0.16 "
                     "--Grid/MaxObstacleHeight 1.65 --RGBD/LinearUpdate 0.20 "
@@ -142,7 +156,7 @@ def generate_launch_description():
                     "--RGBD/ProximityOdomGuess true --RGBD/LocalRadius 0.65 "
                     "--RGBD/ProximityAngle 12 --RGBD/ProximityPathFilteringRadius 0.25 "
                     "--RGBD/MaxLoopClosureDistance 0.40 --RGBD/OptimizeMaxError 0.15"
-                ),
+                ],
             }.items(),
         ),
         IncludeLaunchDescription(
