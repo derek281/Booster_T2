@@ -25,6 +25,7 @@ ANGULAR_STEP = 0.45 * STEP_SECONDS
 POSITION_TOLERANCE = 0.04
 MAX_POSE_AGE = 1.0
 MAX_COSTMAP_AGE = 2.5
+INPUT_RECOVERY_SECONDS = 8.0
 POSE_REQUEST_TIMEOUT = 2.0
 
 
@@ -58,6 +59,7 @@ class GazeboPathFollower(Node):
         self.truth = None
         self.pending = None
         self.request_deadline = 0.0
+        self.paused_since = None
 
         self.tf = Buffer(node=self)
         self.listener = TransformListener(self.tf, self)
@@ -120,14 +122,29 @@ class GazeboPathFollower(Node):
 
     def stop(self, reason):
         self.waypoints.clear()
+        self.paused_since = None
         if self.velocity is not None and self.route_ready:
             self.velocity.publish(Twist())
         self.get_logger().info(reason)
 
+    def wait_for_inputs(self, reason):
+        if not self.wheel_control:
+            self.stop(reason)
+            return
+        self.velocity.publish(Twist())
+        now = self.get_clock().now()
+        if self.paused_since is None:
+            self.paused_since = now
+            self.get_logger().warning(f"Route paused. {reason}")
+        elif (now - self.paused_since).nanoseconds / 1e9 >= INPUT_RECOVERY_SECONDS:
+            self.stop(f"Route stopped. {reason}")
+
     def fresh(self, header, max_age):
         stamp = Time.from_msg(header.stamp, clock_type=self.get_clock().clock_type)
         age = (self.get_clock().now() - stamp).nanoseconds / 1e9
-        return 0.0 <= age <= max_age
+        # Sensor frames and /clock can arrive in either order within a Gazebo tick.
+        future_tolerance = 0.02 if self.wheel_control else 0.0
+        return -future_tolerance <= age <= max_age
 
     def step(self):
         if self.pending is not None:
@@ -141,7 +158,7 @@ class GazeboPathFollower(Node):
         try:
             estimate = self.tf.lookup_transform("map", "base_footprint", Time())
         except TransformException:
-            self.stop("Route stopped because the SLAM pose is unavailable.")
+            self.wait_for_inputs("The SLAM pose is unavailable.")
             return
         if (
             not self.fresh(estimate.header, MAX_POSE_AGE)
@@ -152,8 +169,11 @@ class GazeboPathFollower(Node):
                 or not self.client.service_is_ready()
             ))
         ):
-            self.stop("Route stopped because pose, costmap, or Gazebo input is unavailable.")
+            self.wait_for_inputs("Pose, costmap, or Gazebo input is unavailable.")
             return
+        if self.paused_since is not None:
+            self.paused_since = None
+            self.get_logger().info("Route resumed with fresh inputs.")
 
         current = estimate.transform.translation
         tolerance = 0.13 if self.wheel_control else POSITION_TOLERANCE
