@@ -4,9 +4,28 @@ Panels:
 Visualization Manager:
   Global Options:
     Background Color: 28; 31; 37
-    Fixed Frame: camera_link
+    Fixed Frame: map
     Frame Rate: 30
   Displays:
+    - Class: rviz_default_plugins/Map
+      Alpha: 0.45
+      Enabled: true
+      Name: SLAM occupancy grid
+      Topic:
+        Durability Policy: Transient Local
+        Reliability Policy: Reliable
+        Value: /rtabmap/map
+      Value: true
+    - Class: rviz_default_plugins/PointCloud2
+      Color Transformer: RGB8
+      Enabled: true
+      Name: SLAM 3D map
+      Size (Pixels): 2
+      Style: Points
+      Topic:
+        Reliability Policy: Best Effort
+        Value: /rtabmap/cloud_map
+      Value: true
     - Class: rviz_default_plugins/Image
       Enabled: true
       Name: RGB
@@ -34,12 +53,12 @@ Visualization Manager:
   Views:
     Current:
       Class: rviz_default_plugins/Orbit
-      Distance: 4
+      Distance: 17
       Focal Point:
         X: 2
         Y: 0
-        Z: -0.5
-      Pitch: 0.35
+        Z: 0
+      Pitch: 0.55
       Yaw: 2.8
 Window Geometry:
   Width: 1050

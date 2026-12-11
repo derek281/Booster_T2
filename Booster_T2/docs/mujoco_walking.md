@@ -34,18 +34,34 @@ for contacts. Contact with a solid obstacle stops the run. Gazebo renders
 the synchronized T2 model and its head-mounted RGB-D camera. The survey
 uses preset waypoints and simulated position feedback.
 
-RViz opens with the following live displays:
+RTAB-Map registers RGB-D observations using timestamped simulated odometry and
+the current head camera pose. It builds a 2D occupancy grid and an accumulated
+colored 3D point cloud of the surfaces the robot has seen. Both maps use the
+`map` frame. In RViz, you can toggle the live cloud and the SLAM 3D map
+independently to see the difference between a single camera view and the
+accumulated map.
+
+RViz opens with these displays.
 
 | Display | ROS topic |
 |---|---|
 | RGB | `/boostercamera/head/rgb` |
 | Depth | `/booster_t2/gazebo/depth_view` |
 | Live RGB-D cloud | `/booster_t2/gazebo/cloud` |
+| SLAM occupancy grid | `/rtabmap/map` |
+| SLAM 3D map | `/rtabmap/cloud_map` |
 
 Raw metric depth is available on `/boostercamera/head/depth`. The point
-cloud uses the camera's optical frame. Close either window or
-press Ctrl+C to end the demo. For a feed-only run, add `--headless` after
-`--gazebo`.
+cloud uses the camera's optical frame. Close either window or press Ctrl+C
+to end the demo and save the RTAB-Map database. Each run gets a new database
+under `~/.ros/booster_t2_walk_*.db` by default. The launcher prints its path.
+Use `--headless` to walk and map without windows or `--database-path` to
+choose the output file.
+
+```bash
+bash Booster_T2/tools/run_t2_walk.sh --gazebo --headless \
+  --database-path "$HOME/.ros/corridor_survey.db"
+```
 
 ## Drive the simulated T2 with ROS 2
 

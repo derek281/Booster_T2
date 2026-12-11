@@ -1,7 +1,8 @@
-"""Drive the T2's Gazebo visuals and RGB-D camera from its MuJoCo walking policy."""
+"""Walk the T2 through the Gazebo corridor and map it with the head RGB-D camera."""
 
 import argparse
 from contextlib import ExitStack
+from datetime import datetime
 import os
 from pathlib import Path
 import signal
@@ -10,13 +11,19 @@ from tempfile import TemporaryDirectory
 import time
 from xml.etree import ElementTree as ET
 
+from builtin_interfaces.msg import Time
+from geometry_msgs.msg import TransformStamped
 from gz.msgs11.boolean_pb2 import Boolean
 from gz.msgs11.pose_v_pb2 import Pose_V
 from gz.transport14 import Node
+from nav_msgs.msg import OccupancyGrid
 import numpy as np
 import rclpy
-from rclpy.qos import qos_profile_sensor_data
+from rclpy.qos import DurabilityPolicy, QoSProfile, qos_profile_sensor_data
+from rclpy.signals import SignalHandlerOptions
+from scipy.spatial.transform import Rotation
 from sensor_msgs.msg import Image, PointCloud2
+from tf2_ros import TransformBroadcaster
 import torch
 from tasks.locomotion.robots.t2 import T2WalkTaskCfg
 
@@ -25,9 +32,11 @@ from run_t2_walk import WalkController
 from t2_corridor_course import CorridorSurvey, with_corridor_collisions
 
 
-CAMERA = """
+CAMERA_OFFSET = (0.08684, 0.0349, 0.08245)
+CAMERA_PITCH = 0.6084217732
+CAMERA = f"""
 <sensor name="head_rgbd" type="rgbd_camera">
-  <pose>0.08684 0.0349 0.08245 0 0.6084217732 0</pose>
+  <pose>{' '.join(map(str, CAMERA_OFFSET))} 0 {CAMERA_PITCH} 0</pose>
   <always_on>true</always_on>
   <update_rate>12</update_rate>
   <topic>/booster_rgbd</topic>
@@ -40,6 +49,9 @@ CAMERA = """
 </sensor>
 """
 POSE_SERVICE = "/world/booster_rgbd/set_pose_vector"
+POSE_TOPIC = "/world/booster_rgbd/pose/info"
+ODOM_FRAME = "t2_gazebo_odom"
+BASE_FRAME = "base_footprint"
 FEEDS = {
     "/boostercamera/head/rgb": Image,
     "/boostercamera/head/depth": Image,
@@ -110,11 +122,67 @@ def sync_poses(node, controller, names, timeout=1500):
     return okay and reply.data
 
 
+def publish_camera_transforms(stack, transport, node):
+    broadcaster = TransformBroadcaster(node)
+    mount = Rotation.from_euler("y", CAMERA_PITCH)
+    last_stamp = None
+
+    def pose(p):
+        xyz = p.position
+        q = p.orientation
+        return np.array((xyz.x, xyz.y, xyz.z)), Rotation.from_quat((q.x, q.y, q.z, q.w))
+
+    def transform(stamp, parent, child, xyz, rotation):
+        msg = TransformStamped()
+        msg.header.stamp = stamp
+        msg.header.frame_id = parent
+        msg.child_frame_id = child
+        msg.transform.translation.x, msg.transform.translation.y, msg.transform.translation.z = xyz
+        q = msg.transform.rotation
+        q.x, q.y, q.z, q.w = rotation.as_quat()
+        return msg
+
+    def receive(poses):
+        nonlocal last_stamp
+        if not rclpy.ok() or not poses.header.HasField("stamp"):
+            return
+        sim_time = poses.header.stamp
+        stamp_ns = sim_time.sec * 1_000_000_000 + sim_time.nsec
+        if last_stamp is not None and 0 <= stamp_ns - last_stamp < 20_000_000:
+            return
+        links = {p.name: p for p in poses.pose if p.name in ("t2_trunk", "t2_head_pitch_link")}
+        if len(links) != 2:
+            return
+        last_stamp = stamp_ns
+        base_xyz, trunk_rotation = pose(links["t2_trunk"])
+        head_xyz, head_rotation = pose(links["t2_head_pitch_link"])
+        forward = trunk_rotation.apply((1, 0, 0))
+        base_rotation = Rotation.from_euler("z", np.arctan2(forward[1], forward[0]))
+        base_xyz[2] = 0.0
+        camera_xyz = head_xyz + head_rotation.apply(CAMERA_OFFSET)
+        world_to_base = base_rotation.inv()
+        stamp = Time(sec=sim_time.sec, nanosec=sim_time.nsec)
+        # Use Gazebo timestamps so the transforms and images share a clock.
+        # Keep the footprint level while preserving the walking camera's full pose.
+        broadcaster.sendTransform([
+            transform(stamp, ODOM_FRAME, BASE_FRAME, base_xyz, base_rotation),
+            transform(stamp, BASE_FRAME, "camera_link",
+                      world_to_base.apply(camera_xyz - base_xyz),
+                      world_to_base * head_rotation * mount),
+        ])
+
+    if not transport.subscribe(Pose_V, POSE_TOPIC, receive):
+        raise RuntimeError(f"Could not subscribe to {POSE_TOPIC}.")
+    stack.callback(transport.unsubscribe, POSE_TOPIC)
+
+
 def camera_feeds(stack):
-    stack.enter_context(rclpy.init(args=[]))
+    # Let Ctrl+C unwind the stack so RTAB-Map stops while TF is still available.
+    stack.enter_context(rclpy.init(args=[], signal_handler_options=SignalHandlerOptions.SIGTERM))
     node = rclpy.create_node("t2_gazebo_camera")
     stack.callback(node.destroy_node)
-    pending = set(FEEDS)
+    map_topic = "/rtabmap/map"
+    pending = {*FEEDS, map_topic}
     depth_view = node.create_publisher(Image, "/booster_t2/gazebo/depth_view", qos_profile_sensor_data)
 
     def receiver(topic):
@@ -139,19 +207,31 @@ def camera_feeds(stack):
 
     for topic, message_type in FEEDS.items():
         node.create_subscription(message_type, topic, receiver(topic), qos_profile_sensor_data)
+
+    def map_received(msg):
+        if msg.header.frame_id == "map" and msg.data:
+            pending.discard(map_topic)
+
+    # Wait for the initial grid before walking and keep it updating in headless mode.
+    node.create_subscription(
+        OccupancyGrid, map_topic, map_received,
+        QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL),
+    )
     return node, pending
 
 
-def walk(node, controller, names, server, camera, pending, windows):
+def walk(node, controller, names, server, mapping, camera, pending, windows):
     deadline = time.monotonic() + 25
     while not sync_poses(node, controller, names):
         if server.poll() is not None or time.monotonic() >= deadline:
             raise RuntimeError("Gazebo did not accept the T2 pose updates.")
     deadline = time.monotonic() + 35
     while pending and rclpy.ok() and time.monotonic() < deadline:
+        if mapping.poll() is not None:
+            raise RuntimeError("RTAB-Map exited before publishing the initial map.")
         rclpy.spin_once(camera, timeout_sec=0.2)
     if pending:
-        raise RuntimeError(f"Camera feeds unavailable: {', '.join(sorted(pending))}")
+        raise RuntimeError(f"Camera or map feeds unavailable: {', '.join(sorted(pending))}")
     period = controller.cfg.policy_dt
     survey = CorridorSurvey(controller.mj_model)
     controller.update_state()
@@ -159,6 +239,8 @@ def walk(node, controller, names, server, camera, pending, windows):
     print(f"T2 corridor survey started with {len(survey.points)} waypoints.", flush=True)
     frame = 0
     while not survey.done:
+        if mapping.poll() is not None:
+            raise RuntimeError("RTAB-Map exited before the corridor survey finished.")
         if not rclpy.ok() or any(window.poll() is not None for window in windows):
             return
         tick = time.monotonic()
@@ -179,8 +261,14 @@ def walk(node, controller, names, server, camera, pending, windows):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--headless", action="store_true", help="Launch the simulated feeds without GUI windows.")
+    parser.add_argument("--headless", action="store_true", help="Walk and map without GUI windows.")
+    parser.add_argument("--database-path", type=Path, help="RTAB-Map database to save during the walk.")
     args = parser.parse_args()
+    database = args.database_path or Path.home() / ".ros" / (
+        f"booster_t2_walk_{datetime.now():%Y%m%d_%H%M%S_%f}.db"
+    )
+    database = database.expanduser().resolve()
+    database.parent.mkdir(parents=True, exist_ok=True)
     models = SLAM / "models"
     portraits = Path.home() / ".local/share/booster_t2/face_video_demo/corridor_assets"
     os.environ.setdefault("GZ_PARTITION", "booster_t2_gazebo_walk")
@@ -215,19 +303,38 @@ def main():
                 "-r", "cloud:=/booster_t2/gazebo/cloud",
             ])
             camera, pending = camera_feeds(stack)
+            transport = Node()
+            publish_camera_transforms(stack, transport, camera)
+            start_process(stack, [
+                "ros2", "run", "tf2_ros", "static_transform_publisher",
+                "--roll", "-1.57079632679", "--yaw", "-1.57079632679",
+                "--frame-id", "camera_link", "--child-frame-id", "camera_optical_frame",
+            ])
+            # Use the simulation odometry as the pose prior in the corridor's
+            # repetitive geometry. RTAB-Map builds the map from the RGB-D frames.
+            mapping = start_process(stack, [
+                "ros2", "launch", str(SLAM / "launch/rgbd_mapping.launch.py"),
+                "use_sim_time:=true", "approx_rgbd_sync:=false",
+                f"frame_id:={BASE_FRAME}", f"odom_frame_id:={ODOM_FRAME}",
+                "visual_odometry:=false", f"database_path:={database}",
+                "slam_args:=--Reg/Force3DoF true --RGBD/CreateOccupancyGrid true "
+                "--Grid/Sensor 1 --Grid/3D true --Grid/CellSize 0.05 --Grid/RangeMax 6.0 "
+                "--Grid/MaxGroundHeight 0.16 --Grid/MaxObstacleHeight 1.65 "
+                "--RGBD/LinearUpdate 0.20 --RGBD/AngularUpdate 0.14 --Rtabmap/DetectionRate 2.0 "
+                "--Vis/MinInliers 35 --Rtabmap/LoopThr 1.0 --RGBD/ProximityOdomGuess true "
+                "--RGBD/LocalRadius 0.65 --RGBD/ProximityAngle 12 "
+                "--RGBD/ProximityPathFilteringRadius 0.25 --RGBD/MaxLoopClosureDistance 0.40 "
+                "--RGBD/OptimizeMaxError 0.15",
+            ])
+            print(f"RTAB-Map database: {database}", flush=True)
             windows = []
             if not args.headless:
-                start_process(stack, [
-                    "ros2", "run", "tf2_ros", "static_transform_publisher",
-                    "--roll", "-1.57079632679", "--yaw", "-1.57079632679",
-                    "--frame-id", "camera_link", "--child-frame-id", "camera_optical_frame",
-                ])
                 view = corridor_view(directory, "1.65 -1.2 3.8 0 1.03 1.5708")
                 windows.append(start_process(stack, ["gz", "sim", "-g", "--gui-config", str(view)]))
                 windows.append(start_process(stack, ["rviz2", "-d", str(config / "gazebo_t2_walk.rviz"),
                                                     "--ros-args", "-p", "use_sim_time:=true"]))
-            walk(Node(), controller, names, server, camera, pending, windows)
-            while (rclpy.ok() and server.poll() is None
+            walk(transport, controller, names, server, mapping, camera, pending, windows)
+            while (rclpy.ok() and server.poll() is None and mapping.poll() is None
                    and all(window.poll() is None for window in windows)):
                 rclpy.spin_once(camera, timeout_sec=0.2)
     except (KeyboardInterrupt, rclpy.executors.ExternalShutdownException):
