@@ -15,7 +15,8 @@ BEND = 3.7
 OUTLET = 4.1
 STOP = 6.7
 SPORTS_TURN_DEPTH = 7.15
-SPORTS_WALL_POSITION = 7.30
+SPORTS_DESK_POSITION = 7.22
+SPORTS_ALLEY_END = 9.55
 SPORTS_STOP_POSITION = 6.2
 # Name, opening coordinates, and outward direction for each side of the loop.
 ALLEYS = (
@@ -123,7 +124,7 @@ def alley_rectangles(alley):
     if alley[0] == "sports":
         rectangles.append((
             BEND, SPORTS_TURN_DEPTH - ALLEY_HALF,
-            SPORTS_WALL_POSITION, SPORTS_TURN_DEPTH + ALLEY_HALF,
+            SPORTS_ALLEY_END, SPORTS_TURN_DEPTH + ALLEY_HALF,
         ))
     return [rotated_rectangle(alley, *rectangle) for rectangle in rectangles]
 
@@ -238,19 +239,27 @@ def sports_exhibits(world, alley, tag_id):
         shape(display, name, (*location, top + radius, 0.35, 0.2, yaw), "sphere", radius,
               texture=f"model://corridor_textures/{name}.png")
 
-    barrier = model_link(world, "sports_terminal_barrier")
-    # Overlap both walls, from the ground to the ceiling.
-    front = SPORTS_WALL_POSITION - 0.16
-    shape(barrier, "solid_panel", (*locate(alley, SPORTS_WALL_POSITION, SPORTS_TURN_DEPTH),
-                                   1.25, 0, 0, 0), "box",
-          (2 * ALLEY_HALF + 0.18, 0.30, 2.50), color=(0.62, 0.25, 0.13, 1))
-    for z in (0.48, 1.70):
-        shape(barrier, f"warning_band_{z}", (*locate(alley, front, SPORTS_TURN_DEPTH),
-                                             z, 0, 0, 0), "box",
-              (2 * ALLEY_HALF - 0.18, 0.035, 0.14), color=(0.98, 0.67, 0.12, 1),
-              collision=False)
-    sign(barrier, "tag", (*locate(alley, front - 0.046, SPORTS_TURN_DEPTH), 1.18), pi / 2,
-         0.38, 0.38, f"model://corridor_textures/tag36h11-{tag_id:02d}.png")
+    desk = model_link(world, "sports_blocking_desk")
+    wood = (0.64, 0.43, 0.26, 1)
+    base = (0.25, 0.18, 0.13, 1)
+    location = locate(alley, SPORTS_DESK_POSITION, SPORTS_TURN_DEPTH)
+    shape(desk, "desktop", (*location, 0.775, 0, 0, 0), "box", (2.24, 0.68, 0.09), color=wood)
+    for side in (-1, 1):
+        pedestal = locate(alley, SPORTS_DESK_POSITION, SPORTS_TURN_DEPTH + side * 0.88)
+        shape(desk, f"drawer_pedestal_{side}", (*pedestal, 0.37, 0, 0, 0),
+              "box", (0.43, 0.59, 0.74), color=wood)
+        front = locate(alley, SPORTS_DESK_POSITION - 0.302, SPORTS_TURN_DEPTH + side * 0.88)
+        for z in (0.27, 0.50, 0.65):
+            shape(desk, f"drawer_pull_{side}_{z}", (*front, z, 0, 0, 0),
+                  "box", (0.15, 0.035, 0.026), color=base, collision=False)
+    # The cabinet backs and center panel leave no drive-through opening below the top.
+    panel = SPORTS_DESK_POSITION + 0.17
+    shape(desk, "full_modesty_panel", (*locate(alley, panel, SPORTS_TURN_DEPTH), 0.385, 0, 0, 0),
+          "box", (2.16, 0.065, 0.71), color=base)
+    landmark = model_link(world, "sports_far_wall_landmark")
+    sign(landmark, "tag", (*locate(alley, SPORTS_ALLEY_END - 0.13, SPORTS_TURN_DEPTH),
+                           1.17), pi / 2, 0.50, 0.50,
+         f"model://corridor_textures/tag36h11-{tag_id:02d}.png")
 
 
 def fastener(link, kind, name, x, y, scale, angle):
@@ -384,7 +393,7 @@ def main():
                 (0, 0), (0, OUTLET), (0.35, OUTLET), (BEND, OUTLET),
                 (BEND, SPORTS_TURN_DEPTH), (SPORTS_STOP_POSITION, SPORTS_TURN_DEPTH),
             ]
-            stations = [(2, "sports_balls"), (5, "solid_barrier")]
+            stations = [(2, "sports_balls"), (5, "blocking_desk")]
         for index, name in stations:
             checkpoints.append(len(points) + index)
             names.append(name)

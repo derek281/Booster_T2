@@ -15,14 +15,15 @@ uses the mapped obstacle positions. In the west passage, the cart drives
 through the first section's 1.50 m wide doorway with 1.95 m of vertical
 clearance and a 5.5 cm ramped threshold. It pauses in the second section
 to view a football, a volleyball, and a basketball. After the third turn
-it stops in front of a floor-to-ceiling barrier, then turns back.
+it stops at a desk that spans the passage and turns back. The corridor floor
+and walls continue beyond the desk, with space visible above its desktop.
 
 | Side | Dead-end exhibit |
 |---|---|
 | South | Two workbenches with bolts, nuts, and washers in three scales |
 | East | A portrait of the first person from the face demo |
 | North | A portrait of the second person from the face demo |
-| West | A three-ball display and a solid terminal barrier |
+| West | A three-ball display and a desk blocking the continuing passage |
 
 The loop also has three fictional expression portraits. The loop and side
 passages have six AprilTag landmarks in total.
