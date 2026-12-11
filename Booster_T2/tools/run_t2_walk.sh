@@ -22,4 +22,16 @@ if ! "$python" -c 'import mujoco' >/dev/null 2>&1 && [[ -x "$mujoco_python" ]]; 
     export PYTHONPATH="$mujoco_site:$PYTHONPATH"
 fi
 
+if [[ "${1:-}" == --gazebo ]]; then
+    shift
+    gazebo_runtime="$workspace/Booster_T2/ros2_ws/.gazebo-runtime"
+    if [[ -f "$gazebo_runtime/setup.bash" ]]; then
+        source "$gazebo_runtime/setup.bash"
+    fi
+    transport="$(ros2 pkg prefix gz_transport_vendor)/opt/gz_transport_vendor/lib/python"
+    messages="$(ros2 pkg prefix gz_msgs_vendor)/opt/gz_msgs_vendor/lib/python"
+    export PYTHONPATH="$transport:$messages:$gazebo_runtime/root/usr/lib/python3/dist-packages:$PYTHONPATH"
+    exec "$python" "$workspace/Booster_T2/tools/run_t2_gazebo_walk.py" "$@"
+fi
+
 exec "$python" "$workspace/Booster_T2/tools/run_t2_walk.py" "$@"

@@ -1,0 +1,46 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+Visualization Manager:
+  Global Options:
+    Background Color: 28; 31; 37
+    Fixed Frame: camera_link
+    Frame Rate: 30
+  Displays:
+    - Class: rviz_default_plugins/Image
+      Enabled: true
+      Name: RGB
+      Topic:
+        Value: /boostercamera/head/rgb
+        Reliability Policy: Best Effort
+    - Class: rviz_default_plugins/Image
+      Enabled: true
+      Name: Depth
+      Topic:
+        Value: /booster_t2/gazebo/depth_view
+        Reliability Policy: Best Effort
+    - Class: rviz_default_plugins/PointCloud2
+      Enabled: true
+      Name: Live RGB-D cloud
+      Topic:
+        Value: /booster_t2/gazebo/cloud
+        Reliability Policy: Best Effort
+      Style: Points
+      Size (Pixels): 3
+      Color Transformer: RGB8
+  Tools:
+    - Class: rviz_default_plugins/Interact
+    - Class: rviz_default_plugins/MoveCamera
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Distance: 4
+      Focal Point:
+        X: 2
+        Y: 0
+        Z: -0.5
+      Pitch: 0.35
+      Yaw: 2.8
+Window Geometry:
+  Width: 1050
+  Height: 755

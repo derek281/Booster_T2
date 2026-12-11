@@ -17,6 +17,30 @@ The T2 stands, walks forward, stops, turns left, and stands again. Close
 the MuJoCo window to exit. Use `--headless` to run the same sequence without
 a window and print travel and heading changes.
 
+## Watch the T2 walk in the Gazebo corridor
+
+```bash
+bash Booster_T2/tools/run_t2_walk.sh --gazebo
+```
+
+Gazebo shows the T2 walking along the first straight section of the
+corridor. MuJoCo runs the walking policy and foot-contact physics, and
+Gazebo renders the synchronized T2 model and its head-mounted RGB-D
+camera. The walking sequence ends with the robot standing in place.
+
+RViz opens with the following live displays:
+
+| Display | ROS topic |
+|---|---|
+| RGB | `/boostercamera/head/rgb` |
+| Depth | `/booster_t2/gazebo/depth_view` |
+| Live RGB-D cloud | `/booster_t2/gazebo/cloud` |
+
+Raw metric depth is available on `/boostercamera/head/depth`. The point
+cloud uses the camera's optical frame. Close either window or
+press Ctrl+C to end the demo. For a feed-only run, add `--headless` after
+`--gazebo`.
+
 ## Drive the simulated T2 with ROS 2
 
 ```bash

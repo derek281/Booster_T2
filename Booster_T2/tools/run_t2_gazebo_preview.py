@@ -17,7 +17,7 @@ SLAM = PROJECT / "ros2_ws/src/booster_t2_slam"
 URDF = PROJECT / "assets/booster_assets/robots/T2/T2_31dof/T2_31dof.urdf"
 
 
-def gazebo_model(directory):
+def gazebo_model(directory, *, standing_preview=True):
     description = ET.parse(URDF)
     # SDFormat shares one namespace for link and joint names.
     description.find("joint[@name='logo']").set("name", "logo_fixed_joint")
@@ -33,10 +33,20 @@ def gazebo_model(directory):
     model = ET.fromstring(result).find("model")
     if model is None or len(model.findall("joint[@type='revolute']")) != 31:
         raise RuntimeError("Gazebo conversion did not preserve all 31 T2 joints.")
-    ET.SubElement(model, "static").text = "true"
-    # Nominal zero-joint trunk height in the matching T2 MuJoCo model.
-    ET.SubElement(model, "pose").text = "0 0 0.979 0 0 0"
+    if standing_preview:
+        ET.SubElement(model, "static").text = "true"
+        # Nominal zero-joint trunk height in the matching T2 MuJoCo model.
+        ET.SubElement(model, "pose").text = "0 0 0.979 0 0 0"
     return model
+
+
+def corridor_view(directory, pose):
+    config = (SLAM / "config/gazebo_corridor.config").read_text()
+    config = re.sub(r"<camera_pose>[^<]+</camera_pose>",
+                    f"<camera_pose>{pose}</camera_pose>", config, count=1)
+    path = directory / "corridor_view.config"
+    path.write_text(config)
+    return path
 
 
 def main():
@@ -68,13 +78,9 @@ def main():
         if options.server_only:
             command.append("-s")
         else:
-            config = (SLAM / "config/gazebo_corridor.config").read_text()
-            config = re.sub(r"<camera_pose>[^<]+</camera_pose>",
-                            "<camera_pose>3 -0.74 1.85 0 0.28 2.90</camera_pose>",
-                            config, count=1)
-            config_path = directory / "preview.config"
-            config_path.write_text(config)
-            command.extend(("--gui-config", str(config_path)))
+            command.extend(("--gui-config", str(corridor_view(
+                directory, "3 -0.74 1.85 0 0.28 2.90",
+            ))))
         with subprocess.Popen([*command, str(world_path)], env=env, start_new_session=True) as process:
             try:
                 return process.wait()
