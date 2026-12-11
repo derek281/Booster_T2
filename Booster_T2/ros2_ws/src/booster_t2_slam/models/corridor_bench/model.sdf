@@ -15,7 +15,7 @@
           <diffuse>0.27 0.51 0.63 1</diffuse>
         </material>
       </visual>
-      <collision name="top">
+      <collision name="top_collision">
         <pose>0 0 0.45 0 0 0</pose>
         <geometry>
           <box>
@@ -35,7 +35,7 @@
           <diffuse>0.25 0.30 0.35 1</diffuse>
         </material>
       </visual>
-      <collision name="leg_00">
+      <collision name="leg_00_collision">
         <pose>-0.44 -0.17 0.225 0 0 0</pose>
         <geometry>
           <box>
@@ -55,7 +55,7 @@
           <diffuse>0.25 0.30 0.35 1</diffuse>
         </material>
       </visual>
-      <collision name="leg_01">
+      <collision name="leg_01_collision">
         <pose>-0.44 0.17 0.225 0 0 0</pose>
         <geometry>
           <box>
@@ -75,7 +75,7 @@
           <diffuse>0.25 0.30 0.35 1</diffuse>
         </material>
       </visual>
-      <collision name="leg_10">
+      <collision name="leg_10_collision">
         <pose>0.44 -0.17 0.225 0 0 0</pose>
         <geometry>
           <box>
@@ -95,7 +95,7 @@
           <diffuse>0.25 0.30 0.35 1</diffuse>
         </material>
       </visual>
-      <collision name="leg_11">
+      <collision name="leg_11_collision">
         <pose>0.44 0.17 0.225 0 0 0</pose>
         <geometry>
           <box>
@@ -115,7 +115,7 @@
           <diffuse>0.27 0.51 0.63 1</diffuse>
         </material>
       </visual>
-      <collision name="back">
+      <collision name="back_collision">
         <pose>0 0.205 0.70 0 0 0</pose>
         <geometry>
           <box>
@@ -135,7 +135,7 @@
           <diffuse>0.25 0.30 0.35 1</diffuse>
         </material>
       </visual>
-      <collision name="back_post_0">
+      <collision name="back_post_0_collision">
         <pose>-0.44 0.205 0.60 0 0 0</pose>
         <geometry>
           <box>
@@ -155,7 +155,7 @@
           <diffuse>0.25 0.30 0.35 1</diffuse>
         </material>
       </visual>
-      <collision name="back_post_1">
+      <collision name="back_post_1_collision">
         <pose>0.44 0.205 0.60 0 0 0</pose>
         <geometry>
           <box>

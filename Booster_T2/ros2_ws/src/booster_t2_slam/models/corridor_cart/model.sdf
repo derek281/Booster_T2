@@ -27,7 +27,7 @@
           <diffuse>0.94 0.39 0.11 1</diffuse>
         </material>
       </visual>
-      <collision name="chassis">
+      <collision name="chassis_collision">
         <pose>0 0 0.18 0 0 0</pose>
         <geometry>
           <box>
@@ -47,7 +47,7 @@
           <diffuse>0.15 0.20 0.23 1</diffuse>
         </material>
       </visual>
-      <collision name="mast">
+      <collision name="mast_collision">
         <pose>-0.055 0 0.74 0 0 0</pose>
         <geometry>
           <box>
@@ -67,7 +67,7 @@
           <diffuse>0.95 0.48 0.12 1</diffuse>
         </material>
       </visual>
-      <collision name="camera_housing">
+      <collision name="camera_housing_collision">
         <pose>-0.09 0 1.362322 0 0.436332313 0</pose>
         <geometry>
           <box>
@@ -99,7 +99,7 @@
           <diffuse>0.21 0.22 0.24 1</diffuse>
         </material>
       </visual>
-      <collision name="front_castor">
+      <collision name="front_castor_collision">
         <pose>0.17 0 0.037 0 0 0</pose>
         <geometry>
           <sphere>
@@ -127,7 +127,7 @@
           <diffuse>0.21 0.22 0.24 1</diffuse>
         </material>
       </visual>
-      <collision name="rear_castor">
+      <collision name="rear_castor_collision">
         <pose>-0.17 0 0.037 0 0 0</pose>
         <geometry>
           <sphere>
@@ -189,7 +189,7 @@
           <diffuse>0.08 0.09 0.10 1</diffuse>
         </material>
       </visual>
-      <collision name="tire">
+      <collision name="tire_collision">
         <pose>0 0 0 1.57079632679 0 0</pose>
         <geometry>
           <cylinder>
@@ -253,7 +253,7 @@
           <diffuse>0.08 0.09 0.10 1</diffuse>
         </material>
       </visual>
-      <collision name="tire">
+      <collision name="tire_collision">
         <pose>0 0 0 1.57079632679 0 0</pose>
         <geometry>
           <cylinder>

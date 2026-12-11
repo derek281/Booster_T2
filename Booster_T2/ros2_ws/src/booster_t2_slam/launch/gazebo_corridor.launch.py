@@ -60,11 +60,21 @@ def generate_launch_description():
         DeclareLaunchArgument("auto_navigate", default_value="true"),
         DeclareLaunchArgument("apriltags", default_value="true"),
         DeclareLaunchArgument(
+            "portrait_assets",
+            default_value=str(
+                Path.home() / ".local/share/booster_t2/face_video_demo/corridor_assets"
+            ),
+            description="Directory containing corridor_demo_portraits/person-{1,2}.png",
+        ),
+        DeclareLaunchArgument(
             "database_path",
             default_value=str(Path.home() / ".ros" / "booster_t2_corridor.db"),
         ),
         OpaqueFunction(function=check_gazebo_dependencies),
         AppendEnvironmentVariable("GZ_SIM_RESOURCE_PATH", str(models), prepend=True),
+        AppendEnvironmentVariable(
+            "GZ_SIM_RESOURCE_PATH", LaunchConfiguration("portrait_assets"), prepend=True,
+        ),
         ExecuteProcess(
             cmd=["gz", "sim", "-s", "-r", "--headless-rendering", str(world)],
             on_exit=[Shutdown(reason="Gazebo corridor server stopped")],
@@ -145,7 +155,7 @@ def generate_launch_description():
             package="booster_t2_slam",
             executable="gazebo_corridor_mission",
             condition=IfCondition(mapping_route),
-            parameters=[sim_time, {
+            parameters=[str(config / "gazebo_corridor_survey.yaml"), sim_time, {
                 "auto_navigate": ParameterValue(
                     LaunchConfiguration("auto_navigate"), value_type=bool,
                 ),

@@ -8,6 +8,7 @@ from nav_msgs.msg import OccupancyGrid
 import rclpy
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
+from rclpy.parameter import Parameter
 from rclpy.qos import DurabilityPolicy, QoSProfile
 from rclpy.time import Time
 from std_msgs.msg import Bool
@@ -17,8 +18,8 @@ from tf2_ros import Buffer, TransformException, TransformListener
 from .gazebo_path_follower import clear_cell, yaw_of
 
 
-SURVEY_POINTS = ((5.4, 0.0), (5.4, 3.6), (0.0, 3.6), (0.0, 0.0))
 SURVEY_TOLERANCE = 0.085
+INSPECTION_SECONDS = 2.0
 
 
 class CorridorMission(Node):
@@ -27,7 +28,22 @@ class CorridorMission(Node):
     def __init__(self):
         super().__init__("gazebo_corridor_mission")
         self.auto_navigate = self.declare_parameter("auto_navigate", True).value
-        self.route = deque(SURVEY_POINTS)
+        coordinates = self.declare_parameter(
+            "survey_waypoints", Parameter.Type.DOUBLE_ARRAY,
+        ).value
+        stations = self.declare_parameter("inspection_indices", Parameter.Type.INTEGER_ARRAY).value
+        names = self.declare_parameter("inspection_names", Parameter.Type.STRING_ARRAY).value
+        self.goal_index = self.declare_parameter("navigation_goal_index", -1).value
+        if not coordinates or len(coordinates) % 2:
+            raise ValueError("Survey waypoints must contain x/y pairs.")
+        waypoint_count = len(coordinates) // 2
+        if len(names) != len(stations) or any(
+            not 0 <= index < waypoint_count for index in (*stations, self.goal_index)
+        ):
+            raise ValueError("Survey inspection and navigation indices must reference waypoints.")
+        self.route = deque(enumerate(zip(coordinates[::2], coordinates[1::2], strict=True)))
+        self.inspections = dict(zip(stations, names, strict=True))
+        self.inspection_until = None
         self.truth = None
         self.grid = None
         self.goal = None
@@ -74,24 +90,29 @@ class CorridorMission(Node):
         if self.finish_time is not None:
             self.send_demo_goal()
             return
+        if self.inspection_until is not None:
+            if self.get_clock().now().nanoseconds < self.inspection_until:
+                self.commands.publish(Twist())
+                return
+            self.inspection_until = None
         if self.truth is None or not 0.0 <= self.age(self.truth.header.stamp) <= 1.0:
             self.commands.publish(Twist())
             return
         estimate = self.map_pose()
-        if len(self.route) == len(SURVEY_POINTS) and estimate is None:
+        if self.route and self.route[0][0] == 0 and estimate is None:
             return
 
         pose = self.truth.transform
         heading = yaw_of(pose.rotation)
         command = Twist()
         if self.route:
-            target = self.route[0]
+            index, target = self.route[0]
             dx = target[0] - pose.translation.x
             dy = target[1] - pose.translation.y
             distance = math.hypot(dx, dy)
             if distance <= SURVEY_TOLERANCE:
                 self.route.popleft()
-                if target == SURVEY_POINTS[1] and estimate is not None:
+                if index == self.goal_index and estimate is not None:
                     self.goal = PoseStamped()
                     self.goal.header.frame_id = "map"
                     location = self.goal.pose.position
@@ -99,12 +120,16 @@ class CorridorMission(Node):
                     location.y = estimate.transform.translation.y
                     self.goal.pose.orientation.w = 1.0
                 self.get_logger().info(f"Survey waypoint reached at ({target[0]}, {target[1]}).")
+                if index in self.inspections:
+                    now = self.get_clock().now().nanoseconds
+                    self.inspection_until = now + int(INSPECTION_SECONDS * 1e9)
+                    self.get_logger().info(f"Inspecting dead end: {self.inspections[index]}.")
                 self.commands.publish(command)
                 return
             error = math.remainder(math.atan2(dy, dx) - heading, math.tau)
             command.angular.z = max(-0.53, min(0.53, 1.8 * error))
             if abs(error) < 0.22:
-                command.linear.x = min(0.32, max(0.08, distance))
+                command.linear.x = min(0.50, max(0.08, distance))
         else:
             error = math.remainder(-heading, math.tau)
             if abs(error) < 0.10:

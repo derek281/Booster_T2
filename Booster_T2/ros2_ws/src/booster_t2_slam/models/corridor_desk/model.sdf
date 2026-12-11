@@ -15,7 +15,7 @@
           <diffuse>0.62 0.41 0.24 1</diffuse>
         </material>
       </visual>
-      <collision name="top">
+      <collision name="top_collision">
         <pose>0 0 0.76 0 0 0</pose>
         <geometry>
           <box>
@@ -35,7 +35,7 @@
           <diffuse>0.21 0.26 0.30 1</diffuse>
         </material>
       </visual>
-      <collision name="leg_00">
+      <collision name="leg_00_collision">
         <pose>-0.44 -0.17 0.38 0 0 0</pose>
         <geometry>
           <box>
@@ -55,7 +55,7 @@
           <diffuse>0.21 0.26 0.30 1</diffuse>
         </material>
       </visual>
-      <collision name="leg_01">
+      <collision name="leg_01_collision">
         <pose>-0.44 0.17 0.38 0 0 0</pose>
         <geometry>
           <box>
@@ -75,7 +75,7 @@
           <diffuse>0.21 0.26 0.30 1</diffuse>
         </material>
       </visual>
-      <collision name="leg_10">
+      <collision name="leg_10_collision">
         <pose>0.44 -0.17 0.38 0 0 0</pose>
         <geometry>
           <box>
@@ -95,7 +95,7 @@
           <diffuse>0.21 0.26 0.30 1</diffuse>
         </material>
       </visual>
-      <collision name="leg_11">
+      <collision name="leg_11_collision">
         <pose>0.44 0.17 0.38 0 0 0</pose>
         <geometry>
           <box>
@@ -115,7 +115,7 @@
           <diffuse>0.22 0.48 0.52 1</diffuse>
         </material>
       </visual>
-      <collision name="file_box">
+      <collision name="file_box_collision">
         <pose>0.26 0.04 0.89 0 0 0.17</pose>
         <geometry>
           <box>
@@ -135,7 +135,7 @@
           <diffuse>0.64 0.25 0.18 1</diffuse>
         </material>
       </visual>
-      <collision name="books">
+      <collision name="books_collision">
         <pose>-0.27 0.09 0.84 0 0 -0.3</pose>
         <geometry>
           <box>

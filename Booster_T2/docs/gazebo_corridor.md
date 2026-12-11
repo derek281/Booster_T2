@@ -1,10 +1,21 @@
 # Gazebo corridor mapping and navigation
 
-The corridor is a rectangular loop around a central block. It has two desks,
-two benches, six tag36h11 landmarks, and three fictional portraits showing
-cheerful, sad, and surprised expressions. A differential-drive cart carries the
-RGB-D camera 1.362322 m above the floor, at the Booster T2's nominal head
-camera height. It moves on simulated wheels.
+The corridor has a 12 × 8 m rectangular centerline around a central block and
+four side passages. The world spans about 29 × 25 m before the ground border.
+Each side passage makes two turns before its terminal exhibit comes into view.
+Walls, desks, benches, and storage crates have physical collision geometry.
+A differential-drive cart carries the RGB-D camera 1.362322 m above the floor,
+at the Booster T2's nominal head camera height.
+
+| Side | Dead-end exhibit |
+|---|---|
+| South | Two workbenches with bolts, nuts, and washers in three scales |
+| East | A portrait of the first person from the face demo |
+| North | A portrait of the second person from the face demo |
+| West | A black-and-white football |
+
+The loop also has three fictional expression portraits. The loop and side
+passages have six AprilTag landmarks in total.
 
 ## Run the corridor demo
 
@@ -18,7 +29,7 @@ sudo apt install ros-kilted-ros-gz ros-kilted-nav2-planner \
 ```bash
 cd "$HOME/booster_t2_merged/Booster_T2/ros2_ws"
 source /opt/ros/kilted/setup.bash
-colcon build --symlink-install --packages-select booster_t2_slam
+colcon build --base-paths src --symlink-install --packages-select booster_t2_slam
 source install/setup.bash
 ```
 
@@ -46,9 +57,11 @@ Use `gz sim --versions`, `ros2 pkg prefix ros_gz_bridge`, and
 fresh terminal and rebuild with just `/opt/ros/kilted/setup.bash` sourced, as
 shown above. Then load the runtime and workspace for the demo.
 
-1. The cart follows a scripted survey circuit. Gazebo ground truth guides
-   this first pass. RTAB-Map builds the occupancy map and estimates the cart's
-   pose from the RGB-D stream, using wheel odometry as a motion prior.
+1. The cart follows a scripted survey circuit, drives into each branch, and
+   pauses facing the exhibit. Gazebo ground truth guides this first pass.
+   RTAB-Map builds the occupancy map and estimates the cart's pose from the
+   RGB-D stream, using wheel odometry as a motion prior. The full survey takes
+   several minutes in real time.
 2. At **Corridor survey complete**, the cart stops at the start and requests
    a Nav2 route to a waypoint it recorded in the SLAM map.
 3. Nav2 plans around the central block. The cart follows that path using
@@ -74,10 +87,25 @@ ros2 topic pub --once /rgbd_navigation/cancel std_msgs/msg/Empty '{}'
 | `/rgbd_navigation/path` | Nav2's planned route |
 | `/booster_corridor/wheel_odom` | Wheel odometry for comparison |
 
-The tag observer reports image detections. A new database path starts a fresh
-map.
+The tag observer reports image detections. The workbench objects and the
+football are visual simulation targets. The demo runs RGB-D SLAM and occupancy
+mapping. A new database path starts a fresh map.
 
 ## Portrait textures
+
+To show the two people from the face demo, place two reference PNGs from that
+demo in the local Gazebo resource directory:
+
+```text
+$HOME/.local/share/booster_t2/face_video_demo/corridor_assets/
+└── corridor_demo_portraits/
+    ├── person-1.png
+    └── person-2.png
+```
+
+Use `portrait_assets:=/path/to/corridor_assets` to point Gazebo at a different
+resource directory with the same layout. The original demo photos are local
+assets. The other three portrait textures ship with the project.
 
 The built-in ImageGen tool created fictional, front-facing, photorealistic
 head-and-shoulders portraits with even light, natural skin texture, and room
@@ -92,3 +120,7 @@ around each face. The prompts used these subjects:
 
 The scene uses the three `portrait-*.png` textures in
 [`booster_t2_slam/models/corridor_textures/`](../ros2_ws/src/booster_t2_slam/models/corridor_textures/).
+
+Update the geometry and survey together by editing
+[`generate_gazebo_corridor.py`](../tools/generate_gazebo_corridor.py) and
+running it with Python 3. Rebuild `booster_t2_slam` before launching again.
