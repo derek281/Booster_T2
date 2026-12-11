@@ -4,7 +4,7 @@ from collections import deque
 import math
 import time
 
-from geometry_msgs.msg import Twist
+from geometry_msgs.msg import PoseStamped, Twist
 from nav_msgs.msg import OccupancyGrid, Path
 import rclpy
 from rclpy.executors import ExternalShutdownException
@@ -26,6 +26,7 @@ POSITION_TOLERANCE = 0.04
 MAX_POSE_AGE = 1.0
 MAX_COSTMAP_AGE = 2.5
 INPUT_RECOVERY_SECONDS = 8.0
+MAX_OBSTACLE_REPLANS = 2
 POSE_REQUEST_TIMEOUT = 2.0
 
 
@@ -60,13 +61,17 @@ class GazeboPathFollower(Node):
         self.pending = None
         self.request_deadline = 0.0
         self.paused_since = None
+        self.goal = None
+        self.obstacle_replans = 0
 
         self.tf = Buffer(node=self)
         self.listener = TransformListener(self.tf, self)
         self.client = None
         self.velocity = None
+        self.replan = None
         if self.wheel_control:
             self.velocity = self.create_publisher(Twist, "/booster_corridor/cmd_vel", 10)
+            self.replan = self.create_publisher(PoseStamped, "/goal_pose", 10)
         else:
             self.client = self.create_client(SetEntityPose, "/world/booster_rgbd/set_pose")
             self.create_subscription(
@@ -86,6 +91,8 @@ class GazeboPathFollower(Node):
     def mapping_state(self, message):
         if not message.data and self.waypoints:
             self.stop("Navigation paused for the mapping circuit.")
+        if not message.data:
+            self.goal = None
         self.route_ready = message.data
 
     def receive_grid(self, message):
@@ -114,10 +121,17 @@ class GazeboPathFollower(Node):
         ):
             self.get_logger().warning("Path must contain finite positions in the map frame.")
             return
+        target = message.poses[-1].pose.position
+        if self.goal is None or math.hypot(
+            self.goal.pose.position.x - target.x, self.goal.pose.position.y - target.y,
+        ) > 0.2:
+            self.obstacle_replans = 0
+        self.goal = message.poses[-1]
         self.waypoints.extend(points)
         self.get_logger().info("Following the planned route in Gazebo.")
 
     def cancel(self, _message):
+        self.goal = None
         self.stop("Route cancelled.")
 
     def stop(self, reason):
@@ -138,6 +152,20 @@ class GazeboPathFollower(Node):
             self.get_logger().warning(f"Route paused. {reason}")
         elif (now - self.paused_since).nanoseconds / 1e9 >= INPUT_RECOVERY_SECONDS:
             self.stop(f"Route stopped. {reason}")
+
+    def blocked_step(self):
+        self.stop("Route stopped because the inflated costmap blocks the next step.")
+        if (
+            self.replan is None or self.goal is None or not self.replan.get_subscription_count()
+            or self.obstacle_replans >= MAX_OBSTACLE_REPLANS
+        ):
+            return
+        self.obstacle_replans += 1
+        goal = PoseStamped(pose=self.goal.pose)
+        goal.header.frame_id = "map"
+        goal.header.stamp = self.get_clock().now().to_msg()
+        self.replan.publish(goal)
+        self.get_logger().info("Requested a new Nav2 route around the obstruction.")
 
     def fresh(self, header, max_age):
         stamp = Time.from_msg(header.stamp, clock_type=self.get_clock().clock_type)
@@ -182,6 +210,7 @@ class GazeboPathFollower(Node):
         ) <= tolerance:
             self.waypoints.popleft()
         if not self.waypoints:
+            self.goal = None
             self.stop("Gazebo goal reached.")
             return
 
@@ -205,7 +234,7 @@ class GazeboPathFollower(Node):
             (next_x, current.y), (next_x, next_y),
         )
         if not all(clear_cell(self.grid, x, y) for x, y in swept_cells):
-            self.stop("Route stopped because the inflated costmap blocks the next step.")
+            self.blocked_step()
             return
         if self.velocity is not None:
             self.velocity.publish(command)

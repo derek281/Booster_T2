@@ -85,7 +85,9 @@ separate room demo estimates motion from the RGB-D camera.
    a Nav2 route to a waypoint it recorded in the SLAM map.
 3. Nav2 plans around the central block. The cart follows that path using
    the SLAM transform and the inflated costmap, then stops within its waypoint
-   tolerance. RViz shows **SLAM occupancy grid** and **Planned route**.
+   tolerance. If the costmap blocks its next step, the cart stops and can
+   request up to two new plans for the same goal. RViz shows **SLAM occupancy
+   grid** and **Planned route**.
 
 Use `auto_navigate:=false` to keep the automatic survey and choose your
 own **2D Goal Pose** in RViz. To move the cart manually during mapping, use
