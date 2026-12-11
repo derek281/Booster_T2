@@ -103,6 +103,19 @@ Send a zero `Twist` when you finish driving. To cancel a planned route:
 ros2 topic pub --once /rgbd_navigation/cancel std_msgs/msg/Empty '{}'
 ```
 
+## Preview the Booster T2 model in Gazebo
+
+From the repository root, run:
+
+```bash
+source Booster_T2/ros2_ws/.gazebo-runtime/setup.bash
+python3 Booster_T2/tools/run_t2_gazebo_preview.py
+```
+
+The preview places the 31-joint T2 in a fixed standing pose in the corridor.
+The preview runs separately from the wheeled SLAM and Nav2 demo. To run the
+T2's walking policy under physics, see the [MuJoCo walking guide](mujoco_walking.md).
+
 ## Inspect what the robot sees
 
 | Topic | Output |
