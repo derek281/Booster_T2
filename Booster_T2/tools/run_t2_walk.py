@@ -2,8 +2,9 @@
 """Run Booster Robotics' T2 walking policy under MuJoCo physics."""
 
 import argparse
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager, nullcontext
 import math
+import threading
 import time
 
 from booster_deploy.controllers.mujoco_controller import MujocoController
@@ -106,6 +107,24 @@ def phase_result(label, start, end):
     print(f"{label} finished. Travel {distance:.2f} m, yaw change {rotation:.1f}°.", flush=True)
 
 
+@contextmanager
+def walking_viewer(model, data):
+    before = set(threading.enumerate())
+    viewer = mujoco.viewer.launch_passive(model, data, show_left_ui=False, show_right_ui=False)
+    # MuJoCo's passive handle requests closure asynchronously on Linux.
+    # Let the render thread finish before Python runs GLFW's exit handler.
+    threads = [
+        thread for thread in threading.enumerate()
+        if thread not in before and thread.name.endswith("(_launch_internal)")
+    ]
+    try:
+        yield viewer
+    finally:
+        viewer.close()
+        for thread in threads:
+            thread.join()
+
+
 def run(args):
     torch.set_num_threads(1)
     controller = WalkController(T2WalkTaskCfg())
@@ -125,12 +144,11 @@ def run(args):
 
         viewer = None
         if not args.headless:
-            viewer = stack.enter_context(mujoco.viewer.launch_passive(
-                model, data, show_left_ui=False, show_right_ui=False,
-            ))
-            viewer.cam.distance = 3.5
-            viewer.cam.elevation = -20
-            viewer.cam.azimuth = 120
+            viewer = stack.enter_context(walking_viewer(model, data))
+            with viewer.lock():
+                viewer.cam.distance = 3.5
+                viewer.cam.elevation = -20
+                viewer.cam.azimuth = 120
 
         next_step = time.monotonic()
         phase_start = data.qpos[:7].copy()
@@ -149,7 +167,10 @@ def run(args):
             else:
                 label, seconds, command = DEMO[phase_index]
 
-            controller.step(command)
+            with viewer.lock() if viewer is not None else nullcontext():
+                controller.step(command)
+                if viewer is not None:
+                    viewer.cam.lookat[:] = data.qpos[:3]
             if ros is not None:
                 ros.publish_pose(data)
             elif phase_index < len(DEMO):
@@ -162,7 +183,6 @@ def run(args):
                     if phase_index == len(DEMO) and viewer is not None:
                         print("Demo complete. Close the MuJoCo window to exit.", flush=True)
             if viewer is not None:
-                viewer.cam.lookat[:] = data.qpos[:3]
                 viewer.sync()
             if viewer is not None or ros is not None:
                 next_step = max(next_step + period, time.monotonic())
