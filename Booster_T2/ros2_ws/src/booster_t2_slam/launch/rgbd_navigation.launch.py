@@ -12,11 +12,14 @@ from launch_ros.parameter_descriptions import ParameterValue
 
 def generate_launch_description():
     share = Path(get_package_share_directory("booster_t2_slam"))
-    config = str(share / "config" / "rgbd_navigation.yaml")
+    config = LaunchConfiguration("navigation_config")
     clock = {"use_sim_time": ParameterValue(LaunchConfiguration("use_sim_time"), value_type=bool)}
 
     return LaunchDescription([
         DeclareLaunchArgument("use_sim_time", default_value="true"),
+        DeclareLaunchArgument(
+            "navigation_config", default_value=str(share / "config" / "rgbd_navigation.yaml"),
+        ),
         Node(
             package="nav2_planner",
             executable="planner_server",

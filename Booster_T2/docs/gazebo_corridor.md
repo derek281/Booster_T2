@@ -1,0 +1,94 @@
+# Gazebo corridor mapping and navigation
+
+The corridor is a rectangular loop around a central block. It has two desks,
+two benches, six tag36h11 landmarks, and three fictional portraits showing
+cheerful, sad, and surprised expressions. A differential-drive cart carries the
+RGB-D camera 1.362322 m above the floor, at the Booster T2's nominal head
+camera height. It moves on simulated wheels.
+
+## Run the corridor demo
+
+For a system-wide Gazebo Ionic and Nav2 installation on ROS 2 Kilted, run:
+
+```bash
+sudo apt install ros-kilted-ros-gz ros-kilted-nav2-planner \
+  ros-kilted-nav2-navfn-planner ros-kilted-nav2-lifecycle-manager
+```
+
+```bash
+cd "$HOME/booster_t2_merged/Booster_T2/ros2_ws"
+source /opt/ros/kilted/setup.bash
+colcon build --symlink-install --packages-select booster_t2_slam
+source install/setup.bash
+```
+
+If the workspace has a local Gazebo runtime, source it before loading the
+workspace instead. The packages live in `ros2_ws/.gazebo-runtime` and persist
+across WSL restarts.
+
+```bash
+cd "$HOME/booster_t2_merged/Booster_T2/ros2_ws"
+source .gazebo-runtime/setup.bash
+source install/local_setup.bash
+```
+
+Once the environment is loaded, start Gazebo and RViz in the same terminal:
+
+```bash
+ros2 launch booster_t2_slam gazebo_corridor.launch.py \
+  gazebo_gui:=true rviz:=true \
+  database_path:="$HOME/.ros/booster_t2_corridor_$(date +%Y%m%d_%H%M%S).db"
+```
+
+Use `gz sim --versions`, `ros2 pkg prefix ros_gz_bridge`, and
+`ros2 pkg prefix nav2_planner` to check the runtime. If an existing
+`install/setup.bash` still tries to source an old prefix from `/tmp`, open a
+fresh terminal and rebuild with just `/opt/ros/kilted/setup.bash` sourced, as
+shown above. Then load the runtime and workspace for the demo.
+
+1. The cart follows a scripted survey circuit. Gazebo ground truth guides
+   this first pass. RTAB-Map builds the occupancy map and estimates the cart's
+   pose from the RGB-D stream, using wheel odometry as a motion prior.
+2. At **Corridor survey complete**, the cart stops at the start and requests
+   a Nav2 route to a waypoint it recorded in the SLAM map.
+3. Nav2 plans around the central block. The cart follows that path using
+   the SLAM transform and the inflated costmap, then stops within its waypoint
+   tolerance. RViz shows **SLAM occupancy grid** and **Planned route**.
+
+Use `auto_navigate:=false` to keep the automatic survey and choose your
+own **2D Goal Pose** in RViz. To move the cart manually during mapping, use
+`survey:=false` and publish velocity commands on `/booster_corridor/cmd_vel`.
+Send a zero `Twist` when you finish driving. To cancel a planned route:
+
+```bash
+ros2 topic pub --once /rgbd_navigation/cancel std_msgs/msg/Empty '{}'
+```
+
+## Inspect what the robot sees
+
+| Topic | Output |
+|---|---|
+| `/boostercamera/head/rgb` and `/boostercamera/head/depth` | Aligned camera streams |
+| `/booster_corridor/apriltags` | Detected tag IDs and their image corners |
+| `/rtabmap/odom` and `/rtabmap/map` | Visual odometry and the occupancy grid |
+| `/rgbd_navigation/path` | Nav2's planned route |
+| `/booster_corridor/wheel_odom` | Wheel odometry for comparison |
+
+The tag observer reports image detections. A new database path starts a fresh
+map.
+
+## Portrait textures
+
+The built-in ImageGen tool created fictional, front-facing, photorealistic
+head-and-shoulders portraits with even light, natural skin texture, and room
+around each face. The prompts used these subjects:
+
+- Cheerful East Asian man, short neat dark hair, broad open smile, teal shirt,
+  muted blue background.
+- Sad Southeast Asian man, slightly wavy black hair, downturned mouth and
+  drawn eyebrows, burgundy shirt, muted sand background.
+- Surprised East Asian man, closely cropped hair, raised eyebrows and
+  slightly open mouth, dark mustard shirt, muted slate background.
+
+The scene uses the three `portrait-*.png` textures in
+[`booster_t2_slam/models/corridor_textures/`](../ros2_ws/src/booster_t2_slam/models/corridor_textures/).

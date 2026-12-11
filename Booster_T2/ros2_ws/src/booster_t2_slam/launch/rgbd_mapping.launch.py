@@ -38,6 +38,7 @@ def generate_launch_description():
             "odom_frame_id": "",
             "odom_topic": "/rtabmap/odom",
             "vo_frame_id": "odom",
+            "odom_guess_frame_id": LaunchConfiguration("odom_guess_frame_id"),
 
             # RTAB-Map publishes map -> odom.
             "publish_tf_map": "true",
@@ -71,10 +72,7 @@ def generate_launch_description():
 
             # Preserve the Booster T2 mapping database.
             "database_path": database_path,
-            "args": (
-                "--Reg/Force3DoF false --Grid/Sensor 1 --Grid/3D true "
-                "--Grid/CellSize 0.05 --Grid/RangeMax 6.0"
-            ),
+            "args": LaunchConfiguration("slam_args"),
 
             # Optional visualization
             "rviz": rviz,
@@ -86,6 +84,14 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument(
             "frame_id", default_value="camera_link", description="Frame tracked by visual odometry",
+        ),
+        DeclareLaunchArgument("odom_guess_frame_id", default_value=""),
+        DeclareLaunchArgument(
+            "slam_args",
+            default_value=(
+                "--Reg/Force3DoF false --Grid/Sensor 1 --Grid/3D true "
+                "--Grid/CellSize 0.05 --Grid/RangeMax 6.0"
+            ),
         ),
 
         DeclareLaunchArgument(

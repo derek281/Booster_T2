@@ -107,6 +107,10 @@ artifact and its ID are configured. Unsupported T2 APIs remain unavailable.
 
 ## Gazebo RGB-D mapping on ROS 2 Kilted
 
+The [rectangular corridor demo](docs/gazebo_corridor.md) adds a wheeled T2
+camera cart, desks, benches, portraits, and AprilTags. It builds an RGB-D
+map on one circuit, then uses Nav2 to plan and follow a new route.
+
 The Gazebo scene uses a camera rig at the Booster T2 head camera's nominal
 height of 1.362322 m, calculated from the URDF with all joints at zero. The
 camera points about 35° below horizontal. Its resolution and field of view

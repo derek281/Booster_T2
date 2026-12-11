@@ -1,0 +1,168 @@
+<?xml version="1.0"?>
+<sdf version="1.12">
+  <model name="corridor_bench">
+    <static>true</static>
+    <link name="bench">
+      <visual name="top">
+        <pose>0 0 0.45 0 0 0</pose>
+        <geometry>
+          <box>
+            <size>1.1 0.48 0.09</size>
+          </box>
+        </geometry>
+        <material>
+          <ambient>0.27 0.51 0.63 1</ambient>
+          <diffuse>0.27 0.51 0.63 1</diffuse>
+        </material>
+      </visual>
+      <collision name="top">
+        <pose>0 0 0.45 0 0 0</pose>
+        <geometry>
+          <box>
+            <size>1.1 0.48 0.09</size>
+          </box>
+        </geometry>
+      </collision>
+      <visual name="leg_00">
+        <pose>-0.44 -0.17 0.225 0 0 0</pose>
+        <geometry>
+          <box>
+            <size>0.08 0.08 0.45</size>
+          </box>
+        </geometry>
+        <material>
+          <ambient>0.25 0.30 0.35 1</ambient>
+          <diffuse>0.25 0.30 0.35 1</diffuse>
+        </material>
+      </visual>
+      <collision name="leg_00">
+        <pose>-0.44 -0.17 0.225 0 0 0</pose>
+        <geometry>
+          <box>
+            <size>0.08 0.08 0.45</size>
+          </box>
+        </geometry>
+      </collision>
+      <visual name="leg_01">
+        <pose>-0.44 0.17 0.225 0 0 0</pose>
+        <geometry>
+          <box>
+            <size>0.08 0.08 0.45</size>
+          </box>
+        </geometry>
+        <material>
+          <ambient>0.25 0.30 0.35 1</ambient>
+          <diffuse>0.25 0.30 0.35 1</diffuse>
+        </material>
+      </visual>
+      <collision name="leg_01">
+        <pose>-0.44 0.17 0.225 0 0 0</pose>
+        <geometry>
+          <box>
+            <size>0.08 0.08 0.45</size>
+          </box>
+        </geometry>
+      </collision>
+      <visual name="leg_10">
+        <pose>0.44 -0.17 0.225 0 0 0</pose>
+        <geometry>
+          <box>
+            <size>0.08 0.08 0.45</size>
+          </box>
+        </geometry>
+        <material>
+          <ambient>0.25 0.30 0.35 1</ambient>
+          <diffuse>0.25 0.30 0.35 1</diffuse>
+        </material>
+      </visual>
+      <collision name="leg_10">
+        <pose>0.44 -0.17 0.225 0 0 0</pose>
+        <geometry>
+          <box>
+            <size>0.08 0.08 0.45</size>
+          </box>
+        </geometry>
+      </collision>
+      <visual name="leg_11">
+        <pose>0.44 0.17 0.225 0 0 0</pose>
+        <geometry>
+          <box>
+            <size>0.08 0.08 0.45</size>
+          </box>
+        </geometry>
+        <material>
+          <ambient>0.25 0.30 0.35 1</ambient>
+          <diffuse>0.25 0.30 0.35 1</diffuse>
+        </material>
+      </visual>
+      <collision name="leg_11">
+        <pose>0.44 0.17 0.225 0 0 0</pose>
+        <geometry>
+          <box>
+            <size>0.08 0.08 0.45</size>
+          </box>
+        </geometry>
+      </collision>
+      <visual name="back">
+        <pose>0 0.205 0.70 0 0 0</pose>
+        <geometry>
+          <box>
+            <size>1.1 0.065 0.22</size>
+          </box>
+        </geometry>
+        <material>
+          <ambient>0.27 0.51 0.63 1</ambient>
+          <diffuse>0.27 0.51 0.63 1</diffuse>
+        </material>
+      </visual>
+      <collision name="back">
+        <pose>0 0.205 0.70 0 0 0</pose>
+        <geometry>
+          <box>
+            <size>1.1 0.065 0.22</size>
+          </box>
+        </geometry>
+      </collision>
+      <visual name="back_post_0">
+        <pose>-0.44 0.205 0.60 0 0 0</pose>
+        <geometry>
+          <box>
+            <size>0.06 0.06 0.29</size>
+          </box>
+        </geometry>
+        <material>
+          <ambient>0.25 0.30 0.35 1</ambient>
+          <diffuse>0.25 0.30 0.35 1</diffuse>
+        </material>
+      </visual>
+      <collision name="back_post_0">
+        <pose>-0.44 0.205 0.60 0 0 0</pose>
+        <geometry>
+          <box>
+            <size>0.06 0.06 0.29</size>
+          </box>
+        </geometry>
+      </collision>
+      <visual name="back_post_1">
+        <pose>0.44 0.205 0.60 0 0 0</pose>
+        <geometry>
+          <box>
+            <size>0.06 0.06 0.29</size>
+          </box>
+        </geometry>
+        <material>
+          <ambient>0.25 0.30 0.35 1</ambient>
+          <diffuse>0.25 0.30 0.35 1</diffuse>
+        </material>
+      </visual>
+      <collision name="back_post_1">
+        <pose>0.44 0.205 0.60 0 0 0</pose>
+        <geometry>
+          <box>
+            <size>0.06 0.06 0.29</size>
+          </box>
+        </geometry>
+      </collision>
+    </link>
+  </model>
+</sdf>

@@ -1,4 +1,5 @@
 from glob import glob
+from pathlib import Path
 from setuptools import setup
 
 package_name = "booster_t2_slam"
@@ -22,11 +23,18 @@ setup(
         ),
         ("share/" + package_name + "/worlds", glob("worlds/*.sdf")),
         ("share/" + package_name + "/config", glob("config/*")),
+        *[
+            (f"share/{package_name}/{folder}", sorted(glob(f"{folder}/*")))
+            for folder in sorted(Path("models").iterdir())
+            if folder.is_dir()
+        ],
     ],
     entry_points={
         "console_scripts": [
             "gazebo_camera_route = booster_t2_slam.gazebo_camera_route:main",
+            "gazebo_corridor_mission = booster_t2_slam.gazebo_corridor_mission:main",
             "gazebo_path_follower = booster_t2_slam.gazebo_path_follower:main",
+            "corridor_apriltags = booster_t2_slam.corridor_apriltags:main",
             "rgbd_navigation_goal = booster_t2_slam.rgbd_navigation_goal:main",
             "rgbd_playback_node = booster_t2_slam.rgbd_playback_node:main",
         ],

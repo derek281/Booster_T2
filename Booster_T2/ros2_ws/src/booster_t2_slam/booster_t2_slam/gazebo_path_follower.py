@@ -4,8 +4,9 @@ from collections import deque
 import math
 import time
 
-import rclpy
+from geometry_msgs.msg import Twist
 from nav_msgs.msg import OccupancyGrid, Path
+import rclpy
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile
@@ -51,6 +52,7 @@ class GazeboPathFollower(Node):
     def __init__(self):
         super().__init__("gazebo_path_follower")
         self.route_ready = not self.declare_parameter("wait_for_mapping_route", True).value
+        self.wheel_control = self.declare_parameter("wheel_control", False).value
         self.waypoints = deque()
         self.grid = None
         self.truth = None
@@ -59,13 +61,20 @@ class GazeboPathFollower(Node):
 
         self.tf = Buffer(node=self)
         self.listener = TransformListener(self.tf, self)
-        self.client = self.create_client(SetEntityPose, "/world/booster_rgbd/set_pose")
+        self.client = None
+        self.velocity = None
+        if self.wheel_control:
+            self.velocity = self.create_publisher(Twist, "/booster_corridor/cmd_vel", 10)
+        else:
+            self.client = self.create_client(SetEntityPose, "/world/booster_rgbd/set_pose")
+            self.create_subscription(
+                TFMessage, "/booster_rgbd/ground_truth", self.receive_truth, 10,
+            )
         self.create_subscription(Path, "/rgbd_navigation/path", self.receive_path, 10)
         self.create_subscription(Empty, "/rgbd_navigation/cancel", self.cancel, 10)
         self.create_subscription(
             OccupancyGrid, "/global_costmap/costmap", self.receive_grid, 10,
         )
-        self.create_subscription(TFMessage, "/booster_rgbd/ground_truth", self.receive_truth, 10)
         self.create_subscription(
             Bool, "/booster_rgbd/mapping_complete", self.mapping_state,
             QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL),
@@ -73,9 +82,9 @@ class GazeboPathFollower(Node):
         self.create_timer(STEP_SECONDS, self.step)
 
     def mapping_state(self, message):
+        if not message.data and self.waypoints:
+            self.stop("Navigation paused for the mapping circuit.")
         self.route_ready = message.data
-        if not self.route_ready:
-            self.waypoints.clear()
 
     def receive_grid(self, message):
         self.grid = message
@@ -87,11 +96,15 @@ class GazeboPathFollower(Node):
                 break
 
     def receive_path(self, message):
+        if self.waypoints:
+            self.stop("Waiting for the new route.")
         self.waypoints.clear()
         if not message.poses:
             return
         if not self.route_ready:
-            self.get_logger().warning("Wait for the mapping circuit to finish, then resend the goal.")
+            self.get_logger().warning(
+                "Wait for the mapping circuit to finish, then resend the goal.",
+            )
             return
         points = [(pose.pose.position.x, pose.pose.position.y) for pose in message.poses]
         if message.header.frame_id != "map" or not all(
@@ -107,6 +120,8 @@ class GazeboPathFollower(Node):
 
     def stop(self, reason):
         self.waypoints.clear()
+        if self.velocity is not None and self.route_ready:
+            self.velocity.publish(Twist())
         self.get_logger().info(reason)
 
     def fresh(self, header, max_age):
@@ -132,16 +147,19 @@ class GazeboPathFollower(Node):
             not self.fresh(estimate.header, MAX_POSE_AGE)
             or self.grid is None or self.grid.header.frame_id != "map"
             or not self.fresh(self.grid.header, MAX_COSTMAP_AGE)
-            or self.truth is None or not self.fresh(self.truth.header, MAX_POSE_AGE)
-            or not self.client.service_is_ready()
+            or (not self.wheel_control and (
+                self.truth is None or not self.fresh(self.truth.header, MAX_POSE_AGE)
+                or not self.client.service_is_ready()
+            ))
         ):
             self.stop("Route stopped because pose, costmap, or Gazebo input is unavailable.")
             return
 
         current = estimate.transform.translation
+        tolerance = 0.13 if self.wheel_control else POSITION_TOLERANCE
         while self.waypoints and math.dist(
             self.waypoints[0], (current.x, current.y),
-        ) <= POSITION_TOLERANCE:
+        ) <= tolerance:
             self.waypoints.popleft()
         if not self.waypoints:
             self.stop("Gazebo goal reached.")
@@ -151,8 +169,15 @@ class GazeboPathFollower(Node):
         dx, dy = target_x - current.x, target_y - current.y
         heading = yaw_of(estimate.transform.rotation)
         angle = math.remainder(math.atan2(dy, dx) - heading, math.tau)
-        turn = max(-ANGULAR_STEP, min(ANGULAR_STEP, angle))
-        distance = min(LINEAR_STEP, math.hypot(dx, dy)) if abs(angle) < 0.2 else 0.0
+        if self.wheel_control:
+            command = Twist()
+            command.angular.z = max(-0.5, min(0.5, 2.0 * angle))
+            command.linear.x = min(0.24, 1.3 * math.hypot(dx, dy)) if abs(angle) < 0.3 else 0.0
+            horizon = 0.4
+            turn, distance = command.angular.z * horizon, command.linear.x * horizon
+        else:
+            turn = max(-ANGULAR_STEP, min(ANGULAR_STEP, angle))
+            distance = min(LINEAR_STEP, math.hypot(dx, dy)) if abs(angle) < 0.2 else 0.0
         next_x = current.x + distance * math.cos(heading + turn)
         next_y = current.y + distance * math.sin(heading + turn)
         swept_cells = (
@@ -161,6 +186,9 @@ class GazeboPathFollower(Node):
         )
         if not all(clear_cell(self.grid, x, y) for x, y in swept_cells):
             self.stop("Route stopped because the inflated costmap blocks the next step.")
+            return
+        if self.velocity is not None:
+            self.velocity.publish(command)
             return
 
         # Gazebo pose is used to apply a relative step. SLAM supplies the navigation pose.
