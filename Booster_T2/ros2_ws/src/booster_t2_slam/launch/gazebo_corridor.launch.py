@@ -99,9 +99,14 @@ def generate_launch_description():
             arguments=[
                 "/booster_corridor/cmd_vel@geometry_msgs/msg/Twist]gz.msgs.Twist",
                 "/booster_corridor/wheel_odom@nav_msgs/msg/Odometry[gz.msgs.Odometry",
-                "/booster_corridor/wheel_tf@tf2_msgs/msg/TFMessage[gz.msgs.Pose_V",
+                "/booster_corridor/imu@sensor_msgs/msg/Imu[gz.msgs.IMU",
             ],
-            remappings=[("/booster_corridor/wheel_tf", "/tf")],
+            output="screen",
+        ),
+        Node(
+            package="booster_t2_slam",
+            executable="gazebo_corridor_odometry",
+            parameters=[sim_time],
             output="screen",
         ),
         IncludeLaunchDescription(
@@ -133,7 +138,8 @@ def generate_launch_description():
                     "--Grid/CellSize 0.05 --Grid/MaxGroundHeight 0.16 "
                     "--Grid/MaxObstacleHeight 1.65 --RGBD/LinearUpdate 0.20 "
                     "--RGBD/AngularUpdate 0.14 --Rtabmap/DetectionRate 2.0 "
-                    "--Vis/MinInliers 15"
+                    "--Vis/MinInliers 25 --RGBD/ProximityOdomGuess true "
+                    "--RGBD/MaxLoopClosureDistance 0.65 --RGBD/OptimizeMaxError 1.5"
                 ),
             }.items(),
         ),

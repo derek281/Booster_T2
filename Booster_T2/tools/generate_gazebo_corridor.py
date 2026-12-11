@@ -275,7 +275,7 @@ def main():
     element(physics, "real_time_factor", "1.0")
     for filename, system in (
         ("physics", "Physics"), ("user-commands", "UserCommands"),
-        ("scene-broadcaster", "SceneBroadcaster"),
+        ("scene-broadcaster", "SceneBroadcaster"), ("imu", "Imu"),
     ):
         element(world, "plugin", filename=f"gz-sim-{filename}-system",
                 name=f"gz::sim::systems::{system}")

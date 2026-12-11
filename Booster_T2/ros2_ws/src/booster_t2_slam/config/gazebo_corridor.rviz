@@ -30,9 +30,9 @@ Visualization Manager:
       Color Transformer: RGB8
     - Class: rviz_default_plugins/Odometry
       Enabled: true
-      Name: Wheel odometry
+      Name: Wheel and IMU odometry
       Topic:
-        Value: /booster_corridor/wheel_odom
+        Value: /booster_corridor/odom
         Reliability Policy: Best Effort
       Keep: 1000
       Position Tolerance: 0.03

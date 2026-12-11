@@ -33,6 +33,7 @@ setup(
         "console_scripts": [
             "gazebo_camera_route = booster_t2_slam.gazebo_camera_route:main",
             "gazebo_corridor_mission = booster_t2_slam.gazebo_corridor_mission:main",
+            "gazebo_corridor_odometry = booster_t2_slam.gazebo_corridor_odometry:main",
             "gazebo_path_follower = booster_t2_slam.gazebo_path_follower:main",
             "corridor_apriltags = booster_t2_slam.corridor_apriltags:main",
             "rgbd_navigation_goal = booster_t2_slam.rgbd_navigation_goal:main",
