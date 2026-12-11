@@ -61,6 +61,10 @@ cd ~/robot_project/booster_t2/dashboard
 Then open **http://127.0.0.1:8000** in Chrome or Firefox on this computer.
 `start_dashboard.sh` rebuilds the UI automatically when frontend sources changed.
 
+The **Simulation** tab shows the live Gazebo corridor and RViz side by side
+when the walking simulation is started with `--dashboard`. See the
+[walking simulation guide](../docs/mujoco_walking.md#watch-gazebo-and-rviz-in-the-dashboard).
+
 ### ROS 2 mode
 
 ROS mode reads the robot directly through the official `booster_interface` messages

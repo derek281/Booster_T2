@@ -1,0 +1,72 @@
+"""Live views from the local Gazebo corridor simulation."""
+
+import asyncio
+import os
+from pathlib import Path
+import time
+from typing import Literal
+
+from fastapi import APIRouter, Request
+from fastapi.responses import StreamingResponse
+
+from app.api.errors import ApiProblem
+from app.models.common import ErrorCode
+
+
+View = Literal["gazebo", "rviz"]
+VIEWS = ("gazebo", "rviz")
+FRAME_DIR = Path(__file__).resolve().parents[5] / ".booster-runtime" / "dashboard-simulation"
+FRAME_TIMEOUT = 3.0
+router = APIRouter(prefix="/simulation", tags=["simulation"])
+
+
+def fresh(stamp):
+    return 0 <= time.time() - stamp <= FRAME_TIMEOUT
+
+
+def available(view):
+    try:
+        return fresh((FRAME_DIR / f"{view}.jpg").stat().st_mtime)
+    except FileNotFoundError:
+        return False
+
+
+@router.get("/status")
+def status() -> dict[str, bool]:
+    return {view: available(view) for view in VIEWS}
+
+
+@router.get("/{view}/stream.mjpg", response_class=StreamingResponse)
+async def stream(view: View, request: Request) -> StreamingResponse:
+    if not available(view):
+        raise ApiProblem(ErrorCode.NOT_FOUND, f"No live {view} stream")
+    path = FRAME_DIR / f"{view}.jpg"
+
+    def read_frame(last_stamp):
+        with path.open("rb") as file:
+            stamp = os.fstat(file.fileno()).st_mtime_ns
+            if not fresh(stamp / 1e9):
+                return None
+            return stamp, file.read() if stamp != last_stamp else None
+
+    async def frames():
+        last_stamp = None
+        while not await request.is_disconnected():
+            try:
+                frame = await asyncio.to_thread(read_frame, last_stamp)
+            except FileNotFoundError:
+                return
+            if frame is None:
+                return
+            last_stamp, image = frame
+            if image:
+                yield (
+                    f"--frame\r\nContent-Type: image/jpeg\r\nContent-Length: {len(image)}\r\n\r\n".encode()
+                    + image + b"\r\n"
+                )
+            await asyncio.sleep(0.1)
+
+    return StreamingResponse(
+        frames(), media_type="multipart/x-mixed-replace; boundary=frame",
+        headers={"Cache-Control": "no-store"},
+    )

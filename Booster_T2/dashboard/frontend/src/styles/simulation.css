@@ -1,0 +1,66 @@
+.simulation__views {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.simulation__view {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 0.65rem;
+  background: var(--bg-panel);
+}
+
+.simulation__view-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.85rem 1rem;
+}
+
+.simulation__view-header h2,
+.simulation__view-header p {
+  margin: 0;
+}
+
+.simulation__view-header h2 {
+  font-size: 1rem;
+}
+
+.simulation__view-header p,
+.simulation__status {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.simulation__view img,
+.simulation__empty {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  background: var(--bg-inset);
+}
+
+.simulation__empty {
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.simulation__launch {
+  margin-top: 1rem;
+}
+
+.simulation__launch code {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1000px) {
+  .simulation__views {
+    grid-template-columns: 1fr;
+  }
+}

@@ -31,6 +31,13 @@ import type { SensorSnapshot } from "@/types/sensors";
 import type { ActiveRobotResponse, RobotDescriptor, RobotId } from "@/types/robots";
 
 const BASE = (import.meta.env.VITE_BACKEND_URL as string | undefined)?.replace(/\/$/, "") ?? "";
+
+export type SimulationView = "gazebo" | "rviz";
+export type SimulationStatus = Record<SimulationView, boolean>;
+
+export function simulationStreamUrl(view: SimulationView): string {
+  return `${BASE}/api/simulation/${view}/stream.mjpg`;
+}
 const TIMEOUT_MS = 5000;
 
 export class ApiError extends Error {
@@ -319,6 +326,7 @@ export const api = {
     cancel: (taskId: string) => forRobot(robotId, () => post<Task>(aiUrls.cancel(robotId, taskId))),
   }),
   health: () => request<HealthResponse>("/api/health"),
+  simulationStatus: () => request<SimulationStatus>("/api/simulation/status", { cache: "no-store" }),
   status: () => request<DashboardSnapshot>("/api/status"),
   config: () => request<DashboardConfig>("/api/config"),
   /** Robot-neutral configuration (Stage 31): schema with sources, mutability and protected facts. */

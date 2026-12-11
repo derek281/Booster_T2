@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import signal
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 import time
 from xml.etree import ElementTree as ET
@@ -311,10 +312,13 @@ def walk(node, controller, names, server, mapping, camera, pending, windows, exp
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--headless", action="store_true", help="Walk and map without GUI windows.")
+    parser.add_argument("--dashboard", action="store_true", help="Stream Gazebo and RViz to the local dashboard.")
     parser.add_argument("--database-path", type=Path, help="RTAB-Map database to save during the walk.")
     parser.add_argument("--explore", action="store_true", help="Choose walking routes from the live map.")
     parser.add_argument("--insert-desk", action="store_true", help="Introduce an obstacle during exploration.")
     args = parser.parse_args()
+    if args.dashboard and args.headless:
+        parser.error("--dashboard requires Gazebo and RViz windows")
     if args.insert_desk and not args.explore:
         parser.error("--insert-desk requires --explore")
     database = args.database_path or Path.home() / ".ros" / (
@@ -391,6 +395,12 @@ def main():
                 windows.append(start_process(stack, ["gz", "sim", "-g", "--gui-config", str(view)]))
                 windows.append(start_process(stack, ["rviz2", "-d", str(config / "gazebo_t2_walk.rviz"),
                                                     "--ros-args", "-p", "use_sim_time:=true"]))
+                if args.dashboard:
+                    script = Path(__file__).with_name("dashboard_simulation_capture.py")
+                    output = script.resolve().parents[2] / ".booster-runtime/dashboard-simulation"
+                    start_process(stack, [
+                        sys.executable, str(script), str(output), *(str(window.pid) for window in windows),
+                    ])
             walk(transport, controller, names, server, mapping, camera, pending, windows, explorer, args.insert_desk)
             while (rclpy.ok() and server.poll() is None and mapping.poll() is None
                    and all(window.poll() is None for window in windows)):

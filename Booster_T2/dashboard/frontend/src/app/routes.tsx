@@ -18,6 +18,7 @@ import { SensorsPage } from "@/pages/SensorsPage";
 import { LogsPage } from "@/pages/LogsPage";
 import { ReplayPage } from "@/pages/ReplayPage";
 import { SettingsPage } from "@/pages/SettingsPage";
+import { SimulationPage } from "@/pages/SimulationPage";
 import { TeleopPage } from "@/pages/TeleopPage";
 
 export interface PageDefinition {
@@ -82,6 +83,13 @@ export const PAGES: PageDefinition[] = [
     icon: "navigation",
     description: "RTAB-Map mapping with the head depth camera and IMU: start, stop, save and continue maps",
     component: NavigationPage,
+  },
+  {
+    path: "/simulation",
+    label: "Simulation",
+    icon: "camera",
+    description: "Live Gazebo and RViz views of the Booster T2 corridor",
+    component: SimulationPage,
   },
   {
     path: "/manipulation",

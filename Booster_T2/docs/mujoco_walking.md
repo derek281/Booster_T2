@@ -89,6 +89,20 @@ specific point on the observed map. The T2 stands if that point is
 unreachable. Start a new exploration run to return to automatic frontier
 selection. This mode uses the Gazebo corridor and simulated pose feedback.
 
+## Watch Gazebo and RViz in the dashboard
+
+Start the [dashboard](../dashboard/README.md) locally, then run this from the
+repository root in an X11 session such as WSLg.
+
+```bash
+bash Booster_T2/tools/run_t2_walk.sh --gazebo --explore --dashboard
+```
+
+Open [Simulation](http://127.0.0.1:8000/simulation) to see the two live views
+together. Keep the Gazebo and RViz windows open. Use the native windows for
+camera controls and RViz goal selection. The dashboard can serve the live
+views with the rest of its panels in mock mode.
+
 ## Drive the simulated T2 with ROS 2
 
 ```bash
