@@ -34,17 +34,16 @@ def generate_launch_description():
             "frame_id": LaunchConfiguration("frame_id"),
             "map_frame_id": "map",
 
-            # Keep this empty so RTAB-Map reads the /odom topic.
-            "odom_frame_id": "",
+            # Select TF-based odometry when a robot already publishes it.
+            "odom_frame_id": LaunchConfiguration("odom_frame_id"),
             "odom_topic": "/rtabmap/odom",
             "vo_frame_id": "odom",
             "odom_guess_frame_id": LaunchConfiguration("odom_guess_frame_id"),
 
-            # RTAB-Map publishes map -> odom.
+            # RTAB-Map publishes map -> the configured odometry frame.
             "publish_tf_map": "true",
 
-            # Start the built-in visual odometry estimator.
-            "visual_odometry": "true",
+            "visual_odometry": LaunchConfiguration("visual_odometry"),
             "icp_odometry": "false",
             "publish_tf_odom": "true",
 
@@ -84,6 +83,12 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument(
             "frame_id", default_value="camera_link", description="Frame tracked by visual odometry",
+        ),
+        DeclareLaunchArgument(
+            "odom_frame_id", default_value="", description="External odometry TF frame",
+        ),
+        DeclareLaunchArgument(
+            "visual_odometry", default_value="true", description="Run RGB-D visual odometry",
         ),
         DeclareLaunchArgument("odom_guess_frame_id", default_value=""),
         DeclareLaunchArgument(

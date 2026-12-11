@@ -59,9 +59,9 @@ shown above. Then load the runtime and workspace for the demo.
 
 1. The cart follows a scripted survey circuit, drives into each branch, and
    pauses facing the exhibit. Gazebo ground truth guides this first pass.
-   RTAB-Map builds the occupancy map and estimates the cart's pose from the
-   RGB-D stream, using wheel odometry as a motion prior. The full survey takes
-   several minutes in real time.
+   RTAB-Map uses simulated wheel odometry for motion between RGB-D frames.
+   It uses the camera to build the occupancy grid and recognize revisited
+   places. The full survey takes several minutes in real time.
 2. At **Corridor survey complete**, the cart stops at the start and requests
    a Nav2 route to a waypoint it recorded in the SLAM map.
 3. Nav2 plans around the central block. The cart follows that path using
@@ -83,9 +83,9 @@ ros2 topic pub --once /rgbd_navigation/cancel std_msgs/msg/Empty '{}'
 |---|---|
 | `/boostercamera/head/rgb` and `/boostercamera/head/depth` | Aligned camera streams |
 | `/booster_corridor/apriltags` | Detected tag IDs and their image corners |
-| `/rtabmap/odom` and `/rtabmap/map` | Visual odometry and the occupancy grid |
+| `/rtabmap/map` | RGB-D occupancy grid |
 | `/rgbd_navigation/path` | Nav2's planned route |
-| `/booster_corridor/wheel_odom` | Wheel odometry for comparison |
+| `/booster_corridor/wheel_odom` | Simulated wheel odometry |
 
 The tag observer reports image detections. The workbench objects and the
 football are visual simulation targets. The demo runs RGB-D SLAM and occupancy

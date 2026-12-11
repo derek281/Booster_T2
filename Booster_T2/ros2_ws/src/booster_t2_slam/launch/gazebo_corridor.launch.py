@@ -122,10 +122,11 @@ def generate_launch_description():
                 "use_sim_time": "true",
                 "approx_rgbd_sync": "false",
                 "frame_id": "base_footprint",
-                "odom_guess_frame_id": "wheel_odom",
+                "odom_frame_id": "wheel_odom",
+                "visual_odometry": "false",
                 "database_path": LaunchConfiguration("database_path"),
                 "rviz": LaunchConfiguration("rviz"),
-                "rviz_cfg": str(config / "gazebo_rgbd.rviz"),
+                "rviz_cfg": str(config / "gazebo_corridor.rviz"),
                 "slam_args": (
                     "--Reg/Force3DoF true --RGBD/CreateOccupancyGrid true "
                     "--Grid/Sensor 1 --Grid/3D true --Grid/RangeMax 6.0 "
