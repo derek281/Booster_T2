@@ -156,6 +156,33 @@ synchronization in this launch.
 from TF and the RTAB-Map odometry input. Align the initial poses before
 comparing the estimated trajectory with Gazebo ground truth.
 
+### Map the room with six-degree-of-freedom RGB-D SLAM
+
+Use `six_dof:=true` to run the Gazebo room survey with a camera that varies
+height, roll, and pitch as it travels. RTAB-Map tracks `camera_link` from the
+RGB-D stream and publishes the colored 3D scene on `/rtabmap/cloud_map`.
+Gazebo's reference pose remains on `/booster_rgbd/ground_truth` for comparison.
+The dedicated camera survey runs with Nav2 disabled.
+
+```bash
+cd "$HOME/booster_t2_merged/Booster_T2/ros2_ws"
+source .gazebo-runtime/setup.bash
+source install/local_setup.bash
+mkdir -p "$HOME/.ros"
+database="$HOME/.ros/booster_t2_6dof_$(date +%Y%m%d_%H%M%S).db"
+ros2 launch booster_t2_slam gazebo_rgbd_mapping.launch.py \
+  six_dof:=true gazebo_gui:=true rviz:=true database_path:="$database"
+```
+
+This command uses the workspace-local Gazebo runtime. For a system-wide
+installation, source `/opt/ros/kilted/setup.bash` and `install/setup.bash`.
+After **Camera circuit complete**, press Ctrl+C to save the database. Export
+the colored point cloud and camera poses from the same shell:
+
+```bash
+rtabmap-export --cloud --poses_camera "$database"
+```
+
 ### Plan a route on the RGB-D map
 
 Install the planner, its NavFn plugin, and the lifecycle manager.
