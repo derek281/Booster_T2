@@ -138,8 +138,10 @@ def generate_launch_description():
                     "--Grid/CellSize 0.05 --Grid/MaxGroundHeight 0.16 "
                     "--Grid/MaxObstacleHeight 1.65 --RGBD/LinearUpdate 0.20 "
                     "--RGBD/AngularUpdate 0.14 --Rtabmap/DetectionRate 2.0 "
-                    "--Vis/MinInliers 25 --RGBD/ProximityOdomGuess true "
-                    "--RGBD/MaxLoopClosureDistance 0.65 --RGBD/OptimizeMaxError 1.5"
+                    "--Vis/MinInliers 35 --Rtabmap/LoopThr 1.0 "
+                    "--RGBD/ProximityOdomGuess true --RGBD/LocalRadius 0.65 "
+                    "--RGBD/ProximityAngle 12 --RGBD/ProximityPathFilteringRadius 0.25 "
+                    "--RGBD/MaxLoopClosureDistance 0.40 --RGBD/OptimizeMaxError 0.15"
                 ),
             }.items(),
         ),

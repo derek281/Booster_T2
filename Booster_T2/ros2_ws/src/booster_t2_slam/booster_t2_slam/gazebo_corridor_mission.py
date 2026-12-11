@@ -20,6 +20,8 @@ from .gazebo_path_follower import clear_cell, yaw_of
 
 SURVEY_TOLERANCE = 0.085
 INSPECTION_SECONDS = 2.0
+SURVEY_SPEED = 0.65
+SURVEY_TURN_SPEED = 0.82
 
 
 class CorridorMission(Node):
@@ -127,9 +129,9 @@ class CorridorMission(Node):
                 self.commands.publish(command)
                 return
             error = math.remainder(math.atan2(dy, dx) - heading, math.tau)
-            command.angular.z = max(-0.53, min(0.53, 1.8 * error))
+            command.angular.z = max(-SURVEY_TURN_SPEED, min(SURVEY_TURN_SPEED, 1.8 * error))
             if abs(error) < 0.22:
-                command.linear.x = min(0.50, max(0.08, distance))
+                command.linear.x = min(SURVEY_SPEED, max(0.08, distance))
         else:
             error = math.remainder(-heading, math.tau)
             if abs(error) < 0.10:

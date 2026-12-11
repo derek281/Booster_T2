@@ -60,9 +60,10 @@ shown above. Then load the runtime and workspace for the demo.
 1. The cart follows a scripted survey circuit, drives into each branch, and
    pauses facing the exhibit. Gazebo ground truth guides this first pass.
    RTAB-Map uses wheel travel and simulated IMU heading for motion between
-   RGB-D frames. It builds the occupancy grid from the camera and checks
-   visual loop closures against the odometry to handle repeated-looking
-   corridors. The full survey takes several minutes in real time.
+   RGB-D frames. It builds the occupancy grid from the camera and restricts
+   loop-closure candidates to nearby poses with similar headings so distant
+   look-alike passages stay distinct. The full survey takes several minutes
+   in real time.
 2. At **Corridor survey complete**, the cart stops at the start and requests
    a Nav2 route to a waypoint it recorded in the SLAM map.
 3. Nav2 plans around the central block. The cart follows that path using
