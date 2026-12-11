@@ -14,6 +14,12 @@ from run_t2_gazebo_preview import PROJECT, SLAM
 from run_t2_walk import STOP_COMMAND
 
 
+DESK_NAME = "exploration_test_desk"
+DESK_SIZE = (0.48, 0.54, 0.76)
+DESK_HIDDEN = (3.25, -0.32, -1.0)
+DESK_POSITION = (3.25, -0.32, DESK_SIZE[2] / 2)
+
+
 def pose(element):
     definition = element.find("pose")
     if definition is None:
@@ -36,7 +42,7 @@ def collision_parts() -> Iterator:
         yield model, *pose(include)
 
 
-def with_corridor_collisions(directory):
+def with_corridor_collisions(directory, *, insert_desk=False):
     source = PROJECT / "assets/booster_assets/robots/T2/T2_31dof/T2_31dof.xml"
     xml = ET.parse(source)
     xml.find("compiler").set("meshdir", str(source.parent / "meshes"))
@@ -67,9 +73,37 @@ def with_corridor_collisions(directory):
                     "size": " ".join(map(str, size)), "friction": "0.8 0.005 0.0001",
                 })
                 count += 1
+    if insert_desk:
+        body = ET.SubElement(world, "body", {
+            "name": DESK_NAME, "mocap": "true", "pos": " ".join(map(str, DESK_HIDDEN)),
+        })
+        ET.SubElement(body, "geom", {
+            "name": f"corridor_{DESK_NAME}", "type": "box",
+            "size": " ".join(str(size / 2) for size in DESK_SIZE), "friction": "0.8 0.005 0.0001",
+        })
+        count += 1
     path = directory / "t2_corridor.xml"
     xml.write(path, encoding="utf-8")
     return path, count
+
+
+class CorridorContacts:
+    def __init__(self, model):
+        self.geometry = {}
+        for i in range(model.ngeom):
+            name = mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_GEOM, i) or ""
+            if name.startswith("corridor_") and "threshold" not in name:
+                self.geometry[i] = name
+        self.robot_geoms = set(np.flatnonzero(model.geom_bodyid != 0)) - self.geometry.keys()
+
+    def obstacle(self, data):
+        for contact in data.contact:
+            first, second = contact.geom1, contact.geom2
+            if second in self.geometry:
+                first, second = second, first
+            if first in self.geometry and second in self.robot_geoms:
+                return self.geometry[first]
+        return None
 
 
 class CorridorSurvey:
@@ -85,20 +119,12 @@ class CorridorSurvey:
         self.inspected = []
         self.stop_at = None
         self.done = False
-        self.geometry = {}
-        for i in range(model.ngeom):
-            name = mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_GEOM, i) or ""
-            if name.startswith("corridor_") and "threshold" not in name:
-                self.geometry[i] = name
-        self.robot_geoms = set(np.flatnonzero(model.geom_bodyid != 0))
+        self.contacts = CorridorContacts(model)
 
     def command(self, data):
-        for contact in data.contact:
-            first, second = contact.geom1, contact.geom2
-            if second in self.geometry:
-                first, second = second, first
-            if first in self.geometry and second in self.robot_geoms:
-                raise RuntimeError(f"Route stopped at contact with {self.geometry[first]}.")
+        obstacle = self.contacts.obstacle(data)
+        if obstacle:
+            raise RuntimeError(f"Route stopped at contact with {obstacle}.")
         now = data.time
         if now < self.ready_at:
             return STOP_COMMAND

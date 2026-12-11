@@ -19,6 +19,7 @@ from gz.transport14 import Node
 from nav_msgs.msg import OccupancyGrid
 import numpy as np
 import rclpy
+from rclpy.parameter import Parameter
 from rclpy.qos import DurabilityPolicy, QoSProfile, qos_profile_sensor_data
 from rclpy.signals import SignalHandlerOptions
 from scipy.spatial.transform import Rotation
@@ -28,8 +29,12 @@ import torch
 from tasks.locomotion.robots.t2 import T2WalkTaskCfg
 
 from run_t2_gazebo_preview import SLAM, corridor_view, gazebo_model
-from run_t2_walk import WalkController
-from t2_corridor_course import CorridorSurvey, with_corridor_collisions
+from run_t2_walk import STOP_COMMAND, WalkController
+from t2_corridor_course import (
+    DESK_HIDDEN, DESK_NAME, DESK_POSITION, DESK_SIZE, CorridorContacts, CorridorSurvey,
+    with_corridor_collisions,
+)
+from t2_frontier_explorer import FrontierExplorer
 
 
 CAMERA_OFFSET = (0.08684, 0.0349, 0.08245)
@@ -59,11 +64,23 @@ FEEDS = {
 }
 
 
-def corridor_world(directory, controller):
+def corridor_world(directory, controller, *, insert_desk=False):
     tree = ET.parse(SLAM / "worlds/booster_rgbd_corridor.sdf")
     world = tree.find("world")
     world.remove(next(item for item in world.findall("include")
                       if item.findtext("name") == "booster_rgbd_rig"))
+    if insert_desk:
+        desk = ET.SubElement(world, "model", name=DESK_NAME)
+        ET.SubElement(desk, "static").text = "true"
+        ET.SubElement(desk, "pose").text = " ".join(map(str, (*DESK_HIDDEN, 0, 0, 0)))
+        link = ET.SubElement(desk, "link", name="desk")
+        for tag in ("collision", "visual"):
+            element = ET.SubElement(link, tag, name=tag)
+            box = ET.SubElement(ET.SubElement(element, "geometry"), "box")
+            ET.SubElement(box, "size").text = " ".join(map(str, DESK_SIZE))
+        material = ET.SubElement(link.find("visual"), "material")
+        ET.SubElement(material, "ambient").text = "0.84 0.39 0.10 1"
+        ET.SubElement(material, "diffuse").text = "0.84 0.39 0.10 1"
     # MuJoCo owns contact dynamics. A batched pose command moves the matching
     # Gazebo link visuals and their head sensor together.
     source = gazebo_model(directory, standing_preview=False)
@@ -176,11 +193,12 @@ def publish_camera_transforms(stack, transport, node):
     stack.callback(transport.unsubscribe, POSE_TOPIC)
 
 
-def camera_feeds(stack):
+def camera_feeds(stack, explore):
     # Let Ctrl+C unwind the stack so RTAB-Map stops while TF is still available.
     stack.enter_context(rclpy.init(args=[], signal_handler_options=SignalHandlerOptions.SIGTERM))
-    node = rclpy.create_node("t2_gazebo_camera")
+    node = rclpy.create_node("t2_gazebo_camera", parameter_overrides=[Parameter("use_sim_time", value=True)])
     stack.callback(node.destroy_node)
+    explorer = FrontierExplorer(node) if explore else None
     map_topic = "/rtabmap/map"
     pending = {*FEEDS, map_topic}
     depth_view = node.create_publisher(Image, "/booster_t2/gazebo/depth_view", qos_profile_sensor_data)
@@ -190,6 +208,8 @@ def camera_feeds(stack):
             if msg.header.frame_id != "camera_optical_frame" or not msg.data:
                 return
             pending.discard(topic)
+            if explorer is not None and topic == "/booster_t2/gazebo/cloud":
+                explorer.receive_cloud(msg)
             if topic.endswith("/depth") and msg.encoding == "32FC1":
                 depth = np.ndarray(
                     (msg.height, msg.width), dtype=">f4" if msg.is_bigendian else "<f4",
@@ -211,16 +231,18 @@ def camera_feeds(stack):
     def map_received(msg):
         if msg.header.frame_id == "map" and msg.data:
             pending.discard(map_topic)
+            if explorer is not None:
+                explorer.map = msg
 
     # Wait for the initial grid before walking and keep it updating in headless mode.
     node.create_subscription(
         OccupancyGrid, map_topic, map_received,
         QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL),
     )
-    return node, pending
+    return node, pending, explorer
 
 
-def walk(node, controller, names, server, mapping, camera, pending, windows):
+def walk(node, controller, names, server, mapping, camera, pending, windows, explorer, insert_desk):
     deadline = time.monotonic() + 25
     while not sync_poses(node, controller, names):
         if server.poll() is not None or time.monotonic() >= deadline:
@@ -233,25 +255,52 @@ def walk(node, controller, names, server, mapping, camera, pending, windows):
     if pending:
         raise RuntimeError(f"Camera or map feeds unavailable: {', '.join(sorted(pending))}")
     period = controller.cfg.policy_dt
-    survey = CorridorSurvey(controller.mj_model)
+    survey = CorridorSurvey(controller.mj_model) if explorer is None else None
+    contacts = CorridorContacts(controller.mj_model) if explorer is not None else None
+    obstacle = None
+    desk_pending = insert_desk
     controller.update_state()
     controller.start()
-    print(f"T2 corridor survey started with {len(survey.points)} waypoints.", flush=True)
+    if survey is not None:
+        print(f"T2 corridor survey started with {len(survey.points)} waypoints.", flush=True)
+    else:
+        print("Walking exploration started with a live RGB-D map.", flush=True)
     frame = 0
-    while not survey.done:
+    while survey is None or not survey.done:
         if mapping.poll() is not None:
             raise RuntimeError("RTAB-Map exited before the corridor survey finished.")
         if not rclpy.ok() or any(window.poll() is not None for window in windows):
             return
         tick = time.monotonic()
-        before = survey.index
-        controller.step(survey.command(controller.mj_data))
-        if survey.index != before:
-            print(f"Reached corridor waypoint {survey.index}/{len(survey.points)}.", flush=True)
+        if desk_pending and controller.mj_data.qpos[0] >= 0.9:
+            poses = Pose_V()
+            desk = poses.pose.add(name=DESK_NAME)
+            desk.position.x, desk.position.y, desk.position.z = DESK_POSITION
+            desk.orientation.w = 1.0
+            okay, reply = node.request(POSE_SERVICE, poses, Pose_V, Boolean, 1500)
+            if not okay or not reply.data:
+                raise RuntimeError("Gazebo could not insert the demonstration desk.")
+            mocap = controller.mj_model.body(DESK_NAME).mocapid[0]
+            controller.mj_data.mocap_pos[mocap] = DESK_POSITION
+            print("Demonstration desk inserted into the corridor.", flush=True)
+            desk_pending = False
+        if survey is not None:
+            before = survey.index
+            controller.step(survey.command(controller.mj_data))
+            if survey.index != before:
+                print(f"Reached corridor waypoint {survey.index}/{len(survey.points)}.", flush=True)
+        else:
+            if obstacle is None:
+                obstacle = contacts.obstacle(controller.mj_data)
+                if obstacle:
+                    explorer.clear_path()
+                    print(f"Standing after simulator contact with {obstacle}.", flush=True)
+            controller.step(STOP_COMMAND if obstacle else explorer.command(controller.mj_data))
         if frame % 2 == 0 and not sync_poses(node, controller, names):
             raise RuntimeError("Gazebo stopped accepting synchronized T2 poses.")
         frame += 1
-        rclpy.spin_once(camera, timeout_sec=0)
+        for _ in range(8 if explorer is not None else 1):
+            rclpy.spin_once(camera, timeout_sec=0)
         time.sleep(max(0.0, period - (time.monotonic() - tick)))
     if not sync_poses(node, controller, names):
         raise RuntimeError("Gazebo did not accept the final standing pose.")
@@ -263,7 +312,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--headless", action="store_true", help="Walk and map without GUI windows.")
     parser.add_argument("--database-path", type=Path, help="RTAB-Map database to save during the walk.")
+    parser.add_argument("--explore", action="store_true", help="Choose walking routes from the live map.")
+    parser.add_argument("--insert-desk", action="store_true", help="Introduce an obstacle during exploration.")
     args = parser.parse_args()
+    if args.insert_desk and not args.explore:
+        parser.error("--insert-desk requires --explore")
     database = args.database_path or Path.home() / ".ros" / (
         f"booster_t2_walk_{datetime.now():%Y%m%d_%H%M%S_%f}.db"
     )
@@ -280,14 +333,14 @@ def main():
     try:
         with ExitStack() as stack:
             directory = Path(stack.enter_context(TemporaryDirectory(prefix="t2-gazebo-walk-")))
-            model_path, collisions = with_corridor_collisions(directory)
+            model_path, collisions = with_corridor_collisions(directory, insert_desk=args.insert_desk)
             task = T2WalkTaskCfg()
             task.robot.mjcf_path = str(model_path)
             controller = WalkController(task)
             stack.callback(controller.stop)
             controller.verify_model_order()
             print(f"Loaded {collisions} corridor collision shapes into MuJoCo.", flush=True)
-            world, names = corridor_world(directory, controller)
+            world, names = corridor_world(directory, controller, insert_desk=args.insert_desk)
             server = start_process(stack, ["gz", "sim", "-s", "-r", "--headless-rendering", str(world)])
             start_process(stack, [
                 "ros2", "run", "ros_gz_bridge", "parameter_bridge", "--ros-args", "-p",
@@ -302,7 +355,7 @@ def main():
                 "-r", "rgb/camera_info:=/boostercamera/head/rgb/camera_info",
                 "-r", "cloud:=/booster_t2/gazebo/cloud",
             ])
-            camera, pending = camera_feeds(stack)
+            camera, pending, explorer = camera_feeds(stack, args.explore)
             transport = Node()
             publish_camera_transforms(stack, transport, camera)
             start_process(stack, [
@@ -312,6 +365,11 @@ def main():
             ])
             # Use the simulation odometry as the pose prior in the corridor's
             # repetitive geometry. RTAB-Map builds the map from the RGB-D frames.
+            exploration_grid = (
+                " --Grid/RayTracing true --GridGlobal/FootprintRadius 0.40 "
+                "--Grid/FootprintLength 0.88 --Grid/FootprintWidth 0.72 --Grid/FootprintHeight 1.50"
+                if args.explore else ""
+            )
             mapping = start_process(stack, [
                 "ros2", "launch", str(SLAM / "launch/rgbd_mapping.launch.py"),
                 "use_sim_time:=true", "approx_rgbd_sync:=false",
@@ -324,7 +382,7 @@ def main():
                 "--Vis/MinInliers 35 --Rtabmap/LoopThr 1.0 --RGBD/ProximityOdomGuess true "
                 "--RGBD/LocalRadius 0.65 --RGBD/ProximityAngle 12 "
                 "--RGBD/ProximityPathFilteringRadius 0.25 --RGBD/MaxLoopClosureDistance 0.40 "
-                "--RGBD/OptimizeMaxError 0.15",
+                f"--RGBD/OptimizeMaxError 0.15{exploration_grid}",
             ])
             print(f"RTAB-Map database: {database}", flush=True)
             windows = []
@@ -333,7 +391,7 @@ def main():
                 windows.append(start_process(stack, ["gz", "sim", "-g", "--gui-config", str(view)]))
                 windows.append(start_process(stack, ["rviz2", "-d", str(config / "gazebo_t2_walk.rviz"),
                                                     "--ros-args", "-p", "use_sim_time:=true"]))
-            walk(transport, controller, names, server, mapping, camera, pending, windows)
+            walk(transport, controller, names, server, mapping, camera, pending, windows, explorer, args.insert_desk)
             while (rclpy.ok() and server.poll() is None and mapping.poll() is None
                    and all(window.poll() is None for window in windows)):
                 rclpy.spin_once(camera, timeout_sec=0.2)

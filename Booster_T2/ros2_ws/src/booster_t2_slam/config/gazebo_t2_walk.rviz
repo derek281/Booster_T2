@@ -7,6 +7,17 @@ Visualization Manager:
     Fixed Frame: map
     Frame Rate: 30
   Displays:
+    - Class: rviz_default_plugins/Path
+      Color: 255; 102; 193
+      Enabled: true
+      Line Style: Billboards
+      Line Width: 0.045
+      Name: Walking route
+      Topic:
+        Durability Policy: Transient Local
+        Reliability Policy: Reliable
+        Value: /booster_t2/explore/path
+      Value: true
     - Class: rviz_default_plugins/Map
       Alpha: 0.45
       Enabled: true
@@ -50,6 +61,9 @@ Visualization Manager:
   Tools:
     - Class: rviz_default_plugins/Interact
     - Class: rviz_default_plugins/MoveCamera
+    - Class: rviz_default_plugins/SetGoal
+      Topic:
+        Value: /booster_t2/explore/goal
   Views:
     Current:
       Class: rviz_default_plugins/Orbit

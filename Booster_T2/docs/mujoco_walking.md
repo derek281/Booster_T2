@@ -63,6 +63,32 @@ bash Booster_T2/tools/run_t2_walk.sh --gazebo --headless \
   --database-path "$HOME/.ros/corridor_survey.db"
 ```
 
+## Explore the corridor autonomously in Gazebo
+
+```bash
+bash Booster_T2/tools/run_t2_walk.sh --gazebo --explore
+```
+
+The T2 starts with a fresh map. It uses the head RGB-D camera and simulated
+odometry to find boundaries between observed floor and unexplored space.
+It plans a walking route across observed free cells and keeps clearance from
+obstacles. The **Walking route** display in RViz shows the current plan.
+If fresh depth or the occupancy map blocks the route, the T2 stops and
+plans again. When it cannot find a reachable frontier, it scans for more
+floor and stands if the scan yields no route.
+
+To test with a changed layout, add a desk to the corridor after the T2
+starts walking.
+
+```bash
+bash Booster_T2/tools/run_t2_walk.sh --gazebo --explore --insert-desk
+```
+
+In exploration mode, use **2D Goal Pose** in RViz to send the T2 to a
+specific point on the observed map. The T2 stands if that point is
+unreachable. Start a new exploration run to return to automatic frontier
+selection. This mode uses the Gazebo corridor and simulated pose feedback.
+
 ## Drive the simulated T2 with ROS 2
 
 ```bash
