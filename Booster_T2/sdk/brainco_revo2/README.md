@@ -1,7 +1,7 @@
 # BrainCo Revo2 SDK and offline packages
 
 This directory stages the upstream sources and offline dependencies supplied
-in `revo2_setup/01_online`. The original staging folder is the source for
+in [Booster_T2/revo2_setup/01_online](../../revo2_setup/01_online). The original staging folder is the source for
 restoring the local files. The project tracks the package lists and source
 revisions. Downloaded archives and source snapshots are kept local.
 
