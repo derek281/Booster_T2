@@ -15,6 +15,7 @@ from sensor_msgs.msg import CameraInfo, Image
 from tf2_ros import Buffer, TransformException, TransformListener
 from ultralytics import YOLO
 
+from corridor_sports import find_balls
 from run_t2_gazebo_preview import PROJECT, SLAM
 
 
@@ -31,13 +32,16 @@ class CorridorLandmarks:
         self.last = -4
         dictionary = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_APRILTAG_36h11)
         self.tags = cv2.aruco.ArucoDetector(dictionary)
-        self.sift = cv2.SIFT_create(nfeatures=750)
+        self.sift = cv2.SIFT_create(nfeatures=1100, contrastThreshold=0.015)
+        self.contrast = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
         self.matcher = cv2.BFMatcher()
         self.portraits = []
         demo = Path.home() / ".local/share/booster_t2/face_video_demo/corridor_assets/corridor_demo_portraits"
         for path in [*(SLAM / "models/corridor_textures").glob("portrait-*.png"), *demo.glob("person-*.png")]:
             image = cv2.imread(str(path), cv2.IMREAD_GRAYSCALE)
-            keypoints, features = self.sift.detectAndCompute(image, None)
+            if image is None:
+                continue
+            keypoints, features = self.sift.detectAndCompute(self.contrast.apply(image), None)
             if features is not None:
                 self.portraits.append((path.stem, image.shape, keypoints, features))
         weights = PROJECT / "ros2_ws/src/booster_t2_perception/offline_pkg/05_MODELS/yolov8n.pt"
@@ -84,7 +88,7 @@ class CorridorLandmarks:
             (f"AprilTag {int(tag)}", quad.reshape(4, 2).mean(axis=0))
             for tag, quad in zip(ids.ravel(), corners)
         ]
-        keys, descriptors = self.sift.detectAndCompute(gray, None)
+        keys, descriptors = self.sift.detectAndCompute(self.contrast.apply(gray), None)
         if descriptors is not None:
             for name, (h, w), known, template in self.portraits:
                 matches = [pair[0] for pair in self.matcher.knnMatch(template, descriptors, k=2)
@@ -109,16 +113,23 @@ class CorridorLandmarks:
                     continue
                 center = cv2.perspectiveTransform(np.float32([[[w / 2, h / 2]]]), matrix)[0, 0]
                 detections.append((name, center))
-        if self.classes:
-            prediction = self.ball.predict(image, classes=self.classes, imgsz=480, conf=0.28, verbose=False)[0]
-            detections.extend(("sports ball", box[:2]) for box in prediction.boxes.xywh.cpu().numpy())
-        metric = self.bridge.imgmsg_to_cv2(depth)
+        metric = self.bridge.imgmsg_to_cv2(depth).astype(np.float32)
+        if depth.encoding == "16UC1":
+            metric *= 0.001
         q, t = pose.rotation, pose.translation
         rotation = Rotation.from_quat([q.x, q.y, q.z, q.w])
         fx, fy, cx, cy = info.k[0], info.k[4], info.k[2], info.k[5]
         if fx <= 0 or fy <= 0:
             return []
-        results = []
+        balls = find_balls(gray, image, metric, (fx, fy, cx, cy))
+        results = [
+            self.entry(label, center, rotation, t, seconds) for label, _, center in balls
+        ]
+        if self.classes:
+            prediction = self.ball.predict(image, classes=self.classes, imgsz=480, conf=0.28, verbose=False)[0]
+            for u, v, _, _ in prediction.boxes.xywh.cpu().numpy():
+                if not any((u-x)**2 + (v-y)**2 < r*r for _, (x, y, r), _ in balls):
+                    detections.append(("sports ball", (u, v)))
         for label, (u, v) in detections:
             if not (3 <= u < depth.width - 3 and 3 <= v < depth.height - 3):
                 continue
@@ -127,17 +138,30 @@ class CorridorLandmarks:
             valid = area[np.isfinite(area) & (area > 0)]
             if not valid.size:
                 continue
-            z = float(np.median(valid)) * (0.001 if depth.encoding == "16UC1" else 1)
-            xyz = rotation.apply([(u - cx) * z / fx, (v - cy) * z / fy, z]) + [t.x, t.y, t.z]
-            results.append({"label": label, "xyz_m": xyz.round(3).tolist(), "sim_seconds": seconds})
+            z = float(np.median(valid))
+            results.append(self.entry(label, [(u-cx)*z/fx, (v-cy)*z/fy, z], rotation, t, seconds))
         return results
 
+    @staticmethod
+    def entry(label, point, rotation, translation, seconds):
+        xyz = rotation.apply(point) + [translation.x, translation.y, translation.z]
+        return {"label": label, "xyz_m": xyz.round(3).tolist(), "sim_seconds": seconds}
+
     def remember(self, item):
-        if any(other["label"] == item["label"] and
-               np.linalg.norm(np.subtract(other["xyz_m"], item["xyz_m"])) < 0.45
-               for other in self.landmarks):
-            return
-        self.landmarks.append(item)
+        ball_labels = {"sports ball", "football", "volleyball", "basketball"}
+        for index, other in enumerate(self.landmarks):
+            if np.linalg.norm(np.subtract(other["xyz_m"], item["xyz_m"])) >= 0.45:
+                continue
+            if other["label"] == item["label"]:
+                return
+            if {other["label"], item["label"]} <= ball_labels:
+                if other["label"] == "sports ball":
+                    self.landmarks[index] = item
+                    break
+                if item["label"] == "sports ball":
+                    return
+        else:
+            self.landmarks.append(item)
         self.save()
         print(f"Mapped {item['label']} at {item['xyz_m']}", flush=True)
 
