@@ -17,7 +17,7 @@ SLAM = PROJECT / "ros2_ws/src/booster_t2_slam"
 URDF = PROJECT / "assets/booster_assets/robots/T2/T2_31dof/T2_31dof.urdf"
 
 
-def gazebo_model(directory, *, standing_preview=True):
+def gazebo_model(directory, *, standing_preview=True, revo2=False):
     description = ET.parse(URDF)
     # SDFormat shares one namespace for link and joint names.
     description.find("joint[@name='logo']").set("name", "logo_fixed_joint")
@@ -27,12 +27,21 @@ def gazebo_model(directory, *, standing_preview=True):
             raise FileNotFoundError(f"T2 mesh is missing: {path}")
         mesh.set("filename", path.as_uri())
 
+    if revo2:
+        from t2_revo2_model import add_hands
+
+        add_hands(description.getroot())
+        for mesh in description.findall(".//mesh"):
+            filename = mesh.get("filename")
+            if not filename.startswith("file:"):
+                mesh.set("filename", Path(filename).as_uri())
+    expected = len(description.findall("joint[@type='revolute']"))
     source = directory / "T2.urdf"
     description.write(source, encoding="utf-8", xml_declaration=True)
     result = subprocess.check_output(["gz", "sdf", "-p", str(source)], text=True)
     model = ET.fromstring(result).find("model")
-    if model is None or len(model.findall("joint[@type='revolute']")) != 31:
-        raise RuntimeError("Gazebo conversion did not preserve all 31 T2 joints.")
+    if model is None or len(model.findall("joint[@type='revolute']")) != expected:
+        raise RuntimeError(f"Gazebo conversion did not preserve all {expected} revolute joints.")
     if standing_preview:
         ET.SubElement(model, "static").text = "true"
         # Nominal zero-joint trunk height in the matching T2 MuJoCo model.
@@ -52,6 +61,7 @@ def corridor_view(directory, pose):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--server-only", action="store_true", help="Run without the Gazebo window.")
+    parser.add_argument("--revo2", action="store_true", help="Preview the T2 with both BrainCo Revo2 hands.")
     options = parser.parse_args()
     if not shutil.which("gz"):
         parser.error("Gazebo is unavailable. Source the workspace's .gazebo-runtime/setup.bash.")
@@ -70,7 +80,7 @@ def main():
         cart = next(include for include in world.findall("include")
                     if include.findtext("name") == "booster_rgbd_rig")
         world.remove(cart)
-        world.append(gazebo_model(directory))
+        world.append(gazebo_model(directory, revo2=options.revo2))
         world_path = directory / "corridor_t2_preview.sdf"
         tree.write(world_path, encoding="utf-8", xml_declaration=True)
 
