@@ -271,8 +271,12 @@ def walk(node, controller, names, server, mapping, camera, pending, windows, exp
     while survey is None or not survey.done:
         if mapping.poll() is not None:
             raise RuntimeError("RTAB-Map exited before the corridor survey finished.")
-        if not rclpy.ok() or any(window.poll() is not None for window in windows):
+        if not rclpy.ok():
             return
+        for window in windows:
+            if window.poll() is not None:
+                print(f"Simulation window closed ({window.args[0]}, exit {window.returncode}).", flush=True)
+                return
         tick = time.monotonic()
         if desk_pending and controller.mj_data.qpos[0] >= 0.9:
             poses = Pose_V()
@@ -300,10 +304,10 @@ def walk(node, controller, names, server, mapping, camera, pending, windows, exp
             command = (tasks.command(controller.mj_data, obstacle) if tasks else
                        STOP_COMMAND if obstacle else explorer.command(controller.mj_data))
             controller.step(command)
-        if frame % 2 == 0 and not sync_poses(node, controller, names):
+        if frame % 2 == 0 and not any(sync_poses(node, controller, names) for _ in range(3)):
             raise RuntimeError("Gazebo stopped accepting synchronized T2 poses.")
         frame += 1
-        for _ in range(8 if explorer is not None else 1):
+        for _ in range(8):
             rclpy.spin_once(camera, timeout_sec=0)
         time.sleep(max(0.0, period - (time.monotonic() - tick)))
     if not sync_poses(node, controller, names):
@@ -317,6 +321,7 @@ def main():
     parser.add_argument("--headless", action="store_true", help="Walk and map without GUI windows.")
     parser.add_argument("--dashboard", action="store_true", help="Stream Gazebo and RViz to the local dashboard.")
     parser.add_argument("--database-path", type=Path, help="RTAB-Map database to save during the walk.")
+    parser.add_argument("--landmarks", action="store_true", help="Record visual landmarks in the map.")
     parser.add_argument("--explore", action="store_true", help="Choose walking routes from the live map.")
     parser.add_argument("--insert-desk", action="store_true", help="Introduce an obstacle during exploration.")
     args = parser.parse_args()
@@ -407,6 +412,11 @@ def main():
                     start_process(stack, [
                         sys.executable, str(script), str(output), *(str(window.pid) for window in windows),
                     ])
+            # OpenCV can set Qt plugin paths. Start native windows before importing it.
+            if args.landmarks:
+                from corridor_landmarks import CorridorLandmarks
+                landmarks = CorridorLandmarks(stack, camera, database)
+                print(f"Landmark map: {landmarks.output}", flush=True)
             walk(transport, controller, names, server, mapping, camera, pending, windows, explorer, args.insert_desk, tasks)
             while (rclpy.ok() and server.poll() is None and mapping.poll() is None
                    and all(window.poll() is None for window in windows)):

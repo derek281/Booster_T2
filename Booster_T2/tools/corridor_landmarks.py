@@ -1,0 +1,147 @@
+"""Store camera-detected corridor landmarks in RTAB-Map coordinates."""
+
+from concurrent.futures import ThreadPoolExecutor
+import json
+from pathlib import Path
+
+import cv2
+from cv_bridge import CvBridge
+from message_filters import Subscriber, TimeSynchronizer
+import numpy as np
+from rclpy.qos import qos_profile_sensor_data
+from rclpy.time import Time
+from scipy.spatial.transform import Rotation
+from sensor_msgs.msg import CameraInfo, Image
+from tf2_ros import Buffer, TransformException, TransformListener
+from ultralytics import YOLO
+
+from run_t2_gazebo_preview import PROJECT, SLAM
+
+
+class CorridorLandmarks:
+    def __init__(self, stack, node, database):
+        self.output = database.with_suffix(".landmarks.json")
+        self.landmarks = []
+        self.bridge = CvBridge()
+        self.tf = Buffer(node=node)
+        self.listener = TransformListener(self.tf, node)
+        self.pool = stack.enter_context(ThreadPoolExecutor(max_workers=1))
+        self.pending = None
+        self.work = None
+        self.last = -4
+        dictionary = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_APRILTAG_36h11)
+        self.tags = cv2.aruco.ArucoDetector(dictionary)
+        self.sift = cv2.SIFT_create(nfeatures=750)
+        self.matcher = cv2.BFMatcher()
+        self.portraits = []
+        demo = Path.home() / ".local/share/booster_t2/face_video_demo/corridor_assets/corridor_demo_portraits"
+        for path in [*(SLAM / "models/corridor_textures").glob("portrait-*.png"), *demo.glob("person-*.png")]:
+            image = cv2.imread(str(path), cv2.IMREAD_GRAYSCALE)
+            keypoints, features = self.sift.detectAndCompute(image, None)
+            if features is not None:
+                self.portraits.append((path.stem, image.shape, keypoints, features))
+        weights = PROJECT / "ros2_ws/src/booster_t2_perception/offline_pkg/05_MODELS/yolov8n.pt"
+        self.ball = YOLO(str(weights))
+        self.classes = [i for i, label in self.ball.names.items() if label == "sports ball"]
+        subscribers = [
+            Subscriber(node, kind, f"/boostercamera/head/{topic}", qos_profile=qos_profile_sensor_data)
+            for kind, topic in ((Image, "rgb"), (Image, "depth"), (CameraInfo, "rgb/camera_info"))
+        ]
+        self.sync = TimeSynchronizer(subscribers, 6)
+        self.sync.registerCallback(self.receive)
+        node.create_timer(0.2, self.update)
+        self.save()
+
+    def receive(self, rgb, depth, info):
+        self.pending = rgb, depth, info
+
+    def update(self):
+        if self.work is not None:
+            if not self.work.done():
+                return
+            for item in self.work.result():
+                self.remember(item)
+            self.work = None
+        if self.pending is None:
+            return
+        rgb, depth, info = self.pending
+        stamp = Time.from_msg(rgb.header.stamp)
+        seconds = stamp.nanoseconds / 1e9
+        if seconds - self.last < 1.2:
+            return
+        try:
+            pose = self.tf.lookup_transform("map", rgb.header.frame_id, stamp).transform
+        except TransformException:
+            return
+        self.last = seconds
+        self.work = self.pool.submit(self.detect, rgb, depth, info, pose, seconds)
+
+    def detect(self, rgb, depth, info, pose, seconds):
+        image = self.bridge.imgmsg_to_cv2(rgb, "bgr8")
+        gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+        corners, ids, _ = self.tags.detectMarkers(gray)
+        detections = [] if ids is None else [
+            (f"AprilTag {int(tag)}", quad.reshape(4, 2).mean(axis=0))
+            for tag, quad in zip(ids.ravel(), corners)
+        ]
+        keys, descriptors = self.sift.detectAndCompute(gray, None)
+        if descriptors is not None:
+            for name, (h, w), known, template in self.portraits:
+                matches = [pair[0] for pair in self.matcher.knnMatch(template, descriptors, k=2)
+                           if len(pair) == 2 and pair[0].distance < 0.72 * pair[1].distance]
+                if len(matches) < 10:
+                    continue
+                src = np.float32([known[m.queryIdx].pt for m in matches])
+                dst = np.float32([keys[m.trainIdx].pt for m in matches])
+                matrix, inliers = cv2.findHomography(src, dst, cv2.RANSAC, 3)
+                if matrix is None or inliers.sum() < max(12, 0.60 * len(matches)):
+                    continue
+                support = np.ptp(src[inliers.ravel().astype(bool)], axis=0)
+                if support[0] < 0.35 * w or support[1] < 0.35 * h:
+                    continue
+                outline = np.float32([[[0, 0], [w, 0], [w, h], [0, h]]])
+                quad = cv2.perspectiveTransform(outline, matrix)[0]
+                if (not np.isfinite(quad).all() or not cv2.isContourConvex(quad)
+                        or cv2.contourArea(quad) < 1000):
+                    continue
+                edges = np.linalg.norm(quad - np.roll(quad, 1, axis=0), axis=1)
+                if edges.min() < 15 or edges.max() > 5 * edges.min():
+                    continue
+                center = cv2.perspectiveTransform(np.float32([[[w / 2, h / 2]]]), matrix)[0, 0]
+                detections.append((name, center))
+        if self.classes:
+            prediction = self.ball.predict(image, classes=self.classes, imgsz=480, conf=0.28, verbose=False)[0]
+            detections.extend(("sports ball", box[:2]) for box in prediction.boxes.xywh.cpu().numpy())
+        metric = self.bridge.imgmsg_to_cv2(depth)
+        q, t = pose.rotation, pose.translation
+        rotation = Rotation.from_quat([q.x, q.y, q.z, q.w])
+        fx, fy, cx, cy = info.k[0], info.k[4], info.k[2], info.k[5]
+        if fx <= 0 or fy <= 0:
+            return []
+        results = []
+        for label, (u, v) in detections:
+            if not (3 <= u < depth.width - 3 and 3 <= v < depth.height - 3):
+                continue
+            x, y = round(float(u)), round(float(v))
+            area = metric[y - 2:y + 3, x - 2:x + 3]
+            valid = area[np.isfinite(area) & (area > 0)]
+            if not valid.size:
+                continue
+            z = float(np.median(valid)) * (0.001 if depth.encoding == "16UC1" else 1)
+            xyz = rotation.apply([(u - cx) * z / fx, (v - cy) * z / fy, z]) + [t.x, t.y, t.z]
+            results.append({"label": label, "xyz_m": xyz.round(3).tolist(), "sim_seconds": seconds})
+        return results
+
+    def remember(self, item):
+        if any(other["label"] == item["label"] and
+               np.linalg.norm(np.subtract(other["xyz_m"], item["xyz_m"])) < 0.45
+               for other in self.landmarks):
+            return
+        self.landmarks.append(item)
+        self.save()
+        print(f"Mapped {item['label']} at {item['xyz_m']}", flush=True)
+
+    def save(self):
+        temporary = self.output.with_suffix(".tmp")
+        temporary.write_text(json.dumps({"frame": "map", "landmarks": self.landmarks}, indent=2) + "\n")
+        temporary.replace(self.output)

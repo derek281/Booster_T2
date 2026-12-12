@@ -150,3 +150,23 @@ RTAB-Map records RGB-D keyframes and the map in its database. The
 `.observations.jsonl` file alongside it records map coverage, occupied
 cells, simulation timestamps, and the active task. Both paths appear in
 the dashboard while the simulation runs.
+
+## Survey the full corridor and remember landmarks
+
+Run the full 46-waypoint corridor survey with landmark recording enabled.
+
+```bash
+bash Booster_T2/tools/run_t2_walk.sh --gazebo --dashboard --landmarks
+```
+
+The survey follows the corridor route through its branches. The camera
+recognizes tag36h11 AprilTag IDs and matches known corridor portrait images.
+The object detector reports its **sports ball** class. Each recognized item
+with valid registered depth is projected into RTAB-Map's `map` frame using
+the camera pose at the image timestamp. Repeated detections close to the
+same position are merged.
+
+The launcher prints the `.landmarks.json` path next to the RTAB-Map database.
+Each entry records the label, position in meters, and simulation timestamp.
+The full survey uses the known route. Use `--explore --landmarks` for
+frontier exploration with the same landmark recorder.
