@@ -84,6 +84,15 @@ class BvhRetargetNode(Node):
             self.data.qpos[self.motion.height_index] = (
                 heights[index] + fraction * (heights[next_index] - heights[index])
             )
+            if self.motion.root_xy is not None:
+                xy = self.motion.root_xy
+                yaw = self.motion.root_yaw
+                base = self.motion.height_index - 2
+                self.data.qpos[base:base + 2] = xy[index] + fraction * (xy[next_index] - xy[index])
+                angle = yaw[index] + fraction * (yaw[next_index] - yaw[index])
+                self.data.qpos[base + 3:base + 7] = (
+                    math.cos(angle / 2.0), 0., 0., math.sin(angle / 2.0),
+                )
         mujoco.mj_forward(self.model, self.data)
 
     def play(self, viewer):
@@ -116,6 +125,8 @@ class BvhRetargetNode(Node):
         angles = frames[index] + fraction * (frames[next_index] - frames[index])
         with viewer.lock() if viewer else nullcontext():
             self.apply_pose(angles, index, next_index, fraction)
+            if viewer and self.mode == 'whole':
+                viewer.cam.lookat[:2] = self.data.joint('world_joint').qpos[:2]
         if viewer:
             viewer.sync()
 

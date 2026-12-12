@@ -199,6 +199,8 @@ class ActionBrowser:
             self.root.quit()
             return
 
+        if self.node.mode == 'whole':
+            self.camera.lookat[:2] = self.node.data.joint('world_joint').qpos[:2]
         self.renderer.update_scene(self.node.data, camera=self.camera)
         frame = Image.fromarray(self.renderer.render())
         width, height = self.viewport.winfo_width(), self.viewport.winfo_height()

@@ -348,7 +348,9 @@ ignores this directory so large datasets can live beside the project.
 
 For whole-body playback, the MuJoCo window includes a **CMU action categories**
 panel. The preview combines the head, arms, legs, and pelvis height on one
-timeline. It animates 22 joints and retains the model defaults for the wrists
+timeline. It also applies the BVH clip's forward and sideways travel and
+heading, scaled to the T2's proportions. The camera follows the robot.
+It animates 22 joints and retains the model defaults for the wrists
 and waist. Use `mode:=lower` to preview the legs alone. Select a category and a clip to play it automatically. Use **Pause**,
 **Replay**, or **Loop** to control playback. Drag the viewport to orbit the T2
 and scroll to zoom.

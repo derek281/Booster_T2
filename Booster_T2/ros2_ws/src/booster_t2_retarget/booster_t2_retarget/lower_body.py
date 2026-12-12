@@ -23,6 +23,8 @@ class LowerBodyMotion:
     frame_time: float
     height_index: int
     heights: np.ndarray
+    root_xy: np.ndarray | None = None
+    root_yaw: np.ndarray | None = None
 
 
 def fit_leg(model, data, side, addresses, limits, targets, max_step, cancelled, initial=None):
@@ -70,7 +72,7 @@ def lowest_sole(model, data, soles):
     )
 
 
-def retarget_lower_body(clip, model, cancelled=lambda: False):
+def retarget_lower_body(clip, model, cancelled=lambda: False, *, travel=False):
     """Convert Y-up CMU motion to leg joint poses and in-place pelvis movement."""
     legs = [
         (
@@ -140,4 +142,12 @@ def retarget_lower_body(clip, model, cancelled=lambda: False):
         data.qpos[addresses] = angles
         mujoco.mj_kinematics(model, data)
         heights[index] = 0.006 - lowest_sole(model, data, soles) + lift[index]
-    return LowerBodyMotion(JOINT_NAMES, addresses, joints, frame_time, height_index, heights)
+    root_xy = root_yaw = None
+    if travel:
+        displacement = (positions[:, 0] - positions[0, 0]) @ basis
+        root_xy = displacement[:, :2] * (target_leg_length / source_leg_length)
+        heading = (root_rotation @ basis[:, 0]) @ basis
+        root_yaw = np.unwrap(np.arctan2(heading[:, 1], heading[:, 0]))
+    return LowerBodyMotion(
+        JOINT_NAMES, addresses, joints, frame_time, height_index, heights, root_xy, root_yaw,
+    )

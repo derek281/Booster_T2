@@ -7,7 +7,7 @@ from .upper_body import retarget_upper_body
 
 
 def retarget_whole_body(clip, model, cancelled=lambda: False):
-    legs = retarget_lower_body(clip, model, cancelled)
+    legs = retarget_lower_body(clip, model, cancelled, travel=True)
     if legs is None:
         return None
     upper = retarget_upper_body(clip, model, cancelled)
@@ -25,4 +25,6 @@ def retarget_whole_body(clip, model, cancelled=lambda: False):
         legs.frame_time,
         legs.height_index,
         legs.heights,
+        legs.root_xy,
+        legs.root_yaw,
     )
