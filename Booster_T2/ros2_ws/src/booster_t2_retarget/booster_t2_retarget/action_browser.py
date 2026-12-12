@@ -13,7 +13,6 @@ from rclpy.executors import ExternalShutdownException
 
 from .bvh import read_bvh
 from .catalog import read_catalog
-from .lower_body import retarget_lower_body
 
 
 class ActionBrowser:
@@ -124,7 +123,7 @@ class ActionBrowser:
 
     def load_motion(self, path, cancelled):
         """Read and retarget one BVH with worker-local MuJoCo data."""
-        return retarget_lower_body(read_bvh(path), self.node.model, cancelled.is_set)
+        return self.node.retarget(read_bvh(path), self.node.model, cancelled.is_set)
 
     def accept_motion(self):
         """Start playback when the current background request is ready."""

@@ -14,6 +14,11 @@ from sensor_msgs.msg import JointState
 from .bvh import read_bvh
 from .lower_body import LowerBodyMotion, retarget_lower_body
 from .upper_body import retarget_upper_body
+from .whole_body import retarget_whole_body
+
+
+RETARGETERS = {"upper": retarget_upper_body, "lower": retarget_lower_body,
+               "whole": retarget_whole_body}
 
 
 class BvhRetargetNode(Node):
@@ -30,13 +35,14 @@ class BvhRetargetNode(Node):
         self.show_viewer = self.declare_parameter('viewer', False).value
         if not model or bool(bvh) == bool(dataset):
             raise ValueError('Set model_path and exactly one of bvh_path or dataset_dir.')
-        if self.mode not in ('upper', 'lower'):
-            raise ValueError('Playback mode must be upper or lower.')
-        if dataset and (not self.show_viewer or self.mode != 'lower'):
-            raise ValueError('The action browser requires viewer:=true and mode:=lower.')
+        if self.mode not in RETARGETERS:
+            raise ValueError('Playback mode must be upper, lower, or whole.')
+        if dataset and (not self.show_viewer or self.mode == 'upper'):
+            raise ValueError('The action browser requires viewer:=true and mode:=lower or whole.')
         if not math.isfinite(speed) or not 0.0 < speed <= 4.0:
             raise ValueError('Playback speed must be in (0, 4].')
 
+        self.retarget = RETARGETERS[self.mode]
         self.dataset = Path(dataset).expanduser() if dataset else None
         self.model = mujoco.MjModel.from_xml_path(str(Path(model).expanduser().resolve()))
         self.data = mujoco.MjData(self.model)
@@ -46,8 +52,7 @@ class BvhRetargetNode(Node):
         self.publisher = self.create_publisher(JointState, '/booster_t2/retarget/joint_states', 10)
         if bvh:
             clip = read_bvh(Path(bvh).expanduser())
-            retarget = retarget_lower_body if self.mode == 'lower' else retarget_upper_body
-            self.set_motion(retarget(clip, self.model))
+            self.set_motion(self.retarget(clip, self.model))
         else:
             self.reset_pose()
 
@@ -138,8 +143,8 @@ def main(args=None):
 
                 with viewer.launch_passive(node.model, node.data) as handle:
                     with handle.lock():
-                        handle.cam.lookat[:] = (0.0, 0.0, 0.73 if node.mode == 'lower' else 1.08)
-                        handle.cam.distance = 2.75 if node.mode == 'lower' else 2.6
+                        handle.cam.lookat[:] = (0.0, 0.0, 1.08 if node.mode == 'upper' else 0.73)
+                        handle.cam.distance = 2.6 if node.mode == 'upper' else 2.75
                         handle.cam.azimuth = 140.0
                         handle.cam.elevation = -10.0
                     node.play(handle)

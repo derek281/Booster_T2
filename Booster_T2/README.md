@@ -346,8 +346,10 @@ Copy your extracted CMU dataset into `Booster_T2/data/cmu_bvh/`. Keep its
 subject folders, for example `Booster_T2/data/cmu_bvh/013/13_26.bvh`. Git
 ignores this directory so large datasets can live beside the project.
 
-For the lower-body preview, the MuJoCo window includes a **CMU action categories**
-panel. Select a category and a clip to play it automatically. Use **Pause**,
+For whole-body playback, the MuJoCo window includes a **CMU action categories**
+panel. The preview combines the head, arms, legs, and pelvis height on one
+timeline. It animates 22 joints and retains the model defaults for the wrists
+and waist. Use `mode:=lower` to preview the legs alone. Select a category and a clip to play it automatically. Use **Pause**,
 **Replay**, or **Loop** to control playback. Drag the viewport to orbit the T2
 and scroll to zoom.
 
@@ -362,7 +364,7 @@ ros2 launch booster_t2_retarget bvh_retarget.launch.py \
   python_executable:="$HOME/booster_t2_venv/bin/python" \
   dataset_dir:="$project/data/cmu_bvh" \
   model_path:="$project/assets/booster_assets/robots/T2/T2_31dof/T2_31dof.xml" \
-  mode:=lower viewer:=true loop:=true speed:=0.75
+  mode:=whole viewer:=true loop:=true speed:=0.75
 ```
 
 The browser searches subject folders recursively. Include

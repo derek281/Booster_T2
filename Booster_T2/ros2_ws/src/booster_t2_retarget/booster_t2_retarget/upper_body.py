@@ -47,7 +47,7 @@ def unit(vectors):
     return vectors / lengths
 
 
-def fit_arm(model, data, side, addresses, bounds, targets, max_step, initial=None):
+def fit_arm(model, data, side, addresses, bounds, targets, max_step, initial=None, cancelled=lambda: False):
     """Solve bounded arm inverse kinematics in source frame order."""
     markers = [
         model.body(f'{side}_{body}_link').id
@@ -59,6 +59,8 @@ def fit_arm(model, data, side, addresses, bounds, targets, max_step, initial=Non
     result = np.empty((len(targets), 4))
 
     for index, target in enumerate(targets):
+        if cancelled():
+            return None
         def residual(angles):
             data.qpos[addresses] = angles
             mujoco.mj_kinematics(model, data)
@@ -77,7 +79,7 @@ def fit_arm(model, data, side, addresses, bounds, targets, max_step, initial=Non
     return result
 
 
-def retarget_upper_body(clip, model):
+def retarget_upper_body(clip, model, cancelled=lambda: False):
     """Convert a Y-up CMU clip to shoulder, elbow, and head joint positions."""
     arms = [
         (
@@ -114,9 +116,11 @@ def retarget_upper_body(clip, model):
         columns = slice(arm_index * len(ARM_JOINTS), (arm_index + 1) * len(ARM_JOINTS))
         vectors = unit(np.diff(positions[:, arm], axis=1))
         targets = vectors @ chest_rotation @ basis
-        output.append(
-            fit_arm(model, data, side, addresses[columns], limits[:, columns], targets, max_step),
-        )
+        angles = fit_arm(model, data, side, addresses[columns], limits[:, columns],
+                         targets, max_step, cancelled=cancelled)
+        if angles is None:
+            return None
+        output.append(angles)
 
     relative_head = np.swapaxes(chest_rotation, 1, 2) @ rotations[:, head]
     forward = (relative_head @ basis[:, 0]) @ basis

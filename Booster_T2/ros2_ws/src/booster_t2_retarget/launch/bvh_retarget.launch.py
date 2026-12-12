@@ -18,7 +18,7 @@ def generate_launch_description():
             description='Local CMU dataset for the action browser',
         ),
         DeclareLaunchArgument('model_path', description='Path to the T2 MuJoCo XML'),
-        DeclareLaunchArgument('mode', default_value='upper', choices=['upper', 'lower']),
+        DeclareLaunchArgument('mode', default_value='upper', choices=['upper', 'lower', 'whole']),
         DeclareLaunchArgument('python_executable', default_value='',
                               description='Optional Python interpreter with MuJoCo installed'),
         DeclareLaunchArgument('viewer', default_value='false'),
