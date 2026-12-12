@@ -1,13 +1,16 @@
 """Live views from the local Gazebo corridor simulation."""
 
 import asyncio
+import json
 import os
 from pathlib import Path
+import socket
 import time
 from typing import Literal
 
 from fastapi import APIRouter, Request
 from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, Field
 
 from app.api.errors import ApiProblem
 from app.models.common import ErrorCode
@@ -70,3 +73,30 @@ async def stream(view: View, request: Request) -> StreamingResponse:
         frames(), media_type="multipart/x-mixed-replace; boundary=frame",
         headers={"Cache-Control": "no-store"},
     )
+
+
+@router.get("/task")
+def task_status() -> dict[str, str] | None:
+    path = FRAME_DIR / "tasks.json"
+    try:
+        with path.open() as file:
+            return json.load(file) if fresh(os.fstat(file.fileno()).st_mtime) else None
+    except FileNotFoundError:
+        return None
+
+
+class TaskInput(BaseModel):
+    text: str = Field(min_length=1, max_length=120)
+
+
+@router.post("/task", status_code=202)
+def submit_task(task: TaskInput) -> dict[str, bool]:
+    if task_status() is None:
+        raise ApiProblem(ErrorCode.RUNTIME_UNAVAILABLE, "Start the walking simulation with --explore --dashboard.")
+    try:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as sender:
+            sender.settimeout(0.3)
+            sender.sendto(task.text.encode(), str(FRAME_DIR / "tasks.sock"))
+    except OSError:
+        raise ApiProblem(ErrorCode.RUNTIME_UNAVAILABLE, "The simulation task receiver is unavailable.") from None
+    return {"accepted": True}

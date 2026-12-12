@@ -139,3 +139,14 @@ python3 -m venv --system-site-packages .booster-runtime/walk-venv
 BOOSTER_T2_WALK_PYTHON="$PWD/.booster-runtime/walk-venv/bin/python" \
   bash Booster_T2/tools/run_t2_walk.sh
 ```
+
+## Send a task and review saved observations
+
+With `--explore --dashboard`, enter a task on the **Simulation** page.
+Examples include `Explore`, `Stop`, `Return to start`, and
+`Go to hardware desk`. Named goals use known corridor coordinates and the
+planner requires an observed route. Use `Explore` to resume mapping.
+RTAB-Map records RGB-D keyframes and the map in its database. The
+`.observations.jsonl` file alongside it records map coverage, occupied
+cells, simulation timestamps, and the active task. Both paths appear in
+the dashboard while the simulation runs.

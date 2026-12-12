@@ -30,6 +30,7 @@ import torch
 from tasks.locomotion.robots.t2 import T2WalkTaskCfg
 
 from run_t2_gazebo_preview import SLAM, corridor_view, gazebo_model
+from dashboard_simulation_tasks import dashboard_tasks
 from run_t2_walk import STOP_COMMAND, WalkController
 from t2_corridor_course import (
     DESK_HIDDEN, DESK_NAME, DESK_POSITION, DESK_SIZE, CorridorContacts, CorridorSurvey,
@@ -243,7 +244,7 @@ def camera_feeds(stack, explore):
     return node, pending, explorer
 
 
-def walk(node, controller, names, server, mapping, camera, pending, windows, explorer, insert_desk):
+def walk(node, controller, names, server, mapping, camera, pending, windows, explorer, insert_desk, tasks):
     deadline = time.monotonic() + 25
     while not sync_poses(node, controller, names):
         if server.poll() is not None or time.monotonic() >= deadline:
@@ -296,7 +297,9 @@ def walk(node, controller, names, server, mapping, camera, pending, windows, exp
                 if obstacle:
                     explorer.clear_path()
                     print(f"Standing after simulator contact with {obstacle}.", flush=True)
-            controller.step(STOP_COMMAND if obstacle else explorer.command(controller.mj_data))
+            command = (tasks.command(controller.mj_data, obstacle) if tasks else
+                       STOP_COMMAND if obstacle else explorer.command(controller.mj_data))
+            controller.step(command)
         if frame % 2 == 0 and not sync_poses(node, controller, names):
             raise RuntimeError("Gazebo stopped accepting synchronized T2 poses.")
         frame += 1
@@ -390,6 +393,7 @@ def main():
             ])
             print(f"RTAB-Map database: {database}", flush=True)
             windows = []
+            tasks = None
             if not args.headless:
                 view = corridor_view(directory, "1.65 -1.2 3.8 0 1.03 1.5708")
                 windows.append(start_process(stack, ["gz", "sim", "-g", "--gui-config", str(view)]))
@@ -398,10 +402,12 @@ def main():
                 if args.dashboard:
                     script = Path(__file__).with_name("dashboard_simulation_capture.py")
                     output = script.resolve().parents[2] / ".booster-runtime/dashboard-simulation"
+                    if explorer is not None:
+                        tasks = stack.enter_context(dashboard_tasks(output, explorer, database))
                     start_process(stack, [
                         sys.executable, str(script), str(output), *(str(window.pid) for window in windows),
                     ])
-            walk(transport, controller, names, server, mapping, camera, pending, windows, explorer, args.insert_desk)
+            walk(transport, controller, names, server, mapping, camera, pending, windows, explorer, args.insert_desk, tasks)
             while (rclpy.ok() and server.poll() is None and mapping.poll() is None
                    and all(window.poll() is None for window in windows)):
                 rclpy.spin_once(camera, timeout_sec=0.2)

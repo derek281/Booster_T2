@@ -64,3 +64,36 @@
     grid-template-columns: 1fr;
   }
 }
+
+.simulation__task {
+  display: grid;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.65rem;
+  background: var(--bg-panel);
+}
+
+.simulation__task div {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.simulation__task input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.55rem;
+  color: var(--text);
+  background: var(--bg-inset);
+  border: 1px solid var(--border);
+  border-radius: 0.4rem;
+}
+
+.simulation__task p {
+  margin: 0;
+}
+
+.simulation__task code {
+  overflow-wrap: anywhere;
+}
