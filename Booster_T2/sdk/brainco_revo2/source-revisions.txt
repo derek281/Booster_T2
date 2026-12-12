@@ -1,0 +1,5 @@
+brainco-description d93f418a5d915bd4a976cfc7c42b6ec2424ae023
+brainco-hand-sdk f1a0181b5b274c2d5fb0aab76c572160e85a2015
+brainco_hand_ros2 8779027dbee0129ddd162aa358f8aa9c72525e59
+revo2_description 92cc697c7fa691db59404ce52344f3969a5ef7a6
+unitree-g1-brainco-hand e93b3693e3dad5dd1bedb7f2a5999b5990aa0b3a
