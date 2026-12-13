@@ -74,7 +74,7 @@ if ss -ltn 2>/dev/null | grep -qE '[:.]8000[[:space:]]'; then
     echo "Stop the old dashboard/backend first."
     echo
 
-    return 1 2>/dev/null || false
+    return 1 2>/dev/null || exit 1
 fi
 
 
@@ -89,39 +89,46 @@ ACTIONS_PID=""
 if [ "$MODE" = "ros" ]; then
 
     echo "===== ROS 2 ENVIRONMENT ====="
+    ros_distro="${BOOSTER_ROS_DISTRO:-${ROS_DISTRO:-}}"
+    if [[ -z "$ros_distro" ]]; then
+        ros_distro=humble
+        [[ -f /opt/ros/kilted/setup.bash ]] && ros_distro=kilted
+    fi
+    ros_setup="/opt/ros/$ros_distro/setup.bash"
+    ros_install="${BOOSTER_ROS_INSTALL:-$ROS_WS/install}"
 
-    if [ ! -f /opt/ros/humble/setup.bash ]; then
-        echo "[BLOCKED] ROS 2 Humble setup not found:"
-        echo "  /opt/ros/humble/setup.bash"
+    if [ ! -f "$ros_setup" ]; then
+        echo "[BLOCKED] ROS 2 $ros_distro setup not found:"
+        echo "  $ros_setup"
 
-        return 1 2>/dev/null || false
+        return 1 2>/dev/null || exit 1
     fi
 
     # shellcheck disable=SC1091
-    source /opt/ros/humble/setup.bash
+    source "$ros_setup" || exit 1
 
-    echo "[PASS] ROS 2 Humble sourced"
+    echo "[PASS] ROS 2 $ros_distro sourced"
 
 
-    if [ ! -f "$ROS_WS/install/setup.bash" ]; then
+    if [ ! -f "$ros_install/setup.bash" ]; then
         echo
         echo "[BLOCKED] Booster ROS 2 workspace is not built."
         echo
         echo "Expected:"
-        echo "  $ROS_WS/install/setup.bash"
+        echo "  $ros_install/setup.bash"
         echo
         echo "Build it once with:"
         echo
         echo "  cd $ROS_WS"
-        echo "  source /opt/ros/humble/setup.bash"
+        echo "  source $ros_setup"
         echo "  colcon build --symlink-install"
         echo
 
-        return 1 2>/dev/null || false
+        return 1 2>/dev/null || exit 1
     fi
 
     # shellcheck disable=SC1090
-    source "$ROS_WS/install/setup.bash"
+    source "$ros_install/setup.bash" || exit 1
 
     echo "[PASS] Booster ROS 2 workspace sourced"
 
@@ -135,12 +142,12 @@ if [ "$MODE" = "ros" ]; then
         echo "Rebuild the workspace:"
         echo
         echo "  cd $ROS_WS"
-        echo "  source /opt/ros/humble/setup.bash"
+        echo "  source $ros_setup"
         echo "  colcon build --symlink-install"
         echo "  source install/setup.bash"
         echo
 
-        return 1 2>/dev/null || false
+        return 1 2>/dev/null || exit 1
     fi
 
     echo "[PASS] booster_t2_ros_bridge package available"
@@ -169,7 +176,7 @@ if [ "$MODE" = "ros" ]; then
         if ! kill -0 "$BRIDGE_PID" 2>/dev/null; then
             echo "[BLOCKED] booster_t2_bridge_node failed to start"
 
-            return 1 2>/dev/null || false
+            return 1 2>/dev/null || exit 1
         fi
 
         echo "[PASS] booster_t2_bridge_node PID=$BRIDGE_PID"
@@ -207,7 +214,7 @@ if [ "$MODE" = "ros" ]; then
                 kill "$BRIDGE_PID" 2>/dev/null || true
             fi
 
-            return 1 2>/dev/null || false
+            return 1 2>/dev/null || exit 1
         fi
 
         echo "[PASS] booster_t2_teleop_node PID=$TELEOP_PID"
@@ -228,7 +235,7 @@ if [ "$MODE" = "ros" ]; then
             echo "[BLOCKED] SDK action bridge failed; check BOOSTER_IFACE and rebuild booster_t2_ros_bridge"
             [ -z "$TELEOP_PID" ] || kill "$TELEOP_PID" 2>/dev/null
             [ -z "$BRIDGE_PID" ] || kill "$BRIDGE_PID" 2>/dev/null
-            exit 1
+            return 1 2>/dev/null || exit 1
         fi
     fi
 
@@ -303,7 +310,7 @@ if [ "$NEED_BUILD" = true ]; then
             kill "$TELEOP_PID" 2>/dev/null || true
         fi
 
-        return 1 2>/dev/null || false
+        return 1 2>/dev/null || exit 1
     fi
 
     echo "[PASS] frontend build complete"

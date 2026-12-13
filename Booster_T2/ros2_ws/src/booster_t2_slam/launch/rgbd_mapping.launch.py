@@ -57,9 +57,9 @@ def generate_launch_description():
             "sync_queue_size": "10",
 
             # Booster T2 RGB-D camera topics
-            "rgb_topic": "/boostercamera/head/rgb",
-            "depth_topic": "/boostercamera/head/depth",
-            "camera_info_topic": "/boostercamera/head/rgb/camera_info",
+            "rgb_topic": LaunchConfiguration("rgb_topic"),
+            "depth_topic": LaunchConfiguration("depth_topic"),
+            "camera_info_topic": LaunchConfiguration("camera_info_topic"),
 
             # Do not subscribe to LiDAR in this visual-only test.
             "subscribe_scan": "false",
@@ -90,6 +90,9 @@ def generate_launch_description():
         DeclareLaunchArgument(
             "visual_odometry", default_value="true", description="Run RGB-D visual odometry",
         ),
+        DeclareLaunchArgument("rgb_topic", default_value="/boostercamera/head/rgb"),
+        DeclareLaunchArgument("depth_topic", default_value="/boostercamera/head/depth"),
+        DeclareLaunchArgument("camera_info_topic", default_value="/boostercamera/head/rgb/camera_info"),
         DeclareLaunchArgument("odom_guess_frame_id", default_value=""),
         DeclareLaunchArgument(
             "slam_args",

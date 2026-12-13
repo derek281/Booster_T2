@@ -1,13 +1,18 @@
-# Build the workspace once:
+# Booster T2 workspace
+
+See the [physical T2 bring-up guide](docs/physical_t2.md) for robot network setup,
+receive-only checks, and live RGB-D mapping.
+
+## Build the workspace
 
 ```bash
 # From the repository root, build the core library required by the ROS bridge.
 cmake -S Booster_T2 -B Booster_T2/build
 cmake --build Booster_T2/build --target booster_t2_core
 
-# Build the shared ROS 2 Humble workspace.
+# Build the shared ROS 2 workspace on Kilted.
 cd Booster_T2/ros2_ws
-source /opt/ros/humble/setup.bash
+source /opt/ros/kilted/setup.bash
 colcon build --symlink-install
 ```
 
