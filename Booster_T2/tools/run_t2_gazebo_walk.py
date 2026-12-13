@@ -37,15 +37,15 @@ from t2_corridor_course import (
     with_corridor_collisions,
 )
 from t2_frontier_explorer import FrontierExplorer
-from t2_corridor_stairs import staircase_model
+from t2_corridor_stairs import STANDARD_RISE, WALKABLE_RISE, staircase_model
 from t2_stair_traversal import StairTraversal
 
 
 CAMERA_OFFSET = (0.08684, 0.0349, 0.08245)
 CAMERA_PITCH = 0.6084217732
-CAMERA = f"""
+CAMERA = """
 <sensor name="head_rgbd" type="rgbd_camera">
-  <pose>{' '.join(map(str, CAMERA_OFFSET))} 0 {CAMERA_PITCH} 0</pose>
+  <pose>{offset} 0 {pitch} 0</pose>
   <always_on>true</always_on>
   <update_rate>12</update_rate>
   <topic>/booster_rgbd</topic>
@@ -68,13 +68,14 @@ FEEDS = {
 }
 
 
-def corridor_world(directory, controller, *, insert_desk=False, stairs=False):
+def corridor_world(directory, controller, *, insert_desk=False, stair_rise=None,
+                   camera_pitch=CAMERA_PITCH):
     tree = ET.parse(SLAM / "worlds/booster_rgbd_corridor.sdf")
     world = tree.find("world")
     world.remove(next(item for item in world.findall("include")
                       if item.findtext("name") == "booster_rgbd_rig"))
-    if stairs:
-        world.append(staircase_model())
+    if stair_rise is not None:
+        world.append(staircase_model(stair_rise))
     if insert_desk:
         desk = ET.SubElement(world, "model", name=DESK_NAME)
         ET.SubElement(desk, "static").text = "true"
@@ -109,7 +110,9 @@ def corridor_world(directory, controller, *, insert_desk=False, stairs=False):
         render_link = ET.SubElement(model, "link", name=name)
         render_link.extend(visuals)
         if name == "head_pitch_link":
-            render_link.append(ET.fromstring(CAMERA))
+            render_link.append(ET.fromstring(CAMERA.format(
+                offset=" ".join(map(str, CAMERA_OFFSET)), pitch=camera_pitch,
+            )))
         names.append(name)
     if "head_pitch_link" not in names:
         raise RuntimeError("The T2 model has no head pitch link for the RGB-D camera.")
@@ -145,9 +148,9 @@ def sync_poses(node, controller, names, timeout=1500):
     return okay and reply.data
 
 
-def publish_camera_transforms(stack, transport, node):
+def publish_camera_transforms(stack, transport, node, camera_pitch=CAMERA_PITCH):
     broadcaster = TransformBroadcaster(node)
-    mount = Rotation.from_euler("y", CAMERA_PITCH)
+    mount = Rotation.from_euler("y", camera_pitch)
     last_stamp = None
 
     def pose(p):
@@ -279,7 +282,8 @@ def walk(node, controller, names, server, mapping, camera, pending, windows, exp
         if stairs is not None and stairs.done:
             if not sync_poses(node, controller, names):
                 raise RuntimeError("Gazebo did not accept the final standing pose.")
-            print("Stair traversal complete. T2 is standing on the far corridor floor.", flush=True)
+            if stairs.can_cross:
+                print("Stair traversal complete. T2 is standing on the far corridor floor.", flush=True)
             return
         if survey is not None and survey.done:
             if explorer is None:
@@ -346,10 +350,16 @@ def main():
     parser.add_argument("--landmarks", action="store_true", help="Record visual landmarks in the map.")
     parser.add_argument("--explore", action="store_true", help="Choose walking routes from the live map.")
     parser.add_argument("--insert-desk", action="store_true", help="Introduce an obstacle during exploration.")
-    parser.add_argument("--stairs", action="store_true", help="Recognize and cross a five-step stair course.")
+    stair_modes = parser.add_mutually_exclusive_group()
+    stair_modes.add_argument("--stairs", dest="stair_rise", action="store_const", const=STANDARD_RISE,
+                             help="Recognize the five 25 cm risers and stand at the approach.")
+    stair_modes.add_argument("--shallow-stairs", dest="stair_rise", action="store_const", const=WALKABLE_RISE,
+                             help="Recognize and cross the five 6 cm risers.")
     args = parser.parse_args()
-    if args.stairs and (args.explore or args.landmarks or args.dashboard):
-        parser.error("--stairs uses its own course rather than exploration or dashboard tasks")
+    stair_course = args.stair_rise is not None
+    if stair_course and (args.explore or args.landmarks or args.dashboard):
+        parser.error("Stair courses cannot be combined with exploration, landmarks, or dashboard tasks")
+    camera_pitch = 0.40 if args.stair_rise == STANDARD_RISE else CAMERA_PITCH
     if args.dashboard and args.headless:
         parser.error("--dashboard requires Gazebo and RViz windows")
     if args.insert_desk and not args.explore:
@@ -371,7 +381,7 @@ def main():
         with ExitStack() as stack:
             directory = Path(stack.enter_context(TemporaryDirectory(prefix="t2-gazebo-walk-")))
             model_path, collisions = with_corridor_collisions(
-                directory, insert_desk=args.insert_desk, stairs=args.stairs,
+                directory, insert_desk=args.insert_desk, stair_rise=args.stair_rise,
             )
             task = T2WalkTaskCfg()
             task.robot.mjcf_path = str(model_path)
@@ -379,7 +389,10 @@ def main():
             stack.callback(controller.stop)
             controller.verify_model_order()
             print(f"Loaded {collisions} corridor collision shapes into MuJoCo.", flush=True)
-            world, names = corridor_world(directory, controller, insert_desk=args.insert_desk, stairs=args.stairs)
+            world, names = corridor_world(
+                directory, controller, insert_desk=args.insert_desk, stair_rise=args.stair_rise,
+                camera_pitch=camera_pitch,
+            )
             server = start_process(stack, ["gz", "sim", "-s", "-r", "--headless-rendering", str(world)])
             start_process(stack, [
                 "ros2", "run", "ros_gz_bridge", "parameter_bridge", "--ros-args", "-p",
@@ -395,9 +408,9 @@ def main():
                 "-r", "cloud:=/booster_t2/gazebo/cloud",
             ])
             camera, pending, explorer = camera_feeds(stack, args.explore or (args.dashboard and args.landmarks))
-            stairs = StairTraversal(camera, ODOM_FRAME) if args.stairs else None
+            stairs = StairTraversal(camera, ODOM_FRAME, args.stair_rise) if stair_course else None
             transport = Node()
-            publish_camera_transforms(stack, transport, camera)
+            publish_camera_transforms(stack, transport, camera, camera_pitch)
             start_process(stack, [
                 "ros2", "run", "tf2_ros", "static_transform_publisher",
                 "--roll", "-1.57079632679", "--yaw", "-1.57079632679",
@@ -446,8 +459,8 @@ def main():
                 landmarks = CorridorLandmarks(stack, camera, database)
                 print(f"Landmark map: {landmarks.output}", flush=True)
             walk(transport, controller, names, server, mapping, camera, pending, windows, explorer,
-                 args.insert_desk, tasks, survey_first=not (args.explore or args.stairs), stairs=stairs)
-            if args.stairs and args.headless:
+                 args.insert_desk, tasks, survey_first=not (args.explore or stair_course), stairs=stairs)
+            if stair_course and args.headless:
                 return
             while (rclpy.ok() and server.poll() is None and mapping.poll() is None
                    and all(window.poll() is None for window in windows)):

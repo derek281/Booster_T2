@@ -63,24 +63,28 @@ bash Booster_T2/tools/run_t2_walk.sh --gazebo --headless \
   --database-path "$HOME/.ros/corridor_survey.db"
 ```
 
-## Cross a five-step staircase in Gazebo
+## Five-step staircase in Gazebo
 
 ```bash
 bash Booster_T2/tools/run_t2_walk.sh --gazebo --stairs
 ```
 
-This optional course puts five 6 cm risers, a 30 cm high landing, and five descending
-risers along the center of the south corridor. The T2 waits for repeated
-observations of all five ascending treads in the live RGB-D cloud before walking.
-Gazebo renders the solid stairs and MuJoCo simulates foot contact. RTAB-Map
-continues mapping while the T2 climbs and descends.
+The south corridor has five 25 cm risers, a landing 1.25 m above the floor,
+and five 25 cm descending risers. The T2 uses its live RGB-D cloud to match
+the ascending treads. It stands at the approach after recognition. A MuJoCo
+trial with the current walking policy stalled at the first 25 cm riser.
+Climbing and descending this staircase requires a stair-capable controller.
 
-The detector checks the known course profile, and the walking controller follows
-its centerline. The demo stops if the camera data becomes stale or detects an
-obstacle ahead. It supports this shallow course with the existing walking policy.
-Run it with `--headless` for an automated smoke test that exits after the robot
-stands on the far floor. The usual survey and exploration commands still use
-the flat corridor.
+To watch the existing walking policy climb and descend the 6 cm training course:
+
+```bash
+bash Booster_T2/tools/run_t2_walk.sh --gazebo --shallow-stairs
+```
+
+Gazebo renders the solid stairs, MuJoCo simulates foot contact, and RTAB-Map
+maps the observed surfaces. Add `--headless` to either command to exit after
+recognition on the 25 cm course or crossing on the 6 cm course. The usual
+survey and exploration commands use the flat corridor.
 
 ## Explore the corridor autonomously in Gazebo
 

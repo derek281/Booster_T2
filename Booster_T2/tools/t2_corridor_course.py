@@ -31,10 +31,10 @@ def pose(element):
     return values[:3], Rotation.from_euler("xyz", values[3:])
 
 
-def collision_parts(*, stairs=False) -> Iterator:
+def collision_parts(*, stair_rise=None) -> Iterator:
     world = ET.parse(SLAM / "worlds/booster_rgbd_corridor.sdf").find("world")
-    if stairs:
-        world.append(staircase_model())
+    if stair_rise is not None:
+        world.append(staircase_model(stair_rise))
     for model in world.findall("model"):
         yield model, *pose(model)
     for include in world.findall("include"):
@@ -45,13 +45,13 @@ def collision_parts(*, stairs=False) -> Iterator:
         yield model, *pose(include)
 
 
-def with_corridor_collisions(directory, *, insert_desk=False, stairs=False):
+def with_corridor_collisions(directory, *, insert_desk=False, stair_rise=None):
     source = PROJECT / "assets/booster_assets/robots/T2/T2_31dof/T2_31dof.xml"
     xml = ET.parse(source)
     xml.find("compiler").set("meshdir", str(source.parent / "meshes"))
     world = xml.find("worldbody")
     count = 0
-    for model, origin, rotation in collision_parts(stairs=stairs):
+    for model, origin, rotation in collision_parts(stair_rise=stair_rise):
         for link in model.findall("link"):
             link_pos, link_rot = pose(link)
             for collision in link.findall("collision"):

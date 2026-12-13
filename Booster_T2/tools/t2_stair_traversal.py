@@ -12,14 +12,14 @@ from sensor_msgs_py import point_cloud2
 from tf2_ros import Buffer, TransformException, TransformListener
 
 from run_t2_walk import STOP_COMMAND
-from t2_corridor_stairs import END, START, WIDTH, treads
+from t2_corridor_stairs import END, START, WALKABLE_RISE, WIDTH, treads
 
 
 CLOUD_TOPIC = "/booster_t2/gazebo/cloud"
 
 
 class StairTraversal:
-    def __init__(self, node, odom_frame):
+    def __init__(self, node, odom_frame, rise):
         self.buffer = Buffer()
         self.listener = TransformListener(self.buffer, node)
         self.frame = odom_frame
@@ -34,7 +34,8 @@ class StairTraversal:
         self.reached_landing = False
         self.done = False
         self.stopped_at = None
-        self.treads = tuple(treads())
+        self.treads = tuple(treads(rise))
+        self.can_cross = rise <= WALKABLE_RISE
 
     def receive(self, msg):
         if msg.header.frame_id == "camera_optical_frame" and msg.data:
@@ -84,9 +85,16 @@ class StairTraversal:
         if data.time < 3:
             return STOP_COMMAND
         if data.time > 40:
+            if not self.recognized:
+                raise RuntimeError("Stair recognition timed out before confirming five treads.")
             raise RuntimeError("Stair traversal timed out before the T2 reached the far floor.")
         if not self.recognized and self.confirmations >= 3:
             self.recognized = True
+            if not self.can_cross:
+                print("RGB-D recognized five ascending treads. T2 is standing at the approach "
+                      "because the walking policy cannot climb this height.", flush=True)
+                self.done = True
+                return STOP_COMMAND
             print("RGB-D recognized five ascending treads. Starting stair traversal.", flush=True)
         if not self.recognized or time.monotonic() - self.received_at > 1.0:
             return STOP_COMMAND
