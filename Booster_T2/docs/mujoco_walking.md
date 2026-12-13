@@ -86,6 +86,32 @@ maps the observed surfaces. Add `--headless` to either command to exit after
 recognition on the 25 cm course or crossing on the 6 cm course. The usual
 survey and exploration commands use the flat corridor.
 
+## Click a walking destination in RViz2
+
+```bash
+bash Booster_T2/tools/run_t2_walk.sh --gazebo --click-to-walk
+```
+
+The T2 stands while RTAB-Map maps the area in view. In **RViz2**, choose
+**2D Goal Pose** and click the floor on the occupancy map. You can also choose
+**Publish Point** and click a rendered floor point in the 3D view. Keep the
+RViz2 fixed frame set to `map`. The goal specifies the destination's X and Y
+coordinates. The robot chooses its heading as it walks.
+
+The **Walking route** display shows the path. Watch the T2 move in Gazebo.
+It stops near the destination, and you can click a new point at any time.
+A goal needs a connected route through observed free space. If a distant
+part of the corridor is still unmapped, use nearer goals to extend the map
+or start the exploration mode below.
+
+For direct coordinate input in the same ROS domain, use the clicked-point topic.
+Choose X and Y coordinates on your current map.
+
+```bash
+source /opt/ros/kilted/setup.bash
+ros2 topic pub --once /booster_t2/explore/clicked_point geometry_msgs/msg/PointStamped   '{header: {frame_id: map}, point: {x: 0.85, y: 0.0, z: 0.0}}'
+```
+
 ## Explore the corridor autonomously in Gazebo
 
 ```bash

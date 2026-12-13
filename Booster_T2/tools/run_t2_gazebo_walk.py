@@ -202,12 +202,12 @@ def publish_camera_transforms(stack, transport, node, camera_pitch=CAMERA_PITCH)
     stack.callback(transport.unsubscribe, POSE_TOPIC)
 
 
-def camera_feeds(stack, explore):
+def camera_feeds(stack, navigation, *, goal_only=False):
     # Let Ctrl+C unwind the stack so RTAB-Map stops while TF is still available.
     stack.enter_context(rclpy.init(args=[], signal_handler_options=SignalHandlerOptions.SIGTERM))
     node = rclpy.create_node("t2_gazebo_camera", parameter_overrides=[Parameter("use_sim_time", value=True)])
     stack.callback(node.destroy_node)
-    explorer = FrontierExplorer(node) if explore else None
+    explorer = FrontierExplorer(node, goal_only=goal_only) if navigation else None
     map_topic = "/rtabmap/map"
     pending = {*FEEDS, map_topic}
     depth_view = node.create_publisher(Image, "/booster_t2/gazebo/depth_view", qos_profile_sensor_data)
@@ -275,6 +275,8 @@ def walk(node, controller, names, server, mapping, camera, pending, windows, exp
         print("Waiting for RGB-D staircase recognition.", flush=True)
     elif survey is not None:
         print(f"T2 corridor survey started with {len(survey.points)} waypoints.", flush=True)
+    elif explorer.goal_only:
+        print("Click-to-walk ready. Select a mapped floor point in RViz2.", flush=True)
     else:
         print("Walking exploration started with a live RGB-D map.", flush=True)
     frame = 0
@@ -348,7 +350,11 @@ def main():
     parser.add_argument("--dashboard", action="store_true", help="Stream Gazebo and RViz to the local dashboard.")
     parser.add_argument("--database-path", type=Path, help="RTAB-Map database to save during the walk.")
     parser.add_argument("--landmarks", action="store_true", help="Record visual landmarks in the map.")
-    parser.add_argument("--explore", action="store_true", help="Choose walking routes from the live map.")
+    navigation_modes = parser.add_mutually_exclusive_group()
+    navigation_modes.add_argument("--explore", action="store_true",
+                                  help="Choose walking routes from the live map.")
+    navigation_modes.add_argument("--click-to-walk", action="store_true",
+                                  help="Stand until a walking goal is selected in RViz2.")
     parser.add_argument("--insert-desk", action="store_true", help="Introduce an obstacle during exploration.")
     stair_modes = parser.add_mutually_exclusive_group()
     stair_modes.add_argument("--stairs", dest="stair_rise", action="store_const", const=STANDARD_RISE,
@@ -357,8 +363,8 @@ def main():
                              help="Recognize and cross the five 6 cm risers.")
     args = parser.parse_args()
     stair_course = args.stair_rise is not None
-    if stair_course and (args.explore or args.landmarks or args.dashboard):
-        parser.error("Stair courses cannot be combined with exploration, landmarks, or dashboard tasks")
+    if stair_course and (args.explore or args.click_to_walk or args.landmarks or args.dashboard):
+        parser.error("Stair courses cannot be combined with navigation, landmarks, or dashboard tasks")
     camera_pitch = 0.40 if args.stair_rise == STANDARD_RISE else CAMERA_PITCH
     if args.dashboard and args.headless:
         parser.error("--dashboard requires Gazebo and RViz windows")
@@ -407,7 +413,10 @@ def main():
                 "-r", "rgb/camera_info:=/boostercamera/head/rgb/camera_info",
                 "-r", "cloud:=/booster_t2/gazebo/cloud",
             ])
-            camera, pending, explorer = camera_feeds(stack, args.explore or (args.dashboard and args.landmarks))
+            navigation = args.explore or args.click_to_walk
+            camera, pending, explorer = camera_feeds(
+                stack, navigation or (args.dashboard and args.landmarks), goal_only=args.click_to_walk,
+            )
             stairs = StairTraversal(camera, ODOM_FRAME, args.stair_rise) if stair_course else None
             transport = Node()
             publish_camera_transforms(stack, transport, camera, camera_pitch)
@@ -421,7 +430,7 @@ def main():
             exploration_grid = (
                 " --Grid/RayTracing true --GridGlobal/FootprintRadius 0.40 "
                 "--Grid/FootprintLength 0.88 --Grid/FootprintWidth 0.72 --Grid/FootprintHeight 1.50"
-                if args.explore else ""
+                if navigation else ""
             )
             mapping = start_process(stack, [
                 "ros2", "launch", str(SLAM / "launch/rgbd_mapping.launch.py"),
@@ -459,7 +468,7 @@ def main():
                 landmarks = CorridorLandmarks(stack, camera, database)
                 print(f"Landmark map: {landmarks.output}", flush=True)
             walk(transport, controller, names, server, mapping, camera, pending, windows, explorer,
-                 args.insert_desk, tasks, survey_first=not (args.explore or stair_course), stairs=stairs)
+                 args.insert_desk, tasks, survey_first=not (navigation or stair_course), stairs=stairs)
             if stair_course and args.headless:
                 return
             while (rclpy.ok() and server.poll() is None and mapping.poll() is None

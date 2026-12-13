@@ -113,6 +113,9 @@ Visualization Manager:
     - Class: rviz_default_plugins/SetGoal
       Topic:
         Value: /booster_t2/explore/goal
+    - Class: rviz_default_plugins/PublishPoint
+      Single click: true
+      Topic: /booster_t2/explore/clicked_point
   Transformation:
     Current:
       Class: rviz_default_plugins/TF

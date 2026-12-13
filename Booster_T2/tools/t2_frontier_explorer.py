@@ -5,7 +5,7 @@ from itertools import pairwise
 import math
 import time
 
-from geometry_msgs.msg import PoseStamped
+from geometry_msgs.msg import PointStamped, PoseStamped
 from nav_msgs.msg import Path
 import numpy as np
 from rclpy.qos import DurabilityPolicy, QoSProfile
@@ -148,8 +148,9 @@ class WalkingGrid:
 
 
 class FrontierExplorer:
-    def __init__(self, node):
+    def __init__(self, node, *, goal_only=False):
         self.node = node
+        self.goal_only = goal_only
         self.tf = Buffer(node=node)
         self.listener = TransformListener(self.tf, node)
         self.map = None
@@ -175,10 +176,16 @@ class FrontierExplorer:
             Path, "/booster_t2/explore/path", QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL),
         )
         node.create_subscription(PoseStamped, "/booster_t2/explore/goal", self.goal, 1)
+        node.create_subscription(PointStamped, "/booster_t2/explore/clicked_point", self.clicked_point, 1)
 
     def goal(self, message):
-        position = message.pose.position
-        if message.header.frame_id != "map" or not all(map(math.isfinite, (position.x, position.y))):
+        self.request_goal(message.header.frame_id, message.pose.position)
+
+    def clicked_point(self, message):
+        self.request_goal(message.header.frame_id, message.point)
+
+    def request_goal(self, frame, position):
+        if frame != "map" or not all(map(math.isfinite, (position.x, position.y))):
             self.node.get_logger().warning("The walking goal must have a finite position in the map frame.")
             return
         self.requested = np.array([position.x, position.y])
@@ -273,6 +280,9 @@ class FrontierExplorer:
         observation = self.observe()
         if observation is None:
             self.state("Standing: waiting for fresh RGB-D and pose data.")
+            return STOP_COMMAND
+        if self.goal_only and self.requested is None:
+            self.state("Standing: select a walking goal in RViz2.")
             return STOP_COMMAND
         position, yaw, blocked = observation
         now = time.monotonic()
