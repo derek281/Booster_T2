@@ -28,6 +28,8 @@ and walls continue beyond the desk, with space visible above its desktop.
 The loop also has three fictional expression portraits. The loop and side
 passages have six AprilTag landmarks in total.
 
+For the walking T2 variant, see [the five-step staircase course](mujoco_walking.md#cross-a-five-step-staircase-in-gazebo).
+
 ## Run the corridor demo
 
 For a system-wide Gazebo Ionic and Nav2 installation on ROS 2 Kilted, run:

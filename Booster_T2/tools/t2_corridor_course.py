@@ -12,6 +12,7 @@ import yaml
 
 from run_t2_gazebo_preview import PROJECT, SLAM
 from run_t2_walk import STOP_COMMAND
+from t2_corridor_stairs import staircase_model
 
 
 DESK_NAME = "exploration_test_desk"
@@ -30,8 +31,10 @@ def pose(element):
     return values[:3], Rotation.from_euler("xyz", values[3:])
 
 
-def collision_parts() -> Iterator:
+def collision_parts(*, stairs=False) -> Iterator:
     world = ET.parse(SLAM / "worlds/booster_rgbd_corridor.sdf").find("world")
+    if stairs:
+        world.append(staircase_model())
     for model in world.findall("model"):
         yield model, *pose(model)
     for include in world.findall("include"):
@@ -42,13 +45,13 @@ def collision_parts() -> Iterator:
         yield model, *pose(include)
 
 
-def with_corridor_collisions(directory, *, insert_desk=False):
+def with_corridor_collisions(directory, *, insert_desk=False, stairs=False):
     source = PROJECT / "assets/booster_assets/robots/T2/T2_31dof/T2_31dof.xml"
     xml = ET.parse(source)
     xml.find("compiler").set("meshdir", str(source.parent / "meshes"))
     world = xml.find("worldbody")
     count = 0
-    for model, origin, rotation in collision_parts():
+    for model, origin, rotation in collision_parts(stairs=stairs):
         for link in model.findall("link"):
             link_pos, link_rot = pose(link)
             for collision in link.findall("collision"):

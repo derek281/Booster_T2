@@ -1,0 +1,108 @@
+"""Recognize the corridor stair course from live RGB-D and cross it in MuJoCo."""
+
+import math
+import time
+
+import numpy as np
+from rclpy.qos import qos_profile_sensor_data
+from rclpy.time import Time
+from scipy.spatial.transform import Rotation
+from sensor_msgs.msg import PointCloud2
+from sensor_msgs_py import point_cloud2
+from tf2_ros import Buffer, TransformException, TransformListener
+
+from run_t2_walk import STOP_COMMAND
+from t2_corridor_stairs import END, START, WIDTH, treads
+
+
+CLOUD_TOPIC = "/booster_t2/gazebo/cloud"
+
+
+class StairTraversal:
+    def __init__(self, node, odom_frame):
+        self.buffer = Buffer()
+        self.listener = TransformListener(self.buffer, node)
+        self.frame = odom_frame
+        self.subscription = node.create_subscription(
+            PointCloud2, CLOUD_TOPIC, self.receive, qos_profile_sensor_data,
+        )
+        self.cloud = None
+        self.received_at = -math.inf
+        self.points = None
+        self.confirmations = 0
+        self.recognized = False
+        self.reached_landing = False
+        self.done = False
+        self.stopped_at = None
+        self.treads = tuple(treads())
+
+    def receive(self, msg):
+        if msg.header.frame_id == "camera_optical_frame" and msg.data:
+            self.cloud = msg
+
+    def update_cloud(self):
+        if self.cloud is None:
+            return
+        msg = self.cloud
+        try:
+            tf = self.buffer.lookup_transform(self.frame, msg.header.frame_id,
+                                              Time.from_msg(msg.header.stamp))
+        except TransformException:
+            return
+        xyz = point_cloud2.read_points_numpy(msg, field_names=("x", "y", "z"), skip_nans=True)
+        xyz = xyz[np.isfinite(xyz).all(axis=1)]
+        translation, q = tf.transform.translation, tf.transform.rotation
+        points = Rotation.from_quat((q.x, q.y, q.z, q.w)).apply(xyz)
+        self.points = points + (translation.x, translation.y, translation.z)
+        self.received_at = time.monotonic()
+        self.cloud = None
+        if not self.recognized:
+            self.confirmations = self.confirmations + 1 if self.matches_ascent() else 0
+
+    def matches_ascent(self):
+        x, y, z = self.points.T
+        for start, length, height in self.treads[:5]:
+            on_tread = ((x > start + 0.04) & (x < start + length - 0.04)
+                        & (abs(z - height) < 0.018) & (abs(y) < WIDTH / 2 - 0.05))
+            if np.count_nonzero(on_tread) < 10 or np.ptp(y[on_tread]) < 0.27:
+                return False
+        return True
+
+    def blocked(self, forward):
+        x, y, z = self.points.T
+        expected = np.zeros_like(z)
+        for start, length, height in self.treads:
+            band = (x > start - 0.06) & (x < start + length + 0.06)
+            expected[band] = np.maximum(expected[band], height)
+        return np.count_nonzero(
+            (x > forward + 0.27) & (x < forward + 1.05) & (abs(y) < 0.30)
+            & (z > expected + 0.12) & (z < 1.55)
+        ) >= 12
+
+    def command(self, data):
+        self.update_cloud()
+        if data.time < 3:
+            return STOP_COMMAND
+        if data.time > 40:
+            raise RuntimeError("Stair traversal timed out before the T2 reached the far floor.")
+        if not self.recognized and self.confirmations >= 3:
+            self.recognized = True
+            print("RGB-D recognized five ascending treads. Starting stair traversal.", flush=True)
+        if not self.recognized or time.monotonic() - self.received_at > 1.0:
+            return STOP_COMMAND
+
+        x, y, _, w, qx, qy, qz = data.qpos[:7]
+        yaw = math.atan2(2 * (w*qz + qx*qy), 1 - 2 * (qy*qy + qz*qz))
+        if self.blocked(x):
+            return STOP_COMMAND
+        if abs(y) > WIDTH / 2 - 0.12 and START < x < END:
+            raise RuntimeError("The T2 drifted too close to the staircase edge.")
+        if not self.reached_landing and x >= self.treads[4][0] + 0.20:
+            self.reached_landing = True
+            print("T2 reached the upper landing. Descending to the corridor floor.", flush=True)
+        if x >= END + 0.38 or self.stopped_at is not None:
+            if self.stopped_at is None:
+                self.stopped_at = data.time
+            self.done = data.time - self.stopped_at >= 1.5
+            return STOP_COMMAND
+        return 0.30, float(np.clip(-y, -0.16, 0.16)), float(np.clip(-2*yaw, -0.55, 0.55))
