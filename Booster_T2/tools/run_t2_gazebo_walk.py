@@ -244,7 +244,8 @@ def camera_feeds(stack, explore):
     return node, pending, explorer
 
 
-def walk(node, controller, names, server, mapping, camera, pending, windows, explorer, insert_desk, tasks):
+def walk(node, controller, names, server, mapping, camera, pending, windows, explorer, insert_desk, tasks,
+         survey_first):
     deadline = time.monotonic() + 25
     while not sync_poses(node, controller, names):
         if server.poll() is not None or time.monotonic() >= deadline:
@@ -257,7 +258,7 @@ def walk(node, controller, names, server, mapping, camera, pending, windows, exp
     if pending:
         raise RuntimeError(f"Camera or map feeds unavailable: {', '.join(sorted(pending))}")
     period = controller.cfg.policy_dt
-    survey = CorridorSurvey(controller.mj_model) if explorer is None else None
+    survey = CorridorSurvey(controller.mj_model) if survey_first else None
     contacts = CorridorContacts(controller.mj_model) if explorer is not None else None
     obstacle = None
     desk_pending = insert_desk
@@ -268,7 +269,15 @@ def walk(node, controller, names, server, mapping, camera, pending, windows, exp
     else:
         print("Walking exploration started with a live RGB-D map.", flush=True)
     frame = 0
-    while survey is None or not survey.done:
+    while True:
+        if survey is not None and survey.done:
+            if explorer is None:
+                break
+            print(f"Corridor survey complete. Inspected {', '.join(survey.inspected)}. "
+                  "Waiting for a dashboard task.", flush=True)
+            survey = None
+            tasks.paused = True
+            tasks.task = "Survey complete"
         if mapping.poll() is not None:
             raise RuntimeError("RTAB-Map exited before the corridor survey finished.")
         if not rclpy.ok():
@@ -367,7 +376,7 @@ def main():
                 "-r", "rgb/camera_info:=/boostercamera/head/rgb/camera_info",
                 "-r", "cloud:=/booster_t2/gazebo/cloud",
             ])
-            camera, pending, explorer = camera_feeds(stack, args.explore)
+            camera, pending, explorer = camera_feeds(stack, args.explore or (args.dashboard and args.landmarks))
             transport = Node()
             publish_camera_transforms(stack, transport, camera)
             start_process(stack, [
@@ -417,7 +426,8 @@ def main():
                 from corridor_landmarks import CorridorLandmarks
                 landmarks = CorridorLandmarks(stack, camera, database)
                 print(f"Landmark map: {landmarks.output}", flush=True)
-            walk(transport, controller, names, server, mapping, camera, pending, windows, explorer, args.insert_desk, tasks)
+            walk(transport, controller, names, server, mapping, camera, pending, windows, explorer,
+                 args.insert_desk, tasks, survey_first=not args.explore)
             while (rclpy.ok() and server.poll() is None and mapping.poll() is None
                    and all(window.poll() is None for window in windows)):
                 rclpy.spin_once(camera, timeout_sec=0.2)

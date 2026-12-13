@@ -88,6 +88,20 @@ class WalkingGrid:
         score = np.abs(distances - 2.0) + 2.0 * turns - 0.6 * np.minimum(0.8, self.clearance[tuple(candidates.T)])
         return tuple(candidates[np.argmin(np.where(usable, score, np.inf))])
 
+    def approach_goal(self, position, landmark):
+        start = self.cell(position)
+        if not self.clear(start):
+            return None
+        regions, _ = label(self.free)
+        cells = np.argwhere(regions == regions[start])
+        points = self.origin + (cells[:, ::-1] + 0.5) * self.resolution
+        distance = np.linalg.norm(points - landmark, axis=1)
+        candidates = (distance >= 0.70) & (distance <= 1.25)
+        if not candidates.any():
+            return None
+        score = np.abs(distance - 0.90) + 0.1 * np.linalg.norm(points - position, axis=1)
+        return points[np.argmin(np.where(candidates, score, np.inf))]
+
     def route(self, start, goal):
         if not self.clear(start) or not self.clear(goal):
             return []

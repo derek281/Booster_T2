@@ -2,6 +2,7 @@
 
 from contextlib import contextmanager
 import json
+import re
 import socket
 import time
 
@@ -11,6 +12,7 @@ import yaml
 
 from run_t2_gazebo_preview import SLAM
 from run_t2_walk import STOP_COMMAND
+from t2_frontier_explorer import WalkingGrid
 
 
 @contextmanager
@@ -47,11 +49,26 @@ class SimulationTasks:
         self.next_update = 0.
         self.last_map = None
         self.observations = database.with_suffix(".observations.jsonl")
+        self.landmarks = database.with_suffix(".landmarks.json")
+        self.object_request = None
+        self.fetch_requested = False
+        self.object_goal = None
+        self.next_lookup = 0.
 
     def apply(self, text):
         task = " ".join(text.lower().strip().rstrip(".").split())
         location = task.removeprefix("go to ")
-        if task in ("stop", "explore", "resume exploration"):
+        match = re.fullmatch(r"go to (?:the )?(football|soccer ball|basketball|volleyball)( and fetch it)?", task)
+        if match:
+            self.object_request = "football" if match[1] == "soccer ball" else match[1]
+            self.fetch_requested = bool(match[2])
+            self.object_goal = None
+            self.next_lookup = 0.
+            self.explorer.requested = None
+            self.explorer.clear_path()
+            self.paused = True
+        elif task in ("stop", "explore", "resume exploration"):
+            self.object_request = None
             self.explorer.clear_path()
             self.explorer.requested = None
             self.explorer.goal_stalled = False
@@ -59,6 +76,7 @@ class SimulationTasks:
             self.explorer.scan_yaw = None
             self.paused = task == "stop"
         elif task == "return to start" or task.startswith("go to ") and location in self.locations:
+            self.object_request = None
             x, y = self.locations["start" if task == "return to start" else location]
             goal = PoseStamped()
             goal.header.frame_id = "map"
@@ -73,13 +91,57 @@ class SimulationTasks:
         self.explorer.last_state = None
         self.explorer.plan_at = 0.
 
+    def resolve_object(self, now):
+        if self.object_request is None:
+            return
+        if self.object_goal is not None:
+            if self.explorer.last_state == "Walking goal reached. Standing.":
+                self.paused = True
+                self.message = f"Reached the {self.object_request} approach point."
+                if self.fetch_requested:
+                    self.message += " Pickup is blocked: this simulator has no grasp controller."
+                self.object_request = None
+            return
+        if now < self.next_lookup:
+            return
+        self.next_lookup = now + 1.
+        if not self.landmarks.is_file():
+            self.message = "Start the simulator with --landmarks to locate objects."
+            return
+        items = json.loads(self.landmarks.read_text())["landmarks"]
+        locations = [np.asarray(item["xyz_m"][:2]) for item in items
+                     if item["label"] == self.object_request]
+        if not locations:
+            self.message = f"The {self.object_request} has not been mapped. Explore or survey the corridor first."
+            return
+        observation = self.explorer.observe()
+        if observation is None or self.explorer.map is None:
+            self.message = "Waiting for a fresh map and robot pose."
+            return
+        position = observation[0]
+        grid = WalkingGrid(self.explorer.map, ())
+        for landmark in sorted(locations, key=lambda point: np.linalg.norm(point - position)):
+            goal = grid.approach_goal(position, landmark)
+            if goal is not None:
+                message = PoseStamped()
+                message.header.frame_id = "map"
+                message.pose.position.x, message.pose.position.y = map(float, goal)
+                self.explorer.goal(message)
+                self.object_goal = goal
+                self.paused = False
+                self.message = None
+                return
+        self.message = f"No observed walkable approach to the {self.object_request}."
+
     def command(self, data, contact):
         try:
             self.apply(self.receiver.recv(512).decode())
         except BlockingIOError:
             pass
-        command = STOP_COMMAND if self.paused or contact else self.explorer.command(data)
         now = time.monotonic()
+        if not contact:
+            self.resolve_object(now)
+        command = STOP_COMMAND if self.paused or contact else self.explorer.command(data)
         if now >= self.next_update:
             self.next_update = now + 1.
             grid = self.explorer.map

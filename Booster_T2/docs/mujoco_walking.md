@@ -172,3 +172,11 @@ The launcher prints the `.landmarks.json` path next to the RTAB-Map database.
 Each entry records the label, position in meters, and simulation timestamp.
 The full survey uses the known route. Use `--explore --landmarks` for
 frontier exploration with the same landmark recorder.
+
+After the full `--dashboard --landmarks` survey, the T2 stands at the
+start and accepts dashboard tasks. Type `Go to the football` or
+`Go to the football and fetch it`. The T2 uses a recorded football position
+and chooses a reachable stopping point on the occupancy grid. An unobserved
+football or disconnected route produces a status message. A fetch request
+reports pickup as blocked after arrival until a simulated grasp controller
+is integrated.
