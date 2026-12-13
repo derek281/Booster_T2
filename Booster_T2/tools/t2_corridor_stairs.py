@@ -4,7 +4,7 @@ from xml.etree import ElementTree as ET
 
 START = 1.40
 TREAD = 0.28
-RISE = 0.045
+RISE = 0.06
 LEVELS = (1, 2, 3, 4, 5, 4, 3, 2, 1)
 LANDING = 0.64
 END = START + TREAD * 8 + LANDING

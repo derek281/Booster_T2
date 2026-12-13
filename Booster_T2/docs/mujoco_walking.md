@@ -69,7 +69,7 @@ bash Booster_T2/tools/run_t2_walk.sh --gazebo --headless \
 bash Booster_T2/tools/run_t2_walk.sh --gazebo --stairs
 ```
 
-This optional course puts five 4.5 cm risers, a top landing, and five descending
+This optional course puts five 6 cm risers, a 30 cm high landing, and five descending
 risers along the center of the south corridor. The T2 waits for repeated
 observations of all five ascending treads in the live RGB-D cloud before walking.
 Gazebo renders the solid stairs and MuJoCo simulates foot contact. RTAB-Map
