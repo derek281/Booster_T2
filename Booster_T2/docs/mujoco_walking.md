@@ -86,13 +86,18 @@ maps the observed surfaces. Add `--headless` to either command to exit after
 recognition on the 25 cm course or crossing on the 6 cm course. The usual
 survey and exploration commands use the flat corridor.
 
-## Click a walking destination in RViz2
+## Click a walking destination in Gazebo or RViz2
 
 ```bash
 bash Booster_T2/tools/run_t2_walk.sh --gazebo --click-to-walk
 ```
 
-The T2 stands while RTAB-Map maps the area in view. In **RViz2**, choose
+The T2 stands while RTAB-Map maps the area in view. In **Gazebo**, left-click
+a floor point in front of the robot. A drag still moves the camera. The first
+GUI launch builds the Gazebo click plugin using the local development packages.
+If that build fails, the launcher prints a message and you can still use RViz2.
+
+In **RViz2**, choose
 **2D Goal Pose** and click the floor on the occupancy map. You can also choose
 **Publish Point** and click a rendered floor point in the 3D view. Keep the
 RViz2 fixed frame set to `map`. The goal specifies the destination's X and Y

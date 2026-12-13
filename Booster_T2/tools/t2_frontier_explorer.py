@@ -179,16 +179,18 @@ class FrontierExplorer:
         node.create_subscription(PointStamped, "/booster_t2/explore/clicked_point", self.clicked_point, 1)
 
     def goal(self, message):
-        self.request_goal(message.header.frame_id, message.pose.position)
+        position = message.pose.position
+        self.request_goal(message.header.frame_id, position.x, position.y)
 
     def clicked_point(self, message):
-        self.request_goal(message.header.frame_id, message.point)
+        self.request_goal(message.header.frame_id, message.point.x, message.point.y)
 
-    def request_goal(self, frame, position):
-        if frame != "map" or not all(map(math.isfinite, (position.x, position.y))):
+    def request_goal(self, frame, x, y):
+        if frame != "map" or not all(map(math.isfinite, (x, y))):
             self.node.get_logger().warning("The walking goal must have a finite position in the map frame.")
             return
-        self.requested = np.array([position.x, position.y])
+        print(f"Received walking goal at ({x:.2f}, {y:.2f}).", flush=True)
+        self.requested = np.array([x, y])
         self.goal_stalled = False
         self.clear_path()
         self.plan_at = 0.0
@@ -282,7 +284,7 @@ class FrontierExplorer:
             self.state("Standing: waiting for fresh RGB-D and pose data.")
             return STOP_COMMAND
         if self.goal_only and self.requested is None:
-            self.state("Standing: select a walking goal in RViz2.")
+            self.state("Standing: select a walking goal.")
             return STOP_COMMAND
         position, yaw, blocked = observation
         now = time.monotonic()

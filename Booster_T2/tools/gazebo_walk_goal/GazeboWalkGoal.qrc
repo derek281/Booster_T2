@@ -1,0 +1,5 @@
+<RCC>
+  <qresource prefix="/GazeboWalkGoal">
+    <file>GazeboWalkGoal.qml</file>
+  </qresource>
+</RCC>

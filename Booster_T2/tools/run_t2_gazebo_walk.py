@@ -1,6 +1,7 @@
 """Walk the T2 through the Gazebo corridor and map it with the head RGB-D camera."""
 
 import argparse
+from collections import deque
 from contextlib import ExitStack
 from datetime import datetime
 import os
@@ -16,6 +17,7 @@ from builtin_interfaces.msg import Time
 from geometry_msgs.msg import TransformStamped
 from gz.msgs11.boolean_pb2 import Boolean
 from gz.msgs11.pose_v_pb2 import Pose_V
+from gz.msgs11.vector3d_pb2 import Vector3d
 from gz.transport14 import Node
 from nav_msgs.msg import OccupancyGrid
 import numpy as np
@@ -23,9 +25,10 @@ import rclpy
 from rclpy.parameter import Parameter
 from rclpy.qos import DurabilityPolicy, QoSProfile, qos_profile_sensor_data
 from rclpy.signals import SignalHandlerOptions
+from rclpy.time import Time as RosTime
 from scipy.spatial.transform import Rotation
 from sensor_msgs.msg import Image, PointCloud2
-from tf2_ros import TransformBroadcaster
+from tf2_ros import TransformBroadcaster, TransformException
 import torch
 from tasks.locomotion.robots.t2 import T2WalkTaskCfg
 
@@ -61,6 +64,7 @@ POSE_SERVICE = "/world/booster_rgbd/set_pose_vector"
 POSE_TOPIC = "/world/booster_rgbd/pose/info"
 ODOM_FRAME = "t2_gazebo_odom"
 BASE_FRAME = "base_footprint"
+GAZEBO_GOAL_TOPIC = "/booster_t2/gazebo/walk_goal"
 FEEDS = {
     "/boostercamera/head/rgb": Image,
     "/boostercamera/head/depth": Image,
@@ -252,7 +256,7 @@ def camera_feeds(stack, navigation, *, goal_only=False):
 
 
 def walk(node, controller, names, server, mapping, camera, pending, windows, explorer, insert_desk, tasks,
-         survey_first, stairs=None):
+         survey_first, stairs=None, gazebo_goals=None):
     deadline = time.monotonic() + 25
     while not sync_poses(node, controller, names):
         if server.poll() is not None or time.monotonic() >= deadline:
@@ -276,11 +280,23 @@ def walk(node, controller, names, server, mapping, camera, pending, windows, exp
     elif survey is not None:
         print(f"T2 corridor survey started with {len(survey.points)} waypoints.", flush=True)
     elif explorer.goal_only:
-        print("Click-to-walk ready. Select a mapped floor point in RViz2.", flush=True)
+        destinations = "Gazebo or RViz2" if gazebo_goals is not None else "RViz2"
+        print(f"Click-to-walk ready. Select a mapped floor point in {destinations}.", flush=True)
     else:
         print("Walking exploration started with a live RGB-D map.", flush=True)
     frame = 0
     while True:
+        if gazebo_goals:
+            try:
+                world = explorer.tf.lookup_transform("map", ODOM_FRAME, RosTime()).transform
+            except TransformException:
+                pass  # Retry once SLAM has published its map transform.
+            else:
+                q, offset = world.rotation, world.translation
+                point = gazebo_goals.popleft()
+                x, y, _ = (Rotation.from_quat((q.x, q.y, q.z, q.w)).apply(point)
+                           + (offset.x, offset.y, offset.z))
+                explorer.request_goal("map", x, y)
         if stairs is not None and stairs.done:
             if not sync_poses(node, controller, names):
                 raise RuntimeError("Gazebo did not accept the final standing pose.")
@@ -449,8 +465,30 @@ def main():
             print(f"RTAB-Map database: {database}", flush=True)
             windows = []
             tasks = None
+            gazebo_goals = None
             if not args.headless:
-                view = corridor_view(directory, "1.65 -1.2 3.8 0 1.03 1.5708")
+                gazebo_clicks = args.click_to_walk and bool(os.getenv("BOOSTER_GAZEBO_WALK_GOAL"))
+                view_pose = "1.6 0 4.8 0 1.55 0" if gazebo_clicks else "1.65 -1.2 3.8 0 1.03 1.5708"
+                view = corridor_view(directory, view_pose)
+                if gazebo_clicks:
+                    gazebo_goals = deque(maxlen=1)
+
+                    def receive_gazebo_goal(msg):
+                        point = (msg.x, msg.y, msg.z)
+                        if np.isfinite(point).all() and abs(msg.z) < 0.15:
+                            gazebo_goals.append(point)
+
+                    if not transport.subscribe(Vector3d, GAZEBO_GOAL_TOPIC, receive_gazebo_goal):
+                        raise RuntimeError("Could not subscribe to Gazebo walking goals.")
+                    stack.callback(transport.unsubscribe, GAZEBO_GOAL_TOPIC)
+                    with view.open("a") as config_file:
+                        config_file.write(
+                            '\n<plugin filename="GazeboWalkGoal" name="Click to walk">\n'
+                            '  <gz-gui><property type="string" key="state">docked</property>\n'
+                            '    <property type="bool" key="showTitleBar">false</property></gz-gui>\n'
+                            '</plugin>\n'
+                        )
+                    print("Click mapped floor in Gazebo or RViz2 to set a walking goal.", flush=True)
                 windows.append(start_process(stack, ["gz", "sim", "-g", "--gui-config", str(view)]))
                 windows.append(start_process(stack, ["rviz2", "-d", str(config / "gazebo_t2_walk.rviz"),
                                                     "--ros-args", "-p", "use_sim_time:=true"]))
@@ -468,7 +506,8 @@ def main():
                 landmarks = CorridorLandmarks(stack, camera, database)
                 print(f"Landmark map: {landmarks.output}", flush=True)
             walk(transport, controller, names, server, mapping, camera, pending, windows, explorer,
-                 args.insert_desk, tasks, survey_first=not (navigation or stair_course), stairs=stairs)
+                 args.insert_desk, tasks, survey_first=not (navigation or stair_course), stairs=stairs,
+                 gazebo_goals=gazebo_goals)
             if stair_course and args.headless:
                 return
             while (rclpy.ok() and server.poll() is None and mapping.poll() is None
