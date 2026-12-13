@@ -1,61 +1,327 @@
 # Physical Booster T2 bring-up
 
-Use a fresh ROS shell for the robot. Keep the Gazebo stack in its existing shell and ROS domain. In the robot shell, use the network interface, IP configuration, ROS domain and DDS profile supplied for your robot and firmware. For WSL, the chosen network path must support DDS discovery and traffic to the robot. A successful ping only confirms IP reachability.
+Start by running the project on your Ubuntu 24.04 / ROS 2 Kilted development
+computer and connecting it to the T2 over Ethernet. The robot supplies its
+camera data and SDK telemetry. The computer runs the preflight and mapping
+nodes. This procedure leaves the factory controller in place and starts
+with receive-only checks. The existing Gazebo and MuJoCo workflows can keep
+running in their own environments.
 
-- [Booster C++ SDK quick start](https://docs.booster.tech/docs/developer-guide/cpp/quick-start/)
-- [T2 camera hardware and streams](https://docs.booster.tech/docs/developer-guide/cpp/low-level-topics/cameras/t2/camera-hardware/)
-- [T2 hand connection](https://docs.booster.tech/docs/developer-guide/cpp/low-level-topics/end-effectors/t2/connecting-to-a-hand/)
-- [T2 safety instructions](https://docs.booster.tech/docs/product-manual/t2/getting-started/safety-warnings/)
+## 1. Record the robot settings before connecting
 
-## Receive camera and telemetry
+Collect this information from the delivery documents, the Booster App, or
+Booster support. Save it in a local commissioning record.
 
-From the repository root, set `ROS_DOMAIN_ID`, `BOOSTER_IFACE`, and `BOOSTER_SDK_DOMAIN` from the robot configuration. Use a domain separate from any local simulation. For the Fast DDS robot profile, select `RMW_IMPLEMENTATION=rmw_fastrtps_cpp` and apply the supplied profile. Ensure that any inherited ROS discovery restrictions permit discovery over the robot network.
+| Setting | What to record |
+| --- | --- |
+| Robot | T2 variant, robot software and firmware versions, installed head camera and optional hands |
+| Ethernet | Robot IP address, network prefix, and development computer IP address to use |
+| ROS 2 | Robot's camera ROS domain ID, middleware, and any supplied DDS profile |
+| C++ SDK | SDK release supported by the firmware, SDK DDS domain ID, and reachable host Ethernet interface |
+| Operator controls | The supplied controller and the documented stop and recovery procedure for this firmware |
+
+The camera ROS domain and SDK DDS domain serve different parts of this
+project. Enter each value from the robot configuration. The SDK manual
+shows domain 0 in its examples. The robot may use a different value.
+The vendor SDK supports x86-64 and ARM64, while this project's current
+CMake configuration selects the vendored **x86-64** SDK library.
+
+[Booster C++ SDK quick start](https://docs.booster.tech/docs/developer-guide/cpp/quick-start/) · [SDK and firmware changelog](https://docs.booster.tech/docs/developer-guide/cpp/changelog/)
+
+## 2. Prepare the T2 and connect Ethernet
+
+1. Read the product manual's startup and shutdown procedures. Power on
+   the T2 in the supported position and let it finish initializing while
+   still. Use the orientation and support described in the manual.
+2. Plug an Ethernet cable into the T2 and the development computer.
+   Apply the host IP and prefix supplied for your robot to that wired
+   adapter. The manual's example uses host `192.168.10.10/24` and T2
+   `192.168.10.102`. Use those addresses only if they match your robot.
+3. Keep the T2 stationary for the connection, camera, and telemetry
+   checks. Use the supplied controller for any later powered movement.
+
+[Booster T2 quick start](https://docs.booster.tech/docs/product-manual/t2/getting-started/quick-start/) · [Wired terminal connection](https://docs.booster.tech/docs/product-manual/t2/basic-operations/terminal-connection/) · [T2 safety instructions](https://docs.booster.tech/docs/product-manual/t2/getting-started/safety-warnings/)
+
+Open a fresh terminal on the development computer. Start at the repository
+root and check the route from the same Linux environment that will run ROS.
+
+```bash
+cd "$HOME/booster_t2_merged"
+git status -sb
+git rev-parse --short HEAD
+uname -m
+ip -br addr
+
+read -r -p "Robot Ethernet IP: " T2_IP
+ip route get "$T2_IP"
+ping -c 3 "$T2_IP"
+```
+
+Read the `dev` and `src` fields from `ip route get`. They identify the
+interface and source IP that Linux will use for the robot. For WSL, also
+check the Windows wired adapter configuration. IP reachability and DDS
+discovery are separate checks. If Windows reaches the robot but WSL cannot
+discover its ROS topics after the configuration below, use native Ubuntu on
+the robot network or a WSL network configuration that supports your DDS setup.
+
+## 3. Prepare ROS 2 and the project on the computer
+
+Use the repository's Kilted setup on the development computer. If Kilted is
+already installed, source it and check the tools. The following first block
+runs on the development computer.
 
 ```bash
 source /opt/ros/kilted/setup.bash
-cd Booster_T2
+printf 'ROS distribution: %s\n' "$ROS_DISTRO"
+command -v ros2 cmake colcon
+dpkg-query -W ros-kilted-rtabmap-ros ros-kilted-rviz2
+```
+
+If this computer has the Kilted apt repository configured and is missing
+the tools or mapping packages, install them on the computer.
+
+```bash
+sudo apt install build-essential cmake python3-colcon-common-extensions \
+  ros-kilted-rtabmap-ros ros-kilted-rviz2 ros-kilted-tf2-ros
+```
+
+For this project's first connection, use the SDK bundled with the
+checkout. Build the receive-only probe and a separate ROS overlay from
+the repository root. The overlay contains the mapping launch and C++ ROS
+bridge for later integration. Building the bridge does not start it.
+
+```bash
+cmake -S Booster_T2 -B Booster_T2/build
+cmake --build Booster_T2/build --target booster_t2_core booster_real_readonly_probe
+
+cd Booster_T2/ros2_ws
+colcon --log-base log-physical build --symlink-install \
+  --build-base build-physical --install-base install-physical \
+  --packages-up-to booster_t2_slam booster_t2_ros_bridge
+source install-physical/local_setup.bash
+ros2 pkg prefix booster_t2_slam
+ros2 pkg prefix booster_t2_ros_bridge
+```
+
+The C++ bridge expects the core library under `Booster_T2/build`.
+If CMake reports a missing SDK archive or a cached path from another
+computer, check the SDK checkout and rebuild for your current computer
+with a local build directory. If ROS package prefixes point to a stale
+simulation overlay, open a fresh terminal and source Kilted and
+`install-physical/local_setup.bash` in that order. Keep any Gazebo local
+runtime in the simulation shell.
+
+## 4. Configure discovery in the hardware terminal
+
+Enter the three settings from step 1. Use the Linux interface confirmed by
+`ip route get` for `BOOSTER_IFACE`. In each additional hardware terminal,
+source Kilted and the hardware overlay and repeat this environment setup.
+
+```bash
+read -r -p "Robot camera ROS domain ID: " ROS_DOMAIN_ID
+read -r -p "Booster C++ SDK DDS domain ID: " BOOSTER_SDK_DOMAIN
+read -r -p "Linux Ethernet interface used for the robot: " BOOSTER_IFACE
+export ROS_DOMAIN_ID BOOSTER_SDK_DOMAIN BOOSTER_IFACE
+ip -br addr show dev "$BOOSTER_IFACE"
+
+printf 'ROS discovery range: %s\n' "${ROS_AUTOMATIC_DISCOVERY_RANGE:-default}"
+printf 'ROS localhost-only: %s\n' "${ROS_LOCALHOST_ONLY:-unset}"
+printf 'ROS middleware: %s\n' "${RMW_IMPLEMENTATION:-default}"
+```
+
+Apply any middleware settings and DDS profile supplied by Booster. For a
+Fast DDS profile, source the supplied setup and select
+`RMW_IMPLEMENTATION=rmw_fastrtps_cpp` if required. If your simulation
+shell used `LOCALHOST`, remove that inherited restriction in the physical
+terminal when the robot profile calls for discovery over the network.
+
+```bash
+# For subnet discovery, when consistent with the supplied robot profile
+unset ROS_LOCALHOST_ONLY
+export ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET
+
 ros2 topic list --no-daemon -t
-python3 tools/t2_sensor_preflight.py
 ```
 
-The preflight receives RGB, aligned depth, and camera calibration. It prints the message frame and dimensions for each stream and returns a nonzero status if a required sample is missing or invalid. Use `--rgb-topic`, `--depth-topic`, and `--camera-info-topic` to match the discovered streams. The default CameraInfo name follows this project's simulator convention. Use the robot's calibrated CameraInfo and pair it with the corresponding aligned RGB and depth streams.
+**Pass** when the ROS graph shows the expected robot camera streams.
+A list containing only `/rosout` and `/parameter_events` means the ROS
+command ran, but discovery of the robot still needs attention. Check the
+Ethernet route, ROS domain, middleware, DDS profile, and any firewall or
+WSL discovery restrictions. A successful ping alone is insufficient.
 
-The existing C++ SDK telemetry probe is also receive-only. From `Booster_T2`:
+[Booster camera hardware and discovery instructions](https://docs.booster.tech/docs/developer-guide/cpp/low-level-topics/cameras/t2/camera-hardware/)
+
+## 5. Validate the head RGB-D camera without motion
+
+In the hardware terminal, use `ros2 topic list --no-daemon -t` to identify
+the head color and aligned depth topics (`sensor_msgs/msg/Image`) and
+their calibration topic (`sensor_msgs/msg/CameraInfo`). Use the three
+topics from the same head-camera setup. The project's default names are
+`/boostercamera/head/rgb`, `/boostercamera/head/depth`, and
+`/boostercamera/head/rgb/camera_info`. The camera preflight accepts
+overrides for all three.
+
+Run from `$HOME/booster_t2_merged/Booster_T2`:
 
 ```bash
-cmake -S . -B build
-cmake --build build --target booster_real_readonly_probe
-./build/booster_real_readonly_probe "${BOOSTER_IFACE:?Set the robot network interface}" "${BOOSTER_SDK_DOMAIN:?Set the robot SDK domain}" 10
+read -r -p "Head RGB topic: " T2_RGB_TOPIC
+read -r -p "Head aligned depth topic: " T2_DEPTH_TOPIC
+read -r -p "Head RGB camera calibration topic: " T2_CAMERA_INFO_TOPIC
+export T2_RGB_TOPIC T2_DEPTH_TOPIC T2_CAMERA_INFO_TOPIC
+
+ros2 topic info -v "$T2_RGB_TOPIC"
+ros2 topic info -v "$T2_DEPTH_TOPIC"
+ros2 topic info -v "$T2_CAMERA_INFO_TOPIC"
+
+python3 tools/t2_sensor_preflight.py --timeout 20 \
+  --rgb-topic "$T2_RGB_TOPIC" \
+  --depth-topic "$T2_DEPTH_TOPIC" \
+  --camera-info-topic "$T2_CAMERA_INFO_TOPIC"
 ```
 
-## Map with the physical RGB-D camera
-
-Build the workspace as described in the [project README](../README.md) if needed. In the same robot shell, from `Booster_T2`, set `T2_RGB_TOPIC`, `T2_DEPTH_TOPIC`, `T2_CAMERA_INFO_TOPIC`, and `T2_CAMERA_FRAME` from the streams confirmed by the preflight. For camera-only tracking, use the measured camera message frame. If the RGB and aligned depth messages use different frames, verify that the required transforms are available.
+**Pass** when all three lines say `PASS`. Record the frame IDs and
+dimensions from the output. The preflight proves samples arrived and
+passed basic checks. Check the timestamps, alignment, and framing before
+mapping. The commands below print only the headers.
 
 ```bash
-source ros2_ws/install/local_setup.bash
+ros2 topic echo "$T2_RGB_TOPIC" --once --field header --qos-reliability best_effort
+ros2 topic echo "$T2_DEPTH_TOPIC" --once --field header --qos-reliability best_effort
+ros2 topic echo "$T2_CAMERA_INFO_TOPIC" --once --field header --qos-reliability best_effort
+```
+
+If depth is missing or the image and calibration are from different
+cameras, verify the streams enabled on your T2. If the image timestamps
+are far apart or come from a different clock, resolve that before SLAM.
+If the robot provides different RGB and depth frame IDs, verify the
+corresponding camera TF before launching mapping.
+
+## 6. Validate C++ SDK telemetry without motion
+
+From `$HOME/booster_t2_merged/Booster_T2`, run the probe on the
+interface and SDK domain entered in step 4.
+
+```bash
+./build/booster_real_readonly_probe \
+  "${BOOSTER_IFACE:?Set the robot network interface}" \
+  "${BOOSTER_SDK_DOMAIN:?Set the robot SDK domain}" 10
+```
+
+Check `dds_writer_detected=1`, `low_state_received=1`,
+`robot_discovered=1`, and a nonzero `low_state.count`. The probe prints
+battery and odometry counters separately. A working camera alone does
+not establish that SDK telemetry or locomotion services work. If the
+low-state count is zero, confirm the interface, SDK domain, firmware
+compatibility and expected telemetry channels before proceeding. For
+later navigation, odometry needs its own acceptance test.
+
+## 7. Start live RGB-D mapping
+
+Choose a verified tracking frame with X forward and Z up, for example a
+camera body frame or the robot base if the robot publishes its calibrated
+transform to the head camera. The RGB image header identifies the optical
+frame. Confirm the TF connection from your tracking frame to that optical
+frame with `ros2 run tf2_ros tf2_echo TRACKING_FRAME OPTICAL_FRAME`, using
+the actual names. Use the camera calibration and robot geometry supplied
+with your T2 to establish any missing TF. Open RViz2 from the hardware
+terminal and keep the camera preflight topics in that shell.
+
+```bash
+cd "$HOME/booster_t2_merged/Booster_T2"
+source /opt/ros/kilted/setup.bash
+source ros2_ws/install-physical/local_setup.bash
+
+read -r -p "Verified camera or base tracking frame: " T2_CAMERA_FRAME
 mkdir -p "$HOME/.ros"
+T2_DATABASE="$HOME/.ros/t2_physical_$(date +%Y%m%d_%H%M%S).db"
+printf 'Mapping database: %s\n' "$T2_DATABASE"
+
 ros2 launch booster_t2_slam rgbd_mapping.launch.py \
   use_sim_time:=false visual_odometry:=true rviz:=true \
   frame_id:="${T2_CAMERA_FRAME:?Set the measured camera frame}" \
   rgb_topic:="${T2_RGB_TOPIC:?Set the RGB topic}" \
   depth_topic:="${T2_DEPTH_TOPIC:?Set the aligned depth topic}" \
   camera_info_topic:="${T2_CAMERA_INFO_TOPIC:?Set the calibration topic}" \
-  database_path:="$HOME/.ros/t2_physical_$(date +%Y%m%d_%H%M%S).db"
+  database_path:="$T2_DATABASE"
 ```
 
-This starts camera odometry and RTAB-Map, which produces a 3D point cloud and a 2D occupancy projection as observations arrive. Check `/rtabmap/odom`, `/rtabmap/cloud_map` and `/rtabmap/map` in RViz2. An operator controls any movement independently of this launch. Face recognition and human pose can consume the same RGB stream through their camera launch arguments. Use an enrolled face gallery for identity labels.
+1. With the T2 stationary, verify the RGB view and depth and look for a
+   stable camera pose. Point the camera at a textured part of the room
+   using only an approved operator procedure.
+2. In RViz2, set the fixed frame to `map`. If needed, add a
+   **PointCloud2** display for `/rtabmap/cloud_map` and a **Map**
+   display for `/rtabmap/map`. The point cloud shows observed surfaces
+   in 3D. The occupancy grid is the 2D projection.
+3. From a second hardware terminal on the same domain, inspect the live
+   odometry and map topics. If display configuration differs on your
+   installation, check the actual names using `ros2 topic list -t`.
 
-## What needs a physical acceptance test
+```bash
+ros2 topic info -v /rtabmap/odom
+ros2 topic info -v /rtabmap/cloud_map
+ros2 topic info -v /rtabmap/map
+ros2 run tf2_ros tf2_echo map "$T2_CAMERA_FRAME"
+```
 
-| Capability | Project readiness |
-| --- | --- |
-| Camera, telemetry, mapping, face and pose perception | Receive-only bring-up and live camera mapping entry points are available. Verify topic types, calibration, TF, timestamps, and frame rates on the robot. |
-| Guarded teleoperation and SDK actions | The bridge builds on Kilted. Verify installed firmware, supported actions, mode transitions, and operator stop on the robot before enabling motion. |
-| Explore unknown spaces, avoid obstacles, approach a person or object | Gazebo behavior is available. Hardware requires verified base TF and odometry, live obstacle sensing, and a locomotion adapter with stop and recovery behavior. |
-| Fetch, Revo2, and whole-body motion replay | Simulation assets and previews are available. Physical execution requires verified hand hardware and feedback, grasp execution, and a controller that can execute retargeted motion while maintaining balance. |
-| Voice tasks | Text task simulation remains available. Physical speech capture, recognition, and task dispatch require an end-to-end test and integration. |
+Set `T2_CAMERA_FRAME` in that second terminal to the same verified frame
+before running `tf2_echo`. Look for stable TF, fresh observations, and
+map growth as an operator moves the T2 in a later supervised test.
+Repeated time jumps or TF extrapolation errors need investigation.
+Check for mixed simulation and hardware topics, clock alignment, and
+camera or TF timestamps. For a fresh trial, stop the launch with
+**Ctrl+C**, wait for RTAB-Map to save, and use a new database filename.
 
-The dashboard scripts select the currently sourced ROS distribution, then try Kilted and Humble when no distribution is sourced. Set `BOOSTER_ROS_DISTRO` and `BOOSTER_ROS_INSTALL` to choose an explicit underlay and overlay. Start with the receive-only commands above. The dashboard's existing `--ros` launcher starts command-capable bridges.
+This launch builds a map from the camera. It publishes mapping outputs
+and leaves physical motion under the operator's control.
 
-Continue to run the [Gazebo corridor](gazebo_corridor.md) and [MuJoCo walking demo](mujoco_walking.md) from their usual simulation environments.
+## 8. Validate powered motion and other features in order
+
+1. **Verify the factory controller first.** Follow Booster's preparation
+   and standing procedure in a clear, level test area. Confirm that the
+   operator knows and can use the stop and recovery procedure before
+   sending commands through this project. Keep people and obstacles
+   outside the operating area. The dashboard launcher `--ros` starts
+   command-capable nodes, so use the receive-only tools above first.
+2. **Repeat mapping under operator control.** Start with a short,
+   supervised movement in open floor space. Check that the map stays
+   aligned and that the robot stops under operator control. Keep one
+   source of movement commands active at a time.
+3. **Commission autonomy separately.** Verify robot base TF, odometry,
+   obstacle sensing, command limits, and stop behavior when data or
+   communication is lost. This project still needs a physical
+   locomotion adapter and acceptance tests for click-to-walk, corridor
+   survey, and person or object approach.
+4. **Commission perception on the live RGB stream.** Start with
+   [face recognition](face_recognition.md) and [human pose](human_pose.md)
+   pointed at the verified head RGB topic. Check their outputs on the
+   development computer before connecting them to any task dispatcher.
+5. **Commission Revo2, speech, and whole-body control individually.** Verify
+   which hands and firmware are installed, then validate feedback before
+   issuing hand commands. Test speech capture and recognition end to
+   end before linking it to task execution. Grasping, BVH replay, and
+   stair traversal each require a suitable physical controller and
+   their own validation.
+
+[Booster T2 safety instructions](https://docs.booster.tech/docs/product-manual/t2/getting-started/safety-warnings/) · [T2 hand connection](https://docs.booster.tech/docs/developer-guide/cpp/low-level-topics/end-effectors/t2/connecting-to-a-hand/)
+
+## 9. Decide whether to install anything onboard
+
+Keep the development computer connected for the first hardware trials.
+For a later onboard deployment, use the SSH and access procedure supplied
+with the T2. Check the onboard OS and CPU architecture with
+`cat /etc/os-release` and `uname -m`. If the onboard computer is ARM64,
+the current x86-64 build must be rebuilt with an ARM64 SDK library
+supported by the robot firmware and a compatible ROS 2 environment.
+Confirm the supported application install location and startup procedure
+with Booster before installing onboard components. Keep the vendor
+controller and its services in place during initial commissioning.
+
+Record the project commit, SDK and firmware versions, interface and
+domains, camera topics and frame IDs, telemetry counters, map database
+path, and results of each operator test. The first session is complete
+when RGB, depth, and calibration pass, SDK low-state messages arrive,
+and the live map can be saved. Keep using the [Gazebo corridor](gazebo_corridor.md)
+and [MuJoCo walking demos](mujoco_walking.md) to test actions before
+physical acceptance.
+
+[Booster T2 terminal connection](https://docs.booster.tech/docs/product-manual/t2/basic-operations/terminal-connection/)
