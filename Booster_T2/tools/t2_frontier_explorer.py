@@ -151,6 +151,7 @@ class FrontierExplorer:
     def __init__(self, node, *, goal_only=False):
         self.node = node
         self.goal_only = goal_only
+        self.goals_enabled = not goal_only
         self.tf = Buffer(node=node)
         self.listener = TransformListener(self.tf, node)
         self.map = None
@@ -186,6 +187,8 @@ class FrontierExplorer:
         self.request_goal(message.header.frame_id, message.point.x, message.point.y)
 
     def request_goal(self, frame, x, y):
+        if not self.goals_enabled:
+            return
         if frame != "map" or not all(map(math.isfinite, (x, y))):
             self.node.get_logger().warning("The walking goal must have a finite position in the map frame.")
             return
@@ -291,6 +294,8 @@ class FrontierExplorer:
         if self.requested is not None and math.dist(position, self.requested) <= 0.24:
             self.clear_path()
             self.state("Walking goal reached. Standing.")
+            if self.goal_only:
+                self.requested = None
             return STOP_COMMAND
         if self.goal_stalled:
             self.state("Standing: walking stalled. Select a new goal to retry.")

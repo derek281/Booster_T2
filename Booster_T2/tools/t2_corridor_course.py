@@ -110,7 +110,7 @@ class CorridorContacts:
 
 
 class CorridorSurvey:
-    def __init__(self, model):
+    def __init__(self, model, *, face_start_heading=False):
         config = SLAM / "config/gazebo_corridor_survey.yaml"
         params = yaml.safe_load(config.read_text())["gazebo_corridor_mission"]["ros__parameters"]
         self.points = np.asarray(params["survey_waypoints"]).reshape(-1, 2)
@@ -122,6 +122,7 @@ class CorridorSurvey:
         self.inspected = []
         self.stop_at = None
         self.done = False
+        self.face_start_heading = face_start_heading
         self.contacts = CorridorContacts(model)
 
     def command(self, data):
@@ -131,7 +132,13 @@ class CorridorSurvey:
         now = data.time
         if now < self.ready_at:
             return STOP_COMMAND
+        w, x, y, z = data.qpos[3:7]
+        yaw = math.atan2(2 * (w*z + x*y), 1 - 2 * (y*y + z*z))
         if self.index == len(self.points):
+            if self.face_start_heading and self.stop_at is None and abs(yaw) > 0.10:
+                if now - self.started_at > 25:
+                    raise RuntimeError("The T2 could not align at the survey start.")
+                return 0.0, 0.0, float(np.clip(-1.6 * yaw, -0.5, 0.5))
             if self.stop_at is None:
                 self.stop_at = now + 2.0
             self.done = now >= self.stop_at
@@ -140,8 +147,6 @@ class CorridorSurvey:
             raise RuntimeError(f"The T2 could not reach corridor waypoint {self.index + 1}.")
 
         position = data.qpos[:2]
-        w, x, y, z = data.qpos[3:7]
-        yaw = math.atan2(2 * (w*z + x*y), 1 - 2 * (y*y + z*z))
         delta = self.points[self.index] - position
         distance = float(np.linalg.norm(delta))
         station = self.stations.get(self.index)

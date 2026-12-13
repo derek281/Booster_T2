@@ -269,7 +269,8 @@ def walk(node, controller, names, server, mapping, camera, pending, windows, exp
     if pending:
         raise RuntimeError(f"Camera or map feeds unavailable: {', '.join(sorted(pending))}")
     period = controller.cfg.policy_dt
-    survey = CorridorSurvey(controller.mj_model) if survey_first else None
+    click_to_walk = explorer is not None and explorer.goal_only
+    survey = CorridorSurvey(controller.mj_model, face_start_heading=click_to_walk) if survey_first else None
     contacts = CorridorContacts(controller.mj_model) if explorer is not None else None
     obstacle = None
     desk_pending = insert_desk
@@ -279,9 +280,6 @@ def walk(node, controller, names, server, mapping, camera, pending, windows, exp
         print("Waiting for RGB-D staircase recognition.", flush=True)
     elif survey is not None:
         print(f"T2 corridor survey started with {len(survey.points)} waypoints.", flush=True)
-    elif explorer.goal_only:
-        destinations = "Gazebo or RViz2" if gazebo_goals is not None else "RViz2"
-        print(f"Click-to-walk ready. Select a mapped floor point in {destinations}.", flush=True)
     else:
         print("Walking exploration started with a live RGB-D map.", flush=True)
     frame = 0
@@ -307,10 +305,15 @@ def walk(node, controller, names, server, mapping, camera, pending, windows, exp
             if explorer is None:
                 break
             print(f"Corridor survey complete. Inspected {', '.join(survey.inspected)}. "
-                  "Waiting for a dashboard task.", flush=True)
+                  "The T2 is standing at the start.", flush=True)
             survey = None
-            tasks.paused = True
-            tasks.task = "Survey complete"
+            if tasks is not None:
+                tasks.paused = not click_to_walk
+                tasks.task = "Survey complete"
+            if click_to_walk:
+                explorer.goals_enabled = True
+                destinations = "Gazebo or RViz2" if gazebo_goals is not None else "RViz2"
+                print(f"Click-to-walk ready. Select a mapped floor point in {destinations}.", flush=True)
         if mapping.poll() is not None:
             raise RuntimeError("RTAB-Map exited before the corridor survey finished.")
         if not rclpy.ok():
@@ -370,7 +373,7 @@ def main():
     navigation_modes.add_argument("--explore", action="store_true",
                                   help="Choose walking routes from the live map.")
     navigation_modes.add_argument("--click-to-walk", action="store_true",
-                                  help="Stand until a walking goal is selected in RViz2.")
+                                  help="Survey the corridor, return to the start, then wait for a clicked destination.")
     parser.add_argument("--insert-desk", action="store_true", help="Introduce an obstacle during exploration.")
     stair_modes = parser.add_mutually_exclusive_group()
     stair_modes.add_argument("--stairs", dest="stair_rise", action="store_const", const=STANDARD_RISE,
@@ -475,7 +478,7 @@ def main():
 
                     def receive_gazebo_goal(msg):
                         point = (msg.x, msg.y, msg.z)
-                        if np.isfinite(point).all() and abs(msg.z) < 0.15:
+                        if explorer.goals_enabled and np.isfinite(point).all() and abs(msg.z) < 0.15:
                             gazebo_goals.append(point)
 
                     if not transport.subscribe(Vector3d, GAZEBO_GOAL_TOPIC, receive_gazebo_goal):
@@ -488,7 +491,7 @@ def main():
                             '    <property type="bool" key="showTitleBar">false</property></gz-gui>\n'
                             '</plugin>\n'
                         )
-                    print("Click mapped floor in Gazebo or RViz2 to set a walking goal.", flush=True)
+                    print("Gazebo and RViz2 goal input will open after the survey.", flush=True)
                 windows.append(start_process(stack, ["gz", "sim", "-g", "--gui-config", str(view)]))
                 windows.append(start_process(stack, ["rviz2", "-d", str(config / "gazebo_t2_walk.rviz"),
                                                     "--ros-args", "-p", "use_sim_time:=true"]))
@@ -506,7 +509,7 @@ def main():
                 landmarks = CorridorLandmarks(stack, camera, database)
                 print(f"Landmark map: {landmarks.output}", flush=True)
             walk(transport, controller, names, server, mapping, camera, pending, windows, explorer,
-                 args.insert_desk, tasks, survey_first=not (navigation or stair_course), stairs=stairs,
+                 args.insert_desk, tasks, survey_first=not (args.explore or stair_course), stairs=stairs,
                  gazebo_goals=gazebo_goals)
             if stair_course and args.headless:
                 return
