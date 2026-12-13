@@ -56,16 +56,21 @@ export function SimulationPage() {
           setSubmission(error instanceof Error ? error.message : "Task submission failed.");
         }
       }}>
-        <label htmlFor="simulation-task">Virtual T2 task</label>
+        <label htmlFor="simulation-task">Give me the task</label>
         <div>
           <input id="simulation-task" maxLength={120} value={input}
-            placeholder="Explore, Stop, or Go to hardware desk"
+            placeholder="Find the football and then fetch it"
             onChange={(event) => setInput(event.target.value)} />
-          <button type="submit" disabled={!task || !input.trim()}>Send task</button>
+          <button type="submit" disabled={!task?.accepting_tasks || !input.trim()}>Send task</button>
         </div>
-        <p role="status">{submission || (task ? `${task.task} · ${task.message}` : "Start exploration to send tasks.")}</p>
+        <div>
+          <button type="button" onClick={() => setInput("Find the football and then fetch it")}>Fetch the football</button>
+          <button type="button" onClick={() => setInput("Find the first person in the demo")}>Find the first person</button>
+        </div>
+        <p role="status">{submission || (task ? `${task.task} · ${task.message}` : "Start the corridor survey to send tasks.")}</p>
         {task && <small>RGB-D and map database <code>{task.database}</code><br />
-          Observation log <code>{task.observations}</code></small>}
+          Observation log <code>{task.observations}</code><br />
+          Landmark memory <code>{task.landmarks}</code></small>}
       </form>
       {failed && <p role="status">Could not read simulation status. Retrying…</p>}
       <div className="simulation__views">
@@ -89,7 +94,7 @@ export function SimulationPage() {
       {status && !status.gazebo && !status.rviz && (
         <div className="simulation__launch">
           <p>From the repository root, launch the corridor with dashboard streaming.</p>
-          <code>bash Booster_T2/tools/run_t2_walk.sh --gazebo --explore --dashboard</code>
+          <code>bash Booster_T2/tools/run_t2_walk.sh --gazebo --click-to-walk --dashboard</code>
         </div>
       )}
     </div>

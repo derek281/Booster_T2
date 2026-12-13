@@ -327,7 +327,7 @@ export const api = {
   }),
   health: () => request<HealthResponse>("/api/health"),
   simulationStatus: () => request<SimulationStatus>("/api/simulation/status", { cache: "no-store" }),
-  simulationTask: () => request<{ task: string; message: string; database: string; observations: string } | null>("/api/simulation/task", { cache: "no-store" }),
+  simulationTask: () => request<{ task: string; message: string; database: string; observations: string; landmarks: string; accepting_tasks: boolean } | null>("/api/simulation/task", { cache: "no-store" }),
   submitSimulationTask: (text: string) => post<{ accepted: boolean }>("/api/simulation/task", { text }),
   status: () => request<DashboardSnapshot>("/api/status"),
   config: () => request<DashboardConfig>("/api/config"),

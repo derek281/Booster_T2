@@ -76,7 +76,7 @@ async def stream(view: View, request: Request) -> StreamingResponse:
 
 
 @router.get("/task")
-def task_status() -> dict[str, str] | None:
+def task_status() -> dict[str, str | bool] | None:
     path = FRAME_DIR / "tasks.json"
     try:
         with path.open() as file:
@@ -91,8 +91,11 @@ class TaskInput(BaseModel):
 
 @router.post("/task", status_code=202)
 def submit_task(task: TaskInput) -> dict[str, bool]:
-    if task_status() is None:
-        raise ApiProblem(ErrorCode.RUNTIME_UNAVAILABLE, "Start the walking simulation with --explore --dashboard.")
+    status = task_status()
+    if status is None:
+        raise ApiProblem(ErrorCode.RUNTIME_UNAVAILABLE, "Start the walking simulation with --click-to-walk --dashboard.")
+    if not status.get("accepting_tasks", True):
+        raise ApiProblem(ErrorCode.RUNTIME_UNAVAILABLE, "Wait for the T2 to complete the survey and return to the start.")
     try:
         with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as sender:
             sender.settimeout(0.3)

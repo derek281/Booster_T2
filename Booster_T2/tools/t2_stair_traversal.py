@@ -58,11 +58,11 @@ class StairTraversal:
         self.received_at = time.monotonic()
         self.cloud = None
         if not self.recognized:
-            self.confirmations = self.confirmations + 1 if self.matches_ascent() else 0
+            self.confirmations = self.confirmations + 1 if self.matches_descent() else 0
 
-    def matches_ascent(self):
+    def matches_descent(self):
         x, y, z = self.points.T
-        for start, length, height in self.treads[:5]:
+        for start, length, height in self.treads[:5 if self.can_cross else 2]:
             on_tread = ((x > start + 0.04) & (x < start + length - 0.04)
                         & (abs(z - height) < 0.018) & (abs(y) < WIDTH / 2 - 0.05))
             if np.count_nonzero(on_tread) < 10 or np.ptp(y[on_tread]) < 0.27:
@@ -74,7 +74,7 @@ class StairTraversal:
         expected = np.zeros_like(z)
         for start, length, height in self.treads:
             band = (x > start - 0.06) & (x < start + length + 0.06)
-            expected[band] = np.maximum(expected[band], height)
+            expected[band] = height
         return np.count_nonzero(
             (x > forward + 0.27) & (x < forward + 1.05) & (abs(y) < 0.30)
             & (z > expected + 0.12) & (z < 1.55)
@@ -86,31 +86,37 @@ class StairTraversal:
             return STOP_COMMAND
         if data.time > 40:
             if not self.recognized:
-                raise RuntimeError("Stair recognition timed out before confirming five treads.")
+                raise RuntimeError("Stair recognition timed out before confirming the descending profile.")
             raise RuntimeError("Stair traversal timed out before the T2 reached the far floor.")
         if not self.recognized and self.confirmations >= 3:
             self.recognized = True
             if not self.can_cross:
-                print("RGB-D recognized five ascending treads. T2 is standing at the approach "
+                print("RGB-D recognized the descending stair profile. T2 is standing at the approach "
                       "because the walking policy cannot climb this height.", flush=True)
                 self.done = True
                 return STOP_COMMAND
-            print("RGB-D recognized five ascending treads. Starting stair traversal.", flush=True)
-        if not self.recognized or time.monotonic() - self.received_at > 1.0:
+            print("RGB-D recognized five descending treads. Starting stair traversal.", flush=True)
+        if time.monotonic() - self.received_at > 1.0:
             return STOP_COMMAND
 
         x, y, _, w, qx, qy, qz = data.qpos[:7]
         yaw = math.atan2(2 * (w*qz + qx*qy), 1 - 2 * (qy*qy + qz*qz))
+        steering = float(np.clip(-y, -0.16, 0.16)), float(np.clip(-2*yaw, -0.55, 0.55))
+        if not self.recognized:
+            # The upper floor occludes the steep flight from the starting pose.
+            if not self.can_cross and x < START - 0.45 and not self.blocked(x):
+                return 0.16, *steering
+            return STOP_COMMAND
         if self.blocked(x):
             return STOP_COMMAND
         if abs(y) > WIDTH / 2 - 0.12 and START < x < END:
             raise RuntimeError("The T2 drifted too close to the staircase edge.")
         if not self.reached_landing and x >= self.treads[4][0] + 0.20:
             self.reached_landing = True
-            print("T2 reached the upper landing. Descending to the corridor floor.", flush=True)
+            print("T2 reached the lower landing. Crossing it and climbing to corridor level.", flush=True)
         if x >= END + 0.38 or self.stopped_at is not None:
             if self.stopped_at is None:
                 self.stopped_at = data.time
             self.done = data.time - self.stopped_at >= 1.5
             return STOP_COMMAND
-        return 0.30, float(np.clip(-y, -0.16, 0.16)), float(np.clip(-2*yaw, -0.55, 0.55))
+        return 0.30, *steering

@@ -69,22 +69,23 @@ bash Booster_T2/tools/run_t2_walk.sh --gazebo --headless \
 bash Booster_T2/tools/run_t2_walk.sh --gazebo --stairs
 ```
 
-The south corridor has five 25 cm risers, a landing 1.25 m above the floor,
-and five 25 cm descending risers. The T2 uses its live RGB-D cloud to match
-the ascending treads. It stands at the approach after recognition. A MuJoCo
-trial with the current walking policy stalled at the first 25 cm riser.
-Climbing and descending this staircase requires a stair-capable controller.
+The optional stair course cuts a recessed crossing into the south corridor.
+The route goes down five steps, crosses a level two-meter landing, and goes
+up five steps to the original floor. With 25 cm risers, the floor of the
+landing is 1.25 m below the corridor. The T2 recognizes the descending
+profile and holds at the edge. The current walking policy cannot cross a
+25 cm staircase.
 
-To watch the existing walking policy climb and descend the 6 cm training course:
+To navigate the same geometry with 6 cm risers:
 
 ```bash
 bash Booster_T2/tools/run_t2_walk.sh --gazebo --shallow-stairs
 ```
 
-Gazebo renders the solid stairs, MuJoCo simulates foot contact, and RTAB-Map
-maps the observed surfaces. Add `--headless` to either command to exit after
-recognition on the 25 cm course or crossing on the 6 cm course. The usual
-survey and exploration commands use the flat corridor.
+The T2 checks the descending treads with live RGB-D before crossing.
+Gazebo renders the stairs and MuJoCo simulates foot contact. Use
+`--headless` to exit after the run, or `--dashboard` to stream the two GUI windows. The main survey uses the flat
+corridor so all four exhibits remain reachable with the current gait.
 
 ## Click a walking destination in Gazebo or RViz2
 
@@ -93,8 +94,13 @@ bash Booster_T2/tools/run_t2_walk.sh --gazebo --click-to-walk
 ```
 
 The T2 first surveys the corridor loop and all four side passages while
-RTAB-Map builds the map. It returns to its starting position and faces down
-the original corridor. Allow about 12 minutes of simulation time for the survey.
+RTAB-Map builds the map. During the survey, it sweeps its head and records
+detected objects, AprilTags, sports balls and reference portraits with map
+coordinates in the run's `.landmarks.json` file. It returns to its starting
+position and faces down the original corridor. The detector then stops,
+the planner keeps the survey grid, and RTAB-Map switches to localization
+when its localization service is available. Live depth still guards
+against collisions. Allow about 12 minutes of simulation time for the survey.
 Wait for `Click-to-walk ready`. Clicks made during the survey are ignored.
 
 In **Gazebo**, left-click a mapped floor point. Drag to pan and use the scroll
@@ -108,8 +114,11 @@ RViz2 fixed frame set to `map`. The goal specifies the destination's X and Y
 coordinates. The robot chooses its heading as it walks.
 
 The **Walking route** display shows the path. Watch the T2 move in Gazebo.
-It stops near the destination and waits for the next click. You can also click
-a new point while it is walking to replace the current goal.
+It settles within 10 cm of reachable clicked coordinates and waits for
+the next click. A new click replaces an active destination. Toggle
+**SLAM occupancy grid** or **Live RGB-D cloud** in RViz2 if needed.
+The default **SLAM 3D map** shows the accumulated colored points.
+Surfaces outside the camera's coverage remain absent from the cloud.
 A goal needs a connected route through observed free space. If a distant
 part of the corridor is still unmapped, use nearer goals to extend the map
 or start the exploration mode below.
@@ -122,6 +131,28 @@ source /opt/ros/kilted/setup.bash
 ros2 topic pub --once /booster_t2/explore/clicked_point geometry_msgs/msg/PointStamped \
   '{header: {frame_id: map}, point: {x: 0.85, y: 0.0, z: 0.0}}'
 ```
+
+## Run the dashboard tasks after the survey
+
+Start the project dashboard with `bash Booster_T2/dashboard/scripts/start_dashboard.sh`
+and open **Simulation**. In a second terminal, launch the walking demo
+with the paired Gazebo and RViz2 window streams:
+
+```bash
+bash Booster_T2/tools/run_t2_walk.sh --gazebo --click-to-walk --dashboard
+```
+
+The **Give me the task** field opens when the survey finishes. Try
+**Find the first person in the demo** to walk to the observed first demo
+portrait, or **Find the football and then fetch it** to approach the
+observed football and carry it back to the start. The portrait requires
+the installed demo portraits. The task status explains when an object was
+missed or the observed route is blocked.
+
+The Revo2 pickup uses arm inverse kinematics, finger closure, and a
+simulated attachment of the ball at the grasp. MuJoCo still runs the
+walking controller. The attachment demonstrates visible transport in
+Gazebo and does not model physical grasp forces.
 
 ## Explore the corridor autonomously in Gazebo
 

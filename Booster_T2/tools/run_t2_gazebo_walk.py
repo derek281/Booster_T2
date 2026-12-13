@@ -28,6 +28,7 @@ from rclpy.signals import SignalHandlerOptions
 from rclpy.time import Time as RosTime
 from scipy.spatial.transform import Rotation
 from sensor_msgs.msg import Image, PointCloud2
+from std_srvs.srv import Empty
 from tf2_ros import TransformBroadcaster, TransformException
 import torch
 from tasks.locomotion.robots.t2 import T2WalkTaskCfg
@@ -40,8 +41,9 @@ from t2_corridor_course import (
     with_corridor_collisions,
 )
 from t2_frontier_explorer import FrontierExplorer
-from t2_corridor_stairs import STANDARD_RISE, WALKABLE_RISE, staircase_model
+from t2_corridor_stairs import STANDARD_RISE, WALKABLE_RISE, cut_floor, staircase_model
 from t2_stair_traversal import StairTraversal
+from t2_simulated_pickup import BALL_MODEL, SimulatedPickup, split_football
 
 
 CAMERA_OFFSET = (0.08684, 0.0349, 0.08245)
@@ -73,12 +75,13 @@ FEEDS = {
 
 
 def corridor_world(directory, controller, *, insert_desk=False, stair_rise=None,
-                   camera_pitch=CAMERA_PITCH):
+                   camera_pitch=CAMERA_PITCH, football=False):
     tree = ET.parse(SLAM / "worlds/booster_rgbd_corridor.sdf")
     world = tree.find("world")
     world.remove(next(item for item in world.findall("include")
                       if item.findtext("name") == "booster_rgbd_rig"))
     if stair_rise is not None:
+        cut_floor(world)
         world.append(staircase_model(stair_rise))
     if insert_desk:
         desk = ET.SubElement(world, "model", name=DESK_NAME)
@@ -94,8 +97,9 @@ def corridor_world(directory, controller, *, insert_desk=False, stair_rise=None,
         ET.SubElement(material, "diffuse").text = "0.84 0.39 0.10 1"
     # MuJoCo owns contact dynamics. A batched pose command moves the matching
     # Gazebo link visuals and their head sensor together.
-    source = gazebo_model(directory, standing_preview=False)
-    state = controller.mj_data
+    pickup = SimulatedPickup(controller, split_football(world)) if football else None
+    source = gazebo_model(directory, standing_preview=False, revo2=football)
+    state = pickup.data if pickup is not None else controller.mj_data
     names = []
     for link in source.findall("link"):
         name = link.attrib["name"]
@@ -122,17 +126,23 @@ def corridor_world(directory, controller, *, insert_desk=False, stair_rise=None,
         raise RuntimeError("The T2 model has no head pitch link for the RGB-D camera.")
     path = directory / "corridor_walk.sdf"
     tree.write(path, encoding="utf-8", xml_declaration=True)
-    return path, names
+    return path, names, pickup
 
 
 def stop_process(process):
-    if process.poll() is None:
-        os.killpg(process.pid, signal.SIGINT)
+    try:
+        if process.poll() is None:
+            process.send_signal(signal.SIGINT)
+            process.wait(timeout=10)
+    except subprocess.TimeoutExpired:
+        os.killpg(process.pid, signal.SIGKILL)
+        process.wait()
+    finally:
         try:
-            process.wait(timeout=6)
-        except subprocess.TimeoutExpired:
-            os.killpg(process.pid, signal.SIGKILL)
-            process.wait()
+            # Ruby and ros2 run can exit before their own children.
+            os.killpg(process.pid, signal.SIGTERM)
+        except ProcessLookupError:
+            pass
 
 
 def start_process(stack, command):
@@ -141,10 +151,16 @@ def start_process(stack, command):
     return process
 
 
-def sync_poses(node, controller, names, timeout=1500):
+def sync_poses(node, controller, names, timeout=1500, *, pickup=None):
     poses = Pose_V()
+    if pickup is not None:
+        pickup.update()
+        ball = poses.pose.add(name=BALL_MODEL)
+        ball.position.x, ball.position.y, ball.position.z = pickup.ball
+        ball.orientation.w = 1.0
+    state = pickup.data if pickup is not None else controller.mj_data
     for name in names:
-        body = controller.mj_data.body(name)
+        body = state.body(name)
         p = poses.pose.add(name=f"t2_{name}")
         p.position.x, p.position.y, p.position.z = body.xpos
         p.orientation.w, p.orientation.x, p.orientation.y, p.orientation.z = body.xquat
@@ -244,7 +260,7 @@ def camera_feeds(stack, navigation, *, goal_only=False):
     def map_received(msg):
         if msg.header.frame_id == "map" and msg.data:
             pending.discard(map_topic)
-            if explorer is not None:
+            if explorer is not None and not (explorer.goal_only and explorer.goals_enabled):
                 explorer.map = msg
 
     # Wait for the initial grid before walking and keep it updating in headless mode.
@@ -256,12 +272,12 @@ def camera_feeds(stack, navigation, *, goal_only=False):
 
 
 def walk(node, controller, names, server, mapping, camera, pending, windows, explorer, insert_desk, tasks,
-         survey_first, stairs=None, gazebo_goals=None):
+         survey_first, stairs=None, gazebo_goals=None, landmarks=None, pickup=None):
     deadline = time.monotonic() + 25
-    while not sync_poses(node, controller, names):
+    while not sync_poses(node, controller, names, pickup=pickup):
         if server.poll() is not None or time.monotonic() >= deadline:
             raise RuntimeError("Gazebo did not accept the T2 pose updates.")
-    deadline = time.monotonic() + 35
+    deadline = time.monotonic() + 55
     while pending and rclpy.ok() and time.monotonic() < deadline:
         if mapping.poll() is not None:
             raise RuntimeError("RTAB-Map exited before publishing the initial map.")
@@ -270,6 +286,7 @@ def walk(node, controller, names, server, mapping, camera, pending, windows, exp
         raise RuntimeError(f"Camera or map feeds unavailable: {', '.join(sorted(pending))}")
     period = controller.cfg.policy_dt
     click_to_walk = explorer is not None and explorer.goal_only
+    localization = None
     survey = CorridorSurvey(controller.mj_model, face_start_heading=click_to_walk) if survey_first else None
     contacts = CorridorContacts(controller.mj_model) if explorer is not None else None
     obstacle = None
@@ -283,6 +300,7 @@ def walk(node, controller, names, server, mapping, camera, pending, windows, exp
     else:
         print("Walking exploration started with a live RGB-D map.", flush=True)
     frame = 0
+    pose_interval = 4 if pickup is not None else 2
     while True:
         if gazebo_goals:
             try:
@@ -296,7 +314,7 @@ def walk(node, controller, names, server, mapping, camera, pending, windows, exp
                            + (offset.x, offset.y, offset.z))
                 explorer.request_goal("map", x, y)
         if stairs is not None and stairs.done:
-            if not sync_poses(node, controller, names):
+            if not sync_poses(node, controller, names, pickup=pickup):
                 raise RuntimeError("Gazebo did not accept the final standing pose.")
             if stairs.can_cross:
                 print("Stair traversal complete. T2 is standing on the far corridor floor.", flush=True)
@@ -306,11 +324,24 @@ def walk(node, controller, names, server, mapping, camera, pending, windows, exp
                 break
             print(f"Corridor survey complete. Inspected {', '.join(survey.inspected)}. "
                   "The T2 is standing at the start.", flush=True)
+            if landmarks is not None and click_to_walk:
+                landmarks.finish()
             survey = None
             if tasks is not None:
                 tasks.paused = not click_to_walk
                 tasks.task = "Survey complete"
+                tasks.message = "Waiting for a task or a floor click."
             if click_to_walk:
+                names_and_types = camera.get_service_names_and_types()
+                service = next((name for name, types in names_and_types
+                                if name.startswith("/rtabmap/") and name.endswith("/set_mode_localization")
+                                and "std_srvs/srv/Empty" in types), None)
+                if service is not None:
+                    localization = camera.create_client(Empty, service)
+                if localization is not None and localization.wait_for_service(timeout_sec=1.0):
+                    localization.call_async(Empty.Request())
+                else:
+                    camera.get_logger().warning("RTAB-Map localization service is unavailable. Task planning uses the completed survey grid.")
                 explorer.goals_enabled = True
                 destinations = "Gazebo or RViz2" if gazebo_goals is not None else "RViz2"
                 print(f"Click-to-walk ready. Select a mapped floor point in {destinations}.", flush=True)
@@ -339,7 +370,10 @@ def walk(node, controller, names, server, mapping, camera, pending, windows, exp
             controller.step(stairs.command(controller.mj_data))
         elif survey is not None:
             before = survey.index
-            controller.step(survey.command(controller.mj_data))
+            head_yaw = 0.48 * np.sin(controller.mj_data.time * 1.1) if click_to_walk else None
+            controller.step(survey.command(controller.mj_data), head_yaw=head_yaw)
+            if tasks is not None:
+                tasks.survey_status(survey.index, len(survey.points))
             if survey.index != before:
                 print(f"Reached corridor waypoint {survey.index}/{len(survey.points)}.", flush=True)
         else:
@@ -351,13 +385,19 @@ def walk(node, controller, names, server, mapping, camera, pending, windows, exp
             command = (tasks.command(controller.mj_data, obstacle) if tasks else
                        STOP_COMMAND if obstacle else explorer.command(controller.mj_data))
             controller.step(command)
-        if frame % 2 == 0 and not any(sync_poses(node, controller, names) for _ in range(3)):
-            raise RuntimeError("Gazebo stopped accepting synchronized T2 poses.")
+        if frame % pose_interval == 0:
+            if not sync_poses(node, controller, names, timeout=1800, pickup=pickup):
+                print("Waiting for Gazebo pose synchronization.", flush=True)
+                pose_deadline = time.monotonic() + 45.
+                while not sync_poses(node, controller, names, timeout=1800, pickup=pickup):
+                    if server.poll() is not None or time.monotonic() >= pose_deadline:
+                        raise RuntimeError("Gazebo stopped accepting synchronized T2 poses.")
+                    rclpy.spin_once(camera, timeout_sec=0)
         frame += 1
         for _ in range(8):
             rclpy.spin_once(camera, timeout_sec=0)
         time.sleep(max(0.0, period - (time.monotonic() - tick)))
-    if not sync_poses(node, controller, names):
+    if not sync_poses(node, controller, names, pickup=pickup):
         raise RuntimeError("Gazebo did not accept the final standing pose.")
     print(f"Corridor survey complete. Inspected {', '.join(survey.inspected)}. "
           "The T2 is standing at the start. Press Ctrl+C to close the demo.", flush=True)
@@ -382,9 +422,9 @@ def main():
                              help="Recognize and cross the five 6 cm risers.")
     args = parser.parse_args()
     stair_course = args.stair_rise is not None
-    if stair_course and (args.explore or args.click_to_walk or args.landmarks or args.dashboard):
-        parser.error("Stair courses cannot be combined with navigation, landmarks, or dashboard tasks")
-    camera_pitch = 0.40 if args.stair_rise == STANDARD_RISE else CAMERA_PITCH
+    if stair_course and (args.explore or args.click_to_walk or args.landmarks):
+        parser.error("Stair courses cannot be combined with corridor navigation or landmark survey")
+    camera_pitch = CAMERA_PITCH if stair_course else 0.39 if args.click_to_walk else CAMERA_PITCH
     if args.dashboard and args.headless:
         parser.error("--dashboard requires Gazebo and RViz windows")
     if args.insert_desk and not args.explore:
@@ -414,9 +454,9 @@ def main():
             stack.callback(controller.stop)
             controller.verify_model_order()
             print(f"Loaded {collisions} corridor collision shapes into MuJoCo.", flush=True)
-            world, names = corridor_world(
+            world, names, pickup = corridor_world(
                 directory, controller, insert_desk=args.insert_desk, stair_rise=args.stair_rise,
-                camera_pitch=camera_pitch,
+                camera_pitch=camera_pitch, football=args.click_to_walk and args.dashboard,
             )
             server = start_process(stack, ["gz", "sim", "-s", "-r", "--headless-rendering", str(world)])
             start_process(stack, [
@@ -451,6 +491,8 @@ def main():
                 "--Grid/FootprintLength 0.88 --Grid/FootprintWidth 0.72 --Grid/FootprintHeight 1.50"
                 if navigation else ""
             )
+            angular_update = 0.12 if args.click_to_walk else 0.14
+            obstacle_height = 2.55 if args.click_to_walk else 1.65
             mapping = start_process(stack, [
                 "ros2", "launch", str(SLAM / "launch/rgbd_mapping.launch.py"),
                 "use_sim_time:=true", "approx_rgbd_sync:=false",
@@ -458,8 +500,8 @@ def main():
                 "visual_odometry:=false", f"database_path:={database}",
                 "slam_args:=--Reg/Force3DoF true --RGBD/CreateOccupancyGrid true "
                 "--Grid/Sensor 1 --Grid/3D true --Grid/CellSize 0.05 --Grid/RangeMax 6.0 "
-                "--Grid/MaxGroundHeight 0.16 --Grid/MaxObstacleHeight 1.65 "
-                "--RGBD/LinearUpdate 0.20 --RGBD/AngularUpdate 0.14 --Rtabmap/DetectionRate 2.0 "
+                f"--Grid/MaxGroundHeight 0.16 --Grid/MaxObstacleHeight {obstacle_height} "
+                f"--RGBD/LinearUpdate 0.20 --RGBD/AngularUpdate {angular_update} --Rtabmap/DetectionRate 2.0 "
                 "--Vis/MinInliers 35 --Rtabmap/LoopThr 1.0 --RGBD/ProximityOdomGuess true "
                 "--RGBD/LocalRadius 0.65 --RGBD/ProximityAngle 12 "
                 "--RGBD/ProximityPathFilteringRadius 0.25 --RGBD/MaxLoopClosureDistance 0.40 "
@@ -499,18 +541,19 @@ def main():
                     script = Path(__file__).with_name("dashboard_simulation_capture.py")
                     output = script.resolve().parents[2] / ".booster-runtime/dashboard-simulation"
                     if explorer is not None:
-                        tasks = stack.enter_context(dashboard_tasks(output, explorer, database))
+                        tasks = stack.enter_context(dashboard_tasks(output, explorer, database, pickup=pickup))
                     start_process(stack, [
                         sys.executable, str(script), str(output), *(str(window.pid) for window in windows),
                     ])
             # OpenCV can set Qt plugin paths. Start native windows before importing it.
-            if args.landmarks:
+            landmarks = None
+            if args.landmarks or args.click_to_walk:
                 from corridor_landmarks import CorridorLandmarks
                 landmarks = CorridorLandmarks(stack, camera, database)
                 print(f"Landmark map: {landmarks.output}", flush=True)
             walk(transport, controller, names, server, mapping, camera, pending, windows, explorer,
                  args.insert_desk, tasks, survey_first=not (args.explore or stair_course), stairs=stairs,
-                 gazebo_goals=gazebo_goals)
+                 gazebo_goals=gazebo_goals, landmarks=landmarks, pickup=pickup)
             if stair_course and args.headless:
                 return
             while (rclpy.ok() and server.poll() is None and mapping.poll() is None

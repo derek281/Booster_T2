@@ -12,7 +12,7 @@ import yaml
 
 from run_t2_gazebo_preview import PROJECT, SLAM
 from run_t2_walk import STOP_COMMAND
-from t2_corridor_stairs import staircase_model
+from t2_corridor_stairs import cut_floor, staircase_model
 
 
 DESK_NAME = "exploration_test_desk"
@@ -34,6 +34,7 @@ def pose(element):
 def collision_parts(*, stair_rise=None) -> Iterator:
     world = ET.parse(SLAM / "worlds/booster_rgbd_corridor.sdf").find("world")
     if stair_rise is not None:
+        cut_floor(world)
         world.append(staircase_model(stair_rise))
     for model in world.findall("model"):
         yield model, *pose(model)
@@ -50,6 +51,8 @@ def with_corridor_collisions(directory, *, insert_desk=False, stair_rise=None):
     xml = ET.parse(source)
     xml.find("compiler").set("meshdir", str(source.parent / "meshes"))
     world = xml.find("worldbody")
+    if stair_rise is not None:
+        world.remove(world.find("geom[@name='floor']"))
     count = 0
     for model, origin, rotation in collision_parts(stair_rise=stair_rise):
         for link in model.findall("link"):

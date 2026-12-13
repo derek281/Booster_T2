@@ -21,6 +21,7 @@ from run_t2_walk import STOP_COMMAND
 CLEARANCE = 0.38
 NEAR_FIELD = 0.86
 PLAN_INTERVAL = 0.7
+GOAL_TOLERANCE = 0.10
 NEIGHBORS = ((-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (-1, 1), (1, -1), (1, 1))
 EIGHT_CONNECTED = np.ones((3, 3), dtype=bool)
 
@@ -88,7 +89,7 @@ class WalkingGrid:
         score = np.abs(distances - 2.0) + 2.0 * turns - 0.6 * np.minimum(0.8, self.clearance[tuple(candidates.T)])
         return tuple(candidates[np.argmin(np.where(usable, score, np.inf))])
 
-    def approach_goal(self, position, landmark):
+    def approach_goal(self, position, landmark, *, min_range=0.70, max_range=1.25):
         start = self.cell(position)
         if not self.clear(start):
             return None
@@ -96,10 +97,10 @@ class WalkingGrid:
         cells = np.argwhere(regions == regions[start])
         points = self.origin + (cells[:, ::-1] + 0.5) * self.resolution
         distance = np.linalg.norm(points - landmark, axis=1)
-        candidates = (distance >= 0.70) & (distance <= 1.25)
+        candidates = (distance >= min_range) & (distance <= max_range)
         if not candidates.any():
             return None
-        score = np.abs(distance - 0.90) + 0.1 * np.linalg.norm(points - position, axis=1)
+        score = np.abs(distance - min(min_range + 0.20, (min_range + max_range) / 2)) + 0.1 * np.linalg.norm(points - position, axis=1)
         return points[np.argmin(np.where(candidates, score, np.inf))]
 
     def route(self, start, goal):
@@ -172,6 +173,8 @@ class FrontierExplorer:
         self.progress_at = 0.0
         self.best_distance = math.inf
         self.goal_stalled = False
+        self.goal_settled_at = None
+        self.on_manual_goal = None
         self.last_state = None
         self.path_pub = node.create_publisher(
             Path, "/booster_t2/explore/path", QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL),
@@ -186,13 +189,16 @@ class FrontierExplorer:
     def clicked_point(self, message):
         self.request_goal(message.header.frame_id, message.point.x, message.point.y)
 
-    def request_goal(self, frame, x, y):
+    def request_goal(self, frame, x, y, *, manual=True):
         if not self.goals_enabled:
             return
         if frame != "map" or not all(map(math.isfinite, (x, y))):
             self.node.get_logger().warning("The walking goal must have a finite position in the map frame.")
             return
         print(f"Received walking goal at ({x:.2f}, {y:.2f}).", flush=True)
+        if manual and self.on_manual_goal is not None:
+            self.on_manual_goal()
+        self.goal_settled_at = None
         self.requested = np.array([x, y])
         self.goal_stalled = False
         self.clear_path()
@@ -291,16 +297,21 @@ class FrontierExplorer:
             return STOP_COMMAND
         position, yaw, blocked = observation
         now = time.monotonic()
-        if self.requested is not None and math.dist(position, self.requested) <= 0.24:
-            self.clear_path()
-            self.state("Walking goal reached. Standing.")
-            if self.goal_only:
-                self.requested = None
+        if self.requested is not None and math.dist(position, self.requested) <= GOAL_TOLERANCE:
+            if self.goal_settled_at is None:
+                self.goal_settled_at = data.time
+                self.clear_path()
+            if data.time - self.goal_settled_at >= 0.35:
+                self.state("Walking goal reached. Standing.")
+                if self.goal_only:
+                    self.requested = None
             return STOP_COMMAND
+        self.goal_settled_at = None
         if self.goal_stalled:
             self.state("Standing: walking stalled. Select a new goal to retry.")
             return STOP_COMMAND
-        if (self.path and math.dist(position, self.path[0]) <= 0.20
+        if (self.path and (len(self.path) > 1 or self.requested is None)
+                and math.dist(position, self.path[0]) <= 0.20
                 and (len(self.path) == 1 or self.grid.visible(position, self.path[1]))):
             self.path.pop(0)
             self.best_distance = math.inf
@@ -326,8 +337,17 @@ class FrontierExplorer:
                         else grid.frontier_goal(start, position, yaw, explored))
                 if goal is not None:
                     self.path = grid.route(start, goal)
+                    if self.requested is not None and grid.clear(goal):
+                        if start == goal and grid.visible(position, self.requested):
+                            self.path = [self.requested]
+                        elif self.path:
+                            previous = self.path[-2] if len(self.path) > 1 else position
+                            if grid.visible(previous, self.requested):
+                                self.path[-1] = self.requested
+                            elif grid.visible(self.path[-1], self.requested):
+                                self.path.append(self.requested)
                     if self.path:
-                        self.target = grid.world(goal)
+                        self.target = self.path[-1]
                         name = "Walking goal" if self.requested is not None else "Exploring frontier"
                         self.state(f"{name} at ({self.target[0]:.2f}, {self.target[1]:.2f}) via {len(self.path)} points.")
                         self.publish_path([position, *self.path])
@@ -354,7 +374,9 @@ class FrontierExplorer:
                     self.goal_stalled = True
                 self.clear_path()
                 return STOP_COMMAND
-            speed = min(0.30, max(0.13, 0.65 * (distance - 0.08)))
+            final = len(self.path) == 1 and self.requested is not None
+            speed = (min(0.23, max(0.07, 0.72 * distance)) if final
+                     else min(0.30, max(0.13, 0.65 * (distance - 0.08))))
             ahead = position + min(distance, 0.25) * np.array([math.cos(yaw), math.sin(yaw)])
             forward = speed if abs(error) < 0.24 and self.grid.visible(position, ahead) else 0.0
             return forward, 0.0, float(np.clip(1.65 * error, -0.48, 0.48))

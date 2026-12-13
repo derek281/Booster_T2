@@ -21,6 +21,7 @@ from run_t2_gazebo_preview import PROJECT, SLAM
 
 class CorridorLandmarks:
     def __init__(self, stack, node, database):
+        cv2.setNumThreads(1)
         self.output = database.with_suffix(".landmarks.json")
         self.landmarks = []
         self.bridge = CvBridge()
@@ -30,6 +31,7 @@ class CorridorLandmarks:
         self.pending = None
         self.work = None
         self.last = -4
+        self.active = True
         dictionary = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_APRILTAG_36h11)
         self.tags = cv2.aruco.ArucoDetector(dictionary)
         self.sift = cv2.SIFT_create(nfeatures=1100, contrastThreshold=0.015)
@@ -45,8 +47,7 @@ class CorridorLandmarks:
             if features is not None:
                 self.portraits.append((path.stem, image.shape, keypoints, features))
         weights = PROJECT / "ros2_ws/src/booster_t2_perception/offline_pkg/05_MODELS/yolov8n.pt"
-        self.ball = YOLO(str(weights))
-        self.classes = [i for i, label in self.ball.names.items() if label == "sports ball"]
+        self.objects = YOLO(str(weights))
         subscribers = [
             Subscriber(node, kind, f"/boostercamera/head/{topic}", qos_profile=qos_profile_sensor_data)
             for kind, topic in ((Image, "rgb"), (Image, "depth"), (CameraInfo, "rgb/camera_info"))
@@ -57,7 +58,8 @@ class CorridorLandmarks:
         self.save()
 
     def receive(self, rgb, depth, info):
-        self.pending = rgb, depth, info
+        if self.active:
+            self.pending = rgb, depth, info
 
     def update(self):
         if self.work is not None:
@@ -66,7 +68,7 @@ class CorridorLandmarks:
             for item in self.work.result():
                 self.remember(item)
             self.work = None
-        if self.pending is None:
+        if not self.active or self.pending is None:
             return
         rgb, depth, info = self.pending
         stamp = Time.from_msg(rgb.header.stamp)
@@ -79,6 +81,16 @@ class CorridorLandmarks:
             return
         self.last = seconds
         self.work = self.pool.submit(self.detect, rgb, depth, info, pose, seconds)
+
+    def finish(self):
+        self.active = False
+        self.pending = None
+        if self.work is not None:
+            for item in self.work.result():
+                self.remember(item)
+            self.work = None
+        self.save()
+        print(f"Survey recognition complete. Saved {len(self.landmarks)} landmarks.", flush=True)
 
     def detect(self, rgb, depth, info, pose, seconds):
         image = self.bridge.imgmsg_to_cv2(rgb, "bgr8")
@@ -125,11 +137,14 @@ class CorridorLandmarks:
         results = [
             self.entry(label, center, rotation, t, seconds) for label, _, center in balls
         ]
-        if self.classes:
-            prediction = self.ball.predict(image, classes=self.classes, imgsz=480, conf=0.28, verbose=False)[0]
-            for u, v, _, _ in prediction.boxes.xywh.cpu().numpy():
-                if not any((u-x)**2 + (v-y)**2 < r*r for _, (x, y, r), _ in balls):
-                    detections.append(("sports ball", (u, v)))
+        prediction = self.objects.predict(image, imgsz=480, conf=0.35, verbose=False)[0]
+        for box, category in zip(prediction.boxes.xywh.cpu().numpy(),
+                                 prediction.boxes.cls.cpu().numpy(), strict=True):
+            u, v = box[:2]
+            label = prediction.names[int(category)]
+            if label == "sports ball" and any((u-x)**2 + (v-y)**2 < r*r for _, (x, y, r), _ in balls):
+                continue
+            detections.append((label, (u, v)))
         for label, (u, v) in detections:
             if not (3 <= u < depth.width - 3 and 3 <= v < depth.height - 3):
                 continue

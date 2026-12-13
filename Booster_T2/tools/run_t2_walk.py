@@ -49,10 +49,12 @@ class WalkController(MujocoController):
         if not math.isclose(self.cfg.policy_dt, model.opt.timestep * self.decimation):
             raise RuntimeError("The MuJoCo timestep and decimation must match the T2 policy period.")
 
-    def step(self, command):
+    def step(self, command, *, head_yaw=None):
         self.vel_command.lin_vel_x, self.vel_command.lin_vel_y, self.vel_command.ang_vel_yaw = command
         self.update_state()
         targets = self.policy_step()
+        if head_yaw is not None:
+            targets[self.mj_model.joint("aa_head_yaw_joint").id - 1] = head_yaw
         if self.is_running:
             self.ctrl_step(targets)
         if not self.is_running or self.mj_data.qpos[2] < 0.45:
