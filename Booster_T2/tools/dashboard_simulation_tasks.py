@@ -12,7 +12,7 @@ import yaml
 
 from run_t2_gazebo_preview import SLAM
 from run_t2_walk import STOP_COMMAND
-from t2_frontier_explorer import WalkingGrid
+from t2_frontier_explorer import CARRY_CLEARANCE, WalkingGrid
 from scipy.spatial.transform import Rotation
 from rclpy.time import Time
 from tf2_ros import TransformException
@@ -38,6 +38,8 @@ class SimulationTasks:
         self.pickup = pickup
         self.returning_with_ball = False
         self.pickup_align_until = None
+        self.retreat_origin = None
+        self.retreat_until = None
         self.explorer = explorer
         self.database = database
         self.directory = directory
@@ -67,6 +69,8 @@ class SimulationTasks:
             self.pickup.cancel()
         self.returning_with_ball = False
         self.pickup_align_until = None
+        self.retreat_origin = None
+        self.retreat_until = None
         self.object_request = None
 
     def manual_goal(self):
@@ -178,7 +182,10 @@ class SimulationTasks:
             goal = (grid.approach_goal(position, landmark, min_range=0.57, max_range=0.73)
                     if self.fetch_requested else grid.approach_goal(position, landmark))
             if goal is not None:
-                self.explorer.request_goal("map", *goal, manual=False)
+                if self.fetch_requested:
+                    self.explorer.request_goal("map", *goal, manual=False, tolerance=0.055)
+                else:
+                    self.explorer.request_goal("map", *goal, manual=False)
                 self.object_goal = goal
                 self.paused = False
                 self.message = None
@@ -187,6 +194,19 @@ class SimulationTasks:
 
     def pickup_command(self, data, now):
         if self.pickup.lifted:
+            position = np.asarray(data.qpos[:2])
+            if self.retreat_origin is None:
+                self.retreat_origin = position.copy()
+                self.retreat_until = data.time + 6.0
+                self.explorer.blockers.clear()
+            if data.time < self.retreat_until and np.linalg.norm(position - self.retreat_origin) < 0.32:
+                observation = self.explorer.observe()
+                if observation is None:
+                    return STOP_COMMAND
+                map_position, yaw, _ = observation
+                back = map_position - 0.07 * np.array((math.cos(yaw), math.sin(yaw)))
+                if WalkingGrid(self.explorer.map, (), clearance=CARRY_CLEARANCE).visible(map_position, back):
+                    return -0.13, 0., 0.
             self.pickup_align_until = None
             self.returning_with_ball = True
             self.message = "Football lifted. Returning to the start."
@@ -204,17 +224,19 @@ class SimulationTasks:
                 self.cancel_object()
             elif abs(heading) > 0.10:
                 return 0., 0., float(np.clip(1.6 * heading, -0.45, 0.45))
-            elif math.hypot(dx, dy) > 0.63:
+            elif self.pickup.begin():
+                return STOP_COMMAND
+            elif math.hypot(dx, dy) > 0.58:
                 observation = self.explorer.observe()
                 if observation is not None and self.explorer.map is not None:
                     position, map_yaw, _ = observation
                     floor = WalkingGrid(self.explorer.map, ())
-                    ahead = position + 0.075 * np.array((math.cos(map_yaw), math.sin(map_yaw)))
+                    ahead = position + 0.045 * np.array((math.cos(map_yaw), math.sin(map_yaw)))
                     if floor.visible(position, ahead):
                         return 0.085, 0., 0.
                 self.message = "No mapped clearance to move into Revo2 reach."
                 self.cancel_object()
-            elif not self.pickup.begin():
+            else:
                 self.message = "The football is outside the simulated Revo2 reach from this pose."
                 self.cancel_object()
         return STOP_COMMAND

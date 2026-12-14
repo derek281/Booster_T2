@@ -19,6 +19,7 @@ from run_t2_walk import STOP_COMMAND
 
 
 CLEARANCE = 0.38
+CARRY_CLEARANCE = 0.33
 NEAR_FIELD = 0.86
 PLAN_INTERVAL = 0.7
 GOAL_TOLERANCE = 0.10
@@ -27,7 +28,7 @@ EIGHT_CONNECTED = np.ones((3, 3), dtype=bool)
 
 
 class WalkingGrid:
-    def __init__(self, message, live_obstacles):
+    def __init__(self, message, live_obstacles, *, clearance=CLEARANCE):
         info = message.info
         self.origin = np.array([info.origin.position.x, info.origin.position.y])
         self.resolution = info.resolution
@@ -39,7 +40,7 @@ class WalkingGrid:
             if self.contains(cell):
                 solid[cell] = True
         self.clearance = distance_transform_edt(~solid) * self.resolution if solid.any() else np.full(cells.shape, np.inf)
-        self.free = (cells == 0) & (self.clearance >= CLEARANCE)
+        self.free = (cells == 0) & (self.clearance >= clearance)
         # A frontier has unexplored space nearby and enough clearance to stop
         # on measured floor. The density check rejects tiny holes in the grid.
         unknown = cells < 0
@@ -161,6 +162,7 @@ class FrontierExplorer:
         self.cloud_received = -math.inf
         self.processed_stamp = None
         self.blocked = False
+        self.grasp_geometry = None
         self.path = []
         self.target = None
         self.requested = None
@@ -174,6 +176,7 @@ class FrontierExplorer:
         self.best_distance = math.inf
         self.goal_stalled = False
         self.goal_settled_at = None
+        self.goal_tolerance = GOAL_TOLERANCE
         self.on_manual_goal = None
         self.last_state = None
         self.path_pub = node.create_publisher(
@@ -189,7 +192,7 @@ class FrontierExplorer:
     def clicked_point(self, message):
         self.request_goal(message.header.frame_id, message.point.x, message.point.y)
 
-    def request_goal(self, frame, x, y, *, manual=True):
+    def request_goal(self, frame, x, y, *, manual=True, tolerance=GOAL_TOLERANCE):
         if not self.goals_enabled:
             return
         if frame != "map" or not all(map(math.isfinite, (x, y))):
@@ -199,6 +202,7 @@ class FrontierExplorer:
         if manual and self.on_manual_goal is not None:
             self.on_manual_goal()
         self.goal_settled_at = None
+        self.goal_tolerance = tolerance
         self.requested = np.array([x, y])
         self.goal_stalled = False
         self.clear_path()
@@ -271,6 +275,9 @@ class FrontierExplorer:
         near = ((points[:, 0] > 0.47) & (points[:, 0] < NEAR_FIELD) & (np.abs(points[:, 1]) < 0.34)
                 & (points[:, 2] > 0.20) & (points[:, 2] < 1.50))
         obstacles = points[near]
+        if self.grasp_geometry is not None and len(obstacles):
+            for center, radius in self.grasp_geometry():
+                obstacles = obstacles[np.linalg.norm(obstacles - center, axis=1) > radius]
         if len(obstacles) >= 12:
             # Use the camera's pose at image time to add observed obstacles in map coordinates.
             try:
@@ -297,7 +304,8 @@ class FrontierExplorer:
             return STOP_COMMAND
         position, yaw, blocked = observation
         now = time.monotonic()
-        if self.requested is not None and math.dist(position, self.requested) <= GOAL_TOLERANCE:
+        clearance_radius = CARRY_CLEARANCE if self.grasp_geometry is not None and self.grasp_geometry() else CLEARANCE
+        if self.requested is not None and math.dist(position, self.requested) <= self.goal_tolerance:
             if self.goal_settled_at is None:
                 self.goal_settled_at = data.time
                 self.clear_path()
@@ -327,9 +335,11 @@ class FrontierExplorer:
             self.plan_at = now + PLAN_INTERVAL
             self.blockers = [(stamp, points) for stamp, points in self.blockers if now - stamp < 12.0]
             self.deferred = [(until, point) for until, point in self.deferred if now < until]
-            self.grid = grid = WalkingGrid(self.map, (point for _, points in self.blockers for point in points))
+            self.grid = grid = WalkingGrid(
+                self.map, (point for _, points in self.blockers for point in points), clearance=clearance_radius,
+            )
             if any(not grid.visible(a, b) for a, b in pairwise([position, *self.path])):
-                self.replan("Updated map blocks the route. Replanning.", now)
+                self.replan("The observed free path changed. Replanning.", now)
             if not self.path and grid.clear(grid.cell(position)):
                 start = grid.cell(position)
                 explored = [*self.visited, *(point for _, point in self.deferred)]
@@ -359,10 +369,16 @@ class FrontierExplorer:
             delta = self.path[0] - position
             distance = float(np.linalg.norm(delta))
             error = math.remainder(math.atan2(delta[1], delta[0]) - yaw, math.tau)
-            if blocked and abs(error) < 0.24:
-                self.replan("Obstacle detected in live depth. Stopping to replan.", now)
-                self.plan_at = 0.0
-                return STOP_COMMAND
+            if blocked and self.blockers and abs(error) < 0.24:
+                # A surface beyond a reachable stopping point must not prevent arrival.
+                # Compare the newest depth obstacles with the segment the robot will walk.
+                offsets = self.blockers[-1][1] - position
+                along = np.clip((offsets @ delta) / max(distance**2, 1e-9), 0., 1.)
+                clearance = np.linalg.norm(offsets - along[:, None] * delta, axis=1)
+                if np.any(clearance < clearance_radius):
+                    self.replan("Obstacle detected on the walking segment. Replanning.", now)
+                    self.plan_at = 0.0
+                    return STOP_COMMAND
             if distance < self.best_distance - 0.07:
                 self.best_distance = distance
                 self.progress_at = now

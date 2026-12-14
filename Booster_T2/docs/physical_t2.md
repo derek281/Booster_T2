@@ -1,5 +1,8 @@
 # Physical Booster T2 bring-up
 
+If the PC and robot are isolated from the internet, follow the
+[offline installation and bring-up guide](physical_t2_offline.md) first.
+
 Start by running the project on your Ubuntu 24.04 / ROS 2 Kilted development
 computer and connecting it to the T2 over Ethernet. The robot supplies its
 camera data and SDK telemetry. The computer runs the preflight and mapping
@@ -23,8 +26,9 @@ Booster support. Save it in a local commissioning record.
 The camera ROS domain and SDK DDS domain serve different parts of this
 project. Enter each value from the robot configuration. The SDK manual
 shows domain 0 in its examples. The robot may use a different value.
-The vendor SDK supports x86-64 and ARM64, while this project's current
-CMake configuration selects the vendored **x86-64** SDK library.
+The CMake build selects the vendored x86-64 or ARM64 SDK archive from
+the target architecture. ARM64 and firmware compatibility still need
+onboard validation.
 
 [Booster C++ SDK quick start](https://docs.booster.tech/docs/developer-guide/cpp/quick-start/) · [SDK and firmware changelog](https://docs.booster.tech/docs/developer-guide/cpp/changelog/)
 
@@ -274,6 +278,67 @@ camera or TF timestamps. For a fresh trial, stop the launch with
 This launch builds a map from the camera. It publishes mapping outputs
 and leaves physical motion under the operator's control.
 
+## Preview click-to-walk on the physical map
+
+With the camera and TF checks above complete, the following launch adds
+the Nav2 planner and an RViz route display. Check that the selected
+overlay can find `nav2_planner`, `nav2_navfn_planner`, and
+`nav2_lifecycle_manager`. Include their matching Kilted packages and
+dependencies in the offline bundle if needed. The current base frame in the
+planner configuration is `base_footprint`. If your measured tracking
+frame has a different name, supply a copy of
+`ros2_ws/src/booster_t2_slam/config/rgbd_navigation.yaml` with
+`robot_base_frame` updated. Supply the verified camera topic overrides
+from the previous step.
+
+```bash
+ros2 launch booster_t2_slam physical_navigation_preview.launch.py \
+  frame_id:=base_footprint odometry:=tf odom_frame_id:=odom \
+  rgb_topic:="$T2_RGB_TOPIC" depth_topic:="$T2_DEPTH_TOPIC" \
+  camera_info_topic:="$T2_CAMERA_INFO_TOPIC" \
+  database_path:="$HOME/.ros/t2_physical_preview_$(date +%Y%m%d_%H%M%S).db"
+```
+
+Use the actual odometry frame or select the RGB-D fallback when hardware
+odometry is unavailable. Verify that `map` remains connected to the
+tracking frame before clicking. In **2D Goal Pose**, select an observed
+floor point and look for the **Route preview** path. The planner uses
+observed occupancy, inflates mapped obstacles and excludes unknown
+cells. The launch publishes paths only. This planner uses a 2D map and
+consequently cannot verify a drop-off, determine stair traversability or
+react to an obstacle before it has entered the map.
+
+### Compensate for head motion in the map
+
+The camera pose depends on the measured head yaw and pitch, plus any
+body rotation reported by the tracking odometry and TF. Use the robot's
+existing calibrated, timestamped TF when available. If a driver supplies
+timestamped measured `sensor_msgs/msg/JointState` and the head chain has
+no TF publisher, add these arguments:
+
+```bash
+head_urdf:=/absolute/path/to/calibrated_t2_head.urdf
+head_joint_states:=/joint_states
+```
+
+Pass both assignments on the launch command line. The URDF must connect the real
+tracking frame to the real optical frame. Joint names, signs and axes
+must agree with the measured angles. Keep a single publisher for each
+transform. The preview uses robot_state_publisher to build TF from
+measured joints, which lets RTAB-Map project each observation at its
+timestamp. This compensates camera pose in the map. Active head
+stabilization and body attitude estimation are separate functions.
+Check that the optical angle changes with the measured head while the
+base is stationary. The simulated cart URDF contains a synthetic mount
+offset and is intended for Gazebo.
+
+The simulated 25 cm staircase uses five steps down, a two-meter landing,
+and five steps back up. Start it with
+`bash Booster_T2/tools/run_t2_walk.sh --gazebo --stairs` from the
+repository root. The current gait recognizes the drop and holds at the
+edge. The 6 cm variant provides a traversable simulation test. The
+original wheeled cart continues to use the flat corridor.
+
 ## 8. Validate powered motion and other features in order
 
 1. **Verify the factory controller first.** Follow Booster's preparation
@@ -310,8 +375,8 @@ Keep the development computer connected for the first hardware trials.
 For a later onboard deployment, use the SSH and access procedure supplied
 with the T2. Check the onboard OS and CPU architecture with
 `cat /etc/os-release` and `uname -m`. If the onboard computer is ARM64,
-the current x86-64 build must be rebuilt with an ARM64 SDK library
-supported by the robot firmware and a compatible ROS 2 environment.
+rebuild for ARM64 with a compatible ROS 2 environment. CMake selects
+the vendored ARM64 archive, which must match the robot firmware.
 Confirm the supported application install location and startup procedure
 with Booster before installing onboard components. Keep the vendor
 controller and its services in place during initial commissioning.

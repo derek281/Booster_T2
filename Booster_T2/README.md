@@ -1,7 +1,14 @@
 # Booster T2 workspace
 
+Start with the [whole-project guide](docs/project_guide.md),
+[ROS package and topic reference](docs/ros_packages_and_topics.md), and
+[dashboard guide](docs/dashboard_guide.md).
+
 See the [physical T2 bring-up guide](docs/physical_t2.md) for robot network setup,
-receive-only checks, and live RGB-D mapping.
+receive-only checks, and live RGB-D mapping. For an isolated PC, use the
+[offline package guide](docs/physical_t2_offline.md). The
+[SLAM package guide](ros2_ws/src/booster_t2_slam/README.md) covers the shared
+RTAB-Map launch, Gazebo sensor validation, and map loading.
 
 ## Build the workspace
 

@@ -31,6 +31,9 @@ setup(
     ],
     entry_points={
         "console_scripts": [
+            "cart_keyboard = booster_t2_slam.cart_keyboard:main",
+            "validate_slam = booster_t2_slam.validate_slam:main",
+            "benchmark_slam = booster_t2_slam.benchmark_slam:main",
             "gazebo_camera_route = booster_t2_slam.gazebo_camera_route:main",
             "gazebo_corridor_mission = booster_t2_slam.gazebo_corridor_mission:main",
             "gazebo_corridor_odometry = booster_t2_slam.gazebo_corridor_odometry:main",

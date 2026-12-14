@@ -1,0 +1,34 @@
+<?xml version="1.0"?>
+<robot name="t2_slam_gazebo_head">
+  <link name="base_footprint"/>
+  <link name="trunk"/>
+  <!-- Elevate the standard T2 head chain to the legacy rig's camera height. -->
+  <joint name="sim_trunk_mount" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="trunk"/>
+    <origin xyz="0 0 0.977412" rpy="0 0 0"/>
+  </joint>
+  <!-- Joint geometry and limits from T2_31dof.urdf. -->
+  <link name="head_yaw_link"/>
+  <joint name="aa_head_yaw_joint" type="revolute">
+    <parent link="trunk"/>
+    <child link="head_yaw_link"/>
+    <origin xyz="0.0537 0 0.2174" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-1.099557429" upper="1.099557429" effort="22" velocity="18.53539666"/>
+  </joint>
+  <link name="head_pitch_link"/>
+  <joint name="head_pitch_joint" type="revolute">
+    <parent link="head_yaw_link"/>
+    <child link="head_pitch_link"/>
+    <origin xyz="0 0 0.08506" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-0.314159265" upper="0.401425728" effort="22" velocity="18.53539666"/>
+  </joint>
+  <link name="head_booster_stereo_rgb_link"/>
+  <joint name="head_booster_stereo_rgb_joint" type="fixed">
+    <parent link="head_pitch_link"/>
+    <child link="head_booster_stereo_rgb_link"/>
+    <origin xyz="0.08684 0.0349 0.08245" rpy="-2.1792181 0 -1.57079633"/>
+  </joint>
+</robot>

@@ -7,7 +7,7 @@ from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
 from launch.actions import IncludeLaunchDescription
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import LaunchConfiguration
+from launch.substitutions import IfElseSubstitution, LaunchConfiguration
 
 def generate_launch_description():
     use_sim_time = LaunchConfiguration("use_sim_time")
@@ -27,8 +27,11 @@ def generate_launch_description():
         launch_arguments={
             # Runtime
             "use_sim_time": use_sim_time,
-            "localization": "false",
+            "localization": LaunchConfiguration("localization"),
+            "initial_pose": LaunchConfiguration("initial_pose"),
             "namespace": "rtabmap",
+            # RTAB-Map always creates a GPS subscription. Keep it hidden and unused.
+            "gps_topic": "_unused_gps",
 
             # Robot and TF frames
             "frame_id": LaunchConfiguration("frame_id"),
@@ -36,8 +39,8 @@ def generate_launch_description():
 
             # Select TF-based odometry when a robot already publishes it.
             "odom_frame_id": LaunchConfiguration("odom_frame_id"),
-            "odom_topic": "/rtabmap/odom",
-            "vo_frame_id": "odom",
+            "odom_topic": LaunchConfiguration("odom_topic"),
+            "vo_frame_id": LaunchConfiguration("vo_frame_id"),
             "odom_guess_frame_id": LaunchConfiguration("odom_guess_frame_id"),
 
             # RTAB-Map publishes map -> the configured odometry frame.
@@ -45,13 +48,13 @@ def generate_launch_description():
 
             "visual_odometry": LaunchConfiguration("visual_odometry"),
             "icp_odometry": "false",
-            "publish_tf_odom": "true",
+            "publish_tf_odom": LaunchConfiguration("visual_odometry"),
 
             # Pre-synchronize RGB, depth and CameraInfo.
-            "approx_sync": "false",
-            "rgbd_sync": "true",
+            "approx_sync": LaunchConfiguration("approx_sync"),
+            "rgbd_sync": LaunchConfiguration("rgbd_sync"),
             "approx_rgbd_sync": LaunchConfiguration("approx_rgbd_sync"),
-            "subscribe_rgbd": "true",
+            "subscribe_rgbd": LaunchConfiguration("rgbd_sync"),
             "rgbd_topic": "rgbd_image",
             "topic_queue_size": "10",
             "sync_queue_size": "10",
@@ -67,11 +70,25 @@ def generate_launch_description():
 
             # Use raw camera topics.
             "compressed": "false",
-            "qos": "2",
+            "qos": LaunchConfiguration("qos"),
+            "imu_topic": LaunchConfiguration("imu_topic"),
+            "ground_truth_frame_id": LaunchConfiguration("ground_truth_frame_id"),
 
             # Preserve the Booster T2 mapping database.
             "database_path": database_path,
-            "args": LaunchConfiguration("slam_args"),
+            "args": [
+                LaunchConfiguration("slam_args"),
+                IfElseSubstitution(
+                    LaunchConfiguration("planar_registration"),
+                    if_value=" --Reg/Force3DoF true",
+                    else_value="",
+                ),
+                IfElseSubstitution(
+                    LaunchConfiguration("compact_depth"),
+                    if_value=" --Mem/SaveDepth16Format true --Mem/DepthCompressionFormat .rvl",
+                    else_value="",
+                ),
+            ],
 
             # Optional visualization
             "rviz": rviz,
@@ -81,6 +98,17 @@ def generate_launch_description():
     )
 
     return LaunchDescription([
+        DeclareLaunchArgument("planar_registration", default_value="false", choices=["true", "false"]),
+        DeclareLaunchArgument("compact_depth", default_value="false", choices=["true", "false"]),
+        DeclareLaunchArgument("localization", default_value="false"),
+        DeclareLaunchArgument("initial_pose", default_value=""),
+        DeclareLaunchArgument("odom_topic", default_value="/rtabmap/odom"),
+        DeclareLaunchArgument("vo_frame_id", default_value="odom"),
+        DeclareLaunchArgument("approx_sync", default_value="false"),
+        DeclareLaunchArgument("rgbd_sync", default_value="true"),
+        DeclareLaunchArgument("qos", default_value="2"),
+        DeclareLaunchArgument("imu_topic", default_value="/imu/data"),
+        DeclareLaunchArgument("ground_truth_frame_id", default_value=""),
         DeclareLaunchArgument(
             "frame_id", default_value="camera_link", description="Frame tracked by visual odometry",
         ),
@@ -97,7 +125,7 @@ def generate_launch_description():
         DeclareLaunchArgument(
             "slam_args",
             default_value=(
-                "--Reg/Force3DoF false --Grid/Sensor 1 --Grid/3D true "
+                "--Grid/Sensor 1 --Grid/3D true "
                 "--Grid/CellSize 0.05 --Grid/RangeMax 6.0"
             ),
         ),

@@ -16,6 +16,7 @@ from t2_corridor_stairs import END, START, WALKABLE_RISE, WIDTH, treads
 
 
 CLOUD_TOPIC = "/booster_t2/gazebo/cloud"
+STEEP_APPROACH = START - 0.60
 
 
 class StairTraversal:
@@ -75,8 +76,12 @@ class StairTraversal:
         for start, length, height in self.treads:
             band = (x > start - 0.06) & (x < start + length + 0.06)
             expected[band] = height
+        far = forward + 1.05
+        if not self.can_cross:
+            # The descending flight is outside the floor we intend to walk on.
+            far = min(far, START - 0.08)
         return np.count_nonzero(
-            (x > forward + 0.27) & (x < forward + 1.05) & (abs(y) < 0.30)
+            (x > forward + 0.27) & (x < far) & (abs(y) < 0.30)
             & (z > expected + 0.12) & (z < 1.55)
         ) >= 12
 
@@ -87,25 +92,34 @@ class StairTraversal:
         if data.time > 40:
             if not self.recognized:
                 raise RuntimeError("Stair recognition timed out before confirming the descending profile.")
+            if not self.can_cross:
+                raise RuntimeError("The T2 did not reach the stopping point on the stair approach.")
             raise RuntimeError("Stair traversal timed out before the T2 reached the far floor.")
         if not self.recognized and self.confirmations >= 3:
             self.recognized = True
             if not self.can_cross:
-                print("RGB-D recognized the descending stair profile. T2 is standing at the approach "
-                      "because the walking policy cannot climb this height.", flush=True)
-                self.done = True
-                return STOP_COMMAND
-            print("RGB-D recognized five descending treads. Starting stair traversal.", flush=True)
+                print("RGB-D recognized the 25 cm stairs. Walking to the stopping distance.",
+                      flush=True)
+            else:
+                print("RGB-D recognized five descending treads. Starting stair traversal.", flush=True)
         if time.monotonic() - self.received_at > 1.0:
             return STOP_COMMAND
 
         x, y, _, w, qx, qy, qz = data.qpos[:7]
         yaw = math.atan2(2 * (w*qz + qx*qy), 1 - 2 * (qy*qy + qz*qz))
         steering = float(np.clip(-y, -0.16, 0.16)), float(np.clip(-2*yaw, -0.55, 0.55))
-        if not self.recognized:
-            # The upper floor occludes the steep flight from the starting pose.
-            if not self.can_cross and x < START - 0.45 and not self.blocked(x):
+        if not self.can_cross:
+            if x < STEEP_APPROACH and self.stopped_at is None and not self.blocked(x):
                 return 0.16, *steering
+            if self.recognized and (x >= STEEP_APPROACH or self.stopped_at is not None):
+                if self.stopped_at is None:
+                    self.stopped_at = data.time
+                self.done = data.time - self.stopped_at >= 1.5
+                if self.done:
+                    print(f"T2 stopped {START - x:.2f} m before the 25 cm staircase. "
+                          "The current walking policy cannot traverse this height.", flush=True)
+            return STOP_COMMAND
+        if not self.recognized:
             return STOP_COMMAND
         if self.blocked(x):
             return STOP_COMMAND

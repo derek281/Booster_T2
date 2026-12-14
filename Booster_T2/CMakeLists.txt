@@ -16,17 +16,7 @@ set(
     "${CMAKE_CURRENT_SOURCE_DIR}/sdk/booster_robotics_sdk"
 )
 
-set(
-    BOOSTER_SDK_LIBRARY
-    "${BOOSTER_SDK_ROOT}/lib/x86_64/libbooster_robotics_sdk.a"
-)
-
-if(NOT EXISTS "${BOOSTER_SDK_LIBRARY}")
-    message(
-        FATAL_ERROR
-        "Booster SDK library not found: ${BOOSTER_SDK_LIBRARY}"
-    )
-endif()
+include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/BoosterSdkLibrary.cmake")
 
 add_library(
     booster_t2_core

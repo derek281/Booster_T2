@@ -26,17 +26,7 @@ set(
     "${BOOSTER_T2_ROOT}/sdk/booster_robotics_sdk"
 )
 
-set(
-    BOOSTER_SDK_LIBRARY
-    "${BOOSTER_SDK_ROOT}/lib/x86_64/libbooster_robotics_sdk.a"
-)
-
-if(NOT EXISTS "${BOOSTER_SDK_LIBRARY}")
-    message(
-        FATAL_ERROR
-        "Booster SDK library not found: ${BOOSTER_SDK_LIBRARY}"
-    )
-endif()
+include("${BOOSTER_T2_ROOT}/cmake/BoosterSdkLibrary.cmake")
 
 find_package(Threads REQUIRED)
 

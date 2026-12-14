@@ -1,0 +1,48 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+Visualization Manager:
+  Class: ""
+  Displays:
+    - Class: rviz_default_plugins/PointCloud2
+      Name: Accumulated RGB-D map
+      Enabled: true
+      Color Transformer: RGB8
+      Size (Pixels): 2
+      Style: Points
+      Topic:
+        Durability Policy: Transient Local
+        Reliability Policy: Reliable
+        Value: /rtabmap/cloud_map
+      Value: true
+    - Class: rviz_default_plugins/Map
+      Name: Occupancy grid
+      Enabled: false
+      Alpha: 0.3
+      Topic:
+        Durability Policy: Transient Local
+        Reliability Policy: Reliable
+        Value: /rtabmap/map
+      Value: false
+    - Class: rviz_default_plugins/TF
+      Name: TF
+      Enabled: false
+      Value: false
+  Global Options:
+    Fixed Frame: map
+    Background Color: 28; 31; 37
+    Frame Rate: 20
+  Tools:
+    - Class: rviz_default_plugins/Interact
+    - Class: rviz_default_plugins/MoveCamera
+    - Class: rviz_default_plugins/SetInitialPose
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Distance: 18
+      Pitch: 0.8
+      Yaw: 2.7
+      Focal Point:
+        X: 3
+        Y: 0
+        Z: 0

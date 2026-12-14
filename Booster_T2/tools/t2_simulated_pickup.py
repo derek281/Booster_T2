@@ -42,7 +42,7 @@ class SimulatedPickup:
         self.trunk = self.model.body("trunk").id
         self.waist = self.model.joint("waist_pitch_joint").qposadr[0]
         self.waist_pivot = self.model.body("waist_pitch_link").pos.copy()
-        self.lean = 0.53
+        self.lean = 0.66
         source = controller.mj_model
         common = [source.joint(i).name for i in range(1, source.njnt)]
         self.source_qpos = [source.joint(name).qposadr[0] for name in common]
@@ -51,6 +51,10 @@ class SimulatedPickup:
                                  for name in ARM_JOINTS] for side in SIDES])
         self.addresses = self.model.jnt_qposadr[self.arms]
         self.fingers = [i for i in range(self.model.njnt) if self.model.joint(i).name not in common]
+        self.hand_bodies = {self.model.jnt_bodyid[index] for index in self.fingers}
+        for side in SIDES:
+            for suffix in ("base_link", "wrist_roll_link", "wrist_yaw_link", "wrist_pitch_link"):
+                self.hand_bodies.add(self.model.body(f"{side}_{suffix}").id)
         self.ball = np.array(ball_position, dtype=float)
         self.started = None
         self.reach = None
@@ -106,9 +110,10 @@ class SimulatedPickup:
             self.mirrored_pose(lean)
             angles = []
             for side, sign, ids, addresses in zip(SIDES, (1, -1), self.arms, self.addresses, strict=True):
-                target = center + sign * 0.115 * lateral - 0.11 * forward + [0., 0., 0.025]
+                target = center + sign * 0.115 * lateral - 0.17 * forward + [0., 0., 0.025]
                 solution, error = self.solve_palm(side, ids, addresses, target, -sign * lateral)
-                if error > 0.045:
+                palm = self.data.body(f"{side}_base_link").xpos
+                if error > 0.065 or np.linalg.norm(palm - center) > 0.255:
                     self.data.qpos[self.addresses] = base_angles
                     return False
                 angles.append(solution)
@@ -143,6 +148,21 @@ class SimulatedPickup:
                 self.ball_offset = rotation.T @ (self.ball - midpoint)
             self.ball = midpoint + rotation @ self.ball_offset
             self.held = True
+
+    def grasp_geometry_in_base(self):
+        if not self.held:
+            return ()
+        trunk = self.source.body("trunk")
+        direction = trunk.xmat.reshape(3, 3)[:2, 0].copy()
+        direction /= np.linalg.norm(direction)
+        lateral = np.array((-direction[1], direction[0]))
+        regions = [(self.ball, 0.16)]
+        regions.extend((self.data.xpos[index], 0.095) for index in self.hand_bodies)
+        result = []
+        for center, radius in regions:
+            delta = center[:2] - trunk.xpos[:2]
+            result.append((np.array((delta @ direction, delta @ lateral, center[2])), radius))
+        return result
 
     @property
     def lifted(self):

@@ -1,0 +1,36 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+Visualization Manager:
+  Class: ""
+  Displays:
+    - Class: rviz_default_plugins/PointCloud2
+      Name: Accumulated RGB-D map
+      Enabled: true
+      Color Transformer: RGB8
+      Size (Pixels): 2
+      Style: Points
+      Topic:
+        Value: /rtabmap/cloud_map
+        Durability Policy: Transient Local
+        Reliability Policy: Reliable
+    - Class: rviz_default_plugins/Path
+      Name: Route preview
+      Enabled: true
+      Topic:
+        Value: /rgbd_navigation/path
+        Durability Policy: Transient Local
+        Reliability Policy: Reliable
+  Global Options:
+    Fixed Frame: map
+  Tools:
+    - Class: rviz_default_plugins/Interact
+    - Class: rviz_default_plugins/MoveCamera
+    - Class: rviz_default_plugins/SetGoal
+      Topic:
+        Value: /goal_pose
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Distance: 10
+      Pitch: 0.8

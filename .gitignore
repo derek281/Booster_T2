@@ -6,10 +6,13 @@
 /Booster_T2/log/
 
 /Booster_T2/ros2_ws/build/
+/Booster_T2/ros2_ws/build-*/
 
 /Booster_T2/ros2_ws/install/
+/Booster_T2/ros2_ws/install-*/
 
 /Booster_T2/ros2_ws/log/
+/Booster_T2/ros2_ws/log-*/
 
 /Booster_T2/ros2_ws/.gazebo-runtime/
 

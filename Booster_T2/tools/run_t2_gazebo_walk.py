@@ -16,6 +16,7 @@ from xml.etree import ElementTree as ET
 from builtin_interfaces.msg import Time
 from geometry_msgs.msg import TransformStamped
 from gz.msgs11.boolean_pb2 import Boolean
+from gz.msgs11.clock_pb2 import Clock as GazeboClock
 from gz.msgs11.pose_v_pb2 import Pose_V
 from gz.msgs11.vector3d_pb2 import Vector3d
 from gz.transport14 import Node
@@ -26,11 +27,13 @@ from rclpy.parameter import Parameter
 from rclpy.qos import DurabilityPolicy, QoSProfile, qos_profile_sensor_data
 from rclpy.signals import SignalHandlerOptions
 from rclpy.time import Time as RosTime
+from rosgraph_msgs.msg import Clock
 from scipy.spatial.transform import Rotation
 from sensor_msgs.msg import Image, PointCloud2
 from std_srvs.srv import Empty
 from tf2_ros import TransformBroadcaster, TransformException
 import torch
+import yaml
 from tasks.locomotion.robots.t2 import T2WalkTaskCfg
 
 from run_t2_gazebo_preview import SLAM, corridor_view, gazebo_model
@@ -168,6 +171,27 @@ def sync_poses(node, controller, names, timeout=1500, *, pickup=None):
     return okay and reply.data
 
 
+def publish_sim_clock(stack, transport, node):
+    topic = "/world/booster_rgbd/clock"
+    publisher = node.create_publisher(Clock, "/clock", qos_profile_sensor_data)
+    last_stamp = None
+
+    def receive(message):
+        nonlocal last_stamp
+        if not rclpy.ok() or not message.HasField("sim"):
+            return
+        seconds, nanoseconds = message.sim.sec, message.sim.nsec
+        stamp = seconds * 1_000_000_000 + nanoseconds
+        if last_stamp is not None and 0 <= stamp - last_stamp < 16_000_000:
+            return
+        last_stamp = stamp
+        publisher.publish(Clock(clock=Time(sec=seconds, nanosec=nanoseconds)))
+
+    if not transport.subscribe(GazeboClock, topic, receive):
+        raise RuntimeError("Could not subscribe to the Gazebo simulation clock.")
+    stack.callback(transport.unsubscribe, topic)
+
+
 def publish_camera_transforms(stack, transport, node, camera_pitch=CAMERA_PITCH):
     broadcaster = TransformBroadcaster(node)
     mount = Rotation.from_euler("y", camera_pitch)
@@ -286,6 +310,8 @@ def walk(node, controller, names, server, mapping, camera, pending, windows, exp
         raise RuntimeError(f"Camera or map feeds unavailable: {', '.join(sorted(pending))}")
     period = controller.cfg.policy_dt
     click_to_walk = explorer is not None and explorer.goal_only
+    if pickup is not None and explorer is not None:
+        explorer.grasp_geometry = pickup.grasp_geometry_in_base
     localization = None
     survey = CorridorSurvey(controller.mj_model, face_start_heading=click_to_walk) if survey_first else None
     contacts = CorridorContacts(controller.mj_model) if explorer is not None else None
@@ -459,9 +485,12 @@ def main():
                 camera_pitch=camera_pitch, football=args.click_to_walk and args.dashboard,
             )
             server = start_process(stack, ["gz", "sim", "-s", "-r", "--headless-rendering", str(world)])
+            bridges = yaml.safe_load((config / "gazebo_rgbd_bridge.yaml").read_text())
+            bridge_path = directory / "camera_bridge.yaml"
+            bridge_path.write_text(yaml.safe_dump([bridge for bridge in bridges if bridge["ros_topic_name"] != "/clock"]))
             start_process(stack, [
                 "ros2", "run", "ros_gz_bridge", "parameter_bridge", "--ros-args", "-p",
-                f"config_file:={config / 'gazebo_rgbd_bridge.yaml'}",
+                f"config_file:={bridge_path}",
             ])
             start_process(stack, [
                 "ros2", "run", "rtabmap_util", "point_cloud_xyzrgb", "--ros-args",
@@ -478,6 +507,7 @@ def main():
             )
             stairs = StairTraversal(camera, ODOM_FRAME, args.stair_rise) if stair_course else None
             transport = Node()
+            publish_sim_clock(stack, transport, camera)
             publish_camera_transforms(stack, transport, camera, camera_pitch)
             start_process(stack, [
                 "ros2", "run", "tf2_ros", "static_transform_publisher",

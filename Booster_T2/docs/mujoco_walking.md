@@ -73,8 +73,9 @@ The optional stair course cuts a recessed crossing into the south corridor.
 The route goes down five steps, crosses a level two-meter landing, and goes
 up five steps to the original floor. With 25 cm risers, the floor of the
 landing is 1.25 m below the corridor. The T2 recognizes the descending
-profile and holds at the edge. The current walking policy cannot cross a
-25 cm staircase.
+profile, walks along the level approach, and stops before the first drop.
+The controller begins stopping about 60 cm from the stair lip. The
+current walking policy cannot cross a 25 cm staircase.
 
 To navigate the same geometry with 6 cm risers:
 
