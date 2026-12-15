@@ -1,5 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { EmptyState } from "@/components/EmptyState";
+import { SimulationDrive } from "@/components/SimulationDrive";
+import { api, type SimulationStatus } from "@/services/apiClient";
+import "@/styles/simulation.css";
 import { Panel } from "@/components/Panel";
 import { CameraPanel, CameraThumbsPanel } from "@/components/teleop/CameraPanel";
 import { CommandPresetsPanel } from "@/components/teleop/CommandPresetsPanel";
@@ -43,9 +46,34 @@ export function TeleopPage() {
   const view = useLiveView();
   const config = useRobotConfig();
   const availability = teleopAvailability(health, stale);
+  const [simulation, setSimulation] = useState<SimulationStatus | null>(null);
+  const boosterSelected = robot?.id === "booster_t2";
+  const virtual = boosterSelected && simulation?.enabled === true && simulation.profile !== "legacy";
+
+  useEffect(() => {
+    if (!boosterSelected) return;
+    let active = true;
+    let timer: ReturnType<typeof setTimeout>;
+    async function poll() {
+      try {
+        const status = await api.simulationStatus();
+        if (active) setSimulation(status);
+      } catch {
+        if (active) setSimulation(null);
+      } finally {
+        if (active) timer = setTimeout(poll, 1000);
+      }
+    }
+    void poll();
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [boosterSelected]);
+
   const teleop = useKeyboardTeleop({
-    enabled: availability.hasPath,
-    commandBlock: availability.canDrive ? null : availability.reason,
+    enabled: availability.hasPath && !virtual,
+    commandBlock: virtual ? "Use Gazebo drive for the virtual robot." : availability.canDrive ? null : availability.reason,
   });
   const snap = view.snapshot;
   const slots = robot ? robotCameras(robot.id) : [];
@@ -79,13 +107,18 @@ export function TeleopPage() {
   return (
     <div className="page teleop">
       {heading}
+      {virtual && (
+        <Panel title="Gazebo drive">
+          <SimulationDrive automatic={simulation?.robot?.automatic ?? null} />
+        </Panel>
+      )}
       {!health ? (
         error ? (
           <EmptyState tone="error" title="Teleop status unavailable" description={`The backend status could not be read: ${error}. Retrying.`} />
         ) : (
           <EmptyState title="Loading teleop status…" description="Waiting for the robot status from the backend." />
         )
-      ) : !availability.hasPath ? (
+      ) : !availability.hasPath && !boosterSelected ? (
         <Panel
           title="Teleop unavailable"
           icon="keyboard"

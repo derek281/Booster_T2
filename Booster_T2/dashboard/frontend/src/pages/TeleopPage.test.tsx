@@ -10,7 +10,7 @@ import { useCameraStore } from "@/stores/cameraStore";
 import { useHealthStore } from "@/stores/healthStore";
 import { useRobotStore } from "@/stores/robotStore";
 import { useTelemetryStore } from "@/stores/telemetryStore";
-import { boosterRos, HEALTH, healthWith, refused } from "@/test/healthFixtures";
+import { boosterRos, HEALTH, healthWith, refused, robotEntry } from "@/test/healthFixtures";
 import mockSnapshot from "@/test/fixtures/snapshot_mock.json";
 import registered from "@/test/fixtures/robots.json";
 import rosNoData from "@/test/fixtures/snapshot_ros_no_data.json";
@@ -102,6 +102,18 @@ describe("Teleop page (Stage 13)", () => {
     expect(html).toMatch(/aria-label="Keyboard Controls"[\s\S]*?>BLOCKED</);
     expect(html).toMatch(/<button type="button" class="cpreset "[^>]*disabled=""[^>]*>.*?Turn Left/);
     expect(html).toMatch(/keycap--disabled"><kbd class="keycap__key">W</);
+  });
+
+  it("keeps the original Booster console visible with movement disabled when monitoring", () => {
+    const capabilities = robotEntry("booster_t2").capabilities.map((capability) =>
+      capability.key === "teleop" ? { ...capability, available: false, detail: "Monitoring profile" } : capability,
+    );
+    const html = load({ health: ros({ commands_enabled: false }, { capabilities }), snapshot: null });
+    expect(html).toContain("Keyboard Controls");
+    expect(html).toContain("Current Command");
+    expect(html).toContain("Additional Cameras");
+    expect(html).toMatch(/keycap--disabled"><kbd class="keycap__key">W/);
+    expect(html).toMatch(/keycap--stop[^"]*keycap--disabled/);
   });
 
   it("represents the Stage 10 connecting rule: STOP only, not worked around", () => {
