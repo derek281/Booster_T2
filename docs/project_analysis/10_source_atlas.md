@@ -1,0 +1,94 @@
+# 10. Source atlas
+
+[Complete project analysis](../../BOOSTER_T2_COMPLETE_PROJECT_ANALYSIS.md)
+
+- [Part 1](10_source_atlas/part_001.md) · Source group booster_interface through 10.50 Booster_T2/ros2_ws/src/booster_t2_perception/booster_t2_perception/face_recognition_node.py
+- [Part 2](10_source_atlas/part_002.md) · 10.51 Booster_T2/ros2_ws/src/booster_t2_perception/booster_t2_perception/fake_camera_node.py through 10.63 Booster_T2/ros2_ws/src/booster_t2_perception/booster_t2_perception/paths.py
+- [Part 3](10_source_atlas/part_003.md) · 10.64 Booster_T2/ros2_ws/src/booster_t2_perception/booster_t2_perception/perception_fusion_node.py through 10.67 Booster_T2/ros2_ws/src/booster_t2_perception/booster_t2_perception/yolo_engine.py
+- [Part 4](10_source_atlas/part_004.md) · 10.68 Booster_T2/ros2_ws/src/booster_t2_perception/booster_t2_perception/yolo_node.py through 10.91 Booster_T2/ros2_ws/src/booster_t2_perception/offline_pkg/04_TEST_LOGS/yolo_object_json/yolo_objects.jsonl
+- [Part 5](10_source_atlas/part_005.md) · 10.92 Booster_T2/ros2_ws/src/booster_t2_perception/offline_pkg/05_MODELS/PP-OCRv5_mobile_det/inference.json through 10.93 Booster_T2/ros2_ws/src/booster_t2_perception/offline_pkg/05_MODELS/PP-OCRv5_mobile_det/inference.yml
+- [Part 6](10_source_atlas/part_006.md) · 10.94 Booster_T2/ros2_ws/src/booster_t2_perception/offline_pkg/05_MODELS/PP-OCRv5_mobile_rec/inference.json
+- [Part 7](10_source_atlas/part_007.md) · 10.95 Booster_T2/ros2_ws/src/booster_t2_perception/offline_pkg/05_MODELS/PP-OCRv5_mobile_rec/inference.yml
+- [Part 8](10_source_atlas/part_008.md)
+- [Part 9](10_source_atlas/part_009.md)
+- [Part 10](10_source_atlas/part_010.md)
+- [Part 11](10_source_atlas/part_011.md)
+- [Part 12](10_source_atlas/part_012.md)
+- [Part 13](10_source_atlas/part_013.md) · 10.96 Booster_T2/ros2_ws/src/booster_t2_perception/package.xml through 10.121 Booster_T2/ros2_ws/src/booster_t2_ros_bridge/include/booster_t2_ros_bridge/booster_sdk_locomotion_backend.hpp
+- [Part 14](10_source_atlas/part_014.md) · 10.122 Booster_T2/ros2_ws/src/booster_t2_ros_bridge/include/booster_t2_ros_bridge/ros_teleop_core.hpp through 10.147 Booster_T2/ros2_ws/src/booster_t2_slam/booster_t2_slam/cart_keyboard.py
+- [Part 15](10_source_atlas/part_015.md) · 10.148 Booster_T2/ros2_ws/src/booster_t2_slam/booster_t2_slam/corridor_apriltags.py through 10.173 Booster_T2/ros2_ws/src/booster_t2_slam/launch/camera_tf.launch.py
+- [Part 16](10_source_atlas/part_016.md) · 10.174 Booster_T2/ros2_ws/src/booster_t2_slam/launch/gazebo_corridor.launch.py through 10.196 Booster_T2/ros2_ws/src/booster_t2_slam/setup.py
+- [Part 17](10_source_atlas/part_017.md) · 10.197 Booster_T2/ros2_ws/src/booster_t2_slam/worlds/booster_rgbd_corridor.sdf
+- [Part 18](10_source_atlas/part_018.md) · 10.198 Booster_T2/ros2_ws/src/booster_t2_slam/worlds/booster_rgbd_room.sdf through Source group Workspace and external reference
+- [Part 19](10_source_atlas/part_019.md) · 10.202 Booster_T2/CMakeLists.txt through 10.203 Booster_T2/assets/booster_assets/.gitignore
+- [Part 20](10_source_atlas/part_020.md) · 10.204 Booster_T2/assets/booster_assets/motions/K1/k1_fight_001.csv
+- [Part 21](10_source_atlas/part_021.md)
+- [Part 22](10_source_atlas/part_022.md) · 10.205 Booster_T2/assets/booster_assets/motions/K1/k1_mj2_seg1.csv
+- [Part 23](10_source_atlas/part_023.md)
+- [Part 24](10_source_atlas/part_024.md)
+- [Part 25](10_source_atlas/part_025.md) · 10.206 Booster_T2/assets/booster_assets/pyproject.toml through 10.209 Booster_T2/assets/booster_assets/robots/K1/K1_22dof_parallel.xml
+- [Part 26](10_source_atlas/part_026.md) · 10.210 Booster_T2/assets/booster_assets/robots/K1/K1_locomotion.urdf through 10.213 Booster_T2/assets/booster_assets/robots/T1/T1_23dof_parallel.xml
+- [Part 27](10_source_atlas/part_027.md) · 10.214 Booster_T2/assets/booster_assets/robots/T1/T1_29dof.urdf through 10.216 Booster_T2/assets/booster_assets/robots/T1/T1_locomotion.xml
+- [Part 28](10_source_atlas/part_028.md) · 10.217 Booster_T2/assets/booster_assets/robots/T2/T2_31dof/T2_31dof.urdf through 10.219 Booster_T2/assets/booster_assets/robots/T2/T2_31dof/T2_31dof_parallel.xml
+- [Part 29](10_source_atlas/part_029.md) · 10.220 Booster_T2/assets/booster_assets/robots/T2/T2_31dof_JZgripper/T2_31dof_JZgripper.urdf through 10.221 Booster_T2/assets/booster_assets/robots/T2/T2_31dof_JZgripper/T2_31dof_JZgripper.xml
+- [Part 30](10_source_atlas/part_030.md) · 10.222 Booster_T2/assets/booster_assets/robots/T2/T2_31dof_Revo2Hand/T2_31dof_Revo2Hand.urdf
+- [Part 31](10_source_atlas/part_031.md) · 10.223 Booster_T2/assets/booster_assets/robots/T2/T2_31dof_Revo2Hand/T2_31dof_Revo2Hand.xml
+- [Part 32](10_source_atlas/part_032.md) · 10.224 Booster_T2/assets/booster_assets/robots/T2/T2_31dof_WujiHand/T2_31dof_WujiHand.urdf
+- [Part 33](10_source_atlas/part_033.md) · 10.225 Booster_T2/assets/booster_assets/robots/T2/T2_31dof_WujiHand/T2_31dof_WujiHand.xml
+- [Part 34](10_source_atlas/part_034.md) · 10.226 Booster_T2/assets/booster_assets/robots/T2/T2_31dof_YSgripper/T2_31dof_YSgripper.urdf
+- [Part 35](10_source_atlas/part_035.md) · 10.227 Booster_T2/assets/booster_assets/robots/T2/T2_31dof_YSgripper/T2_31dof_YSgripper.xml through 10.255 Booster_T2/dashboard/backend/app/config/settings.py
+- [Part 36](10_source_atlas/part_036.md) · 10.256 Booster_T2/dashboard/backend/app/local_only.py through 10.277 Booster_T2/dashboard/backend/app/models/robots.py
+- [Part 37](10_source_atlas/part_037.md) · 10.278 Booster_T2/dashboard/backend/app/models/runtime.py through 10.290 Booster_T2/dashboard/backend/app/robots/booster_t2/audio.py
+- [Part 38](10_source_atlas/part_038.md) · 10.291 Booster_T2/dashboard/backend/app/robots/booster_t2/cameras.py through 10.306 Booster_T2/dashboard/backend/app/robots/booster_t2/ros/mapping_bridge.py
+- [Part 39](10_source_atlas/part_039.md) · 10.307 Booster_T2/dashboard/backend/app/robots/booster_t2/ros/robot_msg_convert.py through 10.323 Booster_T2/dashboard/backend/app/robots/paths.py
+- [Part 40](10_source_atlas/part_040.md) · 10.324 Booster_T2/dashboard/backend/app/robots/perception.py through 10.337 Booster_T2/dashboard/backend/app/robots/unitree_r1/sensors.py
+- [Part 41](10_source_atlas/part_041.md) · 10.338 Booster_T2/dashboard/backend/app/robots/unitree_r1/simulation.py through 10.350 Booster_T2/dashboard/backend/app/services/manipulation_service.py
+- [Part 42](10_source_atlas/part_042.md) · 10.351 Booster_T2/dashboard/backend/app/services/mapping_runtime.py through 10.360 Booster_T2/dashboard/backend/app/services/robot_scope.py
+- [Part 43](10_source_atlas/part_043.md) · 10.361 Booster_T2/dashboard/backend/app/services/runtime_manager.py through 10.373 Booster_T2/dashboard/backend/perception_worker/__init__.py
+- [Part 44](10_source_atlas/part_044.md) · 10.374 Booster_T2/dashboard/backend/perception_worker/__main__.py through 10.392 Booster_T2/dashboard/backend/tests/test_ai.py
+- [Part 45](10_source_atlas/part_045.md) · 10.393 Booster_T2/dashboard/backend/tests/test_ai_tasks.py through 10.403 Booster_T2/dashboard/backend/tests/test_common_api.py
+- [Part 46](10_source_atlas/part_046.md) · 10.404 Booster_T2/dashboard/backend/tests/test_config.py through 10.413 Booster_T2/dashboard/backend/tests/test_mapping_planning.py
+- [Part 47](10_source_atlas/part_047.md) · 10.414 Booster_T2/dashboard/backend/tests/test_mapping_runtime.py through 10.422 Booster_T2/dashboard/backend/tests/test_perception_runtime.py
+- [Part 48](10_source_atlas/part_048.md) · 10.423 Booster_T2/dashboard/backend/tests/test_physical_policy.py through 10.431 Booster_T2/dashboard/backend/tests/test_safety.py
+- [Part 49](10_source_atlas/part_049.md) · 10.432 Booster_T2/dashboard/backend/tests/test_sensors.py through 10.442 Booster_T2/dashboard/frontend/index.html
+- [Part 50](10_source_atlas/part_050.md) · 10.443 Booster_T2/dashboard/frontend/package-lock.json through 10.464 Booster_T2/dashboard/frontend/src/components/SectionHeader.tsx
+- [Part 51](10_source_atlas/part_051.md) · 10.465 Booster_T2/dashboard/frontend/src/components/SimulationDrive.tsx through 10.482 Booster_T2/dashboard/frontend/src/components/navigation/OccupancyMap.tsx
+- [Part 52](10_source_atlas/part_052.md) · 10.483 Booster_T2/dashboard/frontend/src/components/navigation/PhysicalRobotViews.tsx through 10.507 Booster_T2/dashboard/frontend/src/components/sensors/TemperaturePanel.tsx
+- [Part 53](10_source_atlas/part_053.md) · 10.508 Booster_T2/dashboard/frontend/src/components/settings/ConfigPanels.tsx through 10.540 Booster_T2/dashboard/frontend/src/hooks/useRobotSensors.ts
+- [Part 54](10_source_atlas/part_054.md) · 10.541 Booster_T2/dashboard/frontend/src/hooks/useSensorView.ts through 10.559 Booster_T2/dashboard/frontend/src/pages/NavigationPage.tsx
+- [Part 55](10_source_atlas/part_055.md) · 10.560 Booster_T2/dashboard/frontend/src/pages/OverviewPage.test.tsx through 10.575 Booster_T2/dashboard/frontend/src/pages/TeleopPage.tsx
+- [Part 56](10_source_atlas/part_056.md) · 10.576 Booster_T2/dashboard/frontend/src/pages/robotIsolation.test.tsx through 10.602 Booster_T2/dashboard/frontend/src/stores/healthStore.test.ts
+- [Part 57](10_source_atlas/part_057.md) · 10.603 Booster_T2/dashboard/frontend/src/stores/healthStore.ts through 10.622 Booster_T2/dashboard/frontend/src/styles/global.css
+- [Part 58](10_source_atlas/part_058.md) · 10.623 Booster_T2/dashboard/frontend/src/styles/layout.css through 10.628 Booster_T2/dashboard/frontend/src/styles/overview.css
+- [Part 59](10_source_atlas/part_059.md) · 10.629 Booster_T2/dashboard/frontend/src/styles/perception.css through 10.636 Booster_T2/dashboard/frontend/src/styles/teleop.css
+- [Part 60](10_source_atlas/part_060.md) · 10.637 Booster_T2/dashboard/frontend/src/styles/tokens.css through 10.645 Booster_T2/dashboard/frontend/src/test/fixtures/config_rejected.json
+- [Part 61](10_source_atlas/part_061.md) · 10.646 Booster_T2/dashboard/frontend/src/test/fixtures/config_schema.json
+- [Part 62](10_source_atlas/part_062.md) · 10.647 Booster_T2/dashboard/frontend/src/test/fixtures/config_schema_pending.json through 10.649 Booster_T2/dashboard/frontend/src/test/fixtures/logs_mixed.json
+- [Part 63](10_source_atlas/part_063.md) · 10.650 Booster_T2/dashboard/frontend/src/test/fixtures/manipulation_booster_dry_run.json through 10.655 Booster_T2/dashboard/frontend/src/test/fixtures/mapping_booster_live.json
+- [Part 64](10_source_atlas/part_064.md) · 10.656 Booster_T2/dashboard/frontend/src/test/fixtures/mapping_booster_saved.json through 10.670 Booster_T2/dashboard/frontend/src/test/fixtures/robots.json
+- [Part 65](10_source_atlas/part_065.md) · 10.671 Booster_T2/dashboard/frontend/src/test/fixtures/safety_booster_mock.json through 10.676 Booster_T2/dashboard/frontend/src/test/fixtures/sensors_booster_ros_no_data.json
+- [Part 66](10_source_atlas/part_066.md) · 10.677 Booster_T2/dashboard/frontend/src/test/fixtures/sensors_unitree_live.json through 10.692 Booster_T2/dashboard/frontend/src/types/health.ts
+- [Part 67](10_source_atlas/part_067.md) · 10.693 Booster_T2/dashboard/frontend/src/types/manipulation.ts through 10.715 Booster_T2/dashboard/frontend/src/utils/occupancyGrid.ts
+- [Part 68](10_source_atlas/part_068.md) · 10.716 Booster_T2/dashboard/frontend/src/utils/overview.ts through Source group docs
+- [Part 69](10_source_atlas/part_069.md) · 10.744 Booster_T2/docs/section05/ai_api.txt through 10.749 Booster_T2/docs/section05/b1_arm_sdk_example.txt
+- [Part 70](10_source_atlas/part_070.md) · 10.750 Booster_T2/docs/section05/b1_loco_api.txt through 10.751 Booster_T2/docs/section05/b1_loco_client.txt
+- [Part 71](10_source_atlas/part_071.md) · 10.752 Booster_T2/docs/section05/b1_loco_example_client.txt through 10.759 Booster_T2/docs/section05/light_api.txt
+- [Part 72](10_source_atlas/part_072.md) · 10.760 Booster_T2/docs/section05/locomotion_methods.txt
+- [Part 73](10_source_atlas/part_073.md) · 10.761 Booster_T2/docs/section05/move_controller.txt through 10.763 Booster_T2/docs/section05/public_api_candidates.txt
+- [Part 74](10_source_atlas/part_074.md) · 10.764 Booster_T2/docs/section05/state_interfaces.txt through 10.784 Booster_T2/include/booster_t2/arm_state_store.hpp
+- [Part 75](10_source_atlas/part_075.md) · 10.785 Booster_T2/include/booster_t2/arm_state_validator.hpp through 10.878 Booster_T2/include/booster_t2/mock_low_level_state_source.hpp
+- [Part 76](10_source_atlas/part_076.md) · 10.879 Booster_T2/include/booster_t2/mock_mode_status_provider.hpp through 10.951 Booster_T2/python/booster_t2_actions/lifecycle.py
+- [Part 77](10_source_atlas/part_077.md) · 10.952 Booster_T2/python/booster_t2_actions/port.py through 10.980 Booster_T2/src/core/booster_discovery.cpp
+- [Part 78](10_source_atlas/part_078.md) · 10.981 Booster_T2/src/core/booster_sdk_robot.cpp through 10.1009 Booster_T2/src/core/gamepad_teleop_formatter.cpp
+- [Part 79](10_source_atlas/part_079.md) · 10.1010 Booster_T2/src/core/gamepad_teleop_mapper.cpp through 10.1051 Booster_T2/src/core/low_level_state.cpp
+- [Part 80](10_source_atlas/part_080.md) · 10.1052 Booster_T2/src/core/low_level_state_formatter.cpp through 10.1097 Booster_T2/src/core/profile.cpp
+- [Part 81](10_source_atlas/part_081.md) · 10.1098 Booster_T2/src/core/remote_controller_formatter.cpp through 10.1120 Booster_T2/src/core/turning_motion.cpp
+- [Part 82](10_source_atlas/part_082.md) · 10.1121 Booster_T2/src/core/turning_motion_formatter.cpp through 10.1139 Booster_T2/tests/test_discovery_model.cpp
+- [Part 83](10_source_atlas/part_083.md) · 10.1140 Booster_T2/tests/test_end_effector_capability.cpp through 10.1152 Booster_T2/tests/test_mock_robot.cpp
+- [Part 84](10_source_atlas/part_084.md) · 10.1153 Booster_T2/tests/test_mode_status.cpp through 10.1164 Booster_T2/tests/validation/yolo/test_static_yolo.py
+- [Part 85](10_source_atlas/part_085.md) · 10.1165 Booster_T2/tests/validation/yolo/verify_production_yolo.py through 10.1191 Booster_T2/tools/booster_posture.cpp
+- [Part 86](10_source_atlas/part_086.md) · 10.1192 Booster_T2/tools/booster_profile.cpp through 10.1204 Booster_T2/tools/booster_real_lateral_motion_probe.cpp
+- [Part 87](10_source_atlas/part_087.md) · 10.1205 Booster_T2/tools/booster_real_linear_motion_probe.cpp through 10.1211 Booster_T2/tools/booster_real_readonly_probe.cpp
+- [Part 88](10_source_atlas/part_088.md) · 10.1212 Booster_T2/tools/booster_real_remote_controller_probe.cpp through 10.1232 Booster_T2/tools/gazebo_walk_goal/GazeboWalkGoal.qrc
+- [Part 89](10_source_atlas/part_089.md) · 10.1233 Booster_T2/tools/generate_gazebo_corridor.py through 10.1247 Booster_T2/tools/t2_sensor_preflight.py
+- [Part 90](10_source_atlas/part_090.md) · 10.1248 Booster_T2/tools/t2_simulated_pickup.py through 10.1252 /opt/ros/kilted/share/rtabmap_launch/launch/rtabmap.launch.py
