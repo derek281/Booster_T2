@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { OccupancyGrid } from "@/types/mapping";
-import { gridFromResponse, gridToRgba, knownBounds, parseColor, scaleStep, unionBounds, type MapPalette } from "./occupancyGrid";
+import { gridFromResponse, gridToRgba, isFreeAt, knownBounds, parseColor, scaleStep, unionBounds, type MapPalette } from "./occupancyGrid";
 
 const PALETTE: MapPalette = { free: [10, 20, 30, 255], occupied: [250, 240, 230, 255], unknown: [0, 0, 0, 0] };
 
@@ -66,5 +66,15 @@ describe("map view", () => {
 
   it("picks round scale-bar lengths", () => {
     expect([2, 8, 16, 40, 100, 800].map(scaleStep)).toEqual([0.5, 1, 2, 5, 20, 100]);
+  });
+});
+
+describe("navigation target cells", () => {
+  it("uses the map origin, resolution and upward y axis to identify free cells", () => {
+    expect(isFreeAt(GRID, -0.75, 2.25)).toBe(true);
+    expect(isFreeAt(GRID, 0.25, 2.75)).toBe(true);
+    for (const [x, y] of [[-0.25, 2.25], [0.25, 2.25], [-0.75, 2.75], [-1.01, 2], [0.5, 2], [0, 3], [NaN, 2]] as const) {
+      expect(isFreeAt(GRID, x, y)).toBe(false);
+    }
   });
 });

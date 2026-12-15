@@ -21,6 +21,14 @@ Visualization Manager:
         Value: /rgbd_navigation/path
         Durability Policy: Transient Local
         Reliability Policy: Reliable
+    - Class: rviz_default_plugins/Path
+      Name: Frontier exploration route
+      Enabled: true
+      Color: 0; 210; 170
+      Topic:
+        Value: /booster_t2/autonomy/path
+        Durability Policy: Transient Local
+        Reliability Policy: Reliable
   Global Options:
     Fixed Frame: map
   Tools:

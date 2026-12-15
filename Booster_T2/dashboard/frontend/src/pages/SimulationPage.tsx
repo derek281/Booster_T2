@@ -1,6 +1,12 @@
 import { useEffect, useState } from "react";
+import { ExplorationStatus } from "@/components/navigation/ExplorationStatus";
 import { PageHeader } from "@/components/PageHeader";
-import { api, simulationStreamUrl, type SimulationStatus } from "@/services/apiClient";
+import { api, type SimulationStatus } from "@/services/apiClient";
+import { useRobotStore } from "@/stores/robotStore";
+import { useRobotCameras } from "@/hooks/useRobotCameras";
+import { CameraPanel } from "@/components/teleop/CameraPanel";
+import { SimulationDrive } from "@/components/SimulationDrive";
+import { WindowStream } from "@/components/WindowStream";
 import "@/styles/simulation.css";
 
 const views = [
@@ -9,6 +15,8 @@ const views = [
 ] as const;
 
 export function SimulationPage() {
+  const robot = useRobotStore((s) => s.active);
+  const cameras = useRobotCameras();
   const [status, setStatus] = useState<SimulationStatus | null>(null);
   const [failed, setFailed] = useState(false);
   const [task, setTask] = useState<Awaited<ReturnType<typeof api.simulationTask>>>(null);
@@ -19,22 +27,25 @@ export function SimulationPage() {
     let active = true;
     let next: ReturnType<typeof setTimeout>;
     async function refresh() {
-      try {
-        const [current, currentTask] = await Promise.all([api.simulationStatus(), api.simulationTask()]);
-        if (active) {
-          setStatus(current);
-          setTask(currentTask);
-          setFailed(false);
-        }
-      } catch {
-        if (active) {
-          setStatus(null);
-          setTask(null);
-          setFailed(true);
-        }
-      } finally {
-        if (active) next = setTimeout(refresh, 1000);
-      }
+      await Promise.all([
+        api.simulationStatus().then((value) => {
+          if (active) {
+            setStatus(value);
+            setFailed(false);
+          }
+        }, () => {
+          if (active) {
+            setStatus(null);
+            setFailed(true);
+          }
+        }),
+        api.simulationTask().then((value) => {
+          if (active) setTask(value);
+        }, () => {
+          if (active) setTask(null);
+        }),
+      ]);
+      if (active) next = setTimeout(refresh, 1000);
     }
     void refresh();
     return () => {
@@ -43,9 +54,37 @@ export function SimulationPage() {
     };
   }, []);
 
+  if (status?.enabled === false || (robot && robot.id !== "booster_t2")) return (
+    <div className="page simulation">
+      <PageHeader title="Simulation" />
+      <p role="status">{status?.enabled === false ? "The current dashboard profile does not control the simulator. Restart with --simulation or --simulation-ros." : "Select Booster T2 to view the virtual corridor."}</p>
+    </div>
+  );
+
   return (
     <div className="page simulation">
       <PageHeader title="Simulation" subtitle="Booster T2 corridor" />
+      <section className="simulation__task" aria-label="Simulated robot state">
+        {status?.robot ? (
+          <>
+            <strong>{status.robot.activity}</strong>
+            <p>Position (x, y, z) {status.robot.position.map((axis) => axis.toFixed(2)).join(", ")} m</p>
+            <p>Heading {status.robot.heading_deg.toFixed(1)}° · Ground speed {status.robot.speed_mps.toFixed(2)} m/s · Simulation time {status.robot.sim_seconds.toFixed(1)} s</p>
+          </>
+        ) : <p>Waiting for simulated robot state</p>}
+      </section>
+      {status?.profile === "simulation_ros" && (
+        <div className="simulation__views">
+          <CameraPanel title="Simulated RGB camera" streams={cameras.snapshot?.cameras.filter((item) => item.kind === "color")}
+            noSource="Waiting for the simulator RGB publisher." />
+          <CameraPanel title="Simulated depth camera" streams={cameras.snapshot?.cameras.filter((item) => item.kind === "depth")}
+            noSource="Waiting for the simulator depth publisher." />
+        </div>
+      )}
+      {status?.profile === "simulation_ros" && robot && (
+        <ExplorationStatus key={robot.id} robotId={robot.id} />
+      )}
+      <SimulationDrive automatic={status?.robot?.automatic ?? null} />
       <form className="simulation__task" onSubmit={async (event) => {
         event.preventDefault();
         setSubmission("");
@@ -84,7 +123,7 @@ export function SimulationPage() {
               <span className="simulation__status">{status?.[key] ? "Live" : "Waiting"}</span>
             </div>
             {status?.[key] ? (
-              <img src={simulationStreamUrl(key)} alt={`Live ${name} view`} />
+              <WindowStream view={key} label={`Live ${name} view`} />
             ) : (
               <div className="simulation__empty">Waiting for the {name} window</div>
             )}

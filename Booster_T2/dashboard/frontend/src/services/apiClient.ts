@@ -1,3 +1,4 @@
+import type { NavigationAction, SimulationNavigation, TargetPose } from "@/types/simulationNavigation";
 /**
  * Typed REST client. All paths are relative (/api/...) and reach the backend
  * through the Vite proxy in development or the same origin in production.
@@ -32,8 +33,46 @@ import type { ActiveRobotResponse, RobotDescriptor, RobotId } from "@/types/robo
 
 const BASE = (import.meta.env.VITE_BACKEND_URL as string | undefined)?.replace(/\/$/, "") ?? "";
 
-export type SimulationView = "gazebo" | "rviz";
-export type SimulationStatus = Record<SimulationView, boolean>;
+export type SimulationMotion = "automatic" | "manual" | "forward" | "backward" | "left" | "right" | "stop";
+
+export type SimulationView = "gazebo" | "rviz" | "physical-rviz";
+export interface ExplorationSnapshot {
+  robot_id: RobotId;
+  available: boolean;
+  connected?: boolean;
+  source?: "ros" | "simulation_ros";
+  status?: string | null;
+  coverage_m2?: number | null;
+  path?: [number, number][] | null;
+  scan?: string | null;
+  joints?: { name: string; position_rad: number }[] | null;
+}
+
+export interface OcrSnapshot {
+  robot_id: RobotId;
+  available: boolean;
+  connected?: boolean;
+  detections?: { text: string; confidence: number }[] | null;
+}
+
+export interface RetargetLibrarySnapshot {
+  available: boolean;
+  detail: string;
+  clips: { artifact: string; label: string; mode: string; duration_s: number; frames: number }[];
+}
+
+export type SimulationStatus = Record<SimulationView, boolean> & {
+  profile: string;
+  enabled: boolean;
+  robot: {
+    activity: string;
+    position: [number, number, number];
+    heading_deg: number;
+    speed_mps: number;
+    sim_seconds: number;
+    automatic: boolean | null;
+  } | null;
+};
 
 export function simulationStreamUrl(view: SimulationView): string {
   return `${BASE}/api/simulation/${view}/stream.mjpg`;
@@ -326,7 +365,14 @@ export const api = {
     cancel: (taskId: string) => forRobot(robotId, () => post<Task>(aiUrls.cancel(robotId, taskId))),
   }),
   health: () => request<HealthResponse>("/api/health"),
+  ocr: (robotId: RobotId) => request<OcrSnapshot>(robotUrl(robotId, "perception/ocr"), { cache: "no-store" }),
+  exploration: (robotId: RobotId) => request<ExplorationSnapshot>(robotUrl(robotId, "navigation/exploration"), { cache: "no-store" }),
+  retargetLibrary: (robotId: RobotId) => request<RetargetLibrarySnapshot>(robotUrl(robotId, "motions/retarget-library"), { cache: "no-store" }),
   simulationStatus: () => request<SimulationStatus>("/api/simulation/status", { cache: "no-store" }),
+  simulationNavigation: () => request<SimulationNavigation | null>("/api/simulation/navigation", { cache: "no-store" }),
+  submitSimulationNavigation: (session: string, request_id: string, action: NavigationAction, target?: TargetPose) =>
+    post<{ accepted: boolean }>("/api/simulation/navigation", { session, request_id, action, ...target }),
+  simulationMotion: (command: SimulationMotion) => post<{ accepted: boolean }>("/api/simulation/motion", { command }),
   simulationTask: () => request<{ task: string; message: string; database: string; observations: string; landmarks: string; accepting_tasks: boolean } | null>("/api/simulation/task", { cache: "no-store" }),
   submitSimulationTask: (text: string) => post<{ accepted: boolean }>("/api/simulation/task", { text }),
   status: () => request<DashboardSnapshot>("/api/status"),

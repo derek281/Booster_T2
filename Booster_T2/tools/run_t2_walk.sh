@@ -22,6 +22,11 @@ if ! "$python" -c 'import mujoco' >/dev/null 2>&1 && [[ -x "$mujoco_python" ]]; 
     export PYTHONPATH="$mujoco_site:$PYTHONPATH"
 fi
 
+if [[ "${1:-}" == --stair-physics-trial ]]; then
+    shift
+    exec "$python" "$workspace/Booster_T2/tools/t2_stair_physics_trial.py" "$@"
+fi
+
 if [[ "${1:-}" == --gazebo ]]; then
     shift
     gazebo_runtime="$workspace/Booster_T2/ros2_ws/.gazebo-runtime"

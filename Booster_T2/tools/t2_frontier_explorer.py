@@ -79,15 +79,19 @@ class WalkingGrid:
         coordinates = self.origin + (candidates[:, ::-1] + 0.5) * self.resolution
         offsets = coordinates - position
         distances = np.linalg.norm(offsets, axis=1)
-        usable = distances > 0.9
+        # Narrow corridors can reveal less than a meter of new walkable
+        # floor at a turn. Keep those frontiers eligible.
+        usable = distances > 0.45
         for point in visited:
-            usable &= np.linalg.norm(coordinates - point, axis=1) > 0.65
+            usable &= np.linalg.norm(coordinates - point, axis=1) > 0.50
         if not usable.any():
             return None
         turns = np.abs(np.arctan2(np.sin(np.arctan2(offsets[:, 1], offsets[:, 0]) - yaw),
                                  np.cos(np.arctan2(offsets[:, 1], offsets[:, 0]) - yaw)))
-        # Prefer a reachable frontier ahead, with space to turn when we get there.
-        score = np.abs(distances - 2.0) + 2.0 * turns - 0.6 * np.minimum(0.8, self.clearance[tuple(candidates.T)])
+        # Prefer looking farther into the same corridor without making a
+        # turn toward a new branch prohibitively expensive.
+        score = (-0.60 * np.minimum(distances, 3.5) + 0.40 * turns
+                 - 0.60 * np.minimum(0.8, self.clearance[tuple(candidates.T)]))
         return tuple(candidates[np.argmin(np.where(usable, score, np.inf))])
 
     def approach_goal(self, position, landmark, *, min_range=0.70, max_range=1.25):
@@ -172,10 +176,12 @@ class FrontierExplorer:
         self.plan_at = 0.0
         self.scan_remaining = math.tau
         self.scan_yaw = None
+        self.scan_frontier = False
         self.progress_at = 0.0
         self.best_distance = math.inf
         self.goal_stalled = False
         self.goal_settled_at = None
+        self.goal_yaw = None
         self.goal_tolerance = GOAL_TOLERANCE
         self.on_manual_goal = None
         self.last_state = None
@@ -192,7 +198,7 @@ class FrontierExplorer:
     def clicked_point(self, message):
         self.request_goal(message.header.frame_id, message.point.x, message.point.y)
 
-    def request_goal(self, frame, x, y, *, manual=True, tolerance=GOAL_TOLERANCE):
+    def request_goal(self, frame, x, y, *, manual=True, tolerance=GOAL_TOLERANCE, yaw=None):
         if not self.goals_enabled:
             return
         if frame != "map" or not all(map(math.isfinite, (x, y))):
@@ -202,6 +208,7 @@ class FrontierExplorer:
         if manual and self.on_manual_goal is not None:
             self.on_manual_goal()
         self.goal_settled_at = None
+        self.goal_yaw = yaw
         self.goal_tolerance = tolerance
         self.requested = np.array([x, y])
         self.goal_stalled = False
@@ -309,6 +316,12 @@ class FrontierExplorer:
             if self.goal_settled_at is None:
                 self.goal_settled_at = data.time
                 self.clear_path()
+            if self.goal_yaw is not None:
+                error = math.remainder(self.goal_yaw - yaw, math.tau)
+                if abs(error) > 0.08:
+                    self.goal_settled_at = None
+                    self.state("Aligning with target heading.")
+                    return 0.0, 0.0, float(np.clip(1.65 * error, -0.30, 0.30))
             if data.time - self.goal_settled_at >= 0.35:
                 self.state("Walking goal reached. Standing.")
                 if self.goal_only:
@@ -327,8 +340,9 @@ class FrontierExplorer:
                 self.publish_path([])
                 self.visited.append(self.target)
                 self.target = None
-                self.scan_remaining = math.pi * 0.85
+                self.scan_remaining = math.tau
                 self.scan_yaw = None
+                self.scan_frontier = True
                 self.plan_at = 0.0
 
         if now >= self.plan_at:
@@ -340,7 +354,8 @@ class FrontierExplorer:
             )
             if any(not grid.visible(a, b) for a, b in pairwise([position, *self.path])):
                 self.replan("The observed free path changed. Replanning.", now)
-            if not self.path and grid.clear(grid.cell(position)):
+            scanning_frontier = self.requested is None and self.scan_frontier and self.scan_remaining > 0
+            if not self.path and not scanning_frontier and grid.clear(grid.cell(position)):
                 start = grid.cell(position)
                 explored = [*self.visited, *(point for _, point in self.deferred)]
                 goal = (grid.cell(self.requested) if self.requested is not None
@@ -363,6 +378,7 @@ class FrontierExplorer:
                         self.publish_path([position, *self.path])
                         self.scan_remaining = math.tau
                         self.scan_yaw = None
+                        self.scan_frontier = False
                         self.best_distance = math.inf
 
         if self.path:
@@ -385,7 +401,9 @@ class FrontierExplorer:
             elif now - self.progress_at > 12.0:
                 self.state("Walking progress stalled. Stopping.")
                 if self.requested is None:
-                    self.visited.append(self.target)
+                    # A transient obstacle or missing support in the current
+                    # map can stall a route without observing its frontier.
+                    self.deferred.append((now + 20.0, self.target))
                 else:
                     self.goal_stalled = True
                 self.clear_path()
@@ -407,5 +425,8 @@ class FrontierExplorer:
         if self.scan_remaining > 0.0:
             self.state("Scanning for reachable unexplored space.")
             return 0.0, 0.0, 0.42
-        self.state("Standing: no reachable frontier in the observed map.")
+        if self.deferred:
+            self.state("Standing: waiting to retry blocked frontiers.")
+        else:
+            self.state("Standing: no reachable frontier in the observed map.")
         return STOP_COMMAND

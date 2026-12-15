@@ -2,6 +2,7 @@
 
 from pathlib import Path
 from datetime import datetime
+import os
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
@@ -10,6 +11,11 @@ from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
+
+
+def default_database_path():
+    directory = Path(os.environ.get("ROS_HOME") or (Path.home() / ".ros")).expanduser()
+    return directory / f"booster_t2_slam_{datetime.now():%Y%m%d_%H%M%S_%f}.db"
 
 
 def include_mapping(context, share):
@@ -26,13 +32,21 @@ def include_mapping(context, share):
     if mode == "rgbd":
         # Never use the external /odom name as the internal VO output.
         values["odom_topic"] = "/rtabmap/visual_odom"
-    database = Path(values["database_path"]).expanduser()
+    configured_path = values["database_path"].strip()
+    database = Path(configured_path).expanduser() if configured_path else default_database_path()
+    if database.is_dir():
+        raise RuntimeError(f"database_path must point to a database file, not a directory: {database}")
     if values["localization"] == "true":
         if not database.is_file() or database.stat().st_size == 0:
             raise RuntimeError(f"Localization requires an existing RTAB-Map database: {database}")
     else:
         database.parent.mkdir(parents=True, exist_ok=True)
     values["database_path"] = str(database)
+    if LaunchConfiguration("gazebo_pose_prior").perform(context) == "true":
+        values["slam_args"] = (
+            "--Grid/Sensor 1 --Grid/3D true --Grid/CellSize 0.05 --Grid/RangeMax 6.0 "
+            "--Rtabmap/LoopThr 1.0 --RGBD/ProximityBySpace false --RGBD/NeighborLinkRefining false"
+        )
     show_rviz = values.pop("rviz")
     return [IncludeLaunchDescription(
         PythonLaunchDescriptionSource(str(share / "launch/rgbd_mapping.launch.py")),
@@ -49,7 +63,7 @@ def include_mapping(context, share):
 
 def generate_launch_description():
     share = Path(get_package_share_directory("booster_t2_slam"))
-    default_db = Path.home() / ".ros" / f"booster_t2_slam_{datetime.now():%Y%m%d_%H%M%S_%f}.db"
+    default_db = default_database_path()
     return LaunchDescription([
         DeclareLaunchArgument("rgb_topic", default_value="/boostercamera/head/rgb"),
         DeclareLaunchArgument("depth_topic", default_value="/boostercamera/head/depth"),
@@ -69,6 +83,7 @@ def generate_launch_description():
             description="Store depth in millimeters using RVL compression",
         ),
         DeclareLaunchArgument("use_sim_time", default_value="false"),
+        DeclareLaunchArgument("gazebo_pose_prior", default_value="false", choices=["true", "false"]),
         DeclareLaunchArgument(
             "planar_registration", default_value="false", choices=["true", "false"],
             description="Constrain registration to x, y and yaw for a flat-floor base",

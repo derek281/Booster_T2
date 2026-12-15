@@ -31,6 +31,9 @@ setup(
     ],
     entry_points={
         "console_scripts": [
+            "physical_frontier = booster_t2_slam.physical_frontier:main",
+            "autonomy_permit = booster_t2_slam.autonomy_permit:main",
+            "sim_cart_pose = booster_t2_slam.sim_cart_pose:main",
             "cart_keyboard = booster_t2_slam.cart_keyboard:main",
             "validate_slam = booster_t2_slam.validate_slam:main",
             "benchmark_slam = booster_t2_slam.benchmark_slam:main",

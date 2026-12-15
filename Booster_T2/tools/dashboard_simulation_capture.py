@@ -82,9 +82,13 @@ def windows(groups):
     for window, title in re.findall(r'^\s*(0x[0-9a-f]+) "([^"]+)"', tree, flags=re.MULTILINE):
         if title == "Gazebo Sim":
             view = "gazebo"
+        elif "physical_navigation.rviz" in title and title.endswith("RViz"):
+            view = "physical-rviz"
         elif "gazebo_t2_walk.rviz" in title and title.endswith("RViz"):
             view = "rviz"
         else:
+            continue
+        if view not in groups:
             continue
         prop = subprocess.run(
             ["xprop", "-id", window, "_NET_WM_PID"], capture_output=True, text=True, timeout=2,
@@ -101,11 +105,11 @@ def windows(groups):
 
 def publish_frames(directory, groups):
     directory.mkdir(mode=0o700, exist_ok=True, parents=True)
-    with (directory / ".capture.lock").open("a") as lock:
+    with (directory / (".physical-capture.lock" if "physical-rviz" in groups else ".capture.lock")).open("a") as lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
-            raise RuntimeError("Another simulation is already publishing dashboard views.") from None
+            raise RuntimeError("Another capture is already publishing these dashboard views.") from None
         capture = X11Capture()
         files = {view: directory / f"{view}.jpg" for view in groups}
         try:
@@ -139,12 +143,19 @@ def publish_frames(directory, groups):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
-    parser.add_argument("gazebo_group", type=int)
-    parser.add_argument("rviz_group", type=int)
+    parser.add_argument("gazebo_group", type=int, nargs="?")
+    parser.add_argument("rviz_group", type=int, nargs="?")
+    parser.add_argument("--physical-rviz", type=int, metavar="PROCESS_GROUP")
     args = parser.parse_args()
+    if args.physical_rviz is not None and args.gazebo_group is None:
+        groups = {"physical-rviz": args.physical_rviz}
+    elif args.physical_rviz is None and args.gazebo_group is not None and args.rviz_group is not None:
+        groups = {"gazebo": args.gazebo_group, "rviz": args.rviz_group}
+    else:
+        parser.error("specify both simulation process groups or --physical-rviz")
     signal.signal(signal.SIGTERM, signal.default_int_handler)
     try:
-        publish_frames(args.directory, {"gazebo": args.gazebo_group, "rviz": args.rviz_group})
+        publish_frames(args.directory, groups)
     except KeyboardInterrupt:
         pass
 

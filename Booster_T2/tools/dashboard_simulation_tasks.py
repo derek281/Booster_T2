@@ -6,6 +6,7 @@ import math
 import re
 import socket
 import time
+from uuid import uuid4
 
 import numpy as np
 import yaml
@@ -29,7 +30,8 @@ def dashboard_tasks(directory, explorer, database, *, pickup=None):
             yield SimulationTasks(receiver, explorer, database, directory, pickup=pickup)
         finally:
             path.unlink(missing_ok=True)
-            (directory / "tasks.json").unlink(missing_ok=True)
+            for name in ("tasks.json", "navigation.json", "navigation.grid"):
+                (directory / name).unlink(missing_ok=True)
 
 
 class SimulationTasks:
@@ -56,6 +58,12 @@ class SimulationTasks:
         self.message = None
         self.next_update = 0.
         self.last_map = None
+        self.navigation_session = uuid4().hex
+        self.navigation_grid = None
+        self.navigation_goal = None
+        self.navigation_state = "Idle"
+        self.navigation_request = None
+        self.navigation_error = None
         self.observations = database.with_suffix(".observations.jsonl")
         self.landmarks = database.with_suffix(".landmarks.json")
         self.object_request = None
@@ -74,6 +82,8 @@ class SimulationTasks:
         self.object_request = None
 
     def manual_goal(self):
+        self.navigation_goal = None
+        self.navigation_state = "Idle"
         self.cancel_object()
         self.paused = False
         self.task = "Floor click"
@@ -129,6 +139,8 @@ class SimulationTasks:
         else:
             self.message = "Try Find the first person in the demo, Find the football and then fetch it, or Stop."
             return
+        self.navigation_goal = None
+        self.navigation_state = "Idle"
         self.task = text
         self.message = None
         self.explorer.last_state = None
@@ -241,9 +253,53 @@ class SimulationTasks:
                 self.cancel_object()
         return STOP_COMMAND
 
+    def navigation_command(self, payload, *, start_allowed):
+        try:
+            command = json.loads(payload)
+            if command["session"] != self.navigation_session or not self.explorer.goals_enabled:
+                return
+            action = command["action"]
+            self.navigation_request = command["request_id"]
+            self.navigation_error = None
+            if action == "start":
+                if not start_allowed:
+                    raise ValueError("Enable automatic walking and clear contact before sending a new goal.")
+                x, y, yaw = (float(command[key]) for key in ("x", "y", "yaw"))
+                if not all(map(math.isfinite, (x, y, yaw))) or self.navigation_grid is None:
+                    raise ValueError("A current map and a finite target are required.")
+                grid = self.explorer.map
+                col = math.floor((x - grid.info.origin.position.x) / grid.info.resolution)
+                row = math.floor((y - grid.info.origin.position.y) / grid.info.resolution)
+                if (not 0 <= col < grid.info.width or not 0 <= row < grid.info.height
+                        or grid.data[row * grid.info.width + col] != 0):
+                    raise ValueError("Select an observed free cell.")
+                self.cancel_object()
+                self.explorer.request_goal("map", x, y, manual=False, yaw=yaw)
+                self.navigation_goal = {"x": x, "y": y, "yaw": yaw}
+                self.navigation_state = "Navigating"
+                self.paused = False
+                self.task = "Dashboard target"
+                self.message = None
+                self.explorer.last_state = None
+            elif action == "cancel" or (action == "pause" and self.navigation_state == "Navigating"):
+                self.cancel_object()
+                self.explorer.requested = None
+                self.explorer.clear_path()
+                self.paused = True
+                self.navigation_state = "Paused" if action == "pause" else "Canceled"
+                self.message = None
+                if action == "cancel":
+                    self.navigation_goal = None
+        except (KeyError, TypeError, ValueError) as exc:
+            self.navigation_error = str(exc)
+
     def command(self, data, contact):
         try:
-            self.apply(self.receiver.recv(512).decode())
+            payload = self.receiver.recv(512).decode(errors="replace")
+            if payload.startswith("{"):
+                self.navigation_command(payload, start_allowed=not contact)
+            else:
+                self.apply(payload)
         except BlockingIOError:
             pass
         now = time.monotonic()
@@ -252,10 +308,31 @@ class SimulationTasks:
         command = STOP_COMMAND if self.paused or contact else self.explorer.command(data)
         if not contact and self.pickup_align_until is not None:
             command = self.pickup_command(data, now)
+        if self.navigation_state == "Navigating":
+            if self.explorer.last_state == "Walking goal reached. Standing.":
+                self.navigation_state = "Reached"
+                self.paused = True
+            elif self.explorer.goal_stalled:
+                self.navigation_state = "Stalled"
+                self.paused = True
         self.update_status(contact)
         return command
 
-    def update_status(self, contact):
+    def manual_status(self):
+        if self.navigation_state == "Navigating":
+            self.explorer.requested = None
+            self.explorer.clear_path()
+            self.paused = True
+            self.navigation_state = "Paused"
+        try:
+            payload = self.receiver.recv(512).decode(errors="replace")
+            if payload.startswith("{"):
+                self.navigation_command(payload, start_allowed=False)
+        except BlockingIOError:
+            pass
+        self.update_status(False, manual=True)
+
+    def update_status(self, contact, *, manual=False):
         now = time.monotonic()
         if now >= self.next_update:
             self.next_update = now + 1.
@@ -263,6 +340,23 @@ class SimulationTasks:
             if grid is not None and grid is not self.last_map:
                 self.last_map = grid
                 cells = np.asarray(grid.data)
+                if grid.header.frame_id == "map" and (grid.info.origin.orientation.z == 0
+                                                       and grid.info.origin.orientation.x == 0
+                                                       and grid.info.origin.orientation.y == 0):
+                    seq = time.time_ns() // 1000
+                    self.navigation_grid = {
+                        "seq": seq, "width": grid.info.width, "height": grid.info.height,
+                        "resolution_m": grid.info.resolution, "origin_x": grid.info.origin.position.x,
+                        "origin_y": grid.info.origin.position.y,
+                        "url": f"/api/simulation/navigation/grid?session={self.navigation_session}&seq={seq}",
+                        "age_s": 0, "free_m2": float(np.count_nonzero(cells == 0) * grid.info.resolution ** 2),
+                        "occupied_m2": float(np.count_nonzero(cells >= 50) * grid.info.resolution ** 2),
+                    }
+                    temp = self.directory / "navigation.grid.tmp"
+                    temp.write_bytes(f"{self.navigation_session}:{seq}\n".encode() + cells.astype(np.int8).tobytes())
+                    temp.replace(self.directory / "navigation.grid")
+                else:
+                    self.navigation_grid = None
                 with self.observations.open("a", encoding="utf-8") as log:
                     log.write(json.dumps({
                         "sim_seconds": grid.header.stamp.sec + grid.header.stamp.nanosec / 1e9,
@@ -273,10 +367,37 @@ class SimulationTasks:
             temp = self.directory / "tasks.tmp"
             temp.write_text(json.dumps({
                 "task": self.task,
-                "message": self.message or ("Standing after contact." if contact else
+                "message": "Manual drive enabled." if manual else self.message or ("Standing after contact." if contact else
                                            "Standing." if self.paused else self.explorer.last_state or "Waiting for map."),
                 "database": str(self.database), "observations": str(self.observations),
                 "landmarks": str(self.landmarks),
-                "accepting_tasks": self.explorer.goals_enabled,
+                "accepting_tasks": self.explorer.goals_enabled and not manual,
             }))
             temp.replace(self.directory / "tasks.json")
+
+            pose = None
+            try:
+                estimate = self.explorer.tf.lookup_transform("map", "base_footprint", Time())
+                stamp = Time.from_msg(estimate.header.stamp, clock_type=self.explorer.node.get_clock().clock_type)
+                age = (self.explorer.node.get_clock().now() - stamp).nanoseconds / 1e9
+                if -0.15 <= age <= 0.6:
+                    t = estimate.transform.translation
+                    q = estimate.transform.rotation
+                    yaw = math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y ** 2 + q.z ** 2))
+                    pose = {"frame": "map", "x": t.x, "y": t.y, "z": t.z, "yaw": yaw}
+            except TransformException:
+                pass
+            snapshot = {
+                "session": self.navigation_session, "grid": self.navigation_grid, "pose": pose,
+                "path": [list(map(float, point)) for point in self.explorer.path]
+                        if self.navigation_state == "Navigating" else [],
+                "goal": self.navigation_goal, "state": self.navigation_state,
+                "request_id": self.navigation_request, "error": self.navigation_error,
+                "detail": "Manual drive enabled." if manual else "Waiting for survey." if not self.explorer.goals_enabled
+                          else "Standing after contact." if contact else self.explorer.last_state,
+                "ready": self.explorer.goals_enabled and not manual and not contact
+                         and self.navigation_grid is not None and pose is not None,
+            }
+            temp = self.directory / "navigation.json.tmp"
+            temp.write_text(json.dumps(snapshot))
+            temp.replace(self.directory / "navigation.json")

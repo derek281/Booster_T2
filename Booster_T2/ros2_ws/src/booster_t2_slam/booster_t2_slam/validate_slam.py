@@ -153,11 +153,13 @@ def main():
         ("camera-frame", "head_booster_stereo_rgb_link"), ("namespace", "/rtabmap"),
     ):
         parser.add_argument(f"--{flag}", default=value)
-    parser.add_argument("--odom-frame")
+    parser.add_argument("--odom-frame", help="Parent frame in the odometry message")
+    parser.add_argument("--tf-odom-frame", help="Parent of the base in the mapping TF tree")
     parser.add_argument("--database", type=Path, help="Check a saved database file after orderly shutdown")
     args = parser.parse_args()
     if not math.isfinite(args.seconds) or args.seconds <= 0 or args.max_skew < 0:
         parser.error("Provide a positive sample duration and nonnegative maximum skew")
+    args.tf_odom_frame = args.tf_odom_frame or args.odom_frame or ("gazebo_cart_odom" if args.simulation else "odom")
     args.odom_frame = args.odom_frame or ("wheel_odom" if args.simulation else "odom")
     checks = Checks()
     environment(checks, args.simulation)
@@ -217,8 +219,8 @@ def main():
                 else:
                     checks.report("FAIL" if required else "NOT TESTED", f"{topic}: no publisher discovered")
             inspect_samples(checks, latest, counts, timestamps, topics, outputs, args)
-            for parent, child in ((args.base_frame, args.camera_frame), (args.odom_frame, args.base_frame),
-                                  (args.map_frame, args.odom_frame)):
+            for parent, child in ((args.base_frame, args.camera_frame), (args.tf_odom_frame, args.base_frame),
+                                  (args.map_frame, args.tf_odom_frame)):
                 try:
                     transform = tf.lookup_transform(parent, child, Time()).transform
                     q = transform.rotation
@@ -226,7 +228,7 @@ def main():
                                   f"Valid TF {parent} → {child}")
                 except TransformException as exc:
                     checks.report("FAIL", f"Missing TF {parent} → {child}: {exc}")
-            for edge in ((args.odom_frame, args.base_frame), (args.map_frame, args.odom_frame)):
+            for edge in ((args.tf_odom_frame, args.base_frame), (args.map_frame, args.tf_odom_frame)):
                 checks.verify(len(owners[edge]) == 1, f"{edge[0]} → {edge[1]} has {len(owners[edge])} observed TF writers")
             graph = node.get_node_names_and_namespaces()
             checks.verify(graph.count(("rtabmap", args.namespace)) == 1,

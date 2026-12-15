@@ -68,8 +68,7 @@ Release the keys, press **Space**, or switch focus to request a stop.
 The cart decelerates using its configured acceleration limits. Use a
 separate launch with keyboard control disabled for the automated benchmark.
 
-The flat Gazebo cart constrains pose registration to x, y, and yaw.
-The accumulated map still contains 3D RGB-D points. RViz opens with the
+The default cart run uses the timestamped Gazebo model pose and the articulated head TF to place the RGB-D samples in the map. Wheel odometry remains on `/odom` for comparison. Use `odometry:=tf` to use wheel TF or `odometry:=rgbd` to test visual odometry. The cart launch supplies no ICP odometry topic. The accumulated map contains only the 3D surfaces observed by the simulated camera. RViz opens with the
 point cloud visible and the 2D occupancy overlay disabled because the
 overlay can trigger a GLSL error on WSLg. The occupancy data is still
 available on `/rtabmap/map`. Start a fresh database to rebuild a map
@@ -119,13 +118,13 @@ ros2 launch booster_t2_slam slam.launch.py localization:=true \
 | `/imu/data` | Gazebo body IMU |
 | `/joint_states` | Native Gazebo joint state publisher for the two head joints |
 | `/clock` | Gazebo world clock |
-| `/booster_rgbd/ground_truth` | Independent Gazebo model pose for benchmarking |
+| `/booster_rgbd/ground_truth` | Gazebo model pose used by the default cart mapping TF |
 
 The external TF path is:
 
 ```text
 map                    RTAB-Map
-└── wheel_odom         Gazebo native wheel odometry
+└── gazebo_cart_odom   Stamped Gazebo model pose
     └── base_footprint robot_state_publisher below this frame
         └── trunk
             └── head_yaw_link
@@ -133,8 +132,7 @@ map                    RTAB-Map
                     └── head_booster_stereo_rgb_link
 ```
 
-RGB-D registration is unconstrained in 3D by default, even though the
-test carrier's wheel odometry is planar. The vendor C++ SDK's
+The default cart tracks the full Gazebo model attitude while retaining planar wheel odometry on `/odom`. If using the wheel TF fallback, pass `--tf-odom-frame wheel_odom` to the validator. The vendor C++ SDK's
 `rt/odometer_state` and `rt/low_state` use Booster message types. A
 future physical adapter must be justified by the installed firmware's
 available ROS topics. Do not remap those vendor types to incompatible

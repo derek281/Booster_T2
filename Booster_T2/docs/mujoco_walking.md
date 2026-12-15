@@ -77,6 +77,42 @@ profile, walks along the level approach, and stops before the first drop.
 The controller begins stopping about 60 cm from the stair lip. The
 current walking policy cannot cross a 25 cm staircase.
 
+To see the T2 step down, cross the landing, and step back up on the
+same 25 cm geometry, run the kinematic preview:
+
+```bash
+bash Booster_T2/tools/run_t2_walk.sh --gazebo --steep-stairs-preview
+```
+
+The preview places the feet on each tread using the T2 model's joint
+limits. Gazebo renders the changing poses and RTAB-Map maps from the
+moving head camera. The preview uses planned footholds and position
+kinematics. It does not run the torque-driven walking policy, simulate
+balance recovery, or validate a physical stair gait. The original
+`--stairs` mode remains the RGB-D recognition and stop-at-edge demo.
+
+### Test the walking gait with stair contact and gravity
+
+Run the stock T2 policy against the same MuJoCo collision geometry.
+This trial drives joint targets through the normal motor controller.
+MuJoCo computes the base trajectory and foot contacts. The trial stops
+on non-foot impacts, large body tilt, or departure from the stair lane.
+It reports completion only after foot contact on the lower landing and
+the far floor, followed by a standing check.
+
+```bash
+OPENBLAS_NUM_THREADS=1 bash Booster_T2/tools/run_t2_walk.sh \
+  --stair-physics-trial --output /tmp/t2-stair-25cm.json
+```
+
+The 25 cm run returns a failing status with the stock policy. At
+0.16 m/s it reached the lower landing, then struck the stairwell with
+its upper arm. The 0.22 and 0.30 m/s trials struck the stairwell before
+reaching the landing. As a comparison, `--rise 0.06 --speeds 0.30`
+completed under the same physics checks. The 25 cm result calls for a
+terrain-aware gait that coordinates foot placement, weight transfer and
+upper-body balance. These trials run wholly in MuJoCo.
+
 To navigate the same geometry with 6 cm risers:
 
 ```bash

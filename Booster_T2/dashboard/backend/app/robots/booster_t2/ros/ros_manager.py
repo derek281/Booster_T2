@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import logging
 import threading
+import time
 from typing import Any, Optional
 
 from app.config.settings import Settings
@@ -43,6 +44,7 @@ class RosManager:
         # RTAB-Map mapping (Navigation page): its outputs and the graph's camera / IMU topics.
         self.mapping = MappingStore(classify=classify_topic)
         self._mapping_bridge: Any = None
+        self.exploration: Any = None
         self._context: Any = None
         self._node: Any = None
         self._executor: Any = None
@@ -74,7 +76,7 @@ class RosManager:
             from app.robots.booster_t2.ros.teleop_bridge import TeleopBridge
         except ImportError as exc:
             self._start_error = (
-                f"rclpy unavailable ({exc}). Source /opt/ros/humble/setup.bash "
+                f"rclpy unavailable ({exc}). Source the installed ROS 2 setup script "
                 "or set DASHBOARD_MOCK_MODE=true."
             )
             logger.error(self._start_error)
@@ -91,28 +93,36 @@ class RosManager:
                 context=self._context,
             )
             topics = self._settings.topics
-            self._status_bridge = StatusBridge(self._node, self.cache, topics)
-            self._teleop = TeleopBridge(self._node, topics)
-            from app.robots.booster_t2.actions import load_action_package
-            load_action_package()
-            from booster_t2_actions.rpc_backend import rclpy_rpc_call
-            self._action_call = rclpy_rpc_call(self._node, "/booster_t2/actions/rpc")
-            try:
-                from app.robots.booster_t2.ros.robot_state_bridge import RobotStateBridge
+            if self._settings.profile != "simulation_ros":
+                self._status_bridge = StatusBridge(self._node, self.cache, topics)
+            if not self._settings.monitoring_only:
+                self._teleop = TeleopBridge(self._node, topics)
+                try:
+                    from app.robots.booster_t2.actions import load_action_package
 
-                self._robot_bridge = RobotStateBridge(
-                    self._node,
-                    self.cache,
-                    self._settings.robot_topics,
-                    self._settings.robot_summary_hz,
-                    self.subtitles,
-                )
-            except ImportError as exc:
-                self._robot_error = (
-                    f"booster_interface not available ({exc}). Build ros2_ws and source "
-                    "ros2_ws/install/setup.bash before starting the dashboard."
-                )
-                logger.error(self._robot_error)
+                    load_action_package()
+                    from booster_t2_actions.rpc_backend import rclpy_rpc_call
+
+                    self._action_call = rclpy_rpc_call(self._node, "/booster_t2/actions/rpc")
+                except ImportError as exc:
+                    logger.warning("Motion RPC unavailable: %s", exc)
+            if self._settings.profile != "simulation_ros":
+                try:
+                    from app.robots.booster_t2.ros.robot_state_bridge import RobotStateBridge
+
+                    self._robot_bridge = RobotStateBridge(
+                        self._node,
+                        self.cache,
+                        self._settings.robot_topics,
+                        self._settings.robot_summary_hz,
+                        self.subtitles,
+                    )
+                except ImportError as exc:
+                    self._robot_error = (
+                        f"booster_interface not available ({exc}). Build ros2_ws and source "
+                        "ros2_ws/install/setup.bash before starting the dashboard."
+                    )
+                    logger.error(self._robot_error)
             try:
                 from app.robots.booster_t2.ros.camera_bridge import CameraBridge
 
@@ -120,16 +130,17 @@ class RosManager:
             except ImportError as exc:
                 self.cameras.set_setup_error(f"Camera images unavailable: sensor_msgs not importable ({exc})")
                 logger.error("camera bridge not started: %s", exc)
-            try:
-                from app.robots.booster_t2.ros.audio_bridge import AudioBridge
+            if self._settings.profile != "simulation_ros":
+                try:
+                    from app.robots.booster_t2.ros.audio_bridge import AudioBridge
 
-                self._audio_bridge = AudioBridge(self._node, self.audio)
-            except ImportError as exc:
-                self.audio.set_setup_error(
-                    f"Microphone unavailable: booster_msgs not importable ({exc}). Build ros2_ws "
-                    "(colcon build --packages-select booster_msgs) and source ros2_ws/install/setup.bash."
-                )
-                logger.error("audio bridge not started: %s", exc)
+                    self._audio_bridge = AudioBridge(self._node, self.audio)
+                except ImportError as exc:
+                    self.audio.set_setup_error(
+                        f"Microphone unavailable: booster_msgs not importable ({exc}). Build ros2_ws "
+                        "(colcon build --packages-select booster_msgs) and source ros2_ws/install/setup.bash."
+                    )
+                    logger.error("audio bridge not started: %s", exc)
             try:
                 from app.robots.booster_t2.ros.mapping_bridge import MappingBridge
 
@@ -137,6 +148,12 @@ class RosManager:
             except ImportError as exc:
                 self.mapping.set_setup_error(f"Mapping unavailable: nav_msgs not importable ({exc})")
                 logger.error("mapping bridge not started: %s", exc)
+            try:
+                from app.robots.booster_t2.ros.exploration_bridge import ExplorationBridge
+
+                self.exploration = ExplorationBridge(self._node, simulated=self._settings.profile == "simulation_ros")
+            except ImportError as exc:
+                logger.warning("Exploration monitoring unavailable: %s", exc)
             # Graph queries run on the executor thread; the API reads a copy.
             self._node.create_timer(1.0, self._refresh_graph)
             self._executor = SingleThreadedExecutor(context=self._context)
@@ -168,6 +185,8 @@ class RosManager:
         }
         with self._graph_lock:
             self._publisher_counts = counts
+        if self.exploration is not None:
+            self.exploration.refresh_publishers()
         graph = self._node.get_topic_names_and_types()
         # The image, camera info and IMU topics that have publishers decide what mapping can use.
         self.mapping.set_graph([GraphTopic(name, tuple(types), self._node.count_publishers(name))
@@ -210,6 +229,14 @@ class RosManager:
             return Link(state=LinkState.ERROR, detail=self._start_error)
         if self._context is None or not self._context.ok():
             return Link(state=LinkState.DISCONNECTED, detail="rclpy not running")
+        if self._settings.monitoring_only:
+            state = self.cache.get(self._settings.robot_topics.low_state)
+            if state is not None and 1000 * (time.monotonic() - state.received_mono) <= self._settings.robot_stale_ms:
+                return Link(state=LinkState.CONNECTED, detail="Receiving robot state on ROS 2")
+            cameras = self.cameras.snapshot(self.robot_id, "").cameras
+            if any(camera.state.value == "LIVE" for camera in cameras):
+                return Link(state=LinkState.CONNECTED, detail="Receiving camera frames on ROS 2")
+            return Link(state=LinkState.UNKNOWN, detail="ROS 2 is running; waiting for fresh state or camera frames")
         topics = self._settings.topics
         with self._graph_lock:
             counts = dict(self._publisher_counts)

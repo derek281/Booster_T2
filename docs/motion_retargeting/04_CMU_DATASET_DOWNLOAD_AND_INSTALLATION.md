@@ -1,0 +1,7 @@
+# CMU dataset acquisition
+
+The original CMU collection uses ASF skeletons and AMC motion. Third-party BVH releases can differ in axis, scale, skeleton names, channel choices and timing. Select a documented release from CMU's Resources page, acquire the release and index on the online workstation, record version and SHA-256, and extract into a separate source directory. Keep the original data untouched and verify the exact file count locally. Observe CMU's attribution and redistribution conditions and retain the conversion notes. [CMU database](https://mocap.cs.cmu.edu/) · [CMU conversion resources](https://mocap.cs.cmu.edu/resources.php)
+
+The local file list is provenance for the missing prior export. Keep replacement datasets in their own directory so they can be counted and compared independently. The original CMU site documents the source formats and links to the third-party conversions. The Bruce Hahn MotionBuilder release provides archives by subject range. Inventory the names and frame timings after extraction and use a new output library for that release. The two BVH files found in a local parser dependency archive are separate test fixtures with a different provenance.
+
+[CMU Graphics Lab database](https://mocap.cs.cmu.edu/) · [CMU file format and unit FAQ](https://mocap.cs.cmu.edu/faqs.php) · [MotionBuilder BVH conversion release](https://sites.google.com/a/cgspeed.com/cgspeed/motion-capture/the-motionbuilder-friendly-bvh-conversion-release-of-cmus-motion-capture-database)

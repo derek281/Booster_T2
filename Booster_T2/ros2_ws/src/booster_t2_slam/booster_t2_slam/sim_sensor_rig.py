@@ -76,6 +76,9 @@ def create_world(share, destination, rate):
     sensor.find("camera/image/width").text = "544"
     sensor.find("camera/image/height").text = "448"
     sensor.find("camera/clip/far").text = "6.0"
+    # Match the camera TF sample rate to motion instead of the 20 Hz wheel
+    # stream so RGB-D callbacks can interpolate accurately through turns.
+    model.find("plugin[@name='gz::sim::systems::PosePublisher']/update_frequency").text = "60"
     states = plugin(model, "joint-state-publisher", "JointStatePublisher")
     field(states, "topic", "/slam_validation/joints")
     for joint in joints:

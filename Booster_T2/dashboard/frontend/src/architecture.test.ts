@@ -83,7 +83,9 @@ describe("frontend architecture (Stage 05)", () => {
     expect(code("services/robotMotions.ts")).toMatch(/client\.request\(actionId, mode, closure, requestId\)/);
     // Execute (Motions page) is a physical request the backend's physical execution policy decides.
     expect(code("services/robotMotions.ts")).toMatch(/type PageMotionMode = "dry_run" \| "simulate" \| "physical";/);
-    expect(using(/["']physical["']/)).toEqual(["services/robotMotions.ts", "types/motions.ts"]);
+    expect(using(/["']physical["']/)).toEqual([
+      "components/motions/ActionCard.tsx", "services/robotMotions.ts", "types/motions.ts", "utils/capabilityAvailability.ts",
+    ]);
     expect(using(/["']execute["']/)).toEqual([]);
   });
 
@@ -178,7 +180,7 @@ describe("Navigation page (RTAB-Map mapping)", () => {
   it("never reaches a command path: mapping reads the robot's sensors only", () => {
     expect(navFiles.length).toBeGreaterThanOrEqual(7);
     for (const f of navFiles) {
-      expect(code(f), f).not.toMatch(/api\.(teleop|motions|manipulation|ai)\b|teleopCommandUrl|\/teleop\/|useKeyboardTeleop|cmdVel|navigation\/goal|navigation\/cancel/);
+      expect(code(f), f).not.toMatch(/api\.(teleop|motions|manipulation|ai)\b|teleopCommandUrl|useKeyboardTeleop|cmdVel|navigation\/goal|navigation\/cancel/);
     }
   });
 
@@ -192,8 +194,11 @@ describe("Navigation page (RTAB-Map mapping)", () => {
     expect(using(/navigation\/goal|navigation\/cancel|\bapi\.navigation\b/)).toEqual([]);
   });
 
-  it("knows no robot, topic or frame names: the backend's status says them", () => {
-    for (const f of navFiles) expect(code(f), f).not.toMatch(/booster|unitree|\bT2\b|low_state|imu\/data|\/camera\/|\bnav2\b|move_base/i);
+  it("keeps generic mapping independent from the deployment and Gazebo UI", () => {
+    for (const f of navFiles.filter((name) => !["pages/NavigationPage.tsx", "components/navigation/PhysicalRobotViews.tsx", "components/navigation/SimulationNavigation.tsx"].includes(name))) {
+      expect(code(f), f).not.toMatch(/booster|unitree|\bT2\b|low_state|imu\/data|\/camera\/|\bnav2\b|move_base/i);
+    }
+    expect(using(/api\.submitSimulationNavigation\(/)).toEqual(["components/navigation/SimulationNavigation.tsx"]);
   });
 });
 

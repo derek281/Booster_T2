@@ -4,7 +4,8 @@ import { Panel } from "@/components/Panel";
 import { StatusBadge } from "@/components/StatusBadge";
 import { StatusDot } from "@/components/StatusDot";
 import { useOccupancyGrid } from "@/hooks/useOccupancyGrid";
-import type { MappingStatus, SavedMap } from "@/types/mapping";
+import type { TargetPose } from "@/types/simulationNavigation";
+import type { OccupancyGrid, MappingStatus, SavedMap } from "@/types/mapping";
 import { fixed } from "@/utils/format";
 import { knownBounds, scaleStep, unionBounds } from "@/utils/occupancyGrid";
 
@@ -40,9 +41,19 @@ function emptyText(status: MappingStatus, preview: SavedMap | null, error: strin
  * the optimised trajectory and the robot's pose, in the map frame (metres, y up).
  * A saved map can be previewed instead (its grid only). View tools change the view only.
  */
-export function OccupancyMapPanel({ status, preview, onClosePreview }: { status: MappingStatus; preview: SavedMap | null; onClosePreview: () => void }) {
+export function OccupancyMapPanel({ status, preview, onClosePreview, goal, route, selecting, onSelect, onGrid }: {
+  status: MappingStatus;
+  preview: SavedMap | null;
+  onClosePreview: () => void;
+  goal?: TargetPose | null;
+  route?: [number, number][];
+  selecting?: boolean;
+  onSelect?: (x: number, y: number) => void;
+  onGrid?: (grid: OccupancyGrid | null) => void;
+}) {
   const url = preview ? preview.grid_url : (status.grid?.url ?? null);
   const { grid, image, error } = useOccupancyGrid(url);
+  useEffect(() => onGrid?.(error ? null : grid), [error, grid, onGrid]);
   const path = preview ? [] : status.path;
   const pose = preview ? null : status.pose;
   const known = useMemo(() => (grid ? knownBounds(grid) : null), [grid]);
@@ -107,6 +118,17 @@ export function OccupancyMapPanel({ status, preview, onClosePreview }: { status:
 
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
+    if (selecting && onSelect && grid && !error && !preview) {
+      const svg = e.currentTarget.querySelector("svg");
+      const transform = svg?.getScreenCTM();
+      if (!svg || !transform) return;
+      const point = svg.createSVGPoint();
+      point.x = e.clientX;
+      point.y = e.clientY;
+      const world = point.matrixTransform(transform.inverse());
+      onSelect(world.x, -world.y);
+      return;
+    }
     e.currentTarget.setPointerCapture(e.pointerId);
     drag.current = { x: e.clientX, y: e.clientY, view };
     setFollow(false);
@@ -139,7 +161,7 @@ export function OccupancyMapPanel({ status, preview, onClosePreview }: { status:
 
   return (
     <Panel
-      title={preview ? `Saved Map “${preview.name}”` : "Map"}
+      title={preview ? `Saved Map “${preview.name}”` : onSelect ? "SLAM Map (2D Occupancy Grid)" : "Map"}
       icon="map_pin"
       className="na-map"
       bodyClassName="omap"
@@ -156,7 +178,7 @@ export function OccupancyMapPanel({ status, preview, onClosePreview }: { status:
     >
       <div
         ref={box}
-        className="omap__canvas"
+        className={`omap__canvas${selecting ? " omap__canvas--pick" : ""}`}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
@@ -184,6 +206,14 @@ export function OccupancyMapPanel({ status, preview, onClosePreview }: { status:
           </g>
           {path.length > 1 && <polyline className="omap__path" points={path.map(([x, y]) => `${x},${-y}`).join(" ")} vectorEffect="non-scaling-stroke" />}
           {path.length > 0 && <circle className="omap__start" cx={path[0]![0]} cy={-path[0]![1]} r={marker * 0.6} />}
+          {!preview && route && route.length > 1 && <polyline className="omap__route" points={route.map(([x, y]) => `${x},${-y}`).join(" ")} vectorEffect="non-scaling-stroke" />}
+          {!preview && goal && (
+            <g className="omap__goal" transform={`translate(${goal.x} ${-goal.y}) rotate(${-goal.yaw * 180 / Math.PI})`}>
+              <title>{`Goal (${goal.x.toFixed(2)}, ${goal.y.toFixed(2)})`}</title>
+              <circle r={marker} vectorEffect="non-scaling-stroke" />
+              <path d={`M ${-marker * 1.5} 0 H ${marker * 1.8} M 0 ${-marker * 1.5} V ${marker * 1.5}`} vectorEffect="non-scaling-stroke" />
+            </g>
+          )}
           {pose && (
             <g className="omap__robot" transform={`translate(${pose.x} ${-pose.y}) rotate(${(-(pose.yaw ?? 0) * 180) / Math.PI})`}>
               <circle r={marker} />
@@ -198,6 +228,8 @@ export function OccupancyMapPanel({ status, preview, onClosePreview }: { status:
           </button>
         )}
         <ul className="omap__legend">
+          {!preview && route && route.length > 1 && <li><span className="omap__swatch omap__swatch--route" aria-hidden />Planned route</li>}
+          {!preview && goal && <li><span className="omap__swatch omap__swatch--goal" aria-hidden />Target</li>}
           <li>
             <span className="omap__swatch omap__swatch--free" aria-hidden />
             Free
@@ -212,10 +244,7 @@ export function OccupancyMapPanel({ status, preview, onClosePreview }: { status:
           </li>
           {!preview && (
             <>
-              <li>
-                <span className="omap__swatch omap__swatch--path" aria-hidden />
-                Trajectory
-              </li>
+              {!onSelect && <li><span className="omap__swatch omap__swatch--path" aria-hidden />Trajectory</li>}
               <li>
                 <span className="omap__swatch omap__swatch--robot" aria-hidden />
                 Robot

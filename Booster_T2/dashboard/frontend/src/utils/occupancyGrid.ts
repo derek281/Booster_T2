@@ -127,3 +127,12 @@ export function scaleStep(span: number): number {
   const pow = 10 ** Math.floor(Math.log10(target));
   return [1, 2, 5, 10].map((m) => m * pow).find((s) => s >= target) ?? 10 * pow;
 }
+
+/** Whether a world point lands in an observed free occupancy cell. */
+export function isFreeAt(grid: OccupancyGrid, x: number, y: number): boolean {
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
+  const col = Math.floor((x - grid.originX) / grid.resolution);
+  const row = Math.floor((y - grid.originY) / grid.resolution);
+  return col >= 0 && col < grid.width && row >= 0 && row < grid.height
+    && grid.cells[row * grid.width + col] === 0;
+}

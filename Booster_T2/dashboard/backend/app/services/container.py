@@ -127,7 +127,7 @@ def build_services(
         raise RobotIdentityError(f"no adapter registered for {attached_id}")
     # ROS Booster SDK runtime enables its own policy; mock/unconfigured feeds retain denial.
     policy = physical_policy or PRODUCTION_POLICY
-    if physical_policy is None and not settings.mock_mode and (feed is None or hasattr(feed, "motion_rpc")):
+    if physical_policy is None and not settings.mock_mode and not settings.monitoring_only and (feed is None or hasattr(feed, "motion_rpc")):
         # The user's ROS launcher enables the Booster SDK action path only.
         # Unitree remains governed by its existing acceptance policy.
         policy = BOOSTER_SDK_POLICY

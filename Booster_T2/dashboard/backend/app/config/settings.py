@@ -101,6 +101,7 @@ class TeleopDefaults:
 @dataclass(frozen=True)
 class Settings:
     mock_mode: bool = True
+    profile: str = "legacy"
     # "demo" scripts a fake operator so every UI state can be exercised;
     # "idle" publishes mock status with no simulated operator input.
     mock_scenario: str = "demo"
@@ -148,14 +149,33 @@ class Settings:
     host_stats: bool = False
 
     @property
+    def monitoring_only(self) -> bool:
+        return self.profile in {"monitoring", "simulation_ros"}
+
+    @property
+    def simulation_enabled(self) -> bool:
+        return self.profile in {"simulation", "simulation_ros"} or (self.profile == "legacy" and self.mock_mode)
+
+    @property
+    def physical_views_enabled(self) -> bool:
+        return not self.mock_mode and self.profile != "simulation_ros"
+
+    @property
     def mode(self) -> str:
         return "MOCK" if self.mock_mode else "ROS"
 
 
 def load_settings() -> Settings:
     scenario = os.environ.get("DASHBOARD_MOCK_SCENARIO", "demo").strip().lower()
+    mock = _env_bool("DASHBOARD_MOCK_MODE", True)
+    profile = os.environ.get("DASHBOARD_PROFILE", "").strip().lower()
+    mock_profiles = {"demonstration", "simulation"}
+    ros_profiles = {"monitoring", "simulation_ros", "guarded_control"}
+    if profile not in (mock_profiles if mock else ros_profiles):
+        profile = "simulation" if mock else "monitoring"
     return Settings(
-        mock_mode=_env_bool("DASHBOARD_MOCK_MODE", True),
+        profile=profile,
+        mock_mode=mock,
         mock_scenario=scenario if scenario in {"demo", "idle"} else "demo",
         port=_env_int("DASHBOARD_PORT", 8000, 1, 65535),
         telemetry_hz=_env_float("DASHBOARD_TELEMETRY_HZ", 5.0, 0.5, 20.0),

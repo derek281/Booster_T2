@@ -17,6 +17,8 @@ setup(
     entry_points={
         'console_scripts': [
             'bvh_retarget_node = booster_t2_retarget.bvh_retarget_node:main',
+            'bvh_batch = booster_t2_retarget.batch:main',
+            't2_trajectory = booster_t2_retarget.trajectory:main',
             'live_pose_viewer = booster_t2_retarget.live_pose_viewer:main',
         ],
     },

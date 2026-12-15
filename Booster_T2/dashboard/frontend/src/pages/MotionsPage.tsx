@@ -3,6 +3,7 @@ import { AvailabilityItem, AvailabilitySummary } from "@/components/Availability
 import { EmptyState } from "@/components/EmptyState";
 import { Icon } from "@/components/Icon";
 import { CatalogSection, CatalogState, LocomotionSection, motionSections } from "@/components/motions/MotionSections";
+import { RetargetLibrary } from "@/components/motions/RetargetLibrary";
 import { RobotModelPanel } from "@/components/motions/RobotModelPanel";
 import { PageHeader } from "@/components/PageHeader";
 import { Panel } from "@/components/Panel";
@@ -176,6 +177,7 @@ export function MotionsPage() {
           detail={execution ? `${execution.detail}${execution.physical_execution ? "" : " Physical execution disabled."}` : "No motion catalog read"}
         />
       </AvailabilitySummary>
+      {robot.id === "booster_t2" && <RetargetLibrary key={robot.id} robotId={robot.id} />}
 
       {!health ? (
         error ? (

@@ -92,6 +92,7 @@ export function CameraPanel({
   selected,
   onSelect,
   noSource = "",
+  showTools = true,
 }: {
   /** Panel title until the backend names a stream. */
   title: string;
@@ -103,6 +104,7 @@ export function CameraPanel({
   onSelect?: (key: string) => void;
   /** Why there is no stream (NO_SOURCE). */
   noSource?: string;
+  showTools?: boolean;
 }) {
   const stream = streams.find((s) => s.key === selected) ?? streams[0] ?? null;
   const state = stateOf(stream);
@@ -155,7 +157,7 @@ export function CameraPanel({
               {c}
             </span>
           ))}
-          <span className="cam__tools">
+          {showTools && <span className="cam__tools">
             <button
               type="button"
               className="cam__tool"
@@ -185,7 +187,7 @@ export function CameraPanel({
             >
               <Icon name="maximize" size={16} />
             </button>
-          </span>
+          </span>}
         </span>
       }
     >

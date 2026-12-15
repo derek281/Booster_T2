@@ -390,3 +390,81 @@ and [MuJoCo walking demos](mujoco_walking.md) to test actions before
 physical acceptance.
 
 [Booster T2 terminal connection](https://docs.booster.tech/docs/product-manual/t2/basic-operations/terminal-connection/)
+
+## Automatic exploration on a single level
+
+`physical_exploration.launch.py` adds frontier exploration to the physical
+RGB-D mapping launch. The explorer chooses a reachable approach to the edge
+of known free space, publishes a route, and follows it while RTAB-Map extends
+the map. Each candidate route is checked against the known-free footprint
+clearance. If there is no reachable frontier, the robot stands. Preview
+does not move the robot to observe additional space by itself.
+
+The offline ARM64 bundle needs `python3-scipy` and its matching dependencies
+in addition to the existing SLAM and C++ SDK bridge requirements. Build the
+source workspace as described in the onboard installation guide. Use the
+calibrated camera topics and timestamped camera-to-base TF verified earlier.
+
+### Preview the routes
+
+From the sourced physical ROS terminal, with the sensor graph running:
+
+```bash
+ros2 launch booster_t2_slam physical_exploration.launch.py
+```
+
+The launch starts a new mapping session unless you supply an existing
+`database_path`. If RTAB-Map is already running, pass `start_slam:=false`
+to avoid two mapping nodes publishing the same frames and topics. Set
+`base_frame`, `depth_topic`, and `clearance_m` for the measured setup.
+Adjust the camera mounting TF through the calibrated description or the
+robot's existing measured transform publisher. The clearance is the radius
+of the known-free area required around the base center. Use a radius that
+accounts for the full walking footprint and expected localization error.
+
+Check these topics in the same ROS domain:
+
+```bash
+ros2 topic echo /booster_t2/autonomy/status --qos-durability transient_local
+ros2 topic echo /booster_t2/autonomy/path --qos-durability transient_local
+ros2 topic echo /booster_t2/autonomy/preview_cmd_vel
+```
+
+In RViz, look for **Frontier exploration route** over the RGB-D map.
+Watch the route change as the operator moves the robot and reveals more
+space. Start the permit interface only during a supervised hardware test.
+The preview mode creates no publisher on the SDK velocity command topic.
+
+### Supervised hardware trial
+
+The motion gate is intended for a supervised trial on a level indoor floor
+with a calibrated forward-facing depth camera. Keep the head looking forward
+during the trial so the front depth window stays aligned with the travel
+direction. The depth gate checks only that window. Stairs, drop-offs, blind
+spots and narrow gaps require different sensing and a separately validated
+controller.
+
+1. Stop other command publishers, including a ROS dashboard backend that has
+   opened its teleop publishers. Use RViz to observe the test. Confirm the
+   robot-side stop procedure before arming the SDK bridge.
+2. Run the existing C++ teleop bridge with the measured hardware SDK
+   interface and domain. Use your site's verified walking mode and physical
+   execution configuration. The autonomy launch does not start or arm it.
+3. Restart the exploration launch with `hardware_motion:=true`. Keep any
+   existing SLAM process by also passing `start_slam:=false`. Confirm
+   `ros2 topic info -v /booster_t2/teleop/cmd_vel` reports one publisher,
+   the `physical_frontier` node, and the expected SDK bridge subscriber.
+4. On the supervising PC's graphical session using the same ROS domain,
+   run `ros2 run booster_t2_slam autonomy_permit`. Its hold button refreshes
+   the autonomy permit and the bridge deadman and execute inputs. Releasing
+   the button, leaving the button, or losing focus releases the permit.
+5. Use a short first trial and confirm the route, motion direction, and
+   response to permit release. Check that stale TF, missing depth and loss of
+   command ownership each stop movement before extending the trial. A stall
+   requires releasing the permit before retrying.
+
+The explorer limits its requested forward and turn speeds and sends zero
+when it gives up an active command. The SDK bridge retains its independent
+execution gates and watchdog. These checks were designed for commissioning.
+They do not establish collision avoidance or walking performance on a
+physical Booster T2.

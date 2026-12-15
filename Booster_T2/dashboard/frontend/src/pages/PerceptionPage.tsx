@@ -12,6 +12,7 @@ import {
   PoseCard,
 } from "@/components/perception/PerceptionCards";
 import { ColorStream, DepthScale, DepthStream } from "@/components/perception/PerceptionStreams";
+import { OcrResults } from "@/components/perception/OcrResults";
 import { PageHeader } from "@/components/PageHeader";
 import { usePerceptionRuntime } from "@/hooks/usePerceptionRuntime";
 import { useRobotCameras } from "@/hooks/useRobotCameras";
@@ -97,6 +98,7 @@ export function PerceptionPage() {
         subtitle="Visual perception with object detection, face recognition, pose estimation and obstacle detection"
         actions={options}
       />
+      {robot && <OcrResults key={robot.id} robotId={robot.id} />}
       {(runtime.frozen || runtime.switchError || (status && !status.active)) && (
         <div className="perception__notice" role="status">
           {runtime.switchError ? `Switching failed: ${runtime.switchError}` : status && !status.active ? status.detail : runtime.frozen}

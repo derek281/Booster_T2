@@ -1,10 +1,11 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { documentTitle } from "@/app/routes";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { useRobotIdentity } from "@/hooks/useRobotIdentity";
 import { useRobotStore } from "@/stores/robotStore";
 import { useTelemetryStore } from "@/stores/telemetryStore";
+import { api } from "@/services/apiClient";
 import { TopStatusBar } from "./TopStatusBar";
 
 /**
@@ -12,11 +13,29 @@ import { TopStatusBar } from "./TopStatusBar";
  * top bar across the full width with the page tabs, and one scrolling content
  * viewport below it. Pages render inside <main>.
  */
+const profileLabels: Record<string, string> = {
+  demonstration: "Demonstration · generated telemetry",
+  simulation: "Gazebo simulation · simulator panels use live virtual data; other robot telemetry is mock",
+  simulation_ros: "Gazebo simulation · ROS sensor streams and virtual controls",
+  monitoring: "ROS monitoring · physical movement controls disabled",
+  guarded_control: "ROS guarded controls · robot authorization checked separately",
+};
+
 export function DashboardLayout() {
   const { pathname } = useLocation();
+  const connection = useTelemetryStore((s) => s.connection);
+  const [profile, setProfile] = useState<string>();
+  useEffect(() => {
+    let current = true;
+    api.simulationStatus().then((status) => {
+      if (current) setProfile(status.profile);
+    }).catch(() => {
+      if (current) setProfile(undefined);
+    });
+    return () => { current = false; };
+  }, [connection.socket]);
   const contentRef = useRef<HTMLElement>(null);
   const protocolError = useTelemetryStore((s) => s.protocolError);
-  const connection = useTelemetryStore((s) => s.connection);
   // Robot identity of the live telemetry (Stage 05): the snapshot's own
   // robot_id against the active robot. No /api/config fallback.
   const snapshotRobotId = useTelemetryStore((s) => (s.snapshot ? s.snapshot.robot_id : undefined));
@@ -43,6 +62,7 @@ export function DashboardLayout() {
       </a>
       <TopStatusBar />
       <div className="shell__main">
+        {profile && profileLabels[profile] && <div className="link-banner" role="status">{profileLabels[profile]}</div>}
         {connection.socket !== "CONNECTED" && connection.socket !== "CONNECTING" && (
           <div className="link-banner tone-error" role="alert">
             Backend telemetry link {connection.socket.toLowerCase()}: {connection.lastError ?? "unknown error"}.

@@ -369,6 +369,35 @@ def robot_stop(
     return services.robots.teleop(robot_id).stop(body.request_id if body else None)
 
 
+@router.get("/motions/retarget-library")
+def robot_retarget_library(robot_id: str, services: Services = Depends(get_services)):
+    from app.robots.booster_t2.adapter import BOOSTER_T2_ID
+    from app.services.retarget_library import retarget_library
+
+    adapter = services.robots.resolve(robot_id, allow_active=True)
+    if adapter.robot_id != BOOSTER_T2_ID:
+        return {"available": False, "detail": "The configured BVH batch library is for Booster T2.", "clips": []}
+    return retarget_library()
+
+
+@router.get("/perception/ocr")
+def robot_ocr(robot_id: str, services: Services = Depends(get_services)):
+    adapter = services.robots.resolve(robot_id, allow_active=True)
+    bridge = getattr(adapter.paths.runtime, "exploration", None)
+    if bridge is None:
+        return {"robot_id": adapter.robot_id, "available": False}
+    return {"robot_id": adapter.robot_id, "available": True, **bridge.snapshot(ocr=True)}
+
+
+@router.get("/navigation/exploration")
+def robot_exploration(robot_id: str, services: Services = Depends(get_services)):
+    adapter = services.robots.resolve(robot_id, allow_active=True)
+    bridge = getattr(adapter.paths.runtime, "exploration", None)
+    if bridge is None:
+        return {"robot_id": adapter.robot_id, "available": False}
+    return {"robot_id": adapter.robot_id, "available": True, **bridge.snapshot()}
+
+
 @router.post("/navigation/goal", response_model=NavigationGoalRecord)
 def robot_navigation_goal(
     robot_id: str, body: NavigationGoalRequest, services: Services = Depends(get_services)

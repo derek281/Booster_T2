@@ -134,12 +134,12 @@ class BoosterT2Adapter(RobotAdapter):
             raise RobotIdentityError(f"BoosterT2Adapter cannot attach a feed of {served}")
         status = StatusService(context.settings, feed)
         actions = self._action_port_factory()
-        if self._action_port_factory is default_action_port and hasattr(feed, "motion_rpc"):
+        if not context.settings.monitoring_only and self._action_port_factory is default_action_port and hasattr(feed, "motion_rpc"):
             from app.robots.booster_t2.actions import load_action_package
             actions = load_action_package().create_port(rpc_call=feed.motion_rpc, physical_enabled=True)
         self._paths = RobotPaths(
             telemetry=status,
-            teleop=TeleopService(context.settings, feed, context.logs, context.active),
+            teleop=None if context.settings.monitoring_only else TeleopService(context.settings, feed, context.logs, context.active),
             motions=MotionService(status, context.logs, context.active, actions=actions, physical=context.physical),
             runtime=feed,
         )

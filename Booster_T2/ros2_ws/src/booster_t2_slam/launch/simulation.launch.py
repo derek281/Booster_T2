@@ -117,14 +117,15 @@ def simulation_actions(context, share, topics, resources):
         for key in ("rgb_topic", "depth_topic", "camera_info_topic"):
             if item["ros_topic_name"] == TOPICS[key]:
                 item["ros_topic_name"] = topics[key]
+    odometry = LaunchConfiguration("odometry").perform(context)
     for ros, gz, ros_type, gz_type in [
         (topics["odom_topic"], "/booster_corridor/wheel_odom", "nav_msgs/msg/Odometry", "Odometry"),
         (topics["body_imu_topic"], "/booster_corridor/imu", "sensor_msgs/msg/Imu", "IMU"),
         (topics["joint_states_topic"], "/slam_validation/joints", "sensor_msgs/msg/JointState", "Model"),
         ("/tf", "/booster_corridor/wheel_tf", "tf2_msgs/msg/TFMessage", "Pose_V"),
     ]:
-        if ros == "/tf" and LaunchConfiguration("odometry").perform(context) == "rgbd":
-            continue  # The visual odometry node owns the simulated base transform in fallback mode.
+        if ros == "/tf" and odometry in ("gazebo", "rgbd"):
+            continue  # A single source owns the base transform.
         bridges.append(dict(ros_topic_name=ros, gz_topic_name=gz, ros_type_name=ros_type,
                             gz_type_name=f"gz.msgs.{gz_type}", direction="GZ_TO_ROS"))
     bridge_path = work / "bridge.yaml"
@@ -136,12 +137,23 @@ def simulation_actions(context, share, topics, resources):
             gz_type_name="gz.msgs.Twist",
             direction="ROS_TO_GZ",
         ))
+    if LaunchConfiguration("head_scan").perform(context) == "true":
+        for joint in ("aa_head_yaw_joint", "head_pitch_joint"):
+            topic = f"/slam_validation/head/{joint}"
+            bridges.append(dict(ros_topic_name=topic, gz_topic_name=topic,
+                                ros_type_name="std_msgs/msg/Float64", gz_type_name="gz.msgs.Double",
+                                direction="ROS_TO_GZ"))
     bridge_path.write_text(yaml.safe_dump(bridges))
     slam_args = {key: topics[key] for key in ("rgb_topic", "depth_topic", "camera_info_topic", "odom_topic")}
     slam_args.update(
         use_sim_time="true", frame_id="base_footprint", odom_frame_id="wheel_odom",
         planar_registration="true",
     )
+    if odometry == "gazebo":
+        slam_args.update(
+            odometry="tf", odom_frame_id="gazebo_cart_odom", planar_registration="false",
+            approx_sync="false", gazebo_pose_prior="true",
+        )
     return [
         AppendEnvironmentVariable("GZ_SIM_RESOURCE_PATH", str(share / "models"), prepend=True),
         AppendEnvironmentVariable("GZ_SIM_RESOURCE_PATH", LaunchConfiguration("portrait_assets"), prepend=True),
@@ -155,6 +167,8 @@ def simulation_actions(context, share, topics, resources):
              remappings=[(clock_topic, "/clock")], output="screen"),
         Node(package="ros_gz_bridge", executable="parameter_bridge", name="slam_sensor_bridge",
              parameters=[{"config_file": str(bridge_path), "use_sim_time": True}], output="screen"),
+        Node(package="booster_t2_slam", executable="sim_cart_pose",
+             condition=IfCondition(str(odometry == "gazebo").lower()), output="screen"),
         Node(package="booster_t2_slam", executable="cart_keyboard",
              condition=IfCondition(LaunchConfiguration("keyboard")), output="screen"),
         Node(package="robot_state_publisher", executable="robot_state_publisher",
@@ -163,7 +177,8 @@ def simulation_actions(context, share, topics, resources):
                           "use_sim_time": True, "publish_frequency": 40.0}],
              remappings=[("joint_states", topics["joint_states_topic"])]),
         IncludeLaunchDescription(PythonLaunchDescriptionSource(str(share / "launch/slam.launch.py")),
-                                 launch_arguments=slam_args.items()),
+                                 launch_arguments=slam_args.items(),
+                                 condition=IfCondition(LaunchConfiguration("enable_slam"))),
     ]
 
 
@@ -172,9 +187,11 @@ def generate_launch_description():
     return LaunchDescription([
         *(DeclareLaunchArgument(name, default_value=topic) for name, topic in TOPICS.items()),
         DeclareLaunchArgument("gazebo_gui", default_value="false"),
+        DeclareLaunchArgument("enable_slam", default_value="true"),
+        DeclareLaunchArgument("head_scan", default_value="false", choices=["true", "false"]),
         DeclareLaunchArgument("keyboard", default_value="false", choices=["true", "false"],
                               description="Open hold-to-drive controls for the simulated cart"),
-        DeclareLaunchArgument("odometry", default_value="tf", choices=["tf", "topic", "rgbd"]),
+        DeclareLaunchArgument("odometry", default_value="gazebo", choices=["gazebo", "tf", "topic", "rgbd"]),
         DeclareLaunchArgument("camera_rate", default_value="12"),
         DeclareLaunchArgument(
             "compact_depth", default_value="true", choices=["true", "false"],

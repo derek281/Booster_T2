@@ -28,13 +28,14 @@ class BvhRetargetNode(Node):
         """Load the BVH clip and prepare the MuJoCo playback state."""
         bvh = self.declare_parameter('bvh_path', '').value
         dataset = self.declare_parameter('dataset_dir', '').value
+        library = self.declare_parameter('library_path', '').value
         model = self.declare_parameter('model_path', '').value
         self.mode = self.declare_parameter('mode', 'upper').value
         speed = self.declare_parameter('speed', 1.0).value
         self.loop = self.declare_parameter('loop', False).value
         self.show_viewer = self.declare_parameter('viewer', False).value
-        if not model or bool(bvh) == bool(dataset):
-            raise ValueError('Set model_path and exactly one of bvh_path or dataset_dir.')
+        if not model or sum(map(bool, (bvh, dataset, library))) != 1:
+            raise ValueError('Set model_path and exactly one of bvh_path, dataset_dir or library_path.')
         if self.mode not in RETARGETERS:
             raise ValueError('Playback mode must be upper, lower, or whole.')
         if dataset and (not self.show_viewer or self.mode == 'upper'):
@@ -44,13 +45,21 @@ class BvhRetargetNode(Node):
 
         self.retarget = RETARGETERS[self.mode]
         self.dataset = Path(dataset).expanduser() if dataset else None
-        self.model = mujoco.MjModel.from_xml_path(str(Path(model).expanduser().resolve()))
+        model_path = Path(model).expanduser().resolve()
+        motion = None
+        if library:
+            from .batch import load_preview
+            self.model, motion = load_preview(Path(library).expanduser(), model_path, self.mode)
+        else:
+            self.model = mujoco.MjModel.from_xml_path(str(model_path))
         self.data = mujoco.MjData(self.model)
         self.speed = speed
         self.motion = None
         self.finished = False
         self.publisher = self.create_publisher(JointState, '/booster_t2/retarget/joint_states', 10)
-        if bvh:
+        if motion is not None:
+            self.set_motion(motion)
+        elif bvh:
             clip = read_bvh(Path(bvh).expanduser())
             self.set_motion(self.retarget(clip, self.model))
         else:
