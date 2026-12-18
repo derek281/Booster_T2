@@ -3,13 +3,15 @@
 # offline/debs/ must contain Packages.gz and the Noble ARM64/all debs it indexes.
 # Include the dependency closure for a clean Ubuntu base, including build tools.
 # offline/wheels/ needs Python 3.12 ARM64 wheels for the dashboard, CPU
-# Torch/TorchVision, Ultralytics, MediaPipe and MuJoCo, with dependencies.
+# Torch/TorchVision, Ultralytics, MediaPipe, MuJoCo and the official Booster
+# Robotics Python SDK, with dependencies.
 # Stage data files from ~/.local/share/booster_t2/ under offline/assets/.
-# Include models/pose_landmarker_lite.task and models/yolov8n-pose.pt.
+# Built-in YOLO detection and segmentation weights are copied with the ROS package.
+# Stage dashboard YOLO pose and MediaPipe pose weights in offline/assets/models/.
 # Optional pose_demo/, face_video_demo/, and datasets/ are copied as supplied.
 # The Python environments are created inside the container.
 # Transfer the matching prebuilt dashboard/frontend/dist/ before building.
-ARG BASE_IMAGE=ubuntu:24.04
+ARG BASE_IMAGE=booster-ubuntu24.04-arm64:local
 FROM ${BASE_IMAGE}
 
 SHELL ["/bin/bash", "-eo", "pipefail", "-c"]
@@ -40,6 +42,8 @@ COPY include/ include/
 COPY src/core/ src/core/
 COPY tests/ tests/
 COPY tools/ tools/
+COPY sdk/booster_robotics_sdk/CMakeLists.txt sdk/booster_robotics_sdk/LICENSE sdk/booster_robotics_sdk/README.md sdk/booster_robotics_sdk/
+COPY sdk/booster_robotics_sdk/example/ sdk/booster_robotics_sdk/example/
 COPY sdk/booster_robotics_sdk/include/ sdk/booster_robotics_sdk/include/
 COPY sdk/booster_robotics_sdk/lib/aarch64/ sdk/booster_robotics_sdk/lib/aarch64/
 COPY ros2_ws/src/booster_ros2_interface/ ros2_ws/src/booster_ros2_interface/
@@ -77,6 +81,15 @@ RUN --mount=type=bind,source=offline/wheels,target=/offline/wheels,readonly \
     source /opt/ros/kilted/setup.bash && \
     dashboard/backend/.venv/bin/python -c 'import fastapi, uvicorn, rclpy; import sensor_msgs.msg'
 
+ARG BOOSTER_PYTHON_SDK_VERSION=1.6.5
+RUN --mount=type=bind,source=offline/wheels,target=/offline/wheels,readonly \
+    python3 -m venv /opt/booster-sdk-python && \
+    /opt/booster-sdk-python/bin/python -m pip --isolated install --no-cache-dir \
+        --no-index --only-binary=:all: --find-links /offline/wheels \
+        "booster_robotics_sdk_python==${BOOSTER_PYTHON_SDK_VERSION}" && \
+    /opt/booster-sdk-python/bin/python -m pip check && \
+    /opt/booster-sdk-python/bin/python -c 'from booster_robotics_sdk_python import B1LocoClient, ChannelFactory'
+
 # Keep the two OpenCV wheel providers in separate environments. NumPy 1.x
 # matches the Ubuntu cv_bridge build. Supply compatible wheels in the lab.
 RUN --mount=type=bind,source=offline/wheels,target=/offline/wheels,readonly \
@@ -96,8 +109,11 @@ COPY dashboard/backend/perception_worker/ dashboard/backend/perception_worker/
 COPY dashboard/scripts/ dashboard/scripts/
 COPY dashboard/frontend/dist/ dashboard/frontend/dist/
 RUN test -r dashboard/frontend/dist/index.html && \
-    test -s /opt/t2-assets/models/pose_landmarker_lite.task && \
-    test -s /opt/t2-assets/models/yolov8n-pose.pt && \
+    model_dir=ros2_ws/install-physical/booster_t2_perception/share/booster_t2_perception/models && \
+    for model in "$model_dir"/{yolov8n.pt,yolov8n-seg.pt,yolo26m-objv1-150.pt} \
+        /opt/t2-assets/models/{yolov8n-pose.pt,pose_landmarker_lite.task}; do \
+        if [[ ! -s "$model" ]]; then printf 'Missing model %s\n' "$model" >&2; exit 1; fi; \
+    done && \
     useradd --create-home --shell /bin/bash booster && \
     install -d -o booster -g booster /data /data/ros /data/dashboard \
         /home/booster/.local/share /home/booster/booster_t2_merged && \
@@ -106,7 +122,9 @@ RUN test -r dashboard/frontend/dist/index.html && \
     ln -s /opt/t2-pose /home/booster/booster_t2_venv && \
     ln -s /opt/Booster_T2 /home/booster/booster_t2_merged/Booster_T2
 
-ENV BOOSTER_ROS_INSTALL=/opt/Booster_T2/ros2_ws/install-physical \
+ENV YOLO_OFFLINE=true \
+    YOLO_AUTOINSTALL=false \
+    BOOSTER_ROS_INSTALL=/opt/Booster_T2/ros2_ws/install-physical \
     BOOSTER_T2_YOLO_PYTHON=/opt/t2-yolo/bin/python \
     BOOSTER_T2_YOLO_DEVICE=cpu \
     BOOSTER_T2_LANDMARK_PYTHON=/opt/t2-yolo/bin/python \
@@ -115,6 +133,7 @@ ENV BOOSTER_ROS_INSTALL=/opt/Booster_T2/ros2_ws/install-physical \
     T2_CART_RVIZ=false \
     LIBGL_ALWAYS_SOFTWARE=1 \
     DASHBOARD_PERCEPTION_PYTHON=/opt/t2-yolo/bin/python \
+    DASHBOARD_PERCEPTION_MODELS=/opt/t2-assets/models:/opt/Booster_T2/ros2_ws/install-physical/booster_t2_perception/share/booster_t2_perception/models \
     DASHBOARD_USE_PREBUILT=1 \
     DASHBOARD_DATA_DIR=/data/dashboard \
     ROS_HOME=/data/ros \

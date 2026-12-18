@@ -2,7 +2,7 @@
 
 | Dockerfile | What it builds | Architecture |
 | --- | --- | --- |
-| [Dockerfile.jetson](../Dockerfile.jetson) | Ubuntu 24.04 with ROS 2 Kilted, Gazebo Ionic, RViz2, Nav2, RTAB-Map, YOLO, MediaPipe, MuJoCo retargeting, the Booster C++ SDK, ROS bridge, and dashboard | ARM64 |
+| [Dockerfile.jetson](../Dockerfile.jetson) | Ubuntu 24.04 with ROS 2 Kilted, Gazebo Ionic, RViz2, Nav2, RTAB-Map, YOLO, MediaPipe, MuJoCo retargeting, both Booster Robotics SDKs, the ROS bridge, and the dashboard | ARM64 |
 | [Dockerfile.wsl2](../Dockerfile.wsl2) | Your exported Ubuntu 24.04 filesystem with its installed packages, home directories, Python environments, and local project files | AMD64 |
 
 ## 1. Prepare the Jetson build on staging
@@ -34,7 +34,8 @@ Booster_T2/
     │   ├── Packages.gz
     │   └── *.deb
     ├── wheels/
-    │   └── *.whl
+    │   ├── booster_robotics_sdk_python-1.6.5-cp312-cp312-manylinux_2_34_aarch64.whl
+    │   └── other required ARM64 or pure-Python wheels
     └── assets/
         ├── models/
         │   ├── pose_landmarker_lite.task
@@ -52,17 +53,46 @@ Booster_T2/
   [offline package guide](physical_t2_offline.md#2-set-up-apt-for-a-large-offline-bundle).
 - **Wheels.** Put compatible wheels in one directory. Include the dashboard
   requirements, CPU Torch and matching TorchVision, Ultralytics, MediaPipe,
-  MuJoCo, and their dependencies. Use Linux ARM64 wheels for compiled
-  packages and Python 3.12-compatible tags. The two AI environments use
+  MuJoCo, the Booster Robotics Python SDK, and their dependencies. Use
+  ARM64 wheels for compiled packages and Python 3.12-compatible tags. The two AI environments use
   NumPy 1.x for the packaged ROS `cv_bridge`. Keep wheel versions that
   resolve with `numpy<2`. The build creates the venvs inside the container.
-- **Models and data.** The project already supplies its YOLO detection weights in
-  `ros2_ws/src/booster_t2_perception/offline_pkg/05_MODELS/`. Supply the two
-  pose models shown above. Copy any personal datasets you intend to use.
-  The container reads them under `/opt/t2-assets/datasets/`.
-- **SDK.** Keep the vendored ARM64 Booster archive and headers in
-  `sdk/booster_robotics_sdk/`. The Dockerfile compiles the project and
-  bridge from source.
+- **Models and data.** The build installs the project's `yolov8n.pt`,
+  `yolov8n-seg.pt`, and `yolo26m-objv1-150.pt` from
+  `ros2_ws/src/booster_t2_perception/offline_pkg/05_MODELS/`. The dashboard
+  uses `yolov8n.pt` for object detection. Stage `yolov8n-pose.pt` for
+  dashboard pose and `pose_landmarker_lite.task` for MediaPipe before going
+  offline. The build checks that all five weights are present in the image.
+  Copy any personal datasets you intend to use. The container reads them under
+  `/opt/t2-assets/datasets/`.
+  [Ultralytics model release](https://github.com/ultralytics/assets/releases/tag/v8.3.0)
+  · [Google MediaPipe pose model download](https://github.com/google-ai-edge/mediapipe-samples/blob/main/examples/pose_landmarker/ios/RunScripts/download_models.sh)
+- **SDKs.** Keep the vendored ARM64 Booster archive, headers, and examples in
+  `sdk/booster_robotics_sdk/`. The Dockerfile compiles the project and bridge
+  against the C++ SDK. Stage
+  `booster_robotics_sdk_python-1.6.5-cp312-cp312-manylinux_2_34_aarch64.whl`
+  in `offline/wheels/`. The build installs it into
+  `/opt/booster-sdk-python/` and checks the import. Use that environment's
+  `bin/python` for Python SDK programs. If your firmware requires a different
+  verified version, pass `--build-arg BOOSTER_PYTHON_SDK_VERSION=<version>`
+  and provide the matching wheel. Copy the staged wheel with the offline
+  bundle because `offline/` is excluded from Git.
+  [Official Booster Robotics SDK wheels](https://pypi.org/project/booster-robotics-sdk-python/1.6.5/#files)
+
+### Verify the staged Python SDK wheel
+
+The ARM64 Python 3.12 wheel was staged in the current workspace. Run this
+check from `Booster_T2/` before copying `offline/wheels/` to the lab.
+The checksum is for the default SDK version, 1.6.5.
+
+```bash
+sdk_wheel=offline/wheels/booster_robotics_sdk_python-1.6.5-cp312-cp312-manylinux_2_34_aarch64.whl
+printf '%s  %s\n' a949514f5f000f9a6a525b6541beb890828aa6d161333105a7941aeb4e45b24c "$sdk_wheel" |
+  sha256sum --check
+```
+
+This verifies one wheel. The complete wheelhouse, the indexed deb bundle,
+and the two pose models must also be present before the full build.
 
 Once the debs are staged, generate the local package index on a machine with
 `dpkg-scanpackages`. Preserve the relative paths in the deb directory when
@@ -89,7 +119,8 @@ docker image inspect --format '{{.Os}}/{{.Architecture}}' booster-ubuntu24.04-ar
 docker save -o booster-ubuntu24.04-arm64.tar booster-ubuntu24.04-arm64:local
 ```
 
-The inspection must print `linux/arm64`. Transfer the archive and current
+The inspection must print `linux/arm64`. If it reports `linux/amd64`, fix the
+base archive before transferring it. Transfer the archive and current
 project with its populated `offline/` directories and `frontend/dist/` to
 the lab. Docker Engine and BuildKit must already be available on the Jetson.
 Keep the base archive outside the project build context to avoid sending it
@@ -97,29 +128,41 @@ to the builder a second time.
 
 ## 2. Build on the offline Jetson
 
+Use the Jetson Docker daemon's default builder so the locally loaded image
+is visible to it. Check `docker buildx ls` for the `docker` driver. The
+`--network none` flag blocks network access for build commands. Base-image
+resolution happens separately, so load and inspect the local tag first.
+[Docker build options](https://docs.docker.com/reference/cli/docker/buildx/build/)
+
 Run from the transferred project directory. The example uses a project
 checkout under the Jetson user's home directory and an archive in the home
 directory. Adjust the paths if you stored them elsewhere.
 
 ```bash
 cd "$HOME/booster_t2_merged/Booster_T2"
-uname -m
 docker load -i "$HOME/booster-ubuntu24.04-arm64.tar"
-docker image inspect --format '{{.Os}}/{{.Architecture}}' booster-ubuntu24.04-arm64:local
+(
+  set -e
+  test "$(uname -m)" = aarch64
+  test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' booster-ubuntu24.04-arm64:local)" = linux/arm64
+  test -s offline/debs/Packages.gz
+  test -s offline/wheels/booster_robotics_sdk_python-1.6.5-cp312-cp312-manylinux_2_34_aarch64.whl
+  test -s offline/assets/models/pose_landmarker_lite.task
+  test -s offline/assets/models/yolov8n-pose.pt
+  test -s dashboard/frontend/dist/index.html
 
-test -s offline/debs/Packages.gz
-test -s offline/assets/models/pose_landmarker_lite.task
-test -s offline/assets/models/yolov8n-pose.pt
-test -s dashboard/frontend/dist/index.html
-
-DOCKER_BUILDKIT=1 docker build \
-  --platform linux/arm64 --pull=false --network none \
-  --build-arg BASE_IMAGE=booster-ubuntu24.04-arm64:local \
-  --build-arg BUILD_JOBS=2 \
-  -f Dockerfile.jetson -t booster-t2-jetson:24.04 .
+  DOCKER_BUILDKIT=1 docker build \
+    --platform linux/arm64 --pull=false --network none \
+    --build-arg BASE_IMAGE=booster-ubuntu24.04-arm64:local \
+    --build-arg BUILD_JOBS=2 \
+    -f Dockerfile.jetson -t booster-t2-jetson:24.04 .
+)
 ```
 
-Expect `aarch64` from `uname -m`. The Dockerfile checks the container's Ubuntu
+Expect `aarch64` from `uname -m`. If you selected a different Python SDK
+version, update the wheel check and pass
+`--build-arg BOOSTER_PYTHON_SDK_VERSION=<version>` to this build.
+The Dockerfile checks the container's Ubuntu
 release, APT architecture, ROS package prefixes, and Python imports during
 the build. It uses a local APT index and offline wheelhouse.
 [Docker build options](https://docs.docker.com/reference/cli/docker/buildx/build/)
@@ -137,16 +180,37 @@ simulation, dashboard, or robot control process.
 
 ```bash
 docker image inspect --format '{{.Os}}/{{.Architecture}}' booster-t2-jetson:24.04
-docker run --rm booster-t2-jetson:24.04 bash -ec '
+docker run --pull=never --rm --network none booster-t2-jetson:24.04 bash -ec '
   source /opt/ros/kilted/setup.bash
   source "$BOOSTER_ROS_INSTALL/local_setup.bash"
   gz sim --versions
+  /opt/booster-sdk-python/bin/python -c "from booster_robotics_sdk_python import B1LocoClient, ChannelFactory"
   for pkg in booster_t2_slam nav2_planner booster_t2_perception \
     booster_t2_retarget booster_t2_sim2real booster_t2_ros_bridge; do
     ros2 pkg prefix "$pkg"
   done
 '
 ```
+
+### Paths inside the Jetson image
+
+| Component | Container path |
+| --- | --- |
+| Project | `/opt/Booster_T2` |
+| ROS 2 overlay | `/opt/Booster_T2/ros2_ws/install-physical` |
+| Booster C++ SDK headers, archive, and examples | `/opt/Booster_T2/sdk/booster_robotics_sdk` |
+| Booster Python SDK interpreter | `/opt/booster-sdk-python/bin/python` |
+| Dashboard backend interpreter | `/opt/Booster_T2/dashboard/backend/.venv/bin/python` |
+| YOLO interpreter | `/opt/t2-yolo/bin/python` |
+| MediaPipe and MuJoCo interpreter | `/opt/t2-pose/bin/python` |
+| Staged models and datasets | `/opt/t2-assets` |
+| Prebuilt frontend | `/opt/Booster_T2/dashboard/frontend/dist` |
+| Maps, ROS logs, and dashboard state | `/data`, persisted through the named volumes below |
+
+Use the Python SDK interpreter for standalone Booster Python SDK scripts.
+The dashboard uses its backend interpreter and sends guarded motion
+commands through the ROS bridge linked against the C++ SDK. The Python SDK
+import check does not contact the physical robot.
 
 ### Gazebo cart, SLAM, navigation, and dashboard
 
@@ -156,7 +220,7 @@ provide an authorized X11 display to the container and set
 `T2_CART_GUI=true` or `T2_CART_RVIZ=true` respectively.
 
 ```bash
-docker run --rm --init --network host \
+docker run --pull=never --rm --init --network host \
   -v booster-cart-data:/data \
   -e ROS_DOMAIN_ID=203 -e GZ_PARTITION=t2_jetson_cart -e DASHBOARD_PORT=8003 \
   booster-t2-jetson:24.04 bash tools/run_t2_cart_dashboard.sh
@@ -175,7 +239,7 @@ the defaults. See the [physical T2 guide](physical_t2.md).
 
 ```bash
 read -r -p 'Robot ROS domain ID: ' T2_ROS_DOMAIN
-docker run --rm --init --network host \
+docker run --pull=never --rm --init --network host \
   -v booster-physical-data:/data -e ROS_DOMAIN_ID="$T2_ROS_DOMAIN" \
   booster-t2-jetson:24.04
 ```
@@ -200,7 +264,7 @@ For cart input, enter `203` when using the configuration above.
 
 ```bash
 read -r -p 'Camera ROS domain ID: ' T2_CAMERA_DOMAIN
-docker run --rm -it --init --network host -e ROS_DOMAIN_ID="$T2_CAMERA_DOMAIN" \
+docker run --pull=never --rm -it --init --network host -e ROS_DOMAIN_ID="$T2_CAMERA_DOMAIN" \
   booster-t2-jetson:24.04 bash
 ```
 
@@ -230,14 +294,38 @@ ros2 launch booster_t2_retarget bvh_retarget.launch.py \
   model_path:=/opt/Booster_T2/assets/booster_assets/robots/T2/T2_31dof/T2_31dof.xml
 ```
 
-## 4. Build the full WSL filesystem snapshot
+## 4. Offline acceptance check before going to the lab
+
+Run the build on the actual Jetson with internet disconnected and its local
+base image loaded. Build without a previous image build cache if you are
+validating the bundle from scratch. Do a container smoke check without any
+network, then reconnect only the local robot network for physical ROS
+discovery. ROS and the dashboard use local communications during operation.
+
+| Check | Pass condition |
+| --- | --- |
+| Offline APT | The image builds on a clean ARM64 base with the local `Packages.gz` and the complete tree of debs. |
+| Python wheels | The build installs all four environments with `--no-index` and passes their ROS, vision, and MuJoCo import checks. |
+| Dashboard | The complete `dist/` loads. An offline npm cache is needed only if rebuilding the frontend in the lab. |
+| Perception data | Local YOLO detection, YOLO pose, and MediaPipe weights load and process a test frame. Bring any additional face models or demo inputs for features you plan to use. |
+| Virtual T2 walker | The separate Booster Deploy checkout, walking policy, Python environment, and Gazebo/RViz display pass the [walker runbook](offline_runbook.md#3-gazebo-virtual-booster-t2-with-slam-and-dashboard). |
+| Physical T2 | On the isolated local LAN, live images, TF, odometry, and maps work with motion disabled. Commission guarded walking separately. |
+| WSL snapshot | The AMD64 filesystem tar imports on the intended Docker host. Bring any files from Windows mounts separately. |
+
+The Dockerfiles define local-only installation paths. A package list or an
+existing WSL install cannot establish that the Jetson bundle resolves.
+The lab build and test-frame checks are the acceptance tests.
+
+## 5. Build the full WSL filesystem snapshot
 
 Use `Dockerfile.wsl2` on an AMD64 Docker host. The snapshot retains the
 files inside the Ubuntu distribution, including its home directories,
 SDKs, dependencies and venvs. Files in mounted Windows drives such as
 `/mnt/d` are transferred separately. The container uses the Docker host's
 kernel. Keep the archive and resulting image private because the
-snapshot can contain credentials.
+snapshot can contain credentials. Keep the archive in its separate private
+build context and off source-control remotes. The offline Docker runtime must
+already be installed on the AMD64 machine that will import or run it.
 [WSL export reference](https://learn.microsoft.com/en-us/windows/wsl/basic-commands#export-a-distribution)
 
 From Windows PowerShell, confirm the distribution name, create a private
@@ -250,7 +338,7 @@ New-Item -ItemType Directory -Force "$env:USERPROFILE\wsl-docker"
 wsl --export Ubuntu-24.04 "$env:USERPROFILE\wsl-docker\wsl-rootfs.tar"
 Set-Location "$env:USERPROFILE\wsl-docker"
 docker build --platform linux/amd64 --network none -f Dockerfile.wsl2 -t booster-wsl2:24.04 .
-docker run --rm -it --platform linux/amd64 booster-wsl2:24.04
+docker run --pull=never --rm -it --platform linux/amd64 booster-wsl2:24.04
 ```
 
 For native Jetson deployment, use the ARM64 build in section 2. The WSL

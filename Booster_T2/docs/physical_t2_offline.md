@@ -10,6 +10,20 @@ MuJoCo task demos remain separate from physical bring-up.
 Use the vendor network and safety instructions with this guide.
 [T2 wired connection](https://docs.booster.tech/docs/product-manual/t2/basic-operations/terminal-connection/) · [T2 safety instructions](https://docs.booster.tech/docs/product-manual/t2/getting-started/safety-warnings/)
 
+## Choose the deployment
+
+- **Jetson container.** Use the [Docker build guide](docker_build.md). Stage
+  the ARM64 Ubuntu base archive, the indexed `Booster_T2/offline/debs/`,
+  `offline/wheels/`, `offline/assets/`, and the prebuilt dashboard.
+  The Dockerfile creates the ROS overlay, installs both Booster SDKs,
+  and creates the backend and perception environments inside the image.
+  Use the commands below to understand or prepare local inputs. The
+  container installs its own packages during the build.
+- **Native Ubuntu host.** Follow the remaining sections to install packages
+  and build an overlay directly on a PC or a compatible onboard Ubuntu
+  installation. Match the bundles to that host's architecture. See the
+  [onboard guide](physical_t2_onboard.md) before installing on the T2.
+
 ## 1. Identify the offline target and package folders
 
 Run these commands on the exact Linux environment that will run ROS.
@@ -164,7 +178,30 @@ A missing compatible wheel or model is a staging bundle problem. Verify
 the separate perception environment with the intended model files before
 transferring it. Transfer wheels and weights, then recreate the venv
 locally. The C++ SDK control path needs the vendored native SDK archive
-for the target and does not require the optional Booster Python SDKs.
+for the target. If you want the official Booster Python bindings on a
+native host, use a separate venv with the correct wheel for that host.
+`Dockerfile.jetson` already installs the ARM64 wheel in
+`/opt/booster-sdk-python`. BoosterOS is a separate SDK and is unnecessary
+for these launchers.
+
+### Install the Booster Python SDK on a native host when needed
+
+Use the Python 3.12 wheel that matches this machine's architecture.
+The staged Jetson wheel is ARM64. Use an AMD64 wheel if running these
+commands on an x86-64 PC.
+
+```bash
+python3 -m venv "$HOME/booster-sdk-python"
+"$HOME/booster-sdk-python/bin/python" -m pip --isolated install \
+  --no-index --only-binary=:all: --find-links "$T2_WHEELS" \
+  'booster_robotics_sdk_python==1.6.5'
+"$HOME/booster-sdk-python/bin/python" -m pip check
+"$HOME/booster-sdk-python/bin/python" -c 'from booster_robotics_sdk_python import B1LocoClient, ChannelFactory'
+```
+
+These commands install the bindings and verify the import without opening
+a robot connection.
+[Official Booster Robotics SDK wheels](https://pypi.org/project/booster-robotics-sdk-python/1.6.5/#files)
 
 ### Transfer the matching dashboard frontend
 

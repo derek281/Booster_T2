@@ -19,3 +19,7 @@
 /Booster_T2/data/cmu_bvh/
 
 /.booster-runtime/
+
+# Offline transfer inputs and private filesystem snapshots
+/Booster_T2/offline/
+wsl-rootfs.tar

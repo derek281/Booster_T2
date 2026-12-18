@@ -7,6 +7,11 @@ controller and camera services in place. The source bundle and included
 AArch64 SDK archive have been checked on the PC. The native build and
 runtime still need validation on your T2.
 
+These steps build on the onboard operating system. For an ARM64 Jetson
+container, use the separate [Docker build guide](docker_build.md). Its
+image has an isolated Kilted overlay, both Booster SDKs, the dashboard,
+and the perception environments.
+
 ## 1. Identify the onboard environment
 
 Connect over Ethernet and use the SSH account and address assigned to your
@@ -196,6 +201,10 @@ first run with Ctrl+C and confirm the database was saved under
   `sdk/booster_robotics_sdk/lib/aarch64/`. Build `booster_t2_core` in
   `Booster_T2/build/` before colcon builds the C++ bridge, then validate
   telemetry and the read-only probe. See the [native and ROS build steps](project_guide.md#1-build-the-ros-workspace-on-ubuntu-2404-or-wsl).
+- **Booster Python SDK.** If running standalone Python SDK programs
+  onboard, use the ARM64 wheel compatible with the native OS and Python
+  version. For Ubuntu 24.04 with Python 3.12, see the
+  [native offline Python SDK setup](physical_t2_offline.md#install-the-booster-python-sdk-on-a-native-host-when-needed).
 - **Dashboard.** Start the UI on the PC for initial commissioning.
   It can read ROS data over the local network with matching settings.
   Moving the dashboard onto the board is optional and requires a matching
