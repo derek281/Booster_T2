@@ -10,6 +10,7 @@ ROS, DDS or an SDK directly. API conventions: docs/stage06_common_backend_api.md
 
 from __future__ import annotations
 
+import os
 import asyncio
 
 import logging
@@ -92,10 +93,11 @@ def create_app(
 
     app = FastAPI(title="Robot Dashboard API", version=__version__, lifespan=lifespan)
     app.state.services = services
-    # Only this computer may use the dashboard (see app/local_only.py). No CORS
-    # middleware: the UI is served from the same origin, so cross-origin
-    # browser requests are refused by default.
-    app.add_middleware(LocalOnlyMiddleware)
+    # Simulation can opt into LAN access for one peer. The browser UI uses the same origin.
+    lan = services.settings.profile in {"simulation", "simulation_ros"}
+    app.add_middleware(LocalOnlyMiddleware,
+                       lan_host=os.environ.get("DASHBOARD_BIND_ADDRESS") if lan else None,
+                       lan_client=os.environ.get("DASHBOARD_LAN_CLIENT") if lan else None)
 
     # One error shape for every failure: {"detail": ApiErrorBody} (Stage 06).
     install_error_handlers(app)

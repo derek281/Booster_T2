@@ -7,8 +7,11 @@ const pair = (a: MotionKey, b: MotionKey) => ({
 });
 
 /** All shortcuts, from the keyboard mapping. Always occupies its grid cell; H collapses the list. */
-export function HelpPanel({ visible }: { visible: boolean }) {
-  const shortcuts = [pair("forward", "backward"), pair("left", "right"), pair("rotateLeft", "rotateRight"), ...KEY_LEGEND];
+export function HelpPanel({ visible, turnWithAD = false }: { visible: boolean; turnWithAD?: boolean }) {
+  const directions = turnWithAD
+    ? [{ ...pair("left", "right"), action: "Turn left / turn right" }]
+    : [pair("left", "right"), pair("rotateLeft", "rotateRight")];
+  const shortcuts = [pair("forward", "backward"), ...directions, ...KEY_LEGEND];
   return (
     <Panel title="Help (Keyboard Shortcuts)" icon="help" className="help ta-help" meta={<span className="muted">H to {visible ? "hide" : "show"}</span>}>
       {!visible ? (

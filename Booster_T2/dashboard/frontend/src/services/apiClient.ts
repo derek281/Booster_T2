@@ -1,4 +1,4 @@
-import type { NavigationAction, SimulationNavigation, TargetPose } from "@/types/simulationNavigation";
+import type { NavigationAction, SimulationNavigation, TargetPose, NavigationTelemetry } from "@/types/simulationNavigation";
 /**
  * Typed REST client. All paths are relative (/api/...) and reach the backend
  * through the Vite proxy in development or the same origin in production.
@@ -25,7 +25,7 @@ import type { ManipulationSnapshot } from "@/types/manipulation";
 import type { ReplayImportResult, ReplaySessionList, ReplayState } from "@/types/replay";
 import type { MappingMode, MappingStatus } from "@/types/mapping";
 import type { PerceptionSnapshot } from "@/types/perception";
-import type { PerceptionFunctionKey, PerceptionRuntimeStatus } from "@/types/perceptionRuntime";
+import type { FaceSource, PerceptionFunctionKey, PerceptionRuntimeStatus } from "@/types/perceptionRuntime";
 import type { KnownPeople, KnownPerson } from "@/types/faces";
 import type { SafetySnapshot } from "@/types/safety";
 import type { SensorSnapshot } from "@/types/sensors";
@@ -33,7 +33,22 @@ import type { ActiveRobotResponse, RobotDescriptor, RobotId } from "@/types/robo
 
 const BASE = (import.meta.env.VITE_BACKEND_URL as string | undefined)?.replace(/\/$/, "") ?? "";
 
-export type SimulationMotion = "automatic" | "manual" | "forward" | "backward" | "left" | "right" | "stop";
+export type SimulationMotion = "automatic" | "manual" | "forward" | "backward" | "left" | "right" | "forward_left" | "forward_right" | "backward_left" | "backward_right" | "stop";
+
+export interface PhysicalDashboardNavigation extends NavigationTelemetry {
+  pose: [number, number, number] | null;
+  goal: [number, number] | null;
+  path: [number, number][];
+  detail: string;
+  armed: boolean;
+  route_ready: boolean;
+  landmarks?: CartPerceptionSnapshot["landmarks"];
+}
+
+export interface CartPerceptionSnapshot {
+  frame: "map";
+  landmarks: { label: string; kind?: "object" | "face"; xyz_m: [number, number, number]; sim_seconds: number }[];
+}
 
 export type SimulationView = "gazebo" | "rviz" | "physical-rviz";
 export interface ExplorationSnapshot {
@@ -66,9 +81,9 @@ export type SimulationStatus = Record<SimulationView, boolean> & {
   enabled: boolean;
   robot: {
     activity: string;
-    position: [number, number, number];
-    heading_deg: number;
-    speed_mps: number;
+    position: [number, number, number] | null;
+    heading_deg: number | null;
+    speed_mps: number | null;
     sim_seconds: number;
     automatic: boolean | null;
   } | null;
@@ -240,7 +255,7 @@ export interface PerceptionRuntimeClient {
   readonly robotId: RobotId;
   status: () => Promise<PerceptionRuntimeStatus>;
   /** Switch functions on (true) / off (false); keys left out keep their state. */
-  configure: (functions: Partial<Record<PerceptionFunctionKey, boolean>>) => Promise<PerceptionRuntimeStatus>;
+  configure: (functions: Partial<Record<PerceptionFunctionKey, boolean>>, faceSource?: FaceSource) => Promise<PerceptionRuntimeStatus>;
 }
 
 /**
@@ -366,9 +381,16 @@ export const api = {
   }),
   health: () => request<HealthResponse>("/api/health"),
   ocr: (robotId: RobotId) => request<OcrSnapshot>(robotUrl(robotId, "perception/ocr"), { cache: "no-store" }),
+  physicalDashboardNavigation: (id: RobotId) =>
+    request<PhysicalDashboardNavigation | null>(robotUrl(id, "navigation/dashboard"), { cache: "no-store" }),
+  physicalMapGoal: (id: RobotId, x: number, y: number) =>
+    post<{ accepted: boolean }>(robotUrl(id, "navigation/dashboard/goal"), { x, y }),
+  physicalWalkPermit: (id: RobotId, held: boolean) =>
+    post<{ accepted: boolean }>(robotUrl(id, "navigation/dashboard/permit"), { held }),
   exploration: (robotId: RobotId) => request<ExplorationSnapshot>(robotUrl(robotId, "navigation/exploration"), { cache: "no-store" }),
   retargetLibrary: (robotId: RobotId) => request<RetargetLibrarySnapshot>(robotUrl(robotId, "motions/retarget-library"), { cache: "no-store" }),
   simulationStatus: () => request<SimulationStatus>("/api/simulation/status", { cache: "no-store" }),
+  cartPerception: () => request<CartPerceptionSnapshot | null>("/api/simulation/perception", { cache: "no-store" }),
   simulationNavigation: () => request<SimulationNavigation | null>("/api/simulation/navigation", { cache: "no-store" }),
   submitSimulationNavigation: (session: string, request_id: string, action: NavigationAction, target?: TargetPose) =>
     post<{ accepted: boolean }>("/api/simulation/navigation", { session, request_id, action, ...target }),
@@ -444,8 +466,8 @@ export const api = {
   perceptionRuntime: (robotId: RobotId): PerceptionRuntimeClient => ({
     robotId,
     status: () => forRobot(robotId, () => request<PerceptionRuntimeStatus>(perceptionRuntimeUrl(robotId))),
-    configure: (functions) =>
-      forRobot(robotId, () => request<PerceptionRuntimeStatus>(perceptionRuntimeUrl(robotId), { method: "PUT", body: JSON.stringify({ functions }) })),
+    configure: (functions, faceSource) =>
+      forRobot(robotId, () => request<PerceptionRuntimeStatus>(perceptionRuntimeUrl(robotId), { method: "PUT", body: JSON.stringify({ functions, face_source: faceSource }) })),
   }),
   /** RTAB-Map mapping for one explicitly named robot (Navigation page). */
   mapping: (robotId: RobotId): MappingClient => {

@@ -43,9 +43,12 @@ describe("FacesPage", () => {
     const named = html.indexOf('aria-label="Named"');
     expect(toName).toBeGreaterThan(-1);
     expect(named).toBeGreaterThan(toName);
-    expect(html.indexOf('aria-label="Person 3"')).toBeLessThan(named);
-    expect(html.indexOf('aria-label="Person 2"')).toBeLessThan(named);
-    expect(html.indexOf('aria-label="Alice"')).toBeGreaterThan(named);
+    expect(html.indexOf(">Person 3<")).toBeLessThan(named);
+    expect(html.indexOf(">Person 2<")).toBeLessThan(named);
+    expect(html.indexOf(">Alice<")).toBeGreaterThan(named);
+    expect(html).toContain('aria-label="Selected person"');
+    expect(html).toContain('aria-label="Name of Person 3"');
+    expect(html).not.toContain('aria-label="Name of Person 2"');
   });
 
   it("each person has an editable name, their face samples, merge and delete", () => {
@@ -59,7 +62,7 @@ describe("FacesPage", () => {
     expect(html).toMatch(/<option value="1">Alice<\/option><option value="2">Person 2<\/option>/);
     expect(html).not.toContain('<option value="3">');
     expect(html).toContain(">Delete</button>");
-    expect(card(load(DATA), "Alice")).not.toContain(">Unnamed<");
+    expect(card(load({ ...DATA, people: DATA.people.filter((p) => !p.auto) }), "Alice")).not.toContain(">Unnamed<");
   });
 
   it("shows the auto-save switch", () => {

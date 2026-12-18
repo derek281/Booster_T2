@@ -34,6 +34,7 @@ export function DashboardLayout() {
     });
     return () => { current = false; };
   }, [connection.socket]);
+  const linkLost = connection.socket !== "CONNECTED" && connection.socket !== "CONNECTING";
   const contentRef = useRef<HTMLElement>(null);
   const protocolError = useTelemetryStore((s) => s.protocolError);
   // Robot identity of the live telemetry (Stage 05): the snapshot's own
@@ -62,13 +63,12 @@ export function DashboardLayout() {
       </a>
       <TopStatusBar />
       <div className="shell__main">
-        {profile && profileLabels[profile] && <div className="link-banner" role="status">{profileLabels[profile]}</div>}
-        {connection.socket !== "CONNECTED" && connection.socket !== "CONNECTING" && (
-          <div className="link-banner tone-error" role="alert">
-            Backend telemetry link {connection.socket.toLowerCase()}: {connection.lastError ?? "unknown error"}.
-            {" "}Retrying with backoff (attempt {connection.attempt}). Values on screen are not live.
-          </div>
-        )}
+        <div className={`link-banner shell__connection ${linkLost ? "tone-error" : ""}`}
+          role={linkLost ? "alert" : "status"}>
+          {linkLost
+            ? `Backend telemetry link ${connection.socket.toLowerCase()}: ${connection.lastError ?? "unknown error"}. Retrying with backoff (attempt ${connection.attempt}). Values on screen are not live.`
+            : profileLabels[profile ?? ""] ?? "Booster T2 dashboard"}
+        </div>
         {robotBanner && (
           <div className="link-banner tone-warn" role="alert" data-identity={robotBanner.state}>
             {robotBanner.state === "MISMATCH"

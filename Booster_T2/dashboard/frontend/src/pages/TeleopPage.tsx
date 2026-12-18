@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { EmptyState } from "@/components/EmptyState";
-import { SimulationDrive } from "@/components/SimulationDrive";
+import { useSimulationDrive } from "@/components/SimulationDrive";
 import { api, type SimulationStatus } from "@/services/apiClient";
 import "@/styles/simulation.css";
 import { Panel } from "@/components/Panel";
@@ -71,9 +71,24 @@ export function TeleopPage() {
     };
   }, [boosterSelected]);
 
+  const [keyboardControl, setKeyboardControl] = useState(false);
+  const physical = !virtual && health?.runtime.execution_mode === "PHYSICAL";
+  const automatic = virtual ? simulation.robot?.automatic ?? null : null;
+  const virtualDrive = useSimulationDrive(automatic, virtual && keyboardControl, !keyboardControl);
+  const hardwareDriveAvailable = !virtual && availability.canDrive;
+  useEffect(() => {
+    setKeyboardControl(false);
+  }, [robot?.id, virtual, physical, hardwareDriveAvailable]);
+  useEffect(() => {
+    if (virtual && automatic !== false) setKeyboardControl(false);
+  }, [virtual, automatic]);
+
   const teleop = useKeyboardTeleop({
+    keyboard: keyboardControl && !virtual,
+    turnWithAD: physical && boosterSelected,
     enabled: availability.hasPath && !virtual,
-    commandBlock: virtual ? "Use Gazebo drive for the virtual robot." : availability.canDrive ? null : availability.reason,
+    commandBlock: virtual ? "Use Gazebo drive for the virtual robot." : !availability.canDrive ? availability.reason :
+      keyboardControl ? null : "Enable keyboard control for manual driving.",
   });
   const snap = view.snapshot;
   const slots = robot ? robotCameras(robot.id) : [];
@@ -107,12 +122,7 @@ export function TeleopPage() {
   return (
     <div className="page teleop">
       {heading}
-      {virtual && (
-        <Panel title="Gazebo drive">
-          <SimulationDrive automatic={simulation?.robot?.automatic ?? null} />
-        </Panel>
-      )}
-      {!health ? (
+      {!health && !boosterSelected ? (
         error ? (
           <EmptyState tone="error" title="Teleop status unavailable" description={`The backend status could not be read: ${error}. Retrying.`} />
         ) : (
@@ -123,7 +133,7 @@ export function TeleopPage() {
           title="Teleop unavailable"
           icon="keyboard"
           className="teleop__unavailable"
-          meta={executionBadges(health).map((b) => (
+          meta={(health ? executionBadges(health) : []).map((b) => (
             <span key={b.key} className={`source-badge tone-${b.tone}`} title={b.title}>
               {b.label}
             </span>
@@ -144,13 +154,41 @@ export function TeleopPage() {
             selected={camera}
             onSelect={setCamera}
             noSource={noSource}
+            showDetections={virtual || (physical && boosterSelected)}
           />
-          <KeyboardControlsPanel teleop={teleop} />
-          <CurrentCommandCard teleop={teleop} status={snap?.teleop ?? null} view={view} executionMode={health.runtime.execution_mode} />
+          <KeyboardControlsPanel teleop={teleop} physical={physical && !virtual}
+            turnWithAD={physical && boosterSelected}
+            manual={{
+              checked: keyboardControl && (virtual ? automatic !== null : availability.canDrive),
+              available: virtual ? automatic !== null && !virtualDrive.switching : availability.canDrive,
+              change: (checked) => {
+                if (virtual) {
+                  virtualDrive.setDirection("stop");
+                  if (checked && automatic !== false) {
+                    setKeyboardControl(true);
+                    void virtualDrive.switchMode(false).then((accepted) => {
+                      if (!accepted) setKeyboardControl(false);
+                    });
+                    return;
+                  }
+                } else if (!checked) {
+                  teleop.stop();
+                }
+                setKeyboardControl(checked);
+              },
+            }}
+            simulation={virtual ? {
+              active: keyboardControl && automatic === false && !virtualDrive.switching,
+              direction: virtualDrive.direction,
+              move: virtualDrive.setDirection,
+              stop: virtualDrive.stop,
+              error: virtualDrive.error,
+            } : undefined} />
+          <CurrentCommandCard teleop={teleop} status={snap?.teleop ?? null} view={view} executionMode={health?.runtime.execution_mode ?? null} />
           <CommandPresetsPanel teleop={teleop} />
 
           <CameraThumbsPanel className="ta-thumbs" streams={streams} slots={slots} selected={camera} onSelect={setCamera} noSource={noSource} />
-          <RobotStatusPanel health={health} snap={snap} view={view} />
+          <RobotStatusPanel health={health} error={error} snap={snap} view={view} />
           {snap ? (
             <TeleopStatusPanel snap={snap} view={view} lastSentAt={teleop.lastSentAt} />
           ) : (
@@ -161,7 +199,7 @@ export function TeleopPage() {
 
           <PresetsPanel teleop={teleop} />
           <LimitsPanel limits={teleop.limits} watchdogMs={config?.teleop_watchdog_ms ?? null} />
-          <HelpPanel visible={teleop.state.helpVisible} />
+          <HelpPanel visible={teleop.state.helpVisible} turnWithAD={physical && boosterSelected} />
         </div>
       )}
     </div>

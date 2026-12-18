@@ -97,3 +97,23 @@
 .simulation__task code {
   overflow-wrap: anywhere;
 }
+
+.simulation__controls {
+  padding: 0 1rem 1rem;
+}
+
+.simulation__controls > .simulation__view-header {
+  padding-inline: 0;
+}
+
+.simulation__controls .simulation__task > div {
+  flex-wrap: wrap;
+}
+
+.simulation__controls details summary {
+  cursor: pointer;
+}
+
+.navigation__depth {
+  width: min(100%, 32rem);
+}

@@ -40,8 +40,8 @@ read -r -e -p 'Path to local Debian packages for this host: ' T2_DEBS
 read -r -e -p 'Path to local Python wheels for this host: ' T2_WHEELS
 cd "$T2_REPO"
 git rev-parse --short HEAD
-find "$T2_DEBS" -maxdepth 1 -name '*.deb' -print | sort
-find "$T2_WHEELS" -maxdepth 1 -name '*.whl' -print | sort
+find "$T2_DEBS" -type f -name '*.deb' -print | wc -l
+find "$T2_WHEELS" -type f -name '*.whl' -print | wc -l
 ```
 
 If a checksum manifest was supplied with the packages, verify it from
@@ -49,80 +49,142 @@ the bundle's root with `sha256sum --check SHA256SUMS`. Keep the
 original package sets, manifests and SDK documentation on the isolated
 machine for repeatable installs.
 
-## 2. Install the local Debian packages
+## 2. Set up APT for a large offline bundle
 
-The passive SLAM host needs the matching ROS 2 Kilted runtime, Python ROS
-packages, TF2, colcon, RTAB-Map and RViz2. Verify your bundle contains
-the full dependency closure for anything missing. Gazebo is needed for
-simulation on the computer and can stay out of the physical mapping
-environment. The optional native SDK probe needs a C++ toolchain and CMake.
+APT can resolve dependencies and install packages offline when its source
+is a local repository. With thousands of debs, index them once and request
+only the packages for the features you are deploying. Keep separate Ubuntu
+24.04 repositories for the PC architecture and onboard ARM64. Include
+`Architecture: all` packages from the same release as needed. Verify the
+bundle against its trusted checksum manifest before indexing and transfer.
 
-Inspect the package metadata and preview the transaction before making
-changes. Use absolute paths when passing local files to apt.
+### Prepare the index on staging
+
+Put the debs under a single directory for one target. They can be in
+subdirectories. Run this where `dpkg-scanpackages` (from `dpkg-dev`) is
+available. Transfer the entire directory with its relative paths intact,
+including `Packages.gz`. Repeat for ARM64 if building onboard.
+
+```bash
+(
+  set -euo pipefail
+  cd "$T2_DEBS"
+  dpkg-scanpackages --multiversion . /dev/null | gzip -n > Packages.gz.tmp
+  mv Packages.gz.tmp Packages.gz
+)
+```
+
+### Use only that source on the offline target
+
+Use a local path without spaces for the repository in this example. Set
+`T2_DEBS` to the transferred repository on this target. The commands use
+a separate source list and index directory. The machine's existing APT
+sources are outside this configuration. The `trusted=yes` option applies
+only to this local repository and relies on the bundle verification above.
 
 ```bash
 T2_DEBS="$(realpath "$T2_DEBS")"
-mapfile -d '' -t T2_LOCAL_DEBS < <(find "$T2_DEBS" -maxdepth 1 -type f -name '*.deb' -print0)
-printf 'Local Debian packages: %s\n' "${#T2_LOCAL_DEBS[@]}"
+test -r "$T2_DEBS/Packages.gz"
+T2_APT_STATE="$(mktemp -d)"
+chmod 755 "$T2_APT_STATE"
+mkdir "$T2_APT_STATE/lists"
+printf 'deb [arch=%s trusted=yes] file:%s ./\n' \
+  "$(dpkg --print-architecture)" "$T2_DEBS" > "$T2_APT_STATE/sources.list"
 
-for package in "${T2_LOCAL_DEBS[@]}"; do
-  dpkg-deb -W --showformat='${Package} ${Version} ${Architecture}\n' "$package"
-done
-
-sudo apt-get -s --no-download install "${T2_LOCAL_DEBS[@]}"
+T2_APT_OPTIONS=(
+  -o "Dir::Etc::sourcelist=$T2_APT_STATE/sources.list"
+  -o Dir::Etc::sourceparts=-
+  -o "Dir::State::lists=$T2_APT_STATE/lists"
+)
+sudo apt-get "${T2_APT_OPTIONS[@]}" -o APT::Update::Error-Mode=any update
 ```
 
-Confirm the package list is nonempty and the architectures are
-`amd64` (or `all`) for the WSL PC. For ARM64, use `arm64` or
-`all`. Review apt's planned changes and the list of unmet
-dependencies. If apt needs a missing package, obtain its matching
-`.deb` and any transitive dependencies through your approved offline
-transfer process, then repeat the preview. Onboard, also check that
-the transaction preserves the vendor's existing controller packages.
+This `update` reads the USB or disk index via `file:`. Leave
+`--no-download` off the indexed-repository install because APT must
+acquire package files from that local source. For a small curated set,
+absolute paths to individual debs with `--no-download` also work.
 
-Once the preview resolves successfully, apply the same transaction:
+### Preview and install by package name
+
+This example targets the PC running physical mapping and the dashboard.
+The Kilted ROS base meta-package is useful on a fresh PC. On an existing
+robot, start with the missing packages identified by the onboard preflight
+and omit RViz2 if visualization runs on the PC. Use the same option array
+and package list for the preview and the install.
 
 ```bash
-sudo apt-get --no-download install "${T2_LOCAL_DEBS[@]}"
+T2_PACKAGES=(
+  build-essential cmake python3-colcon-common-extensions python3-venv
+  python3-numpy python3-scipy
+  ros-kilted-ros-base ros-kilted-rtabmap-launch ros-kilted-cv-bridge
+  ros-kilted-rtabmap-slam ros-kilted-rtabmap-odom ros-kilted-rtabmap-sync
+  ros-kilted-rtabmap-util ros-kilted-rtabmap-viz
+  ros-kilted-message-filters ros-kilted-tf2-ros ros-kilted-robot-state-publisher
+  ros-kilted-rviz2
+)
+
+sudo apt-get "${T2_APT_OPTIONS[@]}" --no-remove -s install "${T2_PACKAGES[@]}"
+# After reviewing the plan on this target:
+sudo apt-get "${T2_APT_OPTIONS[@]}" --no-remove install "${T2_PACKAGES[@]}"
 dpkg --audit
-source /opt/ros/kilted/setup.bash
-ros2 pkg prefix rtabmap_launch
-ros2 pkg prefix rtabmap_slam
-ros2 pkg prefix rviz2
 ```
 
-The procedure uses the local file set and already-installed packages.
-It does not need an online apt index refresh.
+Review any planned upgrades, especially on the factory image. If the
+preview reports a missing candidate or dependency, transfer the matching
+deb and its dependencies, regenerate `Packages.gz`, and rerun the local
+update and preview. Add the Nav2 planner packages only for the Nav2
+preview workflow. Add `ros-kilted-ros-gz` for Gazebo on the PC. These
+features have separate dependency sets.
+[Ubuntu Noble APT sources reference](https://manpages.ubuntu.com/manpages/noble/man5/sources.list.5.html)
 
 ## 3. Install Python wheels only for features that use them
 
 The passive SLAM launch uses ROS 2 and the packaged RTAB-Map nodes. It
 does not require BoosterOS or the Booster Python SDK installation.
-If a separate tool needs the Python SDKs, use a local virtual environment
-and its compatible wheelhouse. Use the robot firmware compatibility
-documentation to select the SDK versions.
+For the physical dashboard, install the project's backend requirements
+and their transitive wheels. Use the target system Python with access to
+ROS and Ubuntu's Python packages. Point `T2_WHEELS` to a flat directory
+containing the compatible wheel set. Repeat `--find-links` if your wheels
+are split across directories. pip resolves requested packages from the
+wheelhouse without using an index.
 
 ```bash
-python3 -m venv --system-site-packages "$HOME/t2-offline-venv"
-source "$HOME/t2-offline-venv/bin/activate"
-python -m pip debug --verbose
+cd "$T2_REPO/Booster_T2"
+python3 -m venv --system-site-packages dashboard/backend/.venv
+dashboard/backend/.venv/bin/python -m pip --isolated install \
+  --no-index --only-binary=:all: --find-links "$T2_WHEELS" \
+  -r dashboard/backend/requirements.txt
+dashboard/backend/.venv/bin/python -m pip check
+source /opt/ros/kilted/setup.bash
+dashboard/backend/.venv/bin/python -c 'import fastapi, uvicorn, rclpy; import sensor_msgs.msg'
 ```
 
-If your verified bundle has these exact SDK versions and all required
-dependencies, install from the wheelhouse. Retain local file names and
-distribution versions in your commissioning record.
+Match compiled wheels to the target CPU architecture and Python ABI.
+A missing compatible wheel or model is a staging bundle problem. Verify
+the separate perception environment with the intended model files before
+transferring it. Transfer wheels and weights, then recreate the venv
+locally. The C++ SDK control path needs the vendored native SDK archive
+for the target and does not require the optional Booster Python SDKs.
+
+### Transfer the matching dashboard frontend
+
+Build `dashboard/frontend/dist/` on staging from the source revision
+you will take into the lab.
 
 ```bash
-python -m pip --isolated install --no-index --only-binary=:all: \
-  --find-links "$T2_WHEELS" 'boosteros==1.2.5' 'booster_robotics_sdk_python==1.6.5'
-python -m pip check
+cd "$T2_REPO/Booster_T2/dashboard/frontend"
+npm ci
+npm run build
 ```
 
-A missing compatible wheel is a bundle problem to resolve before
-deployment. Check architecture, Python tags and exact package version.
-Apply the same local-wheel procedure for optional AI features only when
-needed. Copy each feature's required model weights and assets with the
-source. Test model loading on the isolated PC before using it live.
+Copy the entire `dist/` directory into the
+same location in the offline checkout. Python wheels and debs do not
+supply npm's dependency cache. Start in prebuilt mode to skip npm entirely.
+
+```bash
+export DASHBOARD_USE_PREBUILT=1
+test -r "$T2_REPO/Booster_T2/dashboard/frontend/dist/index.html"
+```
 
 ## 4. Build the passive SLAM package locally
 
@@ -208,3 +270,29 @@ Write down the installation bundle, project commit, network settings,
 camera topic names, TF frames, decision on odometry source, and map
 database location. Physical movement, autonomous navigation, hand
 grasping, and speech sequences each require separate acceptance tests.
+
+
+## 7. Start the physical dashboard
+
+For dashboard navigation and guarded C++ SDK control, build the dedicated
+`install-physical` overlay and native core using
+[the physical bring-up guide](physical_t2.md#3-prepare-ros-2-and-the-project-on-the-computer).
+Use the offline dependency steps above in place of its connected-host
+package installation. The passive `install-offline` overlay in section 4
+only builds SLAM. Bring the current checkout so it includes the dashboard
+launcher, native body odometry adapter, and physical map-label integration.
+
+```bash
+cd "$T2_REPO"
+DASHBOARD_USE_PREBUILT=1 bash Booster_T2/tools/run_t2_physical_dashboard.sh
+```
+
+The launcher starts with hardware motion disabled. In this mode verify
+the live images, occupancy map, and route preview. Select the verified
+odometry and camera frames using the
+[body-motion setup](physical_t2.md#match-the-cart-controls-and-preserve-biped-body-motion).
+For live labels, transfer the model weights and compatible perception
+wheels as a separate feature bundle. If using Revo2, include the data
+pointed to by the [setup directory's links](../revo2_setup/README.md)
+when packing the project. Open the browser on the PC running
+the physical dashboard backend.

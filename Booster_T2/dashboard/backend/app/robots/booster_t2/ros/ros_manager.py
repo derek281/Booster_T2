@@ -151,7 +151,10 @@ class RosManager:
             try:
                 from app.robots.booster_t2.ros.exploration_bridge import ExplorationBridge
 
-                self.exploration = ExplorationBridge(self._node, simulated=self._settings.profile == "simulation_ros")
+                self.exploration = ExplorationBridge(
+                    self._node, simulated=self._settings.profile == "simulation_ros",
+                    control=self._settings.profile == "guarded_control",
+                )
             except ImportError as exc:
                 logger.warning("Exploration monitoring unavailable: %s", exc)
             # Graph queries run on the executor thread; the API reads a copy.

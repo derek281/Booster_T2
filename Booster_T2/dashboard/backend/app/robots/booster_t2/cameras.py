@@ -87,6 +87,7 @@ class CameraFrame:
     width: int
     height: int
     encoding: str  # ROS encoding of a raw image (e.g. "rgb8"), or the compressed format
+    stamp_ns: Optional[int] = None
     step: int = 0  # raw images only: bytes per row (may include padding)
     big_endian: bool = False  # raw images only: byte order of 16 / 32-bit pixels
 
@@ -381,5 +382,6 @@ def raw_frame(msg: Any) -> dict[str, Any]:
     if msg.step * msg.height > len(data) or msg.width <= 0 or msg.height <= 0:
         raise ValueError(f"image data too short for {msg.width}x{msg.height} step {msg.step}")
     # step and endianness travel with the bytes so the browser can decode rows and 16 / 32-bit pixels.
-    return dict(media=CameraFrameMedia.RAW, content_type="application/octet-stream", data=data, width=msg.width,
+    stamp = getattr(getattr(msg, "header", None), "stamp", None)
+    return dict(media=CameraFrameMedia.RAW, stamp_ns=None if stamp is None else stamp.sec * 10**9 + stamp.nanosec, content_type="application/octet-stream", data=data, width=msg.width,
                 height=msg.height, encoding=encoding, step=msg.step, big_endian=bool(msg.is_bigendian))

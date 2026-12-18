@@ -34,10 +34,12 @@ function Row({ icon, label, children, title }: { icon: IconName; label: string; 
  */
 export function RobotStatusPanel({
   health,
+  error,
   snap,
   view,
 }: {
-  health: RobotHealthSnapshot;
+  health: RobotHealthSnapshot | null;
+  error?: string | null;
   snap: DashboardSnapshot | null;
   view: LiveView;
 }) {
@@ -49,18 +51,18 @@ export function RobotStatusPanel({
   const mode = live?.robot.robot_mode ?? live?.robot_state.mode ?? null;
   const control = live?.robot_state.body_control ?? null;
   const fall = live?.robot_state.fall_state ?? null;
-  const link = health.runtime.connection_state;
+  const link = health?.runtime.connection_state ?? "OFFLINE";
 
   return (
     <Panel
       title="Robot Status"
       icon="robot"
       className="rstat ta-robot"
-      meta={<StatusBadge state={health.status} label={titleLabel(health.status).toUpperCase()} size="sm" title={health.detail} />}
+      meta={<StatusBadge state={health?.status ?? "OFFLINE"} label={titleLabel(health?.status ?? "OFFLINE").toUpperCase()} size="sm" title={health?.detail} />}
     >
       <Row icon="execution" label="Execution">
         <span className="rstat__badges">
-          {executionBadges(health).map((b) => (
+          {(health ? executionBadges(health) : []).map((b) => (
             <span key={b.key} className={`source-badge tone-${b.tone}`} title={b.title}>
               {b.label}
             </span>
@@ -88,8 +90,10 @@ export function RobotStatusPanel({
       <Row icon="state" label="Robot State" title={fall ? `Fall state: ${fall}` : undefined}>
         {mode ? titleLabel(mode) : NOT_REPORTED}
       </Row>
-      <Row icon="network" label="Network" title={health.runtime.detail}>
-        <span className={`rstat__link tone-${toneFor(link)}`}>{titleLabel(link)}</span>
+      <Row icon="network" label="Network" title={health?.runtime.detail}>
+        <span className={`rstat__link tone-${toneFor(link)}`}>
+          {health ? titleLabel(link) : error ? `Teleop status unavailable. ${error}` : "Loading teleop status…"}
+        </span>
       </Row>
     </Panel>
   );

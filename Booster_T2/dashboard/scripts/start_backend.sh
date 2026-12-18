@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Loopback backend. ROS bridge processes are managed separately.
+# Loopback by default. ROS bridge processes are managed separately.
 set -euo pipefail
 dash="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 project="$(cd -- "$dash/.." && pwd)"
 port="${DASHBOARD_PORT:-8000}"
+bind_address="${DASHBOARD_BIND_ADDRESS:-127.0.0.1}"
 workspace_setup="${BOOSTER_ROS_INSTALL:-$project/ros2_ws/install}/setup.bash"
 
 if [[ ! "$port" =~ ^[0-9]{1,5}$ ]] || (( 10#$port < 1 || 10#$port > 65535 )); then
@@ -23,6 +24,26 @@ case "${1:---simulation}" in
   --ros-control) profile=guarded_control ;;
   *) echo "Usage: $0 [--demo|--simulation|--simulation-ros|--ros|--ros-control]" >&2; exit 2 ;;
 esac
+if [[ "$bind_address" != 127.0.0.1 ]]; then
+  if [[ "$profile" != simulation && "$profile" != simulation_ros ]]; then
+    echo "LAN access is available only for simulation dashboard profiles." >&2
+    exit 2
+  fi
+  if ! /usr/bin/python3 - "$bind_address" "${DASHBOARD_LAN_CLIENT:-}" <<'PYTHON'
+import ipaddress
+import sys
+
+try:
+    addresses = [ipaddress.IPv4Address(value) for value in sys.argv[1:]]
+except ValueError:
+    sys.exit(1)
+sys.exit(any(address.is_unspecified or address.is_multicast or address.is_loopback for address in addresses))
+PYTHON
+  then
+    echo "Set DASHBOARD_BIND_ADDRESS to this PC's LAN IPv4 and DASHBOARD_LAN_CLIENT to the second PC's IPv4." >&2
+    exit 2
+  fi
+fi
 export DASHBOARD_PROFILE="$profile"
 if [[ "$profile" == demonstration || "$profile" == simulation ]]; then
   export DASHBOARD_MOCK_MODE=true
@@ -68,6 +89,6 @@ if [[ "$profile" != demonstration && "$profile" != simulation ]] &&
     echo "ROS sensor imports are unavailable in $python. Check the sourced ROS distribution and use a compatible Python virtual environment with Ubuntu NumPy visible." >&2
   fi
 fi
-echo "Dashboard profile $profile at http://127.0.0.1:$((10#$port))"
+echo "Dashboard profile $profile at http://$bind_address:$((10#$port))"
 cd "$dash/backend"
-exec "$python" "${python_entry[@]}" app.main:app --host 127.0.0.1 --port "$((10#$port))"
+exec "$python" "${python_entry[@]}" app.main:app --no-proxy-headers --host "$bind_address" --port "$((10#$port))"

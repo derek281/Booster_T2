@@ -19,9 +19,16 @@ to them.
 from __future__ import annotations
 
 import asyncio
+import json
+import os
+import time
 
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import Response, StreamingResponse
+from pydantic import BaseModel, FiniteFloat
+
+from app.services.command_guard import ensure_command_target
+from app.services.command_policy import CommandKind
 
 from app.api.deps import get_services
 from app.models.api import CmdVelRequest, CommandResult, DeadmanRequest, ExecuteRequest, StopRequest
@@ -109,7 +116,7 @@ def robot_perception_runtime(robot_id: str, services: Services = Depends(get_ser
 def robot_perception_runtime_configure(robot_id: str, body: PerceptionFunctionsRequest,
                                        services: Services = Depends(get_services)) -> PerceptionRuntimeStatus:
     """Switches perception functions on / off (the active robot only). Only those switched on run; none on = no worker."""
-    return services.perception_runtime.configure(robot_id, dict(body.functions))
+    return services.perception_runtime.configure(robot_id, dict(body.functions), face_source=body.face_source)
 
 
 @router.get("/perception/runtime/frames/{which}", response_class=Response)
@@ -396,6 +403,53 @@ def robot_exploration(robot_id: str, services: Services = Depends(get_services))
     if bridge is None:
         return {"robot_id": adapter.robot_id, "available": False}
     return {"robot_id": adapter.robot_id, "available": True, **bridge.snapshot()}
+
+
+class DashboardMapTarget(BaseModel):
+    x: FiniteFloat
+    y: FiniteFloat
+
+
+@router.get("/navigation/dashboard")
+def robot_dashboard_navigation(robot_id: str, services: Services = Depends(get_services)):
+    adapter = services.robots.resolve(robot_id, allow_active=True)
+    bridge = getattr(adapter.paths.runtime, "exploration", None)
+    navigation = bridge.dashboard_navigation() if bridge else None
+    directory = os.environ.get("BOOSTER_DASHBOARD_PHYSICAL_DIR")
+    if navigation is None or adapter.robot_id != "booster_t2" or not directory:
+        return navigation
+    try:
+        with open(os.path.join(directory, "cart-perception.json"), encoding="utf-8") as stream:
+            if time.time() - os.fstat(stream.fileno()).st_mtime < 4.:
+                return {**navigation, "landmarks": json.load(stream)["landmarks"]}
+    except (OSError, ValueError, KeyError):
+        pass
+    return navigation
+
+
+def dashboard_navigation_bridge(robot_id, services, kind):
+    adapter = services.robots.resolve(robot_id)
+    ensure_command_target(services.runtime_manager, adapter.robot_id, "Dashboard navigation", kind)
+    bridge = getattr(adapter.paths.runtime, "exploration", None)
+    if services.settings.profile != "guarded_control" or bridge is None or bridge.dashboard_navigation() is None:
+        raise ApiProblem(ErrorCode.RUNTIME_UNAVAILABLE, "Start the physical dashboard launch and guarded ROS dashboard.")
+    return bridge
+
+
+@router.post("/navigation/dashboard/goal")
+def robot_dashboard_goal(robot_id: str, target: DashboardMapTarget, services: Services = Depends(get_services)):
+    bridge = dashboard_navigation_bridge(robot_id, services, CommandKind.SOFTWARE)
+    if not bridge.dashboard_command(target=(target.x, target.y)):
+        raise ApiProblem(ErrorCode.RUNTIME_UNAVAILABLE, "Physical route planner is unavailable.")
+    return {"accepted": True}
+
+
+@router.post("/navigation/dashboard/permit")
+def robot_dashboard_permit(robot_id: str, body: DeadmanRequest, services: Services = Depends(get_services)):
+    bridge = dashboard_navigation_bridge(robot_id, services, CommandKind.MOVEMENT if body.held else CommandKind.STOP)
+    if not bridge.dashboard_command(held=body.held):
+        raise ApiProblem(ErrorCode.RUNTIME_UNAVAILABLE, "Physical route planner is unavailable.")
+    return {"accepted": True}
 
 
 @router.post("/navigation/goal", response_model=NavigationGoalRecord)

@@ -322,15 +322,13 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 76px));
   grid-template-areas:
-    "q     w     e"
+    ".     w     ."
     "a     s     d"
     "space space space";
   justify-content: center;
   gap: 12px 10px;
 }
-.kb__q { grid-area: q; }
 .kb__w { grid-area: w; }
-.kb__e { grid-area: e; }
 .kb__a { grid-area: a; }
 .kb__s { grid-area: s; }
 .kb__d { grid-area: d; }
@@ -877,4 +875,38 @@ button.cpreset:disabled {
     flex-wrap: wrap;
     justify-content: center;
   }
+}
+
+.kb__control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding-block: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.kb__control label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+button.keycap:not(.keycap--stop) {
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+
+button.keycap {
+  color: inherit;
+  touch-action: none;
+}
+
+button.keycap:not(:disabled) {
+  cursor: pointer;
+}
+
+button.keycap:not(:disabled):hover .keycap__key {
+  border-color: var(--accent);
 }

@@ -177,13 +177,13 @@
   --radius-lg: 18px;
   --radius-pill: 999px;
 
-  --fs-2xs: 10.5px;
-  --fs-xs: 11px;
-  --fs-sm: 12.5px;
-  --fs-md: 13.5px;
-  --fs-lg: 16px;
-  --fs-value: 22px; /* large numeric readouts */
-  --fs-xl: 26px;
+  --fs-2xs: 12px;
+  --fs-xs: 12.5px;
+  --fs-sm: 14px;
+  --fs-md: 15px;
+  --fs-lg: 18px;
+  --fs-value: 24px; /* large numeric readouts */
+  --fs-xl: 30px;
 
   --fw-regular: 400;
   --fw-medium: 600;

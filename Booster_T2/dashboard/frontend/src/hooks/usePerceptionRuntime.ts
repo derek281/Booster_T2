@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/services/apiClient";
 import { usePerceptionRuntimeStore } from "@/stores/perceptionRuntimeStore";
-import type { PerceptionFunctionKey, PerceptionRuntimeStatus } from "@/types/perceptionRuntime";
+import type { FaceSource, PerceptionFunctionKey, PerceptionRuntimeStatus } from "@/types/perceptionRuntime";
 import type { RobotId } from "@/types/robots";
 import { useActiveRobotId } from "./useRobotIdentity";
 import { useRobotScopedSnapshot, type ScopedSnapshotView } from "./useRobotScopedSnapshot";
@@ -15,7 +15,7 @@ export interface PerceptionRuntimeView extends ScopedSnapshotView<PerceptionRunt
   /** Why the last switch request failed, null otherwise. */
   switchError: string | null;
   /** Switch one function on or off for the active robot (only functions switched on run). */
-  setFunction: (key: PerceptionFunctionKey, on: boolean) => void;
+  setFunction: (key: PerceptionFunctionKey, on: boolean, faceSource?: FaceSource) => void;
 }
 
 const readStatus = (robotId: RobotId) => api.perceptionRuntime(robotId).status();
@@ -41,14 +41,14 @@ export function usePerceptionRuntime(): PerceptionRuntimeView {
     setSwitchError(null);
   }, [activeId]);
 
-  const setFunction = useCallback((key: PerceptionFunctionKey, on: boolean) => {
+  const setFunction = useCallback((key: PerceptionFunctionKey, on: boolean, faceSource?: FaceSource) => {
     const id = current.current;
     if (!id) return;
     setPending((p) => new Set(p).add(key));
     setSwitchError(null);
     api
       .perceptionRuntime(id)
-      .configure({ [key]: on })
+      .configure({ [key]: on }, faceSource)
       .then((status) => {
         if (current.current === id && status.robot_id === id) usePerceptionRuntimeStore.getState().setSnapshot(status, performance.now());
       })

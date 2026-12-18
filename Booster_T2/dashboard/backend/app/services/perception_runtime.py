@@ -17,6 +17,8 @@ active robot's cameras are processed; switching robots switches everything off.
 from __future__ import annotations
 
 import os
+import json
+import socket
 import select
 import subprocess
 import sys
@@ -70,6 +72,7 @@ OVERLAY_HINTS = ("perception", "debug", "overlay", "annotated")
 
 # The offline bundle (models are never fetched from the network at run time).
 OFFLINE_MODELS = Path.home() / "robot_project" / "offline_packages" / "models" / "perception"
+PROJECT_MODELS = BACKEND_DIR.parents[1] / "ros2_ws/src/booster_t2_perception/offline_pkg/05_MODELS"
 
 
 @dataclass
@@ -84,15 +87,25 @@ class RuntimeConfig:
     # Face recognition: cosine similarity at or above which a face is a known person.
     face_match: float = 0.55
     log_path: Optional[str] = None
+    cart_socket: Optional[str] = None
     command: tuple[str, ...] = WORKER_COMMAND
 
     @classmethod
     def from_environment(cls, data_dir: Optional[str]) -> "RuntimeConfig":
         base = Path(data_dir or Path.home() / ".local" / "share" / "robot_dashboard") / "perception"
         env = os.environ.get("DASHBOARD_PERCEPTION_MODELS", "")
-        dirs = [d for d in env.split(os.pathsep) if d] or [str(OFFLINE_MODELS), str(base / "models")]
+        dirs = [d for d in env.split(os.pathsep) if d] + [
+            str(OFFLINE_MODELS), str(base / "models"),
+            str(Path.home() / ".local/share/booster_t2/models"), str(PROJECT_MODELS),
+        ]
+        interpreters = (
+            Path.home() / "booster_t2_yolo_venv/bin/python",
+            Path.home() / "booster_t2_ocr_venv/bin/python",
+        )
+        default_python = next((str(path) for path in interpreters if os.access(path, os.X_OK)), sys.executable)
         return cls(
             model_dirs=dirs,
+            command=(os.environ.get("DASHBOARD_PERCEPTION_PYTHON") or default_python, "-m", "perception_worker"),
             faces_dir=os.environ.get("DASHBOARD_PERCEPTION_FACES") or str(base / "faces"),
             faces_db=os.environ.get("DASHBOARD_PERCEPTION_FACES_DB") or str(base / "faces.db"),
             threads=max(1, int(os.environ.get("DASHBOARD_PERCEPTION_THREADS", "4"))),
@@ -123,7 +136,8 @@ class Worker:
 
     def start(self) -> None:
         threads = str(self.config.threads)
-        env = {**os.environ, "OMP_NUM_THREADS": threads, "MKL_NUM_THREADS": threads, "DASHBOARD_PERCEPTION_THREADS": threads,
+        env = {**os.environ, "OMP_NUM_THREADS": threads, "MKL_NUM_THREADS": threads, "OPENBLAS_NUM_THREADS": threads,
+               "DASHBOARD_PERCEPTION_THREADS": threads,
                "PYTHONPATH": os.pathsep.join(p for p in (str(BACKEND_DIR), os.environ.get("PYTHONPATH", "")) if p)}
         if self.config.log_path:
             Path(self.config.log_path).parent.mkdir(parents=True, exist_ok=True)
@@ -157,6 +171,10 @@ class Worker:
                     raise WorkerError(f"the worker did not answer within {timeout:.0f} s")
                 chunk = os.read(fd, n - len(buf))
                 if not chunk:
+                    try:
+                        self.proc.wait(timeout=0.5)
+                    except subprocess.TimeoutExpired:
+                        pass
                     raise WorkerError(self.exit_reason())
                 buf += chunk
             return bytes(buf)
@@ -253,6 +271,7 @@ class PerceptionRuntime:
         # Robot whose functions are switched on, and which ones.
         self._robot_id: Optional[str] = None
         self._enabled: set[str] = set()
+        self._face_source = "camera"
         self._version = 0
         self._functions = {k: _Function() for k in FUNCTION_KEYS}
         self._worker_detail = ""
@@ -266,7 +285,7 @@ class PerceptionRuntime:
 
     # ---- API ---------------------------------------------------------------------------------
 
-    def configure(self, robot_id: str, changes: dict[str, bool]) -> PerceptionRuntimeStatus:
+    def configure(self, robot_id: str, changes: dict[str, bool], *, face_source=None) -> PerceptionRuntimeStatus:
         """Switches functions on / off for this robot (it must be the active robot)."""
         adapter = self._scope.resolve(robot_id)
         rid = adapter.robot_id
@@ -280,6 +299,11 @@ class PerceptionRuntime:
             after = (before | {k for k, on in changes.items() if on}) - {k for k, on in changes.items() if not on}
             if self._robot_id != rid:
                 self._reset_locked()
+            if face_source is not None and face_source != self._face_source:
+                self._face_source = face_source
+                self._results = None
+                self._frames.clear()
+                self._functions["faces"] = _Function()
             self._robot_id = rid if after else None
             self._enabled = after
             for key in FUNCTION_KEYS:
@@ -310,6 +334,7 @@ class PerceptionRuntime:
             sources = self._sources if mine else _Sources()
             functions = [self._function_status(k, k in enabled, sources, now) for k in FUNCTION_KEYS]
             results = self._results if mine else None
+            face_source = self._face_source if mine else "camera"
             usage = self._usage
             running = mine and self._worker_pid is not None
             fps = None
@@ -337,7 +362,7 @@ class PerceptionRuntime:
             detail = f"{len(enabled)} of {len(FUNCTION_KEYS)} perception functions on"
         return PerceptionRuntimeStatus(
             robot_id=rid, server_time=time.time() * 1000.0, active=active, detail=detail, functions=functions, worker=worker,
-            color_source=_use(sources.color), depth_source=_use(sources.depth), results=results, fps=fps,
+            face_source=face_source, color_source=_use(sources.color), depth_source=_use(sources.depth), results=results, fps=fps,
             faces_dir=self.config.faces_dir, gallery_people=gallery, zones=ZONES,
         )
 
@@ -367,6 +392,7 @@ class PerceptionRuntime:
     # ---- state -------------------------------------------------------------------------------
 
     def _reset_locked(self) -> None:
+        self._face_source = "camera"
         self._functions = {k: _Function() for k in FUNCTION_KEYS}
         self._results = None
         self._frames.clear()
@@ -384,6 +410,10 @@ class PerceptionRuntime:
             return PerceptionFunctionStatus(**base, state=FunctionState.ERROR, detail=fn.error)
         if not fn.loaded:
             return PerceptionFunctionStatus(**base, state=FunctionState.STARTING, detail=self._worker_detail or "Loading the model…")
+        if key == "faces" and self._face_source == "demo":
+            running = fn.last_run is not None and now - fn.last_run <= RUNNING_WINDOW_S
+            return PerceptionFunctionStatus(**base, state=FunctionState.RUNNING if running else FunctionState.WAITING,
+                                            detail="Demo video" if running else "Waiting for demo video frames")
         if source is None:
             what = "depth camera stream: obstacles need a depth image" if key == "obstacles" else "colour camera stream"
             return PerceptionFunctionStatus(**base, state=FunctionState.WAITING, detail=sources.detail or f"No {what}")
@@ -409,6 +439,7 @@ class PerceptionRuntime:
             while not self._stop.is_set():
                 with self._lock:
                     rid, enabled, version = self._robot_id, set(self._enabled), self._version
+                    demo = self._face_source == "demo" and "faces" in enabled
                 if rid is not None and rid != self._registry.active().id:
                     with self._lock:
                         if self._robot_id == rid:
@@ -453,6 +484,7 @@ class PerceptionRuntime:
                         continue
                     self._apply_configured(version, reply)
                     applied = version
+                    last_seqs = (None, None)
                     self._set_worker(worker.pid, "")
                 self._sample_usage(worker.pid)
                 adapter = self._registry.adapter(rid)
@@ -463,10 +495,9 @@ class PerceptionRuntime:
                 needs_color = bool(enabled & COLOR_FUNCTIONS)
                 cframe = adapter.camera_frame(color.key) if color is not None and needs_color else None
                 dframe = adapter.camera_frame(depth.key) if depth is not None and "obstacles" in enabled else None
-                primary = cframe if needs_color else dframe
                 seqs = (cframe.seq if cframe else None, dframe.seq if dframe else None)
                 wait = 1.0 / self.config.max_hz - (time.monotonic() - last_process)
-                if primary is None or seqs == last_seqs or wait > 0:
+                if (not demo and (seqs == (None, None) or seqs == last_seqs)) or wait > 0:
                     self._wake.wait(max(0.02, wait))
                     self._wake.clear()
                     continue
@@ -476,6 +507,8 @@ class PerceptionRuntime:
                     if frame is not None:
                         header[name] = _frame_meta(frame, len(blobs))
                         blobs.append(frame.data)
+                if demo:
+                    header["face_video"] = str(Path.home() / ".local/share/booster_t2/face_video_demo/face-playback-5s.mp4")
                 started = time.monotonic()
                 try:
                     reply, out = worker.call(header, blobs, PROCESS_TIMEOUT_S)
@@ -565,18 +598,43 @@ class PerceptionRuntime:
                 if key in timings:
                     fn.last_ms = timings[key]
                     fn.avg_ms = timings[key] if fn.avg_ms is None else round(0.8 * fn.avg_ms + 0.2 * timings[key], 1)
+            demo_size = reply.get("face_video_size")
             self._results = PerceptionResults(
                 seq=seq, processed_at=time.time() * 1000.0,
-                color=ProcessedFrame(stream=color.key, width=cframe.width, height=cframe.height, url=f"{prefix}/color?seq={seq}")
-                if cjpeg is not None and color is not None else None,
+                color=ProcessedFrame(stream="face_demo", width=demo_size[0], height=demo_size[1],
+                                     url=f"{prefix}/color?seq={seq}") if demo_size and cjpeg is not None else
+                ProcessedFrame(stream=color.key, width=cframe.width, height=cframe.height, url=f"{prefix}/color?seq={seq}")
+                if cjpeg is not None and color is not None and cframe is not None else None,
                 depth=ProcessedFrame(stream=depth.key, width=dframe.width, height=dframe.height, url=f"{prefix}/depth?seq={seq}")
                 if djpeg is not None and depth is not None else None,
                 **{k: reply.get(k) for k in FUNCTION_KEYS if k in self._enabled and k in reply},
                 timings_ms=timings, total_ms=round(total_ms, 1),
             )
+            if (rid == "booster_t2" and color is not None and color.topic == os.environ.get("BOOSTER_DASHBOARD_PROJECTION_RGB", "/boostercamera/head/rgb")
+                    and self._face_source != "demo" and not demo_size):
+                self._send_cart_boxes(cframe, reply)
             self._usage.history.append(now)
             while self._usage.history and now - self._usage.history[0] > FPS_WINDOW_S:
                 self._usage.history.popleft()
+
+    def _send_cart_boxes(self, frame: Any, reply: dict[str, Any]) -> None:
+        stamp = getattr(frame, "stamp_ns", None)
+        if not self.config.cart_socket or stamp is None:
+            return
+        boxes = [
+            {"label": item["label"], "kind": "object", "box": item["box"]}
+            for item in (reply.get("detections") or [])[:64]
+        ] + [
+            {"label": item["name"], "kind": "face", "box": item["box"]}
+            for item in (reply.get("faces") or [])[:32] if item.get("name")
+        ]
+        if boxes:
+            try:
+                with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as sender:
+                    sender.setblocking(False)
+                    sender.sendto(json.dumps({"stamp_ns": stamp, "boxes": boxes}).encode(), self.config.cart_socket)
+            except OSError:
+                pass  # No projection consumer, or its queue is full.
 
     def _sample_usage(self, pid: Optional[int]) -> None:
         """CPU share and memory of the worker, from /proc (Linux), at most once a second."""

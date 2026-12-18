@@ -1,15 +1,8 @@
-"""Restrict the dashboard to the computer it runs on.
+"""Restrict the dashboard to loopback or one explicitly allowed simulation peer.
 
-The dashboard is operated only from the robot workstation itself. Binding to
-127.0.0.1 already keeps other machines out; this middleware is a second,
-independent check that also covers WebSockets:
-
-* the TCP peer must be a loopback address, and
-* the Host header must be localhost / 127.0.0.1 / [::1], which blocks DNS
-  rebinding (a web page in the local browser reaching the API via a hostname
-  it controls).
-
-Anything else gets 403 (HTTP) or a policy-violation close (WebSocket).
+The default requires a loopback TCP peer and a loopback Host header. The
+simulation launcher can allow one explicitly configured LAN peer and Host.
+Both checks apply to HTTP and WebSocket connections.
 """
 
 from __future__ import annotations
@@ -54,8 +47,10 @@ def host_header_allowed(raw: str | None) -> bool:
 
 
 class LocalOnlyMiddleware:
-    def __init__(self, app: ASGIApp) -> None:
+    def __init__(self, app: ASGIApp, lan_host: str | None = None, lan_client: str | None = None) -> None:
         self.app = app
+        self.lan_host = lan_host
+        self.lan_client = lan_client
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] not in ("http", "websocket"):
@@ -65,7 +60,15 @@ class LocalOnlyMiddleware:
         client = scope.get("client")
         headers = dict(scope.get("headers") or [])
         host = headers.get(b"host", b"").decode("latin-1")
-        if is_loopback(client[0] if client else None) and host_header_allowed(host):
+        address = client[0] if client else None
+        local = is_loopback(address) and host_header_allowed(host)
+        origin = headers.get(b"origin")
+        lan = (
+            self.lan_host and self.lan_client and address == self.lan_client
+            and host.split(":", 1)[0] == self.lan_host
+            and (origin is None or origin == f"http://{host}".encode("latin-1"))
+        )
+        if local or lan:
             await self.app(scope, receive, send)
             return
 

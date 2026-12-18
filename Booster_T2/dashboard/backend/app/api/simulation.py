@@ -49,9 +49,9 @@ def available(view):
 
 class RobotState(BaseModel):
     activity: str
-    position: tuple[float, float, float]
-    heading_deg: float
-    speed_mps: float
+    position: tuple[float, float, float] | None
+    heading_deg: float | None
+    speed_mps: float | None
     sim_seconds: float
     automatic: bool | None = None
 
@@ -149,7 +149,10 @@ def submit_task(task: TaskInput) -> dict[str, bool]:
 
 
 class MotionInput(BaseModel):
-    command: Literal["automatic", "manual", "forward", "backward", "left", "right", "stop"]
+    command: Literal[
+        "automatic", "manual", "forward", "backward", "left", "right",
+        "forward_left", "forward_right", "backward_left", "backward_right", "stop",
+    ]
 
 
 @router.post("/motion", dependencies=simulation_only, status_code=202)
@@ -173,6 +176,22 @@ def navigation_status() -> dict | None:
             return json.load(file) if fresh(os.fstat(file.fileno()).st_mtime) else None
     except (FileNotFoundError, ValueError):
         return None
+
+
+@router.get("/perception", dependencies=simulation_only)
+def cart_perception(services: Services = Depends(get_services)) -> dict | None:
+    if services.registry.active().id != "booster_t2":
+        return None
+    navigation = navigation_status()
+    if navigation is None or navigation.get("vehicle") != "cart":
+        return None
+    try:
+        with (FRAME_DIR / "cart-perception.json").open() as file:
+            if fresh(os.fstat(file.fileno()).st_mtime):
+                return json.load(file)
+    except (FileNotFoundError, ValueError):
+        pass
+    return None
 
 
 @router.get("/navigation/grid", dependencies=simulation_only)

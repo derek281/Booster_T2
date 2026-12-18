@@ -15,7 +15,7 @@ from sensor_msgs_py import point_cloud2
 from scipy.spatial.transform import Rotation
 from tf2_ros import Buffer, TransformException, TransformListener
 
-from run_t2_walk import STOP_COMMAND
+STOP_COMMAND = (0.0, 0.0, 0.0)
 
 
 CLEARANCE = 0.38

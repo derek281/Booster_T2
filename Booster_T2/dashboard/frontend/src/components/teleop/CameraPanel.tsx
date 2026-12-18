@@ -1,3 +1,5 @@
+import { usePerceptionRuntime } from "@/hooks/usePerceptionRuntime";
+import { ColorStream } from "@/components/perception/PerceptionStreams";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { Panel } from "@/components/Panel";
@@ -39,7 +41,7 @@ const hasImage = (stream: CameraStream | null): stream is CameraStream =>
  * The robot's own image for one stream (MJPEG for JPEG / PNG streams, a
  * canvas for raw and depth images), only while the backend reports frames.
  */
-function CameraImage({
+export function CameraImage({
   stream,
   rawIntervalMs,
   onDepthRange,
@@ -60,8 +62,29 @@ function CameraImage({
   return null;
 }
 
+function CameraWithDetections({ stream, onBroken }: {
+  stream: CameraStream; onBroken: (reason: string | null) => void;
+}) {
+  const { snapshot, frozen } = usePerceptionRuntime();
+  const results = snapshot?.results ?? null;
+  const detections = snapshot?.functions.some((fn) => fn.key === "detections" && fn.enabled) ? results?.detections : null;
+  const faces = snapshot?.functions.some((fn) => fn.key === "faces" && fn.enabled) ? results?.faces : null;
+  const overlay = !frozen && results?.color?.stream === stream.key && (detections || faces);
+  return overlay && results
+    ? <ColorStream results={{ ...results, detections: detections ?? null, faces: faces ?? null }} label="Cart camera with detections" waiting="Loading processed camera frame…" />
+    : <CameraImage stream={stream} onBroken={onBroken} />;
+}
+
 /** Saves the frame on screen as a PNG in the browser (nothing is sent anywhere). */
 function saveSnapshot(frame: HTMLElement | null, name: string) {
+  const processed = frame?.querySelector(".pviz image")?.getAttribute("href");
+  if (processed) {
+    const link = document.createElement("a");
+    link.href = processed;
+    link.download = `${name}-${new Date().toISOString().replace(/[:.]/g, "-")}.jpg`;
+    link.click();
+    return;
+  }
   const el = frame?.querySelector<HTMLImageElement | HTMLCanvasElement>(".cam__image");
   if (!el) return;
   let canvas: HTMLCanvasElement;
@@ -93,6 +116,7 @@ export function CameraPanel({
   onSelect,
   noSource = "",
   showTools = true,
+  showDetections = false,
 }: {
   /** Panel title until the backend names a stream. */
   title: string;
@@ -105,6 +129,7 @@ export function CameraPanel({
   /** Why there is no stream (NO_SOURCE). */
   noSource?: string;
   showTools?: boolean;
+  showDetections?: boolean;
 }) {
   const stream = streams.find((s) => s.key === selected) ?? streams[0] ?? null;
   const state = stateOf(stream);
@@ -198,7 +223,9 @@ export function CameraPanel({
         aria-label={`${name}: ${showImage ? `live image from ${stream?.topic}` : text.frame}`}
       >
         {hasImage(stream) && broken === null && (
-          <CameraImage stream={stream} onDepthRange={setDepthRange} onBroken={setBroken} />
+          showDetections && stream.kind === "color"
+            ? <CameraWithDetections stream={stream} onBroken={setBroken} />
+            : <CameraImage stream={stream} onDepthRange={setDepthRange} onBroken={setBroken} />
         )}
         {!showImage && (
           <div className="cam__empty">

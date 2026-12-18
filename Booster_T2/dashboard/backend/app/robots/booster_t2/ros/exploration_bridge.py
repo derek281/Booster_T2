@@ -7,16 +7,17 @@ import math
 import threading
 import time
 
+from geometry_msgs.msg import PointStamped
 from nav_msgs.msg import Path
 from rclpy.qos import DurabilityPolicy, QoSProfile, qos_profile_sensor_data
 from sensor_msgs.msg import JointState
-from std_msgs.msg import Float64, String
+from std_msgs.msg import Bool, Float64, String
 
 
 class ExplorationBridge:
     FRESHNESS_S = 4.0
 
-    def __init__(self, node, *, simulated: bool) -> None:
+    def __init__(self, node, *, simulated: bool, control: bool = False) -> None:
         self._node = node
         self._lock = threading.Lock()
         self._samples: dict[str, tuple[object, float]] = {}
@@ -36,11 +37,41 @@ class ExplorationBridge:
                             lambda m: m.data if math.isfinite(m.data) and m.data >= 0 else None, retained)
             self._subscribe(node, Path, "route", f"{prefix}/path", self._path, retained)
 
+        self._goal = self._permit = None
+        if not simulated:
+            prefix = "/booster_t2/dashboard_navigation"
+            self._subscribe(node, String, "dashboard_navigation", f"{prefix}/state", lambda m: json.loads(m.data), 1)
+            if control:
+                self._goal = node.create_publisher(PointStamped, f"{prefix}/goal", 1)
+                self._permit = node.create_publisher(Bool, f"{prefix}/permit", 1)
+
+    def dashboard_navigation(self):
+        with self._lock:
+            sample = self._samples.get("dashboard_navigation")
+        if sample is None or time.monotonic() - sample[1] > 1:
+            return None
+        return sample[0]
+
+    def dashboard_command(self, *, target=None, held=None):
+        if self._goal is None or not self._goal.get_subscription_count():
+            return False
+        if target is not None:
+            msg = PointStamped()
+            msg.header.frame_id = "map"
+            msg.point.x, msg.point.y = target
+            self._goal.publish(msg)
+        else:
+            self._permit.publish(Bool(data=held))
+        return True
+
     def _subscribe(self, node, msg_type, key, topic, convert, qos) -> None:
         self._topics[key] = topic
 
         def receive(message):
-            value = convert(message)
+            try:
+                value = convert(message)
+            except ValueError:
+                return
             with self._lock:
                 self._samples[key] = (value, time.monotonic())
 

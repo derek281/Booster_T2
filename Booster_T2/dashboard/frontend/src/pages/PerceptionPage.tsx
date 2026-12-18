@@ -12,6 +12,9 @@ import {
   PoseCard,
 } from "@/components/perception/PerceptionCards";
 import { ColorStream, DepthScale, DepthStream } from "@/components/perception/PerceptionStreams";
+import { usePhysicalMapNavigation } from "@/components/navigation/PhysicalMapNavigation";
+import { CartPerceptionConsole } from "@/components/perception/CartPerceptionConsole";
+import { CameraImage } from "@/components/teleop/CameraPanel";
 import { OcrResults } from "@/components/perception/OcrResults";
 import { PageHeader } from "@/components/PageHeader";
 import { usePerceptionRuntime } from "@/hooks/usePerceptionRuntime";
@@ -47,6 +50,7 @@ const off = (key: PerceptionFunctionKey): PerceptionFunctionStatus => ({
  */
 export function PerceptionPage() {
   const robot = useRobotStore((s) => s.active);
+  const physicalNavigation = usePhysicalMapNavigation(robot?.id);
   const runtime = usePerceptionRuntime();
   const cameras = useRobotCameras();
   const [view, setView] = useState<View>("merged");
@@ -54,7 +58,11 @@ export function PerceptionPage() {
   const [showZones, setShowZones] = useState(true);
   const status = runtime.snapshot;
   const fn = (key: PerceptionFunctionKey) => status?.functions.find((f) => f.key === key) ?? off(key);
-  const findStream = (key: string | undefined) => cameras.snapshot?.cameras.find((c) => c.key === key) ?? null;
+  const streams = cameras.frozen ? [] : cameras.snapshot?.cameras ?? [];
+  const findStream = (key: string | undefined, kind: CameraStream["kind"]) =>
+    streams.find((c) => c.key === key) ??
+    streams.find((c) => c.kind === kind && c.position === "head" && c.state === "LIVE") ??
+    streams.find((c) => c.kind === kind && c.state === "LIVE") ?? null;
 
   const options = (
     <>
@@ -98,6 +106,7 @@ export function PerceptionPage() {
         subtitle="Visual perception with object detection, face recognition, pose estimation and obstacle detection"
         actions={options}
       />
+      <CartPerceptionConsole physical={physicalNavigation ? physicalNavigation.landmarks ?? [] : undefined} />
       {robot && <OcrResults key={robot.id} robotId={robot.id} />}
       {(runtime.frozen || runtime.switchError || (status && !status.active)) && (
         <div className="perception__notice" role="status">
@@ -114,8 +123,8 @@ export function PerceptionPage() {
           status={status}
           view={view}
           fn={fn}
-          color={findStream(status.color_source?.key)}
-          depth={findStream(status.depth_source?.key)}
+          color={findStream(status.color_source?.key, "color")}
+          depth={findStream(status.depth_source?.key, "depth")}
           showObstacles={showObstacles}
           showZones={showZones}
           setShowObstacles={setShowObstacles}
@@ -124,6 +133,14 @@ export function PerceptionPage() {
       )}
     </div>
   );
+}
+
+function CameraPreview({ stream, waiting }: { stream: CameraStream; waiting: string }) {
+  const [error, setError] = useState<string | null>(null);
+  return <div className="pstream__preview">
+    <CameraImage stream={stream} onBroken={setError} />
+    <span className="pstream__preview-status">{error ?? waiting}</span>
+  </div>;
 }
 
 function PerceptionBody({
@@ -179,7 +196,9 @@ function PerceptionBody({
             {colorOn.length ? `Camera image with ${colorOn.map((k) => fn(k).label).join(", ")}` : "Camera image: no colour function on"}
           </p>
           <div className="pstream__view">
-            <ColorStream results={results} waiting={colorWaiting} label={`${colorName} with perception results`} />
+            {results?.color || color?.state !== "LIVE"
+              ? <ColorStream results={results} waiting={colorWaiting} label={`${colorName} with perception results`} />
+              : <CameraPreview key={color.key} stream={color} waiting={colorWaiting} />}
           </div>
         </section>
       )}
@@ -198,7 +217,9 @@ function PerceptionBody({
             Depth view with detected obstacles and safety zones
           </p>
           <div className="pstream__view pstream__view--depth">
-            <DepthStream results={results} waiting={depthWaiting} label={`${depthName} depth with obstacles`} obstacles={showObstacles} zones={showZones} />
+            {results?.depth || depth?.state !== "LIVE"
+              ? <DepthStream results={results} waiting={depthWaiting} label={`${depthName} depth with obstacles`} obstacles={showObstacles} zones={showZones} />
+              : <CameraPreview key={depth.key} stream={depth} waiting={depthWaiting} />}
             <div className="pdepth__legend">
               <ul className="pdepth__layers" aria-label="Depth layers">
                 <li>

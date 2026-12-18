@@ -8,7 +8,7 @@ from ament_index_python.packages import (
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
 from launch.conditions import IfCondition
-from launch.substitutions import LaunchConfiguration
+from launch.substitutions import EnvironmentVariable, LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 
@@ -56,8 +56,12 @@ def generate_launch_description():
             default_value=str(default_model),
         ),
         DeclareLaunchArgument(
+            "python_executable",
+            default_value=EnvironmentVariable("BOOSTER_T2_YOLO_PYTHON", default_value=""),
+        ),
+        DeclareLaunchArgument(
             "device",
-            default_value="cuda:0",
+            default_value=EnvironmentVariable("BOOSTER_T2_YOLO_DEVICE", default_value="cuda:0"),
         ),
     ]
 
@@ -87,6 +91,7 @@ def generate_launch_description():
     yolo = Node(
         package="booster_t2_perception",
         executable="yolo_node",
+        prefix=LaunchConfiguration("python_executable"),
         name="yolo_node",
         output="screen",
         parameters=[

@@ -82,6 +82,7 @@ function teleop(overrides: Partial<KeyboardTeleop> = {}): KeyboardTeleop {
     presets: buildPresets({ vx: 0.8, vy: 0.3, vyaw: 0.5 }),
     limits: { vx_max: 2, vy_max: 0.5, vyaw_max: 1 },
     blockReason: null,
+    externalBlock: null,
     enabled: true,
     lastSentAt: null,
     lastError: null,

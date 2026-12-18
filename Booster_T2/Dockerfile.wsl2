@@ -1,0 +1,18 @@
+# Import the complete filesystem of the existing Ubuntu-24.04 WSL2 distro.
+# From PowerShell, export it into an existing private folder:
+#   wsl --export Ubuntu-24.04 D:\wsl-docker\wsl-rootfs.tar
+# Put this Dockerfile next to wsl-rootfs.tar and use that folder as the context.
+# Later build command, from that folder:
+#   docker build --platform linux/amd64 --network none -f Dockerfile.wsl2 -t booster-wsl2:24.04 .
+#
+# The archive preserves installed packages, home directories, and absolute
+# venv paths. Windows drive mounts and the WSL2 kernel are outside the archive.
+# The snapshot may contain credentials. Keep the archive and image private.
+
+FROM --platform=linux/amd64 scratch
+ADD wsl-rootfs.tar /
+
+ENV HOME=/home/goshawk
+USER goshawk
+WORKDIR /home/goshawk
+CMD ["/bin/bash", "-l"]

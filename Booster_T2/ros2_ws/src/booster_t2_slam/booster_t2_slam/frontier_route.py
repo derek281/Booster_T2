@@ -34,22 +34,24 @@ class FrontierGrid:
         return all(self.clear(self.cell(tuple(a + (b - a) * i / steps for a, b in zip(start, end))))
                    for i in range(steps + 1))
 
-    def route(self, position, visited):
+    def route(self, position, visited, goal=None):
         start = self.cell(position)
-        if not self.clear(start):
+        if not self.clear(start) or (goal is not None and not self.clear(self.cell(goal))):
             return []
+        end = self.cell(goal) if goal is not None else None
         parents = {start: None}
         queue = deque([start])
         while queue:
             x, y = cell = queue.popleft()
             point = self.point(cell)
-            if (self.frontiers[y, x] and hypot(point[0] - position[0], point[1] - position[1]) >= .45
+            if cell == end or (end is None and self.frontiers[y, x] and hypot(point[0] - position[0], point[1] - position[1]) >= .45
                     and all(hypot(point[0] - a, point[1] - b) >= .40 for a, b in visited)):
                 path = []
                 while cell != start:
                     path.append(self.point(cell))
                     cell = parents[cell]
-                return path[::-1]
+                path.reverse()
+                return path if goal is None else [*path[:-1], goal]
             for neighbor in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
                 if neighbor not in parents and self.clear(neighbor):
                     parents[neighbor] = cell

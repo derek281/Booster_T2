@@ -41,12 +41,13 @@ function emptyText(status: MappingStatus, preview: SavedMap | null, error: strin
  * the optimised trajectory and the robot's pose, in the map frame (metres, y up).
  * A saved map can be previewed instead (its grid only). View tools change the view only.
  */
-export function OccupancyMapPanel({ status, preview, onClosePreview, goal, route, selecting, onSelect, onGrid }: {
+export function OccupancyMapPanel({ status, preview, onClosePreview, goal, route, selecting, onSelect, onGrid, landmarks }: {
   status: MappingStatus;
   preview: SavedMap | null;
   onClosePreview: () => void;
   goal?: TargetPose | null;
   route?: [number, number][];
+  landmarks?: {label: string; kind?: "object" | "face"; xyz_m: [number, number, number]}[];
   selecting?: boolean;
   onSelect?: (x: number, y: number) => void;
   onGrid?: (grid: OccupancyGrid | null) => void;
@@ -207,6 +208,14 @@ export function OccupancyMapPanel({ status, preview, onClosePreview, goal, route
           {path.length > 1 && <polyline className="omap__path" points={path.map(([x, y]) => `${x},${-y}`).join(" ")} vectorEffect="non-scaling-stroke" />}
           {path.length > 0 && <circle className="omap__start" cx={path[0]![0]} cy={-path[0]![1]} r={marker * 0.6} />}
           {!preview && route && route.length > 1 && <polyline className="omap__route" points={route.map(([x, y]) => `${x},${-y}`).join(" ")} vectorEffect="non-scaling-stroke" />}
+          {!preview && landmarks?.map(({ label, kind, xyz_m: [x, y, z] }) => (
+            <g key={`${kind}:${label}:${x}:${y}:${z}`} className={`omap__landmark omap__landmark--${kind ?? "object"}`}
+              transform={`translate(${x} ${-y})`}>
+              <title>{`${label} (${x.toFixed(2)}, ${y.toFixed(2)}, ${z.toFixed(2)}) m`}</title>
+              <circle r={marker * 0.52} vectorEffect="non-scaling-stroke" />
+              <text x={marker * 0.75} y={-marker * 0.65} fontSize={marker * 1.3}>{label}</text>
+            </g>
+          ))}
           {!preview && goal && (
             <g className="omap__goal" transform={`translate(${goal.x} ${-goal.y}) rotate(${-goal.yaw * 180 / Math.PI})`}>
               <title>{`Goal (${goal.x.toFixed(2)}, ${goal.y.toFixed(2)})`}</title>

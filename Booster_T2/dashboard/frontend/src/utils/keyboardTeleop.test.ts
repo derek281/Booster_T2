@@ -104,6 +104,13 @@ describe("computeCommand", () => {
     expect(computeCommand(withKeys("KeyA", "KeyQ"), NORMAL, LIMITS).command).toEqual({ vx: 0, vy: 0.30, vyaw: 0.50 });
   });
 
+  it("combines forward velocity and right yaw in Booster T2 dashboard mode", () => {
+    expect(computeCommand(withKeys("KeyW", "KeyD"), NORMAL, LIMITS, true).command)
+      .toEqual({ vx: 0.80, vy: 0, vyaw: -0.50 });
+    expect(computeCommand(withKeys("KeyA"), NORMAL, LIMITS, true).command)
+      .toEqual({ vx: 0, vy: 0, vyaw: 0.50 });
+  });
+
   it("opposite keys cancel and idle is zero", () => {
     const r = computeCommand(withKeys("KeyW", "KeyS"), NORMAL, LIMITS);
     expect(r.command.vx).toBe(0);

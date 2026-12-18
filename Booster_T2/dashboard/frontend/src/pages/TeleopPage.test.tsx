@@ -70,12 +70,13 @@ describe("Teleop page (Stage 13)", () => {
     expect(html).not.toContain("ROS teleop core");
   });
 
-  it("shows Booster teleop as available with its controls", () => {
+  it("keeps the Booster control pad visible and waits for manual opt-in", () => {
     const html = load();
-    expect(card(html)).toMatchObject({ tone: "tone-ok", title: "Keyboard control active" });
+    expect(card(html)).toMatchObject({ tone: "tone-warn", title: "Keyboard control blocked" });
     expect(html).not.toContain("tavail");
     expect(html).not.toContain(">Attention<");
-    expect(html).toMatch(/badge--sm tone-ok"[^>]*>ACTIVE</); // keyboard controls
+    expect(html).toContain("Keyboard control available");
+    expect(html).toMatch(/<button[^>]*keycap--disabled[^>]*><kbd class="keycap__key">W</);
     for (const title of [
       "Current Command", "Command Presets", "Keyboard Controls", "Additional Cameras", "Robot Status",
       "Teleop Path Status", "Velocity Presets (Keyboard)", "Speed Limits", "Help (Keyboard Shortcuts)",
@@ -101,7 +102,7 @@ describe("Teleop page (Stage 13)", () => {
     expect(html).toContain("Keyboard control blocked");
     expect(html).toMatch(/aria-label="Keyboard Controls"[\s\S]*?>BLOCKED</);
     expect(html).toMatch(/<button type="button" class="cpreset "[^>]*disabled=""[^>]*>.*?Turn Left/);
-    expect(html).toMatch(/keycap--disabled"><kbd class="keycap__key">W</);
+    expect(html).toMatch(/keycap--disabled"[^>]*><kbd class="keycap__key">W</);
   });
 
   it("keeps the original Booster console visible with movement disabled when monitoring", () => {
@@ -112,7 +113,7 @@ describe("Teleop page (Stage 13)", () => {
     expect(html).toContain("Keyboard Controls");
     expect(html).toContain("Current Command");
     expect(html).toContain("Additional Cameras");
-    expect(html).toMatch(/keycap--disabled"><kbd class="keycap__key">W/);
+    expect(html).toMatch(/keycap--disabled"[^>]*><kbd class="keycap__key">W/);
     expect(html).toMatch(/keycap--stop[^"]*keycap--disabled/);
   });
 
@@ -120,7 +121,7 @@ describe("Teleop page (Stage 13)", () => {
     const html = load({ health: ros({ connection_state: "CONNECTING", commands_enabled: false, command_block_reason: CONNECTING_BLOCK, command_permissions: refused(["movement"], "connecting", CONNECTING_BLOCK) }) });
     expect(card(html)).toMatchObject({ tone: "tone-warn", title: "Keyboard control blocked" });
     expect(unescape(card(html)?.detail)).toContain(CONNECTING_BLOCK);
-    expect(html).toMatch(/keycap--disabled"><kbd class="keycap__key">W</);
+    expect(html).toMatch(/keycap--disabled"[^>]*><kbd class="keycap__key">W</);
     expect(html).not.toMatch(/keycap--stop[^"]*keycap--disabled/); // STOP stays available
   });
 
@@ -154,9 +155,10 @@ describe("Teleop page (Stage 13)", () => {
   it("labels the control pad from the keyboard mapping", () => {
     const html = load();
     const pad = html.slice(html.indexOf('aria-label="Movement keys"'), html.indexOf('aria-label="Modifier keys"'));
-    for (const [key, caption] of [["W", "Forward"], ["S", "Backward"], ["A", "Left"], ["D", "Right"], ["Q", "Rotate left"], ["E", "Rotate right"]]) {
+    for (const [key, caption] of [["W", "Forward"], ["S", "Backward"], ["A", "Left"], ["D", "Right"]]) {
       expect(pad).toContain(`<kbd class="keycap__key">${key}</kbd><span class="keycap__caption">${caption}</span>`);
     }
+    expect(pad).not.toMatch(/class="keycap__key">[QE]<\/kbd>/);
     expect(pad).toContain("STOP (all motion)");
   });
 
@@ -164,7 +166,7 @@ describe("Teleop page (Stage 13)", () => {
     const noLateral = { ...(mockSnapshot as DashboardSnapshot), limits: { vx_max: 1.5, vy_max: 0, vyaw_max: 1.0 } };
     const html = load({ snapshot: noLateral });
     expect(html).toContain("Linear Y (Left / Right)</dt><dd class=\"mono\">Not supported");
-    expect(html).toMatch(/keycap--disabled"><kbd class="keycap__key">A<\/kbd><span class="keycap__caption">Left<\/span><span class="keycap__sub">not supported/);
+    expect(html).toMatch(/keycap--disabled"[^>]*><kbd class="keycap__key">A<\/kbd><span class="keycap__caption">Left<\/span><span class="keycap__sub">not supported/);
   });
 
   it("shows the deadman state (teleop path report and the Z key)", () => {
@@ -274,7 +276,8 @@ describe("Teleop page (Stage 13)", () => {
     const failed = load({ health: null, healthError: "Backend unreachable" });
     expect(failed).toContain("Teleop status unavailable");
     expect(failed).toContain("Backend unreachable");
-    expect(failed).not.toContain("kb__pad");
+    expect(failed).toContain("kb__pad");
+    expect(failed).toMatch(/<button[^>]*keycap--disabled[^>]*><kbd class="keycap__key">W</);
   });
 
   it("explains a blocked keyboard when the backend link is down", () => {

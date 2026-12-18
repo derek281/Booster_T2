@@ -83,7 +83,7 @@ function render(Page: ComponentType, snapshot: DashboardSnapshot | null, active:
     config,
   });
   return renderToString(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[Page === NavigationPage ? "/navigation?view=mapping" : "/"]}>
       <Page />
     </MemoryRouter>,
   );

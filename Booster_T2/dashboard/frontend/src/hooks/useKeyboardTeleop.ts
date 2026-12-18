@@ -78,11 +78,12 @@ export interface KeyboardTeleopOptions {
   enabled: boolean;
   /** Listen to the physical keyboard (Teleop page); false = on-screen hold buttons only (Motions page). */
   keyboard?: boolean;
+  turnWithAD?: boolean;
   /** Why the backend does not accept motion commands now, or null. */
   commandBlock: string | null;
 }
 
-export function useKeyboardTeleop({ enabled, commandBlock, keyboard = true }: KeyboardTeleopOptions) {
+export function useKeyboardTeleop({ enabled, commandBlock, keyboard = true, turnWithAD = false }: KeyboardTeleopOptions) {
   const { snapshot, frozen, identity } = useLiveView();
   const socket = useTelemetryStore((s) => s.connection.socket);
   // The command target: the active robot from the one shared robot store.
@@ -108,7 +109,7 @@ export function useKeyboardTeleop({ enabled, commandBlock, keyboard = true }: Ke
   const presets = useMemo(() => buildPresets(config?.teleop_defaults ?? DEFAULT_NORMAL), [config]);
   const limits = snapshot?.limits ?? config?.limits ?? DEFAULT_LIMITS;
   const presetVelocity = presets.find((p) => p.id === state.preset)?.velocity ?? presets[1]!.velocity!;
-  const command = computeCommand(state, presetVelocity, limits);
+  const command = computeCommand(state, presetVelocity, limits, turnWithAD);
 
   // Another robot's (or unidentified) telemetry: send nothing. The backend
   // also refuses commands for a robot that is not active (Stage 05.05).
@@ -279,6 +280,7 @@ export function useKeyboardTeleop({ enabled, commandBlock, keyboard = true }: Ke
     presets,
     limits,
     blockReason,
+    externalBlock,
     enabled,
     lastSentAt,
     lastError,
@@ -286,7 +288,7 @@ export function useKeyboardTeleop({ enabled, commandBlock, keyboard = true }: Ke
     setPreset: (id: PresetId) => dispatch({ type: "preset", id }),
     toggleHelp: () => dispatch({ type: "toggleHelp" }),
     /** On-screen hold button: the same key-down / key-up the keyboard would send. */
-    hold: (code: HoldCode, down: boolean) => {
+    hold: (code: HoldCode | "KeyX", down: boolean) => {
       if (down && !live.current.enabled) return;
       dispatch({ type: down ? "keydown" : "keyup", key: { code, repeat: false } });
     },

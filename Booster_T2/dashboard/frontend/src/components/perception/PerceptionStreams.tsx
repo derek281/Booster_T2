@@ -106,15 +106,19 @@ function Detections({ items, size }: { items: DetectedObject[]; size: number }) 
   );
 }
 
-function Faces({ items, size }: { items: RecognizedFace[]; size: number }) {
+function Faces({ items, size, labels }: { items: RecognizedFace[]; size: number; labels?: "names" | "expression" }) {
   return (
     <g aria-label="Face names">
       {items.map((f, i) => {
         const color = f.name ? "var(--viz-5)" : "var(--tone-neutral)";
+        const name = f.name ?? "Unknown";
+        const text = labels === "expression"
+          ? (f.expression ? `${f.expression.label} · ${f.expression.score.toFixed(1)}/100` : "Expression unavailable")
+          : labels === "names" ? `${name} · ${f.name && f.similarity !== null ? `match ${f.similarity.toFixed(2)}` : `${Math.round(f.confidence * 100)}%`}` : name;
         return (
           <g key={i}>
             <BoxShape box={f.box} color={color} dashed={!f.name} />
-            <Tag x={f.box.x + f.box.width + 2} y={f.box.y + size * 1.45} text={f.name ?? "Unknown"} color={color} size={size} />
+            <Tag x={labels ? f.box.x : f.box.x + f.box.width + 2} y={labels ? f.box.y : f.box.y + size * 1.45} text={text} color={color} size={size} />
           </g>
         );
       })}
@@ -170,16 +174,18 @@ function Frame({ shown, children, label }: { shown: Shown; children: ReactNode; 
 const tagSize = (frame: ProcessedFrame) => Math.max(11, Math.round(frame.width / 55));
 
 /** The processed colour frame with the results of the functions that ran on it. */
-export function ColorStream({ results, waiting, label }: { results: PerceptionResults | null; waiting: string; label: string }) {
+export function ColorStream({ results, waiting, label, faceLabels }: {
+  results: PerceptionResults | null; waiting: string; label: string; faceLabels?: "names" | "expression";
+}) {
   const shown = useShownFrame(results?.color ?? null, results);
   if (!shown) return <p className="pviz__waiting">{waiting}</p>;
   const size = tagSize(shown.frame);
   const r = shown.results;
   return (
     <Frame shown={shown} label={label}>
-      {r.poses && <Skeletons items={r.poses} size={size} />}
-      {r.detections && <Detections items={r.detections} size={size} />}
-      {r.faces && <Faces items={r.faces} size={size} />}
+      {!faceLabels && r.poses && <Skeletons items={r.poses} size={size} />}
+      {!faceLabels && r.detections && <Detections items={r.detections} size={size} />}
+      {r.faces && <Faces items={r.faces} size={size} labels={faceLabels} />}
     </Frame>
   );
 }

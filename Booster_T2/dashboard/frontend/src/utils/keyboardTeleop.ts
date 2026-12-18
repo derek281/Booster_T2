@@ -288,14 +288,15 @@ export function computeCommand(
   state: KeyboardTeleopState,
   preset: Velocity,
   limits: LocomotionLimits,
+  turnWithAD = false,
 ): CommandResult {
   // Slow wins when both modifiers are held (the conservative choice).
   const factor = state.slow ? SLOW_FACTOR : state.fast ? FAST_FACTOR : 1;
   const m = state.motion;
   const raw = {
     vx: axis(m.forward, m.backward) * preset.vx * factor,
-    vy: axis(m.left, m.right) * preset.vy * factor,
-    vyaw: axis(m.rotateLeft, m.rotateRight) * preset.vyaw * factor,
+    vy: turnWithAD ? 0 : axis(m.left, m.right) * preset.vy * factor,
+    vyaw: axis(m.rotateLeft || (turnWithAD && m.left), m.rotateRight || (turnWithAD && m.right)) * preset.vyaw * factor,
   };
   const command = {
     vx: clamp(raw.vx, limits.vx_max),

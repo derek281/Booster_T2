@@ -150,6 +150,10 @@ def build_services(
     motion_requests = MotionRequests(scope, manager.physical)
     perception = PerceptionService(scope)
     runtime_config = RuntimeConfig.from_environment(settings.data_dir)
+    if settings.profile == "simulation_ros" and os.environ.get("BOOSTER_DASHBOARD_SIM_DIR"):
+        runtime_config.cart_socket = os.path.join(os.environ["BOOSTER_DASHBOARD_SIM_DIR"], "perception.sock")
+    if settings.profile == "guarded_control" and os.environ.get("BOOSTER_DASHBOARD_PHYSICAL_DIR"):
+        runtime_config.cart_socket = os.path.join(os.environ["BOOSTER_DASHBOARD_PHYSICAL_DIR"], "perception.sock")
     faces = FacesService(runtime_config.faces_db, runtime_config.faces_dir, logs)
     perception_runtime = PerceptionRuntime(registry, scope, logs, runtime_config, people=faces.count)
     # Compute on the Sensors page: the dashboard computer's load (robots do not report their own).

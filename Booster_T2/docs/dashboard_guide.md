@@ -14,7 +14,9 @@ bash scripts/start_dashboard.sh
 
 `install.sh` creates `backend/.venv`, installs the Python requirements and installs frontend packages from the npm lockfile. `start_dashboard.sh` checks port 8000, builds the frontend if necessary and delegates to `start_backend.sh`. The mock backend supplies fixtures so you can open pages before connecting the robot. The selected robot and runtime mode determine what the page shows.
 
-On an offline PC, copy the compatible backend wheels and a built `frontend/dist/` from staging, or transfer a complete node dependency cache and build there. Create a local venv and install from the wheel directory with `pip --no-index --find-links`. A prepared frontend can be served by `start_backend.sh` without rebuilding it.
+On an offline PC, copy the compatible backend wheels and a built `frontend/dist/` from staging, or transfer a complete node dependency cache and build there. Create a local venv and install from the wheel directory with `pip --no-index --find-links`. Set `DASHBOARD_USE_PREBUILT=1` when launching the physical dashboard to
+serve the transferred frontend without npm. See the
+[offline dashboard setup](physical_t2_offline.md#3-install-python-wheels-only-for-features-that-use-them).
 
 ## Connect to ROS
 
@@ -27,20 +29,13 @@ export BOOSTER_ROS_INSTALL="$PWD/../ros2_ws/install-project"
 bash scripts/start_backend.sh --ros
 ```
 
-Check `/api/health`, then select Booster T2 and inspect **Overview**, **Sensors** and **Safety**. Start any required project bridge using its documented profile if data is absent. This command starts the web backend. The full `start_dashboard.sh --ros` wrapper also starts bridge, teleop and action processes and currently requests an SDK-enabled teleop profile. Review the [physical bring-up procedure](physical_t2.md) before using that wrapper against a real robot. Set `BOOSTER_ROS_INSTALL` if using a non-default overlay and `BOOSTER_ROS_DISTRO=kilted` for this installation.
+Check `/api/health`, then select Booster T2 and inspect **Overview**, **Sensors**, **Teleoperation** and **Safety**. The `--ros` profile observes available robot data. For physical drive controls, use the separately commissioned bridge setup and the dashboard’s `--ros-control` profile. Set `BOOSTER_ROS_INSTALL` if using a non-default overlay and `BOOSTER_ROS_DISTRO=kilted` for this installation. [Physical bring-up procedure](physical_t2.md)
 
 Important settings are in [settings.py](../dashboard/backend/app/config/settings.py). Use the robot ROS domain for telemetry discovery and the proper SDK DDS domain and Ethernet interface for SDK-backed functions. These are independent settings. Keep mock simulation and physical testing in separate terminals with the intended discovery settings.
 
-## Show physical RViz and the head camera together
+## View the physical head cameras
 
-On the dashboard PC, open another graphical terminal with the same physical ROS overlay and `ROS_DOMAIN_ID` as the backend. With the physical camera and SLAM graph running, start the RViz capture:
-
-```bash
-cd "$HOME/booster_t2_merged"
-bash Booster_T2/tools/run_t2_dashboard_rviz.sh
-```
-
-Select **Booster T2** and open **Navigation**. The camera pane uses the existing robot-scoped camera service and supports both raw and compressed head images. The RViz pane shows the local RViz window with the physical mapping profile, including `/rtabmap/cloud_map` when the SLAM graph publishes it. Keep RViz open on an X11 or WSLg display. The launcher uses the graphical session's `xwininfo`, `xprop` and Python with Pillow. Set `BOOSTER_T2_CAPTURE_PYTHON` if Pillow is in a separate environment. Close the RViz window or press Ctrl+C to stop the capture. The launcher starts only RViz and capture. The physical robot and SLAM processes are started separately as described in [physical_t2.md](physical_t2.md).
+Select **Booster T2** and open **Navigation** to view the head RGB and depth feeds. The camera panels use the robot-scoped camera service. Open RViz as a separate application when inspecting the SLAM point cloud. [Physical bring-up procedure](physical_t2.md)
 
 ## What the main pages show
 
@@ -66,7 +61,7 @@ export GZ_PARTITION="t2_dashboard_$(date +%Y%m%d_%H%M%S)"
 bash Booster_T2/tools/run_t2_walk.sh --gazebo --click-to-walk --dashboard
 ```
 
-Open **Simulation**. On WSL this workflow needs a working WSLg/X11 display for both windows and capture. `--dashboard` expects visible windows. The walking launcher starts both displays, while [dashboard_simulation_capture.py](../tools/dashboard_simulation_capture.py) captures and updates JPEGs under `.booster-runtime/dashboard-simulation` at the repository root. [simulation.py](../dashboard/backend/app/api/simulation.py) serves these via MJPEG and reports each view's freshness. Point clouds are rendered by RViz, then streamed as frames to the browser. The walking runner writes the current MuJoCo pose and activity to `robot.json` in the same directory. The status endpoint drops the pose when it stops updating. The simulated state uses the MuJoCo world frame and remains available independently of the dashboard backend’s ROS domain.
+Open **Simulation** for the head depth, head RGB, Gazebo and robot controls panels. Use the dashboard’s `--simulation-ros` profile and the same ROS domain as the simulator for head camera feeds. On WSL the simulator windows and capture need a working WSLg/X11 display. `--dashboard` expects visible windows. The walking launcher starts both displays, while [dashboard_simulation_capture.py](../tools/dashboard_simulation_capture.py) captures and updates JPEGs under `.booster-runtime/dashboard-simulation` at the repository root. [simulation.py](../dashboard/backend/app/api/simulation.py) serves these via MJPEG and reports each view's freshness. The separate RViz window renders the point cloud. The Navigation tab shows the head depth feed alongside its map. The walking runner writes the current MuJoCo pose and activity to `robot.json` in the same directory. The status endpoint drops the pose when it stops updating. The simulated state uses the MuJoCo world frame and remains available independently of the dashboard backend’s ROS domain.
 
 The cart's `simulation.launch.py` opens its own Gazebo and RViz windows and supports hold-to-drive keyboard controls. The dashboard movement buttons control the walking T2. The cart uses Gazebo's stamped pose to align RGB-D frames during translation and turns. The cart's `/odom` remains available for wheel-odometry comparisons. Start a fresh mapping database when evaluating alignment so poses from previous runs are excluded. See the [SLAM package guide](../ros2_ws/src/booster_t2_slam/README.md).
 
@@ -120,3 +115,48 @@ ROS_DOMAIN_ID=150 GZ_PARTITION="t2_map_$(date +%s)" \
 6. The Gazebo controls send goals to the simulated walker. The physical mapping view still provides mapping, pose, and saved map controls.
 
 The walker writes its navigation snapshot and occupancy grid under `.booster-runtime/dashboard-simulation`. The backend serves them at `GET /api/simulation/navigation` and `GET /api/simulation/navigation/grid`. It forwards `POST /api/simulation/navigation` to the local simulator socket. A successful POST confirms delivery to the socket. The status panel waits for the walker to acknowledge the request.
+
+### Gazebo SLAM cart
+
+Start the cart and its dashboard together from any directory.
+
+```bash
+bash "$HOME/booster_t2_merged/Booster_T2/tools/run_t2_cart_dashboard.sh"
+```
+
+Open [the cart dashboard](http://127.0.0.1:8003). In **Teleoperation → Keyboard Controls**, check **Keyboard control available**, then hold a direction button, W/A/S/D, or an arrow key to move. Release to stop. In **Navigation**, wait for the live RTAB-Map grid and click an observed free cell with clearance from walls. The cart starts driving as soon as the controller has a route. A second click replaces the goal. To take over manually during navigation, check **Keyboard control available** in Teleoperation.
+
+In **Perception**, enable **Detections** for YOLO object boxes or **Face Names** for face boxes and gallery names. The cart's RGB playback shows the results in **Teleoperation** and **Simulation**. The **Perception console** and **Navigation** map show objects and named faces with valid aligned depth and a camera transform at capture time. Observations use RTAB-Map’s `map` frame and are saved beside the run database as `map.landmarks.json`. Turning a function off stops new observations from that function. The observations already saved remain visible during the session.
+
+The dashboard uses its configured perception model environment and face gallery. The cart launcher uses `$HOME/booster_t2_yolo_venv/bin/python` for its ROS-enabled coordinate projector. Set `BOOSTER_T2_LANDMARK_PYTHON` if that environment is elsewhere.
+
+The launcher uses ROS domain 203 and the Gazebo partition `t2_cart_dashboard_203`. If that domain is already in use, stop its running simulator with Ctrl+C or select a free domain and dashboard port.
+
+```bash
+ROS_DOMAIN_ID=204 DASHBOARD_PORT=8004 \
+  bash "$HOME/booster_t2_merged/Booster_T2/tools/run_t2_cart_dashboard.sh"
+```
+
+### Physical Booster T2 with the dashboard
+
+Build the SDK core and ROS 2 overlay as described in [Physical Booster T2](physical_t2.md). Source the hardware overlay and use the robot's ROS domain for the launch and dashboard. The SDK DDS domain and network interface are separate launch arguments.
+
+```bash
+cd "$HOME/booster_t2_merged"
+export BOOSTER_ROS_INSTALL="$PWD/Booster_T2/ros2_ws/install-physical"
+export ROS_DOMAIN_ID=0  # Set this to the robot camera driver's ROS domain.
+bash Booster_T2/tools/run_t2_physical_dashboard.sh
+```
+
+The first run previews routes with SDK motion disabled. Open the dashboard address printed by the launcher. Teleoperation displays `/boostercamera/head/rgb` and `/boostercamera/head/depth`. SLAM also uses `/boostercamera/head/rgb/camera_info`. Depth must be registered to RGB. Verify TF from `base_footprint` to the camera optical frame. If calibrated TF is supplied by your URDF and measured head joints, pass `head_urdf:=/path/to/calibrated.urdf` and `head_joint_states:=/joint_states`. RGB-D visual odometry is the default. Use `odometry:=tf odom_frame_id:=odom` if a verified odometry TF already exists.
+
+For a hardware run, use the supervisor and physical stop procedure described in [Physical Booster T2](physical_t2.md). With the robot in the vendor-supported walking mode in a clear test area, restart the dashboard and graph with the robot-facing interface and SDK DDS domain.
+
+```bash
+bash Booster_T2/tools/run_t2_physical_dashboard.sh \
+  hardware_motion:=true sdk_network_interface:=eth0 sdk_domain_id:=0
+```
+
+- **Teleoperation** shows the camera feeds. Check **Keyboard control available**, then select **Arm manual drive**. Hold an on-screen direction button, or hold **Z** with a keyboard movement key. Release to stop. Replace `eth0` with the interface connected to the robot.
+- **Navigation** shows live RTAB-Map occupancy. Click a reachable part of the mapped floor to plan a route. Hold **Walk to target** to execute it. Release to stop. The robot needs a fresh map, localized base pose, and clear current depth. A route through unknown or obstructed space is rejected.
+- The launch publishes the dashboard copy of the grid on `/booster_t2/mapping/map` and target, permit, and route status under `/booster_t2/dashboard_navigation`. The physical controller arbitrates manual and navigation requests and sends the selected velocity through the C++ teleop node and Booster SDK `B1LocoClient::MoveCommand`.

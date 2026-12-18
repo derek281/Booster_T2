@@ -78,11 +78,12 @@ runs on the development computer.
 source /opt/ros/kilted/setup.bash
 printf 'ROS distribution: %s\n' "$ROS_DISTRO"
 command -v ros2 cmake colcon
-dpkg-query -W ros-kilted-rtabmap-ros ros-kilted-rviz2
+dpkg-query -W ros-kilted-rtabmap-launch ros-kilted-rtabmap-slam ros-kilted-rviz2
 ```
 
-If this computer has the Kilted apt repository configured and is missing
-the tools or mapping packages, install them on the computer.
+In the isolated lab, follow [the local APT setup](physical_t2_offline.md#2-set-up-apt-for-a-large-offline-bundle)
+before building. The command below is for a connected staging computer
+with the Kilted APT repository configured.
 
 ```bash
 sudo apt install build-essential cmake python3-colcon-common-extensions \
@@ -331,6 +332,57 @@ stabilization and body attitude estimation are separate functions.
 Check that the optical angle changes with the measured head while the
 base is stationary. The simulated cart URDF contains a synthetic mount
 offset and is intended for Gazebo.
+
+### Match the cart controls and preserve biped body motion
+
+The physical dashboard uses the T2 firmware's walking controller through the
+C++ SDK. In Teleoperation, W/S request forward/backward body velocity and A/D
+request left/right yaw. W+D combines forward velocity and right yaw. The
+physical path retains the manual arm and deadman and applies lower limits.
+Navigation previews a route on a click. Hold **Walk to target** to execute it.
+
+First inspect the native odometry and joint feeds with hardware motion disabled.
+
+```bash
+source /opt/ros/kilted/setup.bash
+ros2 topic info -v /odom
+ros2 topic echo /odom --once --qos-reliability best_effort
+ros2 topic echo /joint_states --once --qos-reliability best_effort
+```
+
+If the robot already publishes the measured body TF, use `odometry:=tf`.
+If it publishes the measured six-axis body pose only as ROS Odometry, use
+`odometry:=native`. Use the actual ROS message frame names in this example.
+
+```bash
+cd "$HOME/booster_t2_merged"
+T2_ODOM_FRAME=odom
+T2_BODY_FRAME=trunk
+bash Booster_T2/tools/run_t2_physical_dashboard.sh \
+  odometry:=native odom_topic:=/odom \
+  odom_frame_id:="$T2_ODOM_FRAME" base_frame:="$T2_BODY_FRAME"
+```
+
+The native adapter preserves the sample timestamp, vertical translation and
+full quaternion. RTAB-Map uses that pose together with the calibrated
+timestamped body-to-camera chain. The route controller uses the horizontal
+position and yaw from the same map pose. If odometry only reports planar pose,
+use `odometry:=rgbd` with the measured body frame and calibrated head TF to
+estimate six-axis motion from RGB-D. Planar odometry alone cannot measure trunk
+height. Joint readings drive the calibrated head transforms when `head_urdf`
+is supplied. Use the built-in camera TF or the URDF publisher for each link.
+
+Check the camera chain with
+`ros2 run tf2_ros tf2_echo map <head_optical_frame>`. During a recorded or
+supervised walking pass, verify that the optical transform follows body height
+and tilt and that a fixed wall aligns in successive point clouds. Use a fresh
+map database for each odometry configuration during this comparison.
+
+Enable **Detections** or live **Face Names** in the dashboard to add map
+labels. Projection needs aligned RGB and depth, camera intrinsics, and map TF
+at the depth timestamp. Detections without matching data stay in the camera
+view. The label archive is written beside the RTAB-Map database as
+`*.landmarks.json`.
 
 The simulated 25 cm staircase uses five steps down, a two-meter landing,
 and five steps back up. Start it with

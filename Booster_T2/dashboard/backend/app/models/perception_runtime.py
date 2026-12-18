@@ -61,7 +61,13 @@ class DetectedObject(BaseModel):
     box: Box
 
 
+class FaceExpression(BaseModel):
+    label: str
+    score: float = Field(ge=0, le=100)
+
+
 class RecognizedFace(BaseModel):
+    expression: Optional[FaceExpression] = None
     # None = no known person matched ("Unknown").
     name: Optional[str] = None
     # The known person (Face Recognition tab), None when unknown.
@@ -160,6 +166,7 @@ class PerceptionRuntimeStatus(BaseModel):
     detail: str = ""
     functions: list[PerceptionFunctionStatus]
     worker: WorkerStatus
+    face_source: Literal["camera", "demo"] = "camera"
     color_source: Optional[StreamUse] = None
     depth_source: Optional[StreamUse] = None
     results: Optional[PerceptionResults] = None
@@ -174,3 +181,4 @@ class PerceptionFunctionsRequest(BaseModel):
     """Functions to switch on (true) or off (false); keys left out keep their state."""
 
     functions: dict[PerceptionFunctionKey, bool]
+    face_source: Optional[Literal["camera", "demo"]] = None

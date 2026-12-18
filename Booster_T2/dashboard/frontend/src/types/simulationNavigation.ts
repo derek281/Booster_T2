@@ -1,3 +1,4 @@
+import type { Velocity } from "@/types/api";
 import type { GridInfo, MapPose } from "@/types/mapping";
 
 export interface TargetPose {
@@ -6,8 +7,15 @@ export interface TargetPose {
   yaw: number;
 }
 
-export interface SimulationNavigation {
+export interface NavigationTelemetry {
+  move_command?: Velocity | null;
+  origin?: { x: number; y: number } | null;
+  velocity?: { linear_mps: number; angular_radps: number } | null;
+}
+
+export interface SimulationNavigation extends NavigationTelemetry {
   session: string;
+  vehicle?: "cart";
   grid: GridInfo | null;
   pose: MapPose | null;
   path: [number, number][];

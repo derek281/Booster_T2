@@ -9,6 +9,8 @@ import time
 from uuid import uuid4
 
 import numpy as np
+
+from dashboard_navigation_state import NavigationMotion
 import yaml
 
 from run_t2_gazebo_preview import SLAM
@@ -58,6 +60,7 @@ class SimulationTasks:
         self.message = None
         self.next_update = 0.
         self.last_map = None
+        self.motion_state = NavigationMotion()
         self.navigation_session = uuid4().hex
         self.navigation_grid = None
         self.navigation_goal = None
@@ -376,6 +379,7 @@ class SimulationTasks:
             temp.replace(self.directory / "tasks.json")
 
             pose = None
+            pose_stamp = None
             try:
                 estimate = self.explorer.tf.lookup_transform("map", "base_footprint", Time())
                 stamp = Time.from_msg(estimate.header.stamp, clock_type=self.explorer.node.get_clock().clock_type)
@@ -384,10 +388,12 @@ class SimulationTasks:
                     t = estimate.transform.translation
                     q = estimate.transform.rotation
                     yaw = math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y ** 2 + q.z ** 2))
+                    pose_stamp = stamp.nanoseconds / 1e9
                     pose = {"frame": "map", "x": t.x, "y": t.y, "z": t.z, "yaw": yaw}
             except TransformException:
                 pass
             snapshot = {
+                **self.motion_state.update(pose, pose_stamp),
                 "session": self.navigation_session, "grid": self.navigation_grid, "pose": pose,
                 "path": [list(map(float, point)) for point in self.explorer.path]
                         if self.navigation_state == "Navigating" else [],

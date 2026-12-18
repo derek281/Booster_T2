@@ -1,4 +1,5 @@
 import { renderToString } from "react-dom/server";
+import { SimulationNavigationPanel } from "@/components/navigation/SimulationNavigation";
 import { OccupancyMapPanel } from "@/components/navigation/OccupancyMap";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -31,7 +32,7 @@ function load(status: MappingStatus | null, active: RobotId = status?.robot_id ?
   useRobotStore.setState({ robots: ROBOTS.map((r) => robot(r.id)), active: robot(active), status: "ready", pending: null, selectError: null });
   useMappingStore.setState({ snapshot: status, receivedAt: status ? performance.now() : null, error: null });
   return renderToString(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={["/navigation?view=mapping"]}>
       <NavigationPage />
     </MemoryRouter>,
   );
@@ -192,4 +193,43 @@ describe("NavigationPage: RTAB-Map mapping", () => {
     expect(Object.keys(buttons(html)).sort()).toEqual(["Continue Map", "Save Map", "Start New Map", "Stop"].sort());
     expect(text(html)).not.toMatch(/teleop|cmd_vel|goal/i);
   });
+});
+
+it("retains the cart map and disables commands when the simulator disconnects", () => {
+  const html = renderToString(<SimulationNavigationPanel online={false} snapshot={{
+    session: "cart-run", vehicle: "cart", ready: true, state: "Navigating",
+    grid: live.grid, pose: live.pose, path: [[1, 1], [2, 2]], goal: { x: 2, y: 2, yaw: 0 },
+    request_id: null, error: null, detail: "Moving to target",
+  }} />);
+  expect(text(panel(html, "SLAM Map (2D Occupancy Grid)"))).toContain("Last map");
+  expect(text(html)).toContain("Showing the last map. Waiting for Gazebo to reconnect.");
+  expect(buttons(panel(html, "Navigation Controls"))).toEqual({
+    "Start Navigation": true, Pause: true, Cancel: true,
+  });
+});
+
+it("opens the same Gazebo workspace before a simulator has connected", () => {
+  useRobotStore.setState({ active: robot("booster_t2") });
+  const html = renderToString(<MemoryRouter initialEntries={["/navigation"]}><NavigationPage /></MemoryRouter>);
+  for (const title of ["SLAM Map (2D Occupancy Grid)", "Goal (Target Pose)", "Navigation Controls", "Navigation Status", "Head depth camera"]) {
+    expect(html).toContain(`aria-label="${title}"`);
+  }
+  expect(text(html)).toContain("Start Gazebo to receive the map and enable navigation.");
+  expect(html).not.toContain('aria-label="Mapping"');
+});
+
+it("shows the session-relative coordinates, measured velocity and SDK command below the map", () => {
+  const html = renderToString(<SimulationNavigationPanel snapshot={{
+    session: "cart-run", vehicle: "cart", ready: true, state: "Navigating",
+    grid: live.grid, pose: live.pose, path: [], goal: { x: 6, y: -1, yaw: 0 },
+    origin: { x: 4, y: -3 }, velocity: { linear_mps: 0.3, angular_radps: -0.4 },
+    move_command: { vx: 0.26, vy: 0, vyaw: -0.55 },
+    request_id: null, error: null, detail: null,
+  }} />);
+  const output = text(panel(html, "State console"));
+  expect(html.indexOf('aria-label="State console"')).toBeGreaterThan(html.indexOf('aria-label="SLAM Map (2D Occupancy Grid)"'));
+  expect(output).toContain("Start origin x 0.00 m y 0.00 m");
+  expect(output).toContain("Target position x 2.00 m y 2.00 m");
+  expect(output).toContain("Current velocity 0.30 m/s yaw -0.40 rad/s");
+  expect(output).toContain("SDK Move command vx 0.26 m/s vy 0.00 m/s vyaw -0.55 rad/s");
 });

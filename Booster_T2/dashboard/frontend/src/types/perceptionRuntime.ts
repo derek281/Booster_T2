@@ -36,6 +36,7 @@ export interface DetectedObject {
 }
 
 export interface RecognizedFace {
+  expression?: { label: string; score: number } | null;
   /** null = no known face matched ("Unknown"). */
   name: string | null;
   similarity: number | null;
@@ -122,7 +123,10 @@ export interface DepthZones {
   max_m: number;
 }
 
+export type FaceSource = "camera" | "demo";
+
 export interface PerceptionRuntimeStatus {
+  face_source?: FaceSource;
   robot_id: RobotId;
   server_time: number;
   active: boolean;

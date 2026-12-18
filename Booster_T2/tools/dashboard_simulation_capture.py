@@ -149,10 +149,12 @@ def main():
     args = parser.parse_args()
     if args.physical_rviz is not None and args.gazebo_group is None:
         groups = {"physical-rviz": args.physical_rviz}
-    elif args.physical_rviz is None and args.gazebo_group is not None and args.rviz_group is not None:
-        groups = {"gazebo": args.gazebo_group, "rviz": args.rviz_group}
+    elif args.physical_rviz is None and args.gazebo_group is not None:
+        groups = {"gazebo": args.gazebo_group}
+        if args.rviz_group is not None:
+            groups["rviz"] = args.rviz_group
     else:
-        parser.error("specify both simulation process groups or --physical-rviz")
+        parser.error("specify a Gazebo process group or --physical-rviz")
     signal.signal(signal.SIGTERM, signal.default_int_handler)
     try:
         publish_frames(args.directory, groups)

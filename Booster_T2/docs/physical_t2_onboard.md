@@ -40,7 +40,9 @@ to match the WSL PC.
 
 ## 2. Transfer and verify the ARM64 source bundle
 
-From the PC, use the prepared archive in
+Transfer the current source checkout for the full physical dashboard and
+body odometry features. The existing archive is a snapshot for passive
+mapping. For that workflow, use the prepared archive in
 `.booster-runtime/onboard-arm64/`. It includes the project ROS sources,
 native C++ sources, AArch64 SDK archive, dashboard sources and this guide.
 The Gazebo–MuJoCo desktop assets and personal motion datasets stay in the
@@ -87,32 +89,21 @@ target OS and architecture. Transfer the resulting curated ARM64 bundle to
 are for the hand SDK environment. Perception runtimes need their own wheels
 and model assets.
 
-For the first mapping install, check `ros-kilted-rtabmap`,
-`ros-kilted-cv-bridge`, `ros-kilted-robot-state-publisher`, and
+For the first mapping install, check `ros-kilted-rtabmap-launch`,
+`ros-kilted-rtabmap-slam`, `ros-kilted-rtabmap-odom`,
+`ros-kilted-rtabmap-sync`, `ros-kilted-rtabmap-util`,
+`ros-kilted-cv-bridge`, `ros-kilted-message-filters`,
+`ros-kilted-robot-state-publisher`, and
 `python3-colcon-common-extensions` along with the ROS Kilted and TF
 dependencies. Add `ros-kilted-nav2-planner`, `ros-kilted-nav2-navfn-planner`,
 and `ros-kilted-nav2-lifecycle-manager` for the navigation preview.
 
-```bash
-(
-  set -e
-  bundle="$HOME/t2-onboard/packages/debs"
-  mapfile -d '' -t debs < <(find "$bundle" -maxdepth 1 -type f -name '*.deb' -print0)
-  (( ${#debs[@]} > 0 )) || { echo 'No Debian packages found'; exit 1; }
-  arch="$(dpkg --print-architecture)"
-  for deb in "${debs[@]}"; do
-    pkg_arch="$(dpkg-deb -f "$deb" Architecture)"
-    [[ "$pkg_arch" == "$arch" || "$pkg_arch" == all ]] || {
-      printf 'Wrong package architecture for %s\n' "$deb"; exit 1;
-    }
-  done
-  sudo apt-get -s --no-download install "${debs[@]}"
-)
-```
+Use the [local APT repository procedure](physical_t2_offline.md#2-set-up-apt-for-a-large-offline-bundle)
+with the ARM64 repository and replace its example package list with the
+specific missing packages from your preflight. Preview the transaction on
+the robot before applying it. Ubuntu 24.04 compatibility alone does not
+make an AMD64 deb or wheel usable on the ARM64 T2.
 
-Review which packages would be installed, upgraded, or removed. Resolve
-missing dependencies before rerunning the same block with `-s` removed
-from the final `apt-get` command.
 Keep the existing vendor controller, camera drivers, core system and GPU
 packages intact. Use a fresh terminal for the project and source one ROS
 distribution.

@@ -25,8 +25,8 @@ SDK_VELOCITY = "/booster_t2/teleop/cmd_vel"
 
 
 class PhysicalFrontier(Node):
-    def __init__(self, **options):
-        super().__init__("physical_frontier", **options)
+    def __init__(self, node_name="physical_frontier", *, exploration=True, **options):
+        super().__init__(node_name, **options)
         self.drive = self.declare_parameter("hardware_motion", False).value
         self.base = self.declare_parameter("base_frame", "base_footprint").value
         depth = self.declare_parameter("depth_topic", "/boostercamera/head/depth").value
@@ -53,8 +53,9 @@ class PhysicalFrontier(Node):
         self.create_subscription(Image, depth, self.depth_received, qos_profile_sensor_data)
         self.create_subscription(Bool, f"{PREFIX}/permit", self.permit_received, 1)
         self.coverage = self.create_publisher(Float64, f"{PREFIX}/observed_area_m2", retained)
-        self.create_service(Trigger, f"{PREFIX}/start", self.start_exploration)
-        self.create_service(Trigger, f"{PREFIX}/cancel", self.cancel_exploration)
+        if exploration:
+            self.create_service(Trigger, f"{PREFIX}/start", self.start_exploration)
+            self.create_service(Trigger, f"{PREFIX}/cancel", self.cancel_exploration)
         self.path = self.create_publisher(Path, f"{PREFIX}/path", retained)
         self.status = self.create_publisher(String, f"{PREFIX}/status", retained)
         self.preview = self.create_publisher(Twist, f"{PREFIX}/preview_cmd_vel", 1)

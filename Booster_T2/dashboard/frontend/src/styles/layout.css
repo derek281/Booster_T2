@@ -96,7 +96,7 @@
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
   color: var(--text);
-  font-size: 14px;
+  font-size: var(--fs-md);
   font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
@@ -364,7 +364,7 @@
   }
   .topnav__link {
     padding: 0 11px;
-    font-size: 13.5px;
+    font-size: var(--fs-sm);
   }
   .topbar__title {
     font-size: 19px;
@@ -398,4 +398,12 @@
   .topbar__stop {
     padding: 0 10px;
   }
+}
+
+.shell__connection {
+  min-height: 38px;
+  line-height: 20px;
+  font-size: var(--fs-sm);
+  display: flex;
+  align-items: center;
 }

@@ -195,7 +195,7 @@ describe("Navigation page (RTAB-Map mapping)", () => {
   });
 
   it("keeps generic mapping independent from the deployment and Gazebo UI", () => {
-    for (const f of navFiles.filter((name) => !["pages/NavigationPage.tsx", "components/navigation/PhysicalRobotViews.tsx", "components/navigation/SimulationNavigation.tsx"].includes(name))) {
+    for (const f of navFiles.filter((name) => !["pages/NavigationPage.tsx", "components/navigation/PhysicalRobotViews.tsx", "components/navigation/SimulationNavigation.tsx", "components/navigation/PhysicalMapNavigation.tsx"].includes(name))) {
       expect(code(f), f).not.toMatch(/booster|unitree|\bT2\b|low_state|imu\/data|\/camera\/|\bnav2\b|move_base/i);
     }
     expect(using(/api\.submitSimulationNavigation\(/)).toEqual(["components/navigation/SimulationNavigation.tsx"]);

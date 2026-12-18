@@ -277,6 +277,12 @@ class Faces:
         self.path = find_model(det_name, dirs)
         self.detector = cv2.FaceDetectorYN.create(str(self.path), "", (320, 320), FACE_SCORE, 0.3, 5000)
         self.recognizer = cv2.FaceRecognizerSF.create(str(find_model(rec_name, dirs)), "")
+        expression_name = "facial_expression_recognition_mobilefacenet_2022july.onnx"
+        self.expression = None
+        try:
+            self.expression = cv2.dnn.readNetFromONNX(str(find_model(expression_name, dirs)))
+        except (FileNotFoundError, cv2.error):
+            pass
         self.db = FaceDb(db_path)
         self.match = match
         self.enroller = Enroller(same=match)
@@ -300,12 +306,33 @@ class Faces:
         _, faces = self.detector.detect(bgr)
         return faces if faces is not None else np.zeros((0, 15), np.float32)
 
-    def _embed(self, bgr: np.ndarray, face: np.ndarray) -> tuple[np.ndarray, Optional[bytes]]:
+    def _embed(self, bgr: np.ndarray, face: np.ndarray) -> tuple[np.ndarray, Optional[bytes], np.ndarray]:
         aligned = self.recognizer.alignCrop(bgr, face)
         emb = self.recognizer.feature(aligned).reshape(-1).astype(np.float32)
         emb /= np.linalg.norm(emb) or 1.0
         ok, buf = cv2.imencode(".jpg", aligned, [cv2.IMWRITE_JPEG_QUALITY, 85])
-        return emb, (buf.tobytes() if ok else None)
+        return emb, (buf.tobytes() if ok else None), aligned
+
+    def _expression(self, aligned: np.ndarray) -> Optional[dict[str, Any]]:
+        if self.expression is None:
+            return None
+        blob = cv2.dnn.blobFromImage(
+            aligned, 1.0 / 127.5, (112, 112), (127.5, 127.5, 127.5), swapRB=True,
+        )
+        try:
+            self.expression.setInput(blob, "data")
+            logits = np.asarray(self.expression.forward("label"), dtype=np.float64).reshape(-1)
+        except cv2.error:
+            return None
+        labels = ("angry", "disgust", "fearful", "happy", "neutral", "sad", "surprised")
+        if logits.size != len(labels) or not np.isfinite(logits).all():
+            return None
+        weights = np.exp(logits - logits.max())
+        probabilities = weights / weights.sum()
+        return {
+            "label": labels[int(probabilities.argmax())],
+            "score": round(float(50 + 50 * (probabilities[3] - probabilities[5])), 1),
+        }
 
     def _reload(self, force: bool = False) -> None:
         now = time.monotonic()
@@ -343,7 +370,7 @@ class Faces:
             img = cv2.imread(str(path))
             faces = self._detect(img) if img is not None else []
             if len(faces):
-                emb, thumb = self._embed(img, max(faces, key=lambda f: f[2] * f[3]))
+                emb, thumb, _ = self._embed(img, max(faces, key=lambda f: f[2] * f[3]))
                 self.db.add_sample(self.db.person_named(name.replace("_", " ")), emb.tobytes(), thumb, source="photo")
             self.db.mark_imported(key)
 
@@ -361,7 +388,7 @@ class Faces:
         for f in self._detect(bgr):
             x, y, fw, fh = (float(v) for v in f[:4])
             score = float(f[14])
-            emb, thumb = self._embed(bgr, f)
+            emb, thumb, aligned = self._embed(bgr, f)
             clear = score >= ENROLL_SCORE and min(fw, fh) >= ENROLL_MIN_PX
             person, similarity, new = None, None, False
             if len(self.matrix):
@@ -391,6 +418,7 @@ class Faces:
                 "person_id": person,
                 "new": new,
                 "similarity": similarity,
+                "expression": self._expression(aligned),
                 "confidence": round(score, 3),
                 "box": box(x, y, x + fw, y + fh),
                 "thumbnail": "data:image/jpeg;base64," + base64.b64encode(thumb).decode() if thumb and len(out) < MAX_THUMBS else None,
@@ -459,6 +487,8 @@ class Engine:
         self.loaded: dict[str, Any] = {}
         self.errors: dict[str, str] = {}
         self.zones = dict(ZONES)
+        self.face_video = None
+        self.face_video_path = None
 
     def configure(self, header: dict[str, Any]) -> dict[str, Any]:
         wanted = [f for f in header.get("functions", []) if f in FUNCTIONS]
@@ -517,8 +547,25 @@ class Engine:
             except Exception as exc:
                 out["errors"]["depth"] = f"depth frame: {exc}"
         out["timings_ms"]["decode"] = round((time.perf_counter() - t0) * 1000, 1)
+        face_frame = bgr
+        video_path = header.get("face_video")
+        if video_path != self.face_video_path:
+            if self.face_video is not None:
+                self.face_video.release()
+            self.face_video = cv2.VideoCapture(video_path) if video_path else None
+            self.face_video_path = video_path
+        if video_path:
+            ok, face_frame = self.face_video.read()
+            if not ok:
+                self.face_video.set(cv2.CAP_PROP_POS_FRAMES, 0)
+                ok, face_frame = self.face_video.read()
+            if not ok:
+                out["errors"]["faces"] = "Demo video unavailable"
+                face_frame = None
+            else:
+                out["face_video_size"] = [face_frame.shape[1], face_frame.shape[0]]
         for key, fn in self.loaded.items():
-            frame = depth if key == "obstacles" else bgr
+            frame = depth if key == "obstacles" else face_frame if key == "faces" else (None if video_path else bgr)
             if frame is None:
                 continue
             t = time.perf_counter()
@@ -528,9 +575,10 @@ class Engine:
                 out["errors"][key] = f"{type(exc).__name__}: {exc}"
             out["timings_ms"][key] = round((time.perf_counter() - t) * 1000, 1)
         t = time.perf_counter()
-        if bgr is not None:
+        playback = face_frame if video_path else bgr
+        if playback is not None:
             out["color_blob"] = len(out_blobs)
-            out_blobs.append(jpeg(bgr))
+            out_blobs.append(jpeg(playback))
         if depth is not None:
             out["depth_blob"] = len(out_blobs)
             out_blobs.append(jpeg(colorize_depth(depth, self.zones)))

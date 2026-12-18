@@ -370,3 +370,37 @@
 .omap__canvas--pick:active { cursor: crosshair; }
 .omap__swatch--route { border-top: 2px dashed var(--accent); }
 .omap__swatch--goal { border: 2px solid var(--tone-error); border-radius: 50%; }
+
+.nav-workspace--console {
+  grid-template-areas: "map controls" "console controls";
+  grid-template-rows: minmax(560px, 1fr) auto;
+}
+.nav-workspace__console {
+  grid-area: console;
+}
+.nav-workspace__console pre {
+  margin: 0;
+  padding: 12px;
+  overflow-x: auto;
+  background: var(--bg-inset);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  line-height: 1.65;
+}
+@media (max-width: 900px) {
+  .nav-workspace--console {
+    grid-template-areas: "map" "console" "controls";
+    grid-template-rows: minmax(460px, 60vh) auto auto;
+  }
+}
+
+.omap__landmark { color: var(--tone-info); }
+.omap__landmark--face { color: var(--tone-ok); }
+.omap__landmark circle { fill: currentColor; stroke: var(--bg-app); stroke-width: 2px; }
+.omap__landmark text {
+  fill: currentColor;
+  stroke: var(--bg-app);
+  stroke-width: .06em;
+  paint-order: stroke;
+  font-weight: 700;
+}

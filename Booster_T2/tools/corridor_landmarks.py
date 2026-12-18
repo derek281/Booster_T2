@@ -3,6 +3,7 @@
 from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
+import time
 
 import cv2
 from cv_bridge import CvBridge
@@ -20,9 +21,10 @@ from run_t2_gazebo_preview import PROJECT, SLAM
 
 
 class CorridorLandmarks:
-    def __init__(self, stack, node, database):
+    def __init__(self, stack, node, database, *, dashboard_output=None, portrait_assets=None):
         cv2.setNumThreads(1)
         self.output = database.with_suffix(".landmarks.json")
+        self.dashboard_output = dashboard_output
         self.landmarks = []
         self.bridge = CvBridge()
         self.tf = Buffer(node=node)
@@ -31,6 +33,7 @@ class CorridorLandmarks:
         self.pending = None
         self.work = None
         self.last = -4
+        self.last_frame_at = None
         self.active = True
         dictionary = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_APRILTAG_36h11)
         self.tags = cv2.aruco.ArucoDetector(dictionary)
@@ -39,10 +42,15 @@ class CorridorLandmarks:
         self.matcher = cv2.BFMatcher()
         self.portraits = []
         demo = Path.home() / ".local/share/booster_t2/face_video_demo/corridor_assets/corridor_demo_portraits"
+        if portrait_assets is not None:
+            demo = portrait_assets / "corridor_demo_portraits"
         for path in [*(SLAM / "models/corridor_textures").glob("portrait-*.png"), *demo.glob("person-*.png")]:
             image = cv2.imread(str(path), cv2.IMREAD_GRAYSCALE)
             if image is None:
                 continue
+            scale = min(1.0, 480 / max(image.shape))
+            if scale < 1:
+                image = cv2.resize(image, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
             keypoints, features = self.sift.detectAndCompute(self.contrast.apply(image), None)
             if features is not None:
                 self.portraits.append((path.stem, image.shape, keypoints, features))
@@ -56,6 +64,8 @@ class CorridorLandmarks:
         self.sync.registerCallback(self.receive)
         node.create_timer(0.2, self.update)
         self.save()
+        if self.dashboard_output is not None:
+            node.create_timer(1.0, self.write_dashboard)
 
     def receive(self, rgb, depth, info):
         if self.active:
@@ -73,13 +83,14 @@ class CorridorLandmarks:
         rgb, depth, info = self.pending
         stamp = Time.from_msg(rgb.header.stamp)
         seconds = stamp.nanoseconds / 1e9
-        if seconds - self.last < 1.2:
+        if 0 <= seconds - self.last < 1.2:
             return
         try:
             pose = self.tf.lookup_transform("map", rgb.header.frame_id, stamp).transform
         except TransformException:
             return
         self.last = seconds
+        self.last_frame_at = time.monotonic()
         self.work = self.pool.submit(self.detect, rgb, depth, info, pose, seconds)
 
     def finish(self):
@@ -100,6 +111,7 @@ class CorridorLandmarks:
             (f"AprilTag {int(tag)}", quad.reshape(4, 2).mean(axis=0))
             for tag, quad in zip(ids.ravel(), corners)
         ]
+        portrait_regions = []
         keys, descriptors = self.sift.detectAndCompute(self.contrast.apply(gray), None)
         if descriptors is not None:
             for name, (h, w), known, template in self.portraits:
@@ -110,7 +122,7 @@ class CorridorLandmarks:
                 src = np.float32([known[m.queryIdx].pt for m in matches])
                 dst = np.float32([keys[m.trainIdx].pt for m in matches])
                 matrix, inliers = cv2.findHomography(src, dst, cv2.RANSAC, 3)
-                if matrix is None or inliers.sum() < max(12, 0.60 * len(matches)):
+                if matrix is None or inliers is None or inliers.sum() < max(12, 0.60 * len(matches)):
                     continue
                 support = np.ptp(src[inliers.ravel().astype(bool)], axis=0)
                 if support[0] < 0.35 * w or support[1] < 0.35 * h:
@@ -125,6 +137,7 @@ class CorridorLandmarks:
                     continue
                 center = cv2.perspectiveTransform(np.float32([[[w / 2, h / 2]]]), matrix)[0, 0]
                 detections.append((name, center))
+                portrait_regions.append(quad)
         metric = self.bridge.imgmsg_to_cv2(depth).astype(np.float32)
         if depth.encoding == "16UC1":
             metric *= 0.001
@@ -142,11 +155,14 @@ class CorridorLandmarks:
                                  prediction.boxes.cls.cpu().numpy(), strict=True):
             u, v = box[:2]
             label = prediction.names[int(category)]
+            if label == "person" and any(cv2.pointPolygonTest(region, (float(u), float(v)), False) >= 0
+                                         for region in portrait_regions):
+                continue
             if label == "sports ball" and any((u-x)**2 + (v-y)**2 < r*r for _, (x, y, r), _ in balls):
                 continue
             detections.append((label, (u, v)))
         for label, (u, v) in detections:
-            if not (3 <= u < depth.width - 3 and 3 <= v < depth.height - 3):
+            if not (3 <= u < metric.shape[1] - 3 and 3 <= v < metric.shape[0] - 3):
                 continue
             x, y = round(float(u)), round(float(v))
             area = metric[y - 2:y + 3, x - 2:x + 3]
@@ -180,7 +196,16 @@ class CorridorLandmarks:
         self.save()
         print(f"Mapped {item['label']} at {item['xyz_m']}", flush=True)
 
-    def save(self):
-        temporary = self.output.with_suffix(".tmp")
+    def write_dashboard(self):
+        if (self.dashboard_output is not None and self.last_frame_at is not None
+                and time.monotonic() - self.last_frame_at <= 3.0):
+            self.write(self.dashboard_output)
+
+    def write(self, output):
+        temporary = output.with_suffix(".tmp")
         temporary.write_text(json.dumps({"frame": "map", "landmarks": self.landmarks}, indent=2) + "\n")
-        temporary.replace(self.output)
+        temporary.replace(output)
+
+    def save(self):
+        self.write(self.output)
+        self.write_dashboard()

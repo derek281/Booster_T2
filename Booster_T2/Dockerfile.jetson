@@ -1,0 +1,132 @@
+# Build context: Booster_T2/
+# Use a locally available linux/arm64 Ubuntu 24.04 base in the offline lab.
+# offline/debs/ must contain Packages.gz and the Noble ARM64/all debs it indexes.
+# Include the dependency closure for a clean Ubuntu base, including build tools.
+# offline/wheels/ needs Python 3.12 ARM64 wheels for the dashboard, CPU
+# Torch/TorchVision, Ultralytics, MediaPipe and MuJoCo, with dependencies.
+# Stage data files from ~/.local/share/booster_t2/ under offline/assets/.
+# Include models/pose_landmarker_lite.task and models/yolov8n-pose.pt.
+# Optional pose_demo/, face_video_demo/, and datasets/ are copied as supplied.
+# The Python environments are created inside the container.
+# Transfer the matching prebuilt dashboard/frontend/dist/ before building.
+ARG BASE_IMAGE=ubuntu:24.04
+FROM ${BASE_IMAGE}
+
+SHELL ["/bin/bash", "-eo", "pipefail", "-c"]
+
+RUN --mount=type=bind,source=offline/debs,target=/offline/debs,readonly \
+    test "$(dpkg --print-architecture)" = arm64 && \
+    . /etc/os-release && test "$ID:$VERSION_ID" = ubuntu:24.04 && \
+    test -s /offline/debs/Packages.gz && \
+    printf 'deb [arch=arm64 trusted=yes] file:/offline/debs ./\n' > /tmp/booster-offline.list && \
+    apt_local=(apt-get -o Dir::Etc::sourcelist=/tmp/booster-offline.list -o Dir::Etc::sourceparts=-) && \
+    "${apt_local[@]}" -o APT::Update::Error-Mode=any update && \
+    DEBIAN_FRONTEND=noninteractive "${apt_local[@]}" install -y --no-install-recommends --no-remove \
+        build-essential cmake python3-colcon-common-extensions python3-venv python3-numpy python3-scipy \
+        python3-opencv python3-pil.imagetk python3-tk iproute2 ffmpeg \
+        libegl1 libegl-mesa0 libgl1 libgl1-mesa-dri libglfw3 libosmesa6 x11-utils \
+        ros-kilted-ros-base ros-kilted-ament-cmake ros-kilted-rosidl-default-generators \
+        ros-kilted-cv-bridge ros-kilted-message-filters ros-kilted-robot-state-publisher \
+        ros-kilted-rtabmap-launch ros-kilted-rtabmap-slam ros-kilted-rtabmap-odom \
+        ros-kilted-rtabmap-sync ros-kilted-rtabmap-util ros-kilted-rtabmap-viz \
+        ros-kilted-ros-gz ros-kilted-gz-tools-vendor ros-kilted-rviz2 ros-kilted-rqt-image-view \
+        ros-kilted-nav2-planner ros-kilted-nav2-navfn-planner ros-kilted-nav2-lifecycle-manager && \
+    rm -f /tmp/booster-offline.list && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /opt/Booster_T2
+COPY CMakeLists.txt ./
+COPY cmake/ cmake/
+COPY include/ include/
+COPY src/core/ src/core/
+COPY tests/ tests/
+COPY tools/ tools/
+COPY sdk/booster_robotics_sdk/include/ sdk/booster_robotics_sdk/include/
+COPY sdk/booster_robotics_sdk/lib/aarch64/ sdk/booster_robotics_sdk/lib/aarch64/
+COPY ros2_ws/src/booster_ros2_interface/ ros2_ws/src/booster_ros2_interface/
+COPY ros2_ws/src/booster_t2_ros_bridge/ ros2_ws/src/booster_t2_ros_bridge/
+COPY ros2_ws/src/booster_t2_slam/ ros2_ws/src/booster_t2_slam/
+COPY ros2_ws/src/booster_t2_perception/ ros2_ws/src/booster_t2_perception/
+COPY ros2_ws/src/booster_t2_retarget/ ros2_ws/src/booster_t2_retarget/
+COPY ros2_ws/src/booster_t2_sim2real/ ros2_ws/src/booster_t2_sim2real/
+COPY ros2_ws/src/booster_t2_bringup/ ros2_ws/src/booster_t2_bringup/
+COPY ros2_ws/src/booster_t2_native_adapter/ ros2_ws/src/booster_t2_native_adapter/
+COPY ros2_ws/src/booster_sdk_msgs/ ros2_ws/src/booster_sdk_msgs/
+
+ARG BUILD_JOBS=2
+RUN cmake -S . -B build && cmake --build build --target booster_t2_core --parallel "$BUILD_JOBS" && \
+    source /opt/ros/kilted/setup.bash && \
+    cd ros2_ws && \
+    CMAKE_BUILD_PARALLEL_LEVEL="$BUILD_JOBS" colcon --log-base /tmp/booster-colcon-log build --executor sequential \
+        --build-base /tmp/booster-colcon-build --install-base install-physical \
+        --packages-up-to booster_t2_ros_bridge booster_t2_bringup booster_t2_retarget booster_msgs \
+        --cmake-args -DBUILD_TESTING=OFF && \
+    source install-physical/local_setup.bash && \
+    for pkg in ros_gz_bridge nav2_planner booster_t2_slam booster_t2_ros_bridge \
+        booster_t2_perception booster_t2_retarget booster_t2_sim2real booster_t2_bringup; do \
+        ros2 pkg prefix "$pkg" || exit; \
+    done && \
+    command -v gz && \
+    rm -rf /tmp/booster-colcon-build /tmp/booster-colcon-log
+
+COPY dashboard/backend/requirements.txt dashboard/backend/requirements.txt
+RUN --mount=type=bind,source=offline/wheels,target=/offline/wheels,readonly \
+    python3 -m venv --system-site-packages dashboard/backend/.venv && \
+    dashboard/backend/.venv/bin/python -m pip --isolated install --no-cache-dir \
+        --no-index --only-binary=:all: --find-links /offline/wheels -r dashboard/backend/requirements.txt && \
+    dashboard/backend/.venv/bin/python -m pip check && \
+    source /opt/ros/kilted/setup.bash && \
+    dashboard/backend/.venv/bin/python -c 'import fastapi, uvicorn, rclpy; import sensor_msgs.msg'
+
+# Keep the two OpenCV wheel providers in separate environments. NumPy 1.x
+# matches the Ubuntu cv_bridge build. Supply compatible wheels in the lab.
+RUN --mount=type=bind,source=offline/wheels,target=/offline/wheels,readonly \
+    python3 -m venv --system-site-packages /opt/t2-yolo && \
+    python3 -m venv --system-site-packages /opt/t2-pose && \
+    pip_flags=(--no-cache-dir --no-index --only-binary=:all: --find-links /offline/wheels) && \
+    /opt/t2-yolo/bin/python -m pip --isolated install "${pip_flags[@]}" 'numpy<2' torch torchvision ultralytics && \
+    /opt/t2-pose/bin/python -m pip --isolated install "${pip_flags[@]}" 'numpy<2' mediapipe mujoco && \
+    source /opt/ros/kilted/setup.bash && \
+    /opt/t2-yolo/bin/python -c 'import rclpy, cv_bridge, torch, torchvision; from ultralytics import YOLO; torchvision.ops.nms(torch.empty((0, 4)), torch.empty(0), 0.5)' && \
+    MUJOCO_GL=osmesa /opt/t2-pose/bin/python -c 'import rclpy, cv_bridge, mediapipe, mujoco; assert mediapipe.tasks.vision.PoseLandmarker'
+
+COPY assets/booster_assets/ assets/booster_assets/
+COPY offline/assets/ /opt/t2-assets/
+COPY dashboard/backend/app/ dashboard/backend/app/
+COPY dashboard/backend/perception_worker/ dashboard/backend/perception_worker/
+COPY dashboard/scripts/ dashboard/scripts/
+COPY dashboard/frontend/dist/ dashboard/frontend/dist/
+RUN test -r dashboard/frontend/dist/index.html && \
+    test -s /opt/t2-assets/models/pose_landmarker_lite.task && \
+    test -s /opt/t2-assets/models/yolov8n-pose.pt && \
+    useradd --create-home --shell /bin/bash booster && \
+    install -d -o booster -g booster /data /data/ros /data/dashboard \
+        /home/booster/.local/share /home/booster/booster_t2_merged && \
+    ln -s /opt/t2-assets /home/booster/.local/share/booster_t2 && \
+    ln -s /opt/t2-pose /opt/t2-assets/pose_venv && \
+    ln -s /opt/t2-pose /home/booster/booster_t2_venv && \
+    ln -s /opt/Booster_T2 /home/booster/booster_t2_merged/Booster_T2
+
+ENV BOOSTER_ROS_INSTALL=/opt/Booster_T2/ros2_ws/install-physical \
+    BOOSTER_T2_YOLO_PYTHON=/opt/t2-yolo/bin/python \
+    BOOSTER_T2_YOLO_DEVICE=cpu \
+    BOOSTER_T2_LANDMARK_PYTHON=/opt/t2-yolo/bin/python \
+    BOOSTER_DASHBOARD_SIM_DIR=/tmp/t2-jetson-cart \
+    T2_CART_GUI=false \
+    T2_CART_RVIZ=false \
+    LIBGL_ALWAYS_SOFTWARE=1 \
+    DASHBOARD_PERCEPTION_PYTHON=/opt/t2-yolo/bin/python \
+    DASHBOARD_USE_PREBUILT=1 \
+    DASHBOARD_DATA_DIR=/data/dashboard \
+    ROS_HOME=/data/ros \
+    ROS_LOG_DIR=/data/ros/log
+
+USER booster
+VOLUME ["/data"]
+# Start with hardware motion disabled. Use host networking for robot ROS discovery.
+# The physical dashboard is served on the Jetson's loopback address.
+# Override the command with: bash tools/run_t2_cart_dashboard.sh
+# Set T2_CART_GUI=true and T2_CART_RVIZ=true with an available X11 display.
+# For a BVH preview, source ROS and install-physical/local_setup.bash, then use
+# bvh_retarget.launch.py with python_executable:=/opt/t2-pose/bin/python,
+# a clip from /opt/t2-assets/datasets, and the T2 MuJoCo XML in assets/.
+CMD ["bash", "tools/run_t2_physical_dashboard.sh"]
