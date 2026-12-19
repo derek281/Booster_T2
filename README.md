@@ -1,5 +1,7 @@
 # Booster T2 Robotics Project
 
+See the [WSL Docker quickstart](docker/README.md) for Ubuntu 24.04 and ROS 2 Kilted.
+
 The Booster T2 robot stack integrates the Booster Robotics SDK, ROS 2 Humble,
 and an operator dashboard. The shared ROS 2 workspace includes the robot
 bridges, message interfaces, and a perception package for live and offline use.

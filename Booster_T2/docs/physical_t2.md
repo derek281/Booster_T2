@@ -1,5 +1,8 @@
 # Physical Booster T2 bring-up
 
+This is a **native Ubuntu commissioning procedure**. The current WSL host has ROS Kilted inside Docker, so host `source /opt/ros/kilted/setup.bash` commands below require a separate native ROS installation. For Jetson Docker deployment, use [the deployment guide](PHYSICAL_ROBOT_DEPLOYMENT.md). Replace any example checkout path with the actual repository location.
+
+
 If the PC and robot are isolated from the internet, follow the
 [offline installation and bring-up guide](physical_t2_offline.md) first.
 
@@ -50,7 +53,7 @@ Open a fresh terminal on the development computer. Start at the repository
 root and check the route from the same Linux environment that will run ROS.
 
 ```bash
-cd "$HOME/booster_t2_merged"
+cd "$HOME/Booster_T2"
 git status -sb
 git rev-parse --short HEAD
 uname -m
@@ -166,7 +169,7 @@ topics from the same head-camera setup. The project's default names are
 `/boostercamera/head/rgb/camera_info`. The camera preflight accepts
 overrides for all three.
 
-Run from `$HOME/booster_t2_merged/Booster_T2`:
+Run from `$HOME/Booster_T2/Booster_T2`:
 
 ```bash
 read -r -p "Head RGB topic: " T2_RGB_TOPIC
@@ -203,7 +206,7 @@ corresponding camera TF before launching mapping.
 
 ## 6. Validate C++ SDK telemetry without motion
 
-From `$HOME/booster_t2_merged/Booster_T2`, run the probe on the
+From `$HOME/Booster_T2/Booster_T2`, run the probe on the
 interface and SDK domain entered in step 4.
 
 ```bash
@@ -232,7 +235,7 @@ with your T2 to establish any missing TF. Open RViz2 from the hardware
 terminal and keep the camera preflight topics in that shell.
 
 ```bash
-cd "$HOME/booster_t2_merged/Booster_T2"
+cd "$HOME/Booster_T2/Booster_T2"
 source /opt/ros/kilted/setup.bash
 source ros2_ws/install-physical/local_setup.bash
 
@@ -355,7 +358,7 @@ If it publishes the measured six-axis body pose only as ROS Odometry, use
 `odometry:=native`. Use the actual ROS message frame names in this example.
 
 ```bash
-cd "$HOME/booster_t2_merged"
+cd "$HOME/Booster_T2"
 T2_ODOM_FRAME=odom
 T2_BODY_FRAME=trunk
 bash Booster_T2/tools/run_t2_physical_dashboard.sh \

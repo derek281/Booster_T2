@@ -1,0 +1,24 @@
+services:
+  dev:
+    image: booster-t2-dev:kilted
+    build:
+      context: ./Booster_T2/dashboard/backend
+      dockerfile: ../../../docker/Dockerfile
+      additional_contexts:
+        perception_models: ./Booster_T2/ros2_ws/src/booster_t2_perception/offline_pkg/05_MODELS
+    init: true
+    volumes:
+      - ./Booster_T2:/workspace/Booster_T2
+      - /tmp/.X11-unix:/tmp/.X11-unix
+      - /mnt/wslg:/mnt/wslg
+    environment:
+      ROS_DOMAIN_ID: "20"
+      DISPLAY: "${DISPLAY:-:0}"
+      WAYLAND_DISPLAY: "${WAYLAND_DISPLAY:-wayland-0}"
+      XDG_RUNTIME_DIR: /mnt/wslg/runtime-dir
+      QT_QPA_PLATFORM: xcb
+      DASHBOARD_MOCK_MODE: "false"
+      DASHBOARD_PROFILE: "monitoring"
+      DASHBOARD_PERCEPTION_MODELS: /workspace/Booster_T2/data/perception/models
+    ports:
+      - "127.0.0.1:8000:8000"

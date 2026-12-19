@@ -23,6 +23,7 @@ compile_commands.json
 # ------------------------------------------------------------
 *.o
 *.obj
+!ros2_ws/src/booster_t2_slam/models/corridor_textures/quad.obj
 *.so
 *.so.*
 *.a

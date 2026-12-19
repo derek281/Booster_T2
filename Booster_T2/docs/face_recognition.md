@@ -2,35 +2,31 @@
 
 Use the pretrained **SFace** model with a **local gallery of named reference photos**. Each person gets a folder. The folder name becomes the name the ROS node publishes when a live face matches a photo in that folder. **YuNet** finds faces and landmarks, **SFace** computes embeddings for matching, and optional **MobileFaceNet** scores visible expressions. [OpenCV face detection and recognition](https://docs.opencv.org/4.x/d0/dd4/tutorial_dnn_face.html) · [OpenCV Zoo expression model](https://github.com/opencv/opencv_zoo/tree/main/models/facial_expression_recognition)
 
-## Run the five-second video demo
+## Current Docker workspace and video demo
 
-On the WSL installation where the demo is set up, run:
+Run Docker commands on the WSL host from `~/Booster_T2`, where `compose.yaml` lives. The project is mounted at `/workspace/Booster_T2` inside the `dev` container. ROS 2 Kilted is installed inside that container. See the [complete Docker build and run guide](../../docker/BUILD_AND_RUN_GUIDE.md).
+
+Build the image and workspace once. The bridge needs the native core library:
 
 ```bash
-cd "$HOME/booster_t2_merged/Booster_T2/ros2_ws"
-source /opt/ros/kilted/setup.bash
-colcon build --symlink-install --packages-select booster_t2_perception
-source install/setup.bash
-
-ros2 launch booster_t2_perception face_video_demo.launch.py \
-  python_executable:="$HOME/booster_t2_ocr_venv/bin/python"
+cd "$HOME/Booster_T2"
+sudo docker compose up -d --build dev
+sudo docker compose exec dev bash -lc 'cd /workspace/Booster_T2 && cmake -S . -B build && cmake --build build --target booster_t2_core --parallel 2 && source /opt/ros/kilted/setup.bash && cd ros2_ws && CMAKE_BUILD_PARALLEL_LEVEL=2 colcon build --executor sequential --symlink-install --cmake-args -DBUILD_TESTING=OFF'
 ```
 
-The fake camera loops the MP4 and publishes ROS images on `/face_demo/video`.
-The face recognition node subscribes to that topic and opens **Camera Playback**
-with **Demo Person 1** and **Demo Person 2** when their faces match. These are
-demo labels. Click **Expression** to show each face's estimated expression and
-0–100 score. Click it again to return to the names and match scores. Close the
-window to stop both nodes.
+Put an actual MP4 at `~/Booster_T2/Booster_T2/data/perception/demo.mp4`, the YuNet and SFace ONNX files under `data/perception/models/`, and reference photos under `data/perception/gallery/PersonName/`. The demo video and face weights are not bundled. Check these files before launching:
 
-The launch uses the local files below. Use `video_path:=…`, `gallery_dir:=…`,
-or `models_dir:=…` to select different paths.
+```bash
+sudo docker compose exec dev bash -lc 'test -s /workspace/Booster_T2/data/perception/demo.mp4 && test -s /workspace/Booster_T2/data/perception/models/face_detection_yunet_2023mar.onnx && test -s /workspace/Booster_T2/data/perception/models/face_recognition_sface_2021dec.onnx && find /workspace/Booster_T2/data/perception/gallery -type f | head'
+```
 
-- `$HOME/.local/share/booster_t2/face_video_demo/face-playback-5s.mp4`
-- `$HOME/.local/share/booster_t2/face_video_demo/gallery/`
-- `$HOME/.local/share/booster_t2/models/`
+Run the video demo in a host terminal:
 
-The five-second excerpt is from [stock footage by Mikhail Nilov on Pexels](https://www.pexels.com/video/men-talking-while-looking-at-the-computer-monitor-7989728/).
+```bash
+sudo docker compose exec dev bash -lc 'source /opt/ros/kilted/setup.bash && source /workspace/Booster_T2/ros2_ws/install/local_setup.bash && ros2 launch booster_t2_perception face_video_demo.launch.py video_path:=/workspace/Booster_T2/data/perception/demo.mp4 models_dir:=/workspace/Booster_T2/data/perception/models gallery_dir:=/workspace/Booster_T2/data/perception/gallery'
+```
+
+The fake camera publishes `/face_demo/video`; the recognition node publishes `/humanoid/perception/face_recognition`. In another host terminal, start the dashboard using the [Docker guide](../../docker/BUILD_AND_RUN_GUIDE.md#fake-camera-video-and-dashboard). The node's optional local playback window needs a working WSLg display. Use Ctrl+C to stop the launch. The old `$HOME/booster_t2_merged` path and `$HOME/booster_t2_ocr_venv` interpreter are host paths and do not work in this container.
 
 ## Enroll people from camera playback
 
@@ -61,7 +57,7 @@ session. A name already used in the gallery requires a different label.
 
 ## Enroll people from existing photos
 
-1. Create one folder per person under `$HOME/.local/share/booster_t2/face_gallery`.
+1. Create one folder per person under `~/Booster_T2/Booster_T2/data/perception/gallery`.
 2. Put that person's reference photos directly inside their folder. The node accepts JPG, JPEG, and PNG files. Start with one clear, front-facing photo, then add a few clear photos with slight changes in angle or lighting.
 3. Use one visible face per photo. Test each enrolled person with a new photo or a live camera frame so you can check recognition on an image outside the gallery.
 4. Restart the node after adding, removing, replacing, or renaming a reference. It rebuilds the gallery at startup.
@@ -81,8 +77,8 @@ Here, any accepted match to a photo under `Alex/` produces `"name": "Alex"`. The
 Create the gallery and model directories in WSL, then copy your actual reference photos into the folders you create.
 
 ```bash
-face_data="$HOME/.local/share/booster_t2"
-mkdir -p "$face_data/models" "$face_data/face_gallery/Alex" "$face_data/face_gallery/Jamie"
+face_data="$HOME/Booster_T2/Booster_T2/data/perception"
+mkdir -p "$face_data/models" "$face_data/gallery/Alex" "$face_data/gallery/Jamie"
 ```
 
 ## How recognition works
@@ -124,7 +120,7 @@ Use existing copies of the following files or download them from OpenCV Zoo.
 If you need the models, run these commands in WSL. The last download is for expression scoring.
 
 ```bash
-face_data="$HOME/.local/share/booster_t2"
+face_data="$HOME/Booster_T2/Booster_T2/data/perception"
 mkdir -p "$face_data/models"
 zoo="https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models"
 
@@ -138,101 +134,42 @@ curl -fL "$zoo/facial_expression_recognition/facial_expression_recognition_mobil
 
 ### 2. Build and choose the camera topic
 
-From the project repository root, build and source the ROS package.
+Use the Docker build commands in [Current Docker workspace and video demo](#current-docker-workspace-and-video-demo). Check topics from the WSL host:
 
 ```bash
-cd Booster_T2/ros2_ws
-source /opt/ros/kilted/setup.bash
-colcon build --symlink-install --packages-select booster_t2_perception
-source install/setup.bash
-
-ros2 topic list -t
+cd "$HOME/Booster_T2"
+sudo docker compose exec dev bash -lc 'source /opt/ros/kilted/setup.bash && source /workspace/Booster_T2/ros2_ws/install/local_setup.bash && ros2 topic list -t'
 ```
 
-With your camera or simulator running, look for a color topic of type `sensor_msgs/msg/Image`. The default is `/camera/color/image_raw`. The current Gazebo RGB-D launch publishes color on `/boostercamera/head/rgb`. Use the camera's `ROS_DOMAIN_ID` in the launch and monitoring terminals.
+Choose a color topic of type `sensor_msgs/msg/Image`. The default is `/camera/color/image_raw`; the Gazebo RGB-D launch publishes `/boostercamera/head/rgb`. Ensure both processes use the same `ROS_DOMAIN_ID`.
 
 ### 3. Launch recognition
 
-On this WSL installation the OCR virtual environment provides OpenCV 4.10, which was verified with the 2023 YuNet model. The launch argument runs the ROS executable through that interpreter.
+For an existing camera publisher, use this host command. The gallery can be empty only if you intend to enroll through the playback UI; otherwise add photos first.
 
 ```bash
-face_data="$HOME/.local/share/booster_t2"
-camera_topic=/camera/color/image_raw
-
-ros2 launch booster_t2_perception face_recognition.launch.py \
-  python_executable:="$HOME/booster_t2_ocr_venv/bin/python" \
-  models_dir:="$face_data/models" \
-  gallery_dir:="$face_data/face_gallery" \
-  camera_topic:="$camera_topic" \
-  playback:=true
+sudo docker compose exec dev bash -lc 'source /opt/ros/kilted/setup.bash && source /workspace/Booster_T2/ros2_ws/install/local_setup.bash && ros2 launch booster_t2_perception face_recognition.launch.py models_dir:=/workspace/Booster_T2/data/perception/models gallery_dir:=/workspace/Booster_T2/data/perception/gallery camera_topic:=/camera/color/image_raw playback:=true'
 ```
 
-For Gazebo, set `camera_topic=/boostercamera/head/rgb` before running the command.
-Playback automatically loads the MobileFaceNet model when it is in
-`models_dir` with the filename shown below. To use another location or to
-enable expression scoring in headless mode, pass the model explicitly.
+Set `camera_topic:=/boostercamera/head/rgb` for the Gazebo camera. The optional expression model can be enabled by adding `expression_model:=/workspace/Booster_T2/data/perception/models/facial_expression_recognition_mobilefacenet_2022july.onnx` after placing that file in the models directory.
+
+### 4. Inspect the output
+
+In another host terminal:
 
 ```bash
-expression_model:="$face_data/models/facial_expression_recognition_mobilefacenet_2022july.onnx"
+cd "$HOME/Booster_T2"
+sudo docker compose exec dev bash -lc 'source /opt/ros/kilted/setup.bash && source /workspace/Booster_T2/ros2_ws/install/local_setup.bash && ros2 topic echo /humanoid/perception/face_recognition --field data'
 ```
 
-The startup log shows the number of enrolled identities and usable reference photos, the camera input topic, and the results topic.
-
-### 4. Inspect and validate the output
-
-In a second terminal, source Kilted and the same workspace overlay, then inspect the published JSON.
-
-```bash
-source /opt/ros/kilted/setup.bash
-source "$HOME/booster_t2_merged/Booster_T2/ros2_ws/install/setup.bash"
-
-ros2 topic echo /humanoid/perception/face_recognition --field data
-```
-
-The ROS message type is `std_msgs/msg/String`. Its `data` field contains JSON with the original camera frame ID and timestamp. A sample result with expression scoring enabled looks like this.
-
-```json
-{
-  "schema": 1,
-  "header": {
-    "frame_id": "camera_color_optical_frame",
-    "stamp": {"sec": 123, "nanosec": 456}
-  },
-  "image": {"width": 640, "height": 480},
-  "face_count": 1,
-  "faces": [
-    {
-      "name": "Alex",
-      "similarity": 0.82,
-      "score": 0.96,
-      "bbox": {"x1": 190.0, "y1": 104.0, "x2": 343.0, "y2": 304.0},
-      "expression": {
-        "label": "happy",
-        "score": 85.0,
-        "happy_probability": 0.74,
-        "sad_probability": 0.04
-      }
-    }
-  ]
-}
-```
-
-| Field | Meaning |
-| --- | --- |
-| `faces[].name` | Enrolled folder label, or `null` if no reference met the threshold |
-| `faces[].similarity` | Cosine similarity to the best reference photo, on a scale of −1 to 1 |
-| `faces[].score` | YuNet's confidence that the bounding box contains a face |
-| `faces[].expression.score` | Optional sadness-to-happiness score from 0 to 100 |
-| `faces[].expression.label` | The model's leading visible expression class |
-
-Check an enrolled person, a person outside the gallery, and an empty frame. You should see the expected folder label, `name: null`, and then `face_count: 0`, respectively. During development, the Kilted ROS topic test passed these three cases with test images.
+The topic is `std_msgs/msg/String` with JSON containing detected faces, their gallery names when matched, and optional expression results. An empty frame reports `face_count: 0`. If there is no output, verify the camera publisher and topic name first.
 
 ## Troubleshoot enrollment and matching
 
 | Symptom | Check |
 | --- | --- |
 | Startup reports no usable gallery photos | Verify the gallery path, the per-person folders, and whether the detector can see one clear face in each photo. Read the startup warnings for skipped files. |
-| Startup fails while loading or running YuNet | Check the exact ONNX filenames and the `python_executable` value. Use the OpenCV 4.10 environment documented above on this WSL installation. |
+| Startup fails while loading or running YuNet | Check the exact ONNX filenames and the `python_executable` value. Check OpenCV support in the container with `sudo docker compose exec dev python3 -c "import cv2; print(cv2.__version__, hasattr(cv2, 'FaceDetectorYN'), hasattr(cv2, 'FaceRecognizerSF'))"`. |
 | The node starts but the output is silent | Run `ros2 topic info "$camera_topic" --verbose` in the ROS terminal and confirm a publisher is present. Check that the camera, node, and monitoring terminal use the same ROS domain. |
 | A recognized person is assigned the wrong name | Check which photos are in each folder, give the person a distinct folder label, and retest with fresh frames. Raise `match_threshold` if the node accepts too many incorrect matches. |
 | The right face frequently returns `name: null` | Add usable reference photos from the angles and lighting the camera sees. Check similarity on both enrolled and unknown faces before lowering the match threshold. |
@@ -241,12 +178,7 @@ Check an enrolled person, a person outside the gallery, and an empty frame. You 
 The launch file exposes paths and the camera topic. To tune the identity threshold explicitly, start the executable with ROS parameter overrides. Supply the same models and gallery paths as above.
 
 ```bash
-ros2 run --prefix "$HOME/booster_t2_ocr_venv/bin/python" \
-  booster_t2_perception face_recognition_node --ros-args \
-  -p models_dir:="$face_data/models" \
-  -p gallery_dir:="$face_data/face_gallery" \
-  -p camera_topic:="$camera_topic" \
-  -p match_threshold:=0.60
+sudo docker compose exec dev bash -lc 'source /opt/ros/kilted/setup.bash && source /workspace/Booster_T2/ros2_ws/install/local_setup.bash && ros2 run booster_t2_perception face_recognition_node --ros-args -p models_dir:=/workspace/Booster_T2/data/perception/models -p gallery_dir:=/workspace/Booster_T2/data/perception/gallery -p camera_topic:=/camera/color/image_raw -p match_threshold:=0.60'
 ```
 
 A higher threshold makes the node require a closer reference match. Use a separate test image for every person and some unenrolled faces when choosing a value for your camera. Photo playback produced a match during validation. Treat the published name as a similarity-based recognition result.

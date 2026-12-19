@@ -1,23 +1,20 @@
-# Sim2Real bringup
+# Sim2Real bringup in Docker
 
-On the development checkout, source the built integration overlay:
+Build the image and workspace using [the Docker guide](../../docker/BUILD_AND_RUN_GUIDE.md). Run Docker commands on the WSL host from `~/Booster_T2`. The project is mounted at `/workspace/Booster_T2` and ROS Kilted is inside the container.
 
 ```bash
-cd "$HOME/booster_t2_merged"
-source /opt/ros/kilted/setup.bash
-source Booster_T2/ros2_ws/.gazebo-runtime/setup.bash
-source .booster-runtime/integrated/install/local_setup.bash
-export ROS_DOMAIN_ID=175 GZ_PARTITION=booster_integrated_sim
-ros2 launch booster_t2_bringup full_system.launch.py mode:=SIM keyboard:=true enable_auto_scan:=true
+cd "$HOME/Booster_T2"
+sudo docker compose exec dev bash -lc 'source /opt/ros/kilted/setup.bash && source /workspace/Booster_T2/ros2_ws/install/local_setup.bash && ros2 launch booster_t2_bringup full_system.launch.py --show-args'
 ```
 
-Use a separate ROS domain for physical SHADOW or REAL. Launch SHADOW with
-`enable_slam:=false` first to inspect actual sensor readiness without the
-repeating RTAB-Map input warning. When using an already-running virtual T2,
-set `start_simulator:=false joint_topic:=/booster_t2/gazebo/joint_states`
-and use the walking simulator's ROS domain.
+For integrated SIM bringup:
 
-Enable optional inference with `enable_perception:=true` after sourcing the
-perception overlay and its model environment. Set `enable_yolo` and
-`enable_ocr` individually. This integration selects the active RGB topic
-and disables the inference launch's bundled fake camera.
+```bash
+sudo docker compose exec dev bash -lc 'source /opt/ros/kilted/setup.bash && source /workspace/Booster_T2/ros2_ws/install/local_setup.bash && export ROS_DOMAIN_ID=20 GZ_PARTITION=booster_integrated_sim && ros2 launch booster_t2_bringup full_system.launch.py mode:=SIM gazebo_gui:=false enable_rviz:=false keyboard:=false enable_auto_scan:=true motion_directory:=/workspace/Booster_T2/data/motions'
+```
+
+GUI windows require a working WSLg display. For the cart use [the cart scenario](DOCKER_SCENARIOS.md#cart-slam); integrated bringup uses a separate simulator and may require additional assets. Virtual T2 walking requires the Booster Deploy policy described in [mujoco_walking.md](mujoco_walking.md).
+
+Use a separate ROS domain for physical SHADOW or REAL. Start SHADOW with `enable_slam:=false` to inspect sensor readiness. Verify robot networking and DDS using [the deployment guide](PHYSICAL_ROBOT_DEPLOYMENT.md) before physical launch.
+
+Optional inference requires the selected model files in the bind-mounted project. Set `enable_perception:=true` and select `enable_yolo` or `enable_ocr` only after verifying their launch arguments and model paths.

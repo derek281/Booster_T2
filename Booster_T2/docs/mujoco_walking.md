@@ -1,5 +1,8 @@
 # Booster T2 walking in MuJoCo
 
+The commands in this guide are for a **native simulation runtime** started from the repository root (`$HOME/Booster_T2`). They require Booster Deploy, a compatible `t2_walk.pt` policy, MuJoCo/PyTorch dependencies, and a working display for graphical views. The current Compose service mounts only `Booster_T2/`; its default `.booster-runtime` location outside that tree is unavailable inside the container. For the conditional container workflow and dashboard, see [Docker scenarios](DOCKER_SCENARIOS.md#virtual-booster-t2-slam-and-dashboard).
+
+
 The simulation runs Booster Robotics' `t2_walk` policy on the project's
 31-joint T2 model. The controller reads the robot's simulated state at 50 Hz,
 runs the policy, and applies motor torques through MuJoCo. The demo walks

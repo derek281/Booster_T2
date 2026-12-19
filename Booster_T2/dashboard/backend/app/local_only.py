@@ -62,6 +62,18 @@ class LocalOnlyMiddleware:
         host = headers.get(b"host", b"").decode("latin-1")
         address = client[0] if client else None
         local = is_loopback(address) and host_header_allowed(host)
+        # Docker publishes this service on host loopback. Its forwarded peer
+        # appears as the container's default gateway on the bridge network.
+        try:
+            with open("/proc/net/route", encoding="ascii") as routes:
+                gateway_hex = next(
+                    fields[2] for line in routes if (fields := line.split()) and fields[1] == "00000000"
+                )
+            gateway = str(ipaddress.IPv4Address(bytes.fromhex(gateway_hex)[::-1]))
+        except (OSError, StopIteration, ValueError):
+            gateway = None
+        if address == gateway and host_header_allowed(host):
+            local = True
         origin = headers.get(b"origin")
         lan = (
             self.lan_host and self.lan_client and address == self.lan_client

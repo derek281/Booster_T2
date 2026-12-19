@@ -1,5 +1,8 @@
 # Bring up the physical Booster T2 without internet access
 
+This is a **native offline installation procedure**, separate from the current WSL Compose service. Use [the deployment guide](PHYSICAL_ROBOT_DEPLOYMENT.md) for the Jetson container workflow and [the Docker guide](../../docker/BUILD_AND_RUN_GUIDE.md) for WSL. Run native ROS commands only on a host where ROS Kilted has been installed.
+
+
 Use the isolated Ubuntu development PC as the initial ROS and SLAM host.
 The T2 and the PC communicate over their local Ethernet link. Internet
 access is unnecessary for this link. The robot keeps its factory

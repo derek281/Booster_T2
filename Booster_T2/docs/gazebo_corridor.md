@@ -32,43 +32,15 @@ For the walking T2 variant, see [the five-step staircase course](mujoco_walking.
 
 ## Run the corridor demo
 
-For a system-wide Gazebo Ionic and Nav2 installation on ROS 2 Kilted, run:
+Build the image and workspace using [the Docker guide](../../docker/BUILD_AND_RUN_GUIDE.md). Run these commands on the WSL host from the directory containing `compose.yaml`:
 
 ```bash
-sudo apt install ros-kilted-ros-gz ros-kilted-nav2-planner \
-  ros-kilted-nav2-navfn-planner ros-kilted-nav2-lifecycle-manager
+cd "$HOME/Booster_T2"
+sudo docker compose up -d dev
+sudo docker compose exec dev bash -lc 'source /opt/ros/kilted/setup.bash && source /workspace/Booster_T2/ros2_ws/install/local_setup.bash && export ROS_DOMAIN_ID=20 GZ_PARTITION=t2_corridor_20 && ros2 launch booster_t2_slam gazebo_corridor.launch.py gazebo_gui:=false rviz:=false database_path:=/workspace/Booster_T2/data/corridor-map.db'
 ```
 
-```bash
-cd "$HOME/booster_t2_merged/Booster_T2/ros2_ws"
-source /opt/ros/kilted/setup.bash
-colcon build --base-paths src --symlink-install --packages-select booster_t2_slam
-source install/setup.bash
-```
-
-If the workspace has a local Gazebo runtime, source it before loading the
-workspace instead. The packages live in `ros2_ws/.gazebo-runtime` and persist
-across WSL restarts.
-
-```bash
-cd "$HOME/booster_t2_merged/Booster_T2/ros2_ws"
-source .gazebo-runtime/setup.bash
-source install/local_setup.bash
-```
-
-Once the environment is loaded, start Gazebo and RViz in the same terminal:
-
-```bash
-ros2 launch booster_t2_slam gazebo_corridor.launch.py \
-  gazebo_gui:=true rviz:=true \
-  database_path:="$HOME/.ros/booster_t2_corridor_$(date +%Y%m%d_%H%M%S).db"
-```
-
-Use `gz sim --versions`, `ros2 pkg prefix ros_gz_bridge`, and
-`ros2 pkg prefix nav2_planner` to check the runtime. If an existing
-`install/setup.bash` still tries to source an old prefix from `/tmp`, open a
-fresh terminal and rebuild with just `/opt/ros/kilted/setup.bash` sourced, as
-shown above. Then load the runtime and workspace for the demo.
+The database is saved in the bind-mounted project. For a graphical session, change `gazebo_gui` or `rviz` to `true` after verifying WSLg display access. Add `six_dof:=true` to the launch command to use six-degree-of-freedom SLAM.
 
 ### Use six-degree-of-freedom SLAM in the corridor
 

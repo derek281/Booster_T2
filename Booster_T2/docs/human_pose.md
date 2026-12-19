@@ -8,71 +8,27 @@ threshold. [MediaPipe Pose Landmarker](https://developers.google.com/edge/mediap
 
 The demo clip is a six-second excerpt of [Taco Fleur's squat footage on Pexels](https://www.pexels.com/video/man-doing-squats-with-kettlebells-5547221/).
 
-## Watch the T2 follow the pose in MuJoCo
+## Run in the current Docker container
+
+Run these commands from the WSL host, where `~/Booster_T2/compose.yaml` lives. Build the image and workspace using the [Docker build guide](../../docker/BUILD_AND_RUN_GUIDE.md#build-image-and-all-project-packages). ROS 2 Kilted is inside the container.
+
+The pose launch defaults to a demo clip, pose model, and Python interpreter under the container user's `.local/share/booster_t2` directory. Those demo assets and virtual environment are not bundled. Place an actual `.task` model and MP4 under the bind-mounted host project at `~/Booster_T2/Booster_T2/data/perception/`, then pass their container paths. The Docker image provides MediaPipe in `/opt/vision`.
 
 ```bash
-cd "$HOME/booster_t2_merged/Booster_T2/ros2_ws"
-source /opt/ros/kilted/setup.bash
-colcon build --symlink-install --packages-select booster_t2_perception booster_t2_retarget
-source install/setup.bash
-ros2 launch booster_t2_retarget human_pose_mujoco.launch.py
+cd "$HOME/Booster_T2"
+sudo docker compose exec dev bash -lc 'test -s /workspace/Booster_T2/data/perception/models/pose_landmarker_lite.task && test -s /workspace/Booster_T2/data/perception/pose_demo/squat.mp4'
+sudo docker compose exec dev bash -lc 'source /opt/ros/kilted/setup.bash && source /workspace/Booster_T2/ros2_ws/install/local_setup.bash && ros2 launch booster_t2_perception human_pose.launch.py python_executable:=/opt/vision/bin/python model_path:=/workspace/Booster_T2/data/perception/models/pose_landmarker_lite.task video_path:=/workspace/Booster_T2/data/perception/pose_demo/squat.mp4'
 ```
 
-The left pane shows the camera with its 33-point overlay. The right pane shows
-the T2 rendered in MuJoCo. Both are fixed at 640 × 480 pixels. The viewer
-pairs results by the original image stamp and uses the first detected person's
-visible landmarks to fit the T2's arms and legs. It adjusts pelvis height to
-keep the lower foot at the floor. When the required landmarks disappear, the
-affected joints hold their preceding pose.
+For a live camera, replace the last launch arguments with `video_path:='' camera_topic:=/camera/color/image_raw` while retaining `python_executable` and `model_path`. For Gazebo, use `camera_topic:=/boostercamera/head/rgb`. Set `viewer:=false` if you do not have a WSLg display.
 
-To use the six-second lunge demo, append
-`video_path:="$HOME/.local/share/booster_t2/pose_demo/lunge.mp4"`.
-[Lunge footage by Rene S Manzanero on Pexels](https://www.pexels.com/video/person-exercising-in-the-gym-5802495/)
-
-The demo is an in-place kinematic preview. For a live camera, append
-`video_path:='' camera_topic:=/camera/color/image_raw`. Set
-`mujoco_model_path:="/path/to/T2_31dof.xml"` if the project is in a different
-checkout. The MuJoCo viewer uses the existing `$HOME/booster_t2_venv` by default.
-
-## Run the demo in WSL
+To preview pose-driven MuJoCo retargeting, inspect the combined launch and supply the same model and interpreter paths:
 
 ```bash
-cd "$HOME/booster_t2_merged/Booster_T2/ros2_ws"
-source /opt/ros/kilted/setup.bash
-colcon build --symlink-install --packages-select booster_t2_perception
-source install/setup.bash
-ros2 launch booster_t2_perception human_pose.launch.py
+sudo docker compose exec dev bash -lc 'source /opt/ros/kilted/setup.bash && source /workspace/Booster_T2/ros2_ws/install/local_setup.bash && ros2 launch booster_t2_retarget human_pose_mujoco.launch.py --show-args'
 ```
 
-The default launch uses `$HOME/.local/share/booster_t2/pose_demo/squat.mp4`.
-Pass `video_path:="/path/to/your/full-body.mp4"` to use another clip or
-`viewer:=false` to run without the window.
-
-For a live camera, set `video_path` to an empty string and point the node at
-the color image topic. For a Gazebo camera, substitute `/boostercamera/head/rgb`.
-
-```bash
-ros2 launch booster_t2_perception human_pose.launch.py \
-  video_path:='' camera_topic:=/camera/color/image_raw
-```
-
-## Set up another WSL installation
-
-With ROS 2 Kilted and `ros-kilted-rqt-image-view` installed, create the
-separate Python environment and download the model.
-
-```bash
-data="$HOME/.local/share/booster_t2"
-mkdir -p "$data/models"
-python3 -m venv --system-site-packages "$data/pose_venv"
-"$data/pose_venv/bin/python" -m pip install \
-  'mediapipe==0.10.32' 'opencv-contrib-python==4.11.0.86' 'numpy<2'
-model_url="https://storage.googleapis.com/mediapipe-models/pose_landmarker"
-curl -fL "$model_url/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task" \
-  -o "$data/models/pose_landmarker_lite.task"
-```
-
-Use `model_path:="/path/to/model.task"` to try another Pose Landmarker bundle.
+This combined preview also needs the T2 MuJoCo XML model and a working display when the viewer is enabled.
 
 ## ROS output
 

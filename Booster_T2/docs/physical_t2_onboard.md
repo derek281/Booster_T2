@@ -1,5 +1,8 @@
 # Install the project directly on the ARM64 Booster T2
 
+This is a **native onboard installation procedure**, separate from the current bind-mounted Jetson container workflow in [the deployment guide](PHYSICAL_ROBOT_DEPLOYMENT.md). Its transfer bundle and native ROS commands need to be prepared on the target; the old `booster_t2_merged` example path is not the current WSL checkout.
+
+
 This procedure installs the project as an application under the onboard
 user's home directory. The first milestone is stationary RGB-D mapping
 with the onboard computer doing the processing. Keep the factory
@@ -55,7 +58,7 @@ PC checkout. The source archive does not include an installable ROS
 overlay or the target's Debian dependencies.
 
 ```bash
-cd "$HOME/booster_t2_merged"
+cd "$HOME/Booster_T2"
 read -r -p 'Robot SSH destination (user@address): ' T2_SSH
 cd .booster-runtime/onboard-arm64
 archive=Booster_T2_onboard_arm64_source.tar.gz

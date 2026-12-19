@@ -8,10 +8,10 @@ The fresh test used pure grid calculations and real callback functions bound to 
 
 Use a simulator-only ROS domain, a dedicated Gazebo partition and a new database. First run the existing walker with automatic exploration and dashboard enabled, observe map and status, then repeat the test using click-to-walk for mapped target behavior. Inspect camera/TF rates, route progress, obstacle response, stop behavior, database persistence, and whether a route truly reveals new space.
 
-The command below starts the existing simulator profile with visible windows. Run it on the development host only when no simulator is already using the dashboard runtime socket.
+The command below is a legacy host setup. The current Docker Compose service mounts only `Booster_T2`; the walking policy and Booster Deploy checkout required by `run_t2_walk.sh` are absent. First satisfy the asset and Python requirements in the [Docker virtual T2 guide](../../Booster_T2/docs/DOCKER_SCENARIOS.md#virtual-booster-t2-slam). Do not use the command as a ready-to-run Docker example.
 
 ```bash
-cd "$HOME/booster_t2_merged"
+cd "$HOME/Booster_T2"
 ROS_DOMAIN_ID=173 GZ_PARTITION="t2_explore_audit_$(date +%s)"   bash Booster_T2/tools/run_t2_walk.sh --gazebo --explore --dashboard
 ```
 

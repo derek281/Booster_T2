@@ -1,19 +1,16 @@
-# Virtual Booster T2 guide
+# Virtual Booster T2 dashboard guide
 
-Open two WSL terminals. The first starts the local dashboard backend and selects a ROS domain for simulated images/joints. The second starts the existing Gazebo/MuJoCo walking pipeline on the same domain and optional runtime directory. Reuse an existing built frontend or run the dashboard launcher to rebuild it.
+Run commands on the WSL host from `~/Booster_T2`, which contains `compose.yaml`. The project is mounted at `/workspace/Booster_T2` inside the `dev` container. ROS Kilted is installed in the container.
+
+The walking T2 simulator needs the Booster Deploy checkout, `t2_walk.pt`, and a Python environment with its PyTorch and MuJoCo dependencies. These are not supplied by the current Compose mount. See [Docker scenarios](../../Booster_T2/docs/DOCKER_SCENARIOS.md#virtual-booster-t2-slam-with-dashboard) before starting the walker. The cart SLAM simulator is available separately and does not simulate T2 walking.
+
+Build the project and frontend with the [Docker build guide](../../docker/BUILD_AND_RUN_GUIDE.md). For a dashboard using simulated ROS data, start this in one WSL terminal:
 
 ```bash
-cd "$HOME/booster_t2_merged"
-ROS_DOMAIN_ID=150 DASHBOARD_PORT=8001   bash Booster_T2/dashboard/scripts/start_dashboard.sh --simulation-ros
+cd "$HOME/Booster_T2"
+sudo docker compose exec dev bash -lc 'source /opt/ros/kilted/setup.bash && source /workspace/Booster_T2/ros2_ws/install/local_setup.bash && cd /workspace/Booster_T2/dashboard/backend && DASHBOARD_MOCK_MODE=false DASHBOARD_PROFILE=simulation_ros /opt/dashboard/bin/python -m uvicorn app.main:app --no-proxy-headers --host 0.0.0.0 --port 8000'
 ```
 
-```bash
-cd "$HOME/booster_t2_merged"
-ROS_DOMAIN_ID=150 GZ_PARTITION="t2_dashboard_$(date +%s)"   bash Booster_T2/tools/run_t2_walk.sh --gazebo --click-to-walk --dashboard
-```
+Open <http://localhost:8000>. In another WSL terminal, start the verified walking runner from the Docker scenarios guide. Use the same `ROS_DOMAIN_ID` in both terminals. Check camera and map topics with `ros2 topic list` inside the container if a panel is empty. The dashboard can show only data that the runner actually publishes.
 
-Open http://127.0.0.1:8001 and select Booster T2. Simulation shows four panels on desktop: head depth, head RGB, Gazebo, and robot controls. The controls panel includes the task field, automation, manual movement and simulator status. The Teleoperation tab also offers the virtual movement controls. Navigation shows head depth next to the occupancy-map controls. Automation enables the walker's autonomous profile. Manual drive uses hold-to-move. Navigation lets you set a free mapped point during the goal-enabled phase. The task box uses mapped task targets and only accepts requests when the simulated controller reports readiness.
-
-Use --simulation for IPC-only operation without ROS in the backend. Other pages in that profile use explicitly mock telemetry. Start the simulated stationary scan with its existing simulation tools to see its status. Use Ctrl+C in the terminal owning each process. If sharing the computer, set the same short absolute BOOSTER_DASHBOARD_SIM_DIR in both terminals to isolate sockets and snapshots. For physical RViz, use the project's separately documented capture directory.
-
-[Complete guide](BOOSTER_T2_COMPLETE_DASHBOARD_GUIDE.md)
+[Complete dashboard guide](BOOSTER_T2_COMPLETE_DASHBOARD_GUIDE.md)

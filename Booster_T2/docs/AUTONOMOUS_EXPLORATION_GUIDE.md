@@ -1,5 +1,8 @@
 # Exploration and route preview
 
+For the current Docker setup, build and start the workspace using [the Docker guide](../../docker/BUILD_AND_RUN_GUIDE.md). Run ROS commands in the `dev` container after sourcing `/opt/ros/kilted/setup.bash` and `/workspace/Booster_T2/ros2_ws/install/local_setup.bash`. The walking T2 workflow requires separate policy assets and runtime setup; see [Docker scenarios](DOCKER_SCENARIOS.md#virtual-booster-t2-slam-and-dashboard).
+
+
 Use `enable_exploration:=true` with integrated bringup to publish a frontier
 route without connecting that route to motion. The planner selects a known
 free approach near unknown cells and checks the configured clearance.

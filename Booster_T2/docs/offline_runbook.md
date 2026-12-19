@@ -1,5 +1,8 @@
 # Run Booster T2 in the offline lab
 
+This runbook describes a **separate offline lab** with a prebuilt Jetson image or native Ubuntu ROS installation. Its `booster_t2_merged` checkout and `booster-t2-jetson:24.04` image are not the current WSL Compose environment. For this checkout, use [the Docker guide](../../docker/BUILD_AND_RUN_GUIDE.md) and [Docker scenarios](DOCKER_SCENARIOS.md). Set `T2_ROOT` to the actual transferred source path when using this offline runbook.
+
+
 Build and validate the cart first. It exercises the dashboard, RGB-D SLAM,
 and navigation without requiring the walking policy or the physical robot.
 Then run the virtual T2, and finally connect the physical robot for stationary
@@ -69,7 +72,7 @@ standalone Booster Python SDK programs.
 Set these paths in each terminal. Adjust the root if your copy is elsewhere.
 
 ```bash
-export T2_ROOT="$HOME/booster_t2_merged/Booster_T2"
+export T2_ROOT="$HOME/Booster_T2/Booster_T2"
 export BOOSTER_ROS_INSTALL="$T2_ROOT/ros2_ws/install-physical"
 export DASHBOARD_USE_PREBUILT=1
 export YOLO_OFFLINE=true YOLO_AUTOINSTALL=false

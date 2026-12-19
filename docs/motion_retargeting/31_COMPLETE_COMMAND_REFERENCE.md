@@ -1,11 +1,11 @@
 # Command reference
 
-The commands below use the real Python module and existing ROS launch. They are for the simulator and offline library. All paths should be quoted and replaced with the actual dataset and model. Setup and run flags are shown separately.
+The commands below describe a separate native/offline retargeting environment with `.booster-runtime/retarget` and a host virtual environment. Those paths are not created by the current Docker Compose image. For Docker, use the ROS underlay and overlay inside the `dev` container and install the retargeting Python dependencies before running these commands. All dataset and model paths must exist in the environment where the command runs.
 
 ## Prepare the local tools
 
 ```bash
-cd "$HOME/booster_t2_merged"
+cd "$HOME/Booster_T2"
 source /opt/ros/kilted/setup.bash
 source .booster-runtime/retarget/install/local_setup.bash
 MODEL="$PWD/Booster_T2/assets/booster_assets/robots/T2/T2_31dof/T2_31dof.xml"

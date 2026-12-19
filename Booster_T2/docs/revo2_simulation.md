@@ -1,5 +1,8 @@
 # BrainCo Revo2 simulation preview
 
+This is a **native simulation procedure** requiring a local Gazebo runtime, Python environment, and downloaded datasets. Those `.booster-runtime` and `$HOME/booster_t2_venv` paths are not supplied by the current Compose service. For the current Docker build and ROS package commands, use [the Docker guide](../../docker/BUILD_AND_RUN_GUIDE.md).
+
+
 The previews attach the left and right Revo2 URDFs to the T2 wrist-roll links
 and replace the stock hand meshes. The combined model has 53 articulated
 joints. The wrist mounts are provisional simulation transforms.

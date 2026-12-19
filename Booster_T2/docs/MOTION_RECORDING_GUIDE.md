@@ -1,5 +1,8 @@
 # Capture and preview simulated motion
 
+For the current Docker setup, start [integrated SIM bringup](SIM2REAL_DEVELOPMENT_GUIDE.md) first. Run the service commands below in another `dev` container shell after sourcing `/opt/ros/kilted/setup.bash` and `/workspace/Booster_T2/ros2_ws/install/local_setup.bash`. Save recordings under `/workspace/Booster_T2/data/` to persist them on the host.
+
+
 Run integrated SIM bringup and manipulate the simulated head or connect the
 recorder to the running walking simulator. These Trigger services start and
 save the sampled joint feedback:

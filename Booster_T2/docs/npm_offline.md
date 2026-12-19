@@ -21,7 +21,7 @@ for Ubuntu ARM64. The TSV is also usable directly in a spreadsheet or an
 offline-transfer inventory.
 
 ```bash
-cd "$HOME/booster_t2_merged/Booster_T2"
+cd "$HOME/Booster_T2/Booster_T2"
 awk -F '\t' 'NR > 1 && $5 == "yes" {print $3}' docs/npm_offline_packages.tsv
 awk -F '\t' 'NR > 1 && $6 == "yes" {print $3}' docs/npm_offline_packages.tsv
 ```
@@ -39,7 +39,7 @@ For example, use `t2-npm-cache-amd64` on x86-64 WSL and
 enabled because the frontend build requires them.
 
 ```bash
-cd "$HOME/booster_t2_merged/Booster_T2/dashboard/frontend"
+cd "$HOME/Booster_T2/Booster_T2/dashboard/frontend"
 T2_NPM_CACHE="$HOME/t2-npm-cache-$(dpkg --print-architecture)"
 npm ci --cache "$T2_NPM_CACHE" --include=dev --include=optional --no-audit --no-fund
 
@@ -59,7 +59,7 @@ Use the staged Node and npm on your PATH. Run these commands with the
 transferred cache at the path shown or update `T2_NPM_CACHE` to its location.
 
 ```bash
-cd "$HOME/booster_t2_merged/Booster_T2/dashboard/frontend"
+cd "$HOME/Booster_T2/Booster_T2/dashboard/frontend"
 T2_NPM_CACHE="$HOME/t2-npm-cache-$(dpkg --print-architecture)"
 npm ci --offline --cache "$T2_NPM_CACHE" --include=dev --include=optional --no-audit --no-fund
 npm run build

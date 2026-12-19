@@ -1,4 +1,6 @@
-# Build the Booster T2 Docker environments
+# Legacy offline Jetson and WSL snapshot build notes
+
+For the **current WSL Docker Compose environment**, use [docker/BUILD_AND_RUN_GUIDE.md](../../docker/BUILD_AND_RUN_GUIDE.md). Its Dockerfile is [`docker/Dockerfile`](../../docker/Dockerfile), and its Compose file is [`compose.yaml`](../../compose.yaml). This page describes separate offline Jetson and WSL snapshot builds; its `$HOME/booster_t2_merged` paths and Dockerfile names do not describe the current Compose service. Verify those files and assets before using the legacy procedures.
 
 | Dockerfile | What it builds | Architecture |
 | --- | --- | --- |
